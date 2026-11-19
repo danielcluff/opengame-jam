@@ -1,9 +1,10 @@
-// Movement sandbox: three.js WebGPURenderer + Box3D WASM + a zone loaded from content/zones.
+// Movement sandbox: three.js WebGPURenderer + Box3D WASM + zones streamed from content/zones
+// (?zone=<id> picks the start zone; its neighbours stream in as you travel).
 // In dev builds it connects to the MCP server (packages/mcp-server) so agents can inspect and edit it live.
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { DevBridge, ZoneRuntime, parseZone } from '@game/engine';
+import { DevBridge, World, parseZone, type ZoneRuntime } from '@game/engine';
 import { BossSystem, CROUCH_DROP, Combat, EnemySystem, NO_ENEMIES, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 
@@ -14,7 +15,8 @@ const zoneId = params.get('zone') ?? 'movement-test';
 
 async function fetchZone(id: string) {
   const res = await fetch(`zones/${id}/zone.json`, { cache: 'no-store' });
-  if (!res.ok) throw new Error(`zone "${id}" not found (${res.status})`);
+  // A missing file can come back as the SPA's index.html with a 200, so check the type too
+  if (!res.ok || !res.headers.get('content-type')?.includes('json')) throw new Error(`zone "${id}" not found (${res.status})`);
   return parseZone(await res.json());
 }
 
@@ -55,12 +57,22 @@ async function main() {
   const physics = await Physics.create({ x: 0, y: -tuning.gravity, z: 0 });
   const wasmMs = performance.now() - t0;
 
-  let zone = new ZoneRuntime(scene, physics, await fetchZone(zoneId), tuning.gravity);
+  const world = new World({ scene, physics, gravity: tuning.gravity, fetchZone });
+  await world.start(zoneId);
+  /** Zone the editor and the live MCP entity tools work on: follows the player's zone unless the editor picked another. */
+  let editZoneId = zoneId;
+  const zone = (): ZoneRuntime => world.zones.get(editZoneId) ?? world.current!;
+  const zoneById = (id?: string) => {
+    if (!id) return zone();
+    const z = world.zones.get(id);
+    if (!z) throw new Error(`Zone "${id}" isn't loaded. Loaded: ${[...world.zones.keys()].join(', ')}`);
+    return z;
+  };
 
   // ---------- player ----------
   // The player's mover and the camera ignore enemies (they're for weapons to hit, not to stand on)
-  const player = new Player(physics, (shape) => (zone.surfaceOf(shape)?.surface === 'skate' ? 0 : 1), NO_ENEMIES);
-  const pads = new PadSystem(() => zone, () => tuning.gravity);
+  const player = new Player(physics, (shape) => (world.surfaceOf(shape)?.surface === 'skate' ? 0 : 1), NO_ENEMIES);
+  const pads = new PadSystem(world, () => tuning.gravity);
   const rig = new ThirdPersonCamera(camera, physics);
   rig.mask = NO_ENEMIES;
   let deaths = 0;
@@ -78,7 +90,7 @@ async function main() {
     flash.classList.add('show');
   };
   const respawn = () => {
-    const s = zone.spawnPoint();
+    const s = world.spawnPoint();
     player.teleport(s.position);
     rig.yaw = s.yaw;
   };
@@ -87,7 +99,7 @@ async function main() {
   // ---------- combat ----------
   const combat = new Combat(
     physics,
-    () => zone,
+    world,
     player,
     {
       ray: () => {
@@ -103,9 +115,9 @@ async function main() {
   combat.devAllWeapons = params.get('loadout') !== 'start';
   combat.respawn();
   combat.onPlayerDeath = (reason) => die(reason);
-  const enemies = new EnemySystem(physics, () => zone, player, combat, scene);
+  const enemies = new EnemySystem(physics, world, player, combat, scene);
   combat.groundMask = NO_ENEMIES;
-  const bosses = new BossSystem(physics, () => zone, player, combat, enemies, scene);
+  const bosses = new BossSystem(physics, world, player, combat, enemies, scene);
   let firing = false;
   /** Melee button went down since the last tick (consumed by the next tick). */
   let meleePress = false;
@@ -247,7 +259,7 @@ async function main() {
       renderer.render(scene, editor.camera);
       return;
     }
-    zone.syncDynamics();
+    world.syncDynamics();
     if (thrownReader) {
       const xf = thrownReader.read();
       thrown.forEach((t, i) => {
@@ -287,6 +299,7 @@ async function main() {
       tick(readInput());
       acc -= TICK;
     }
+    if (!editor?.active) world.update(player.position);
     physMs = physMs * 0.9 + (performance.now() - ps) * 0.1;
 
     render();
@@ -299,8 +312,8 @@ async function main() {
     }
     hud.textContent =
       `${backend} · ${fps.toFixed(0)} fps · physics+move ${physMs.toFixed(2)} ms/frame · wasm init ${wasmMs.toFixed(0)} ms\n` +
-      `zone ${zone.id} · state ${(player.state + (player.sliding ? '+slide' : player.crouched ? '+crouch' : '')).padEnd(12)} speed ${player.horizontalSpeed.toFixed(1)} m/s (${(player.horizontalSpeed * 32).toFixed(0)} u/s) · peak ${peakSpeed.toFixed(1)}\n` +
-      `entities ${zone.entities.size} · awake bodies ${physics.awakeBodyCount} · deaths ${deaths}` +
+      `zone ${world.current?.id ?? '-'} [${[...world.zones.values()].map((z) => z.id + (z.ready ? '' : '…')).join(' ')}] · state ${(player.state + (player.sliding ? '+slide' : player.crouched ? '+crouch' : '')).padEnd(12)} speed ${player.horizontalSpeed.toFixed(1)} m/s (${(player.horizontalSpeed * 32).toFixed(0)} u/s) · peak ${peakSpeed.toFixed(1)}\n` +
+      `entities ${[...world.zones.values()].reduce((n, z) => n + z.entities.size, 0)} · awake bodies ${physics.awakeBodyCount} · deaths ${deaths}` +
       (bridge ? ` · mcp ${bridge.connected ? 'connected' : 'offline'}` : '') +
       (editor ? ' · ` editor' : '');
   });
@@ -348,10 +361,12 @@ async function main() {
       const ticks = Math.round(step.seconds / TICK);
       for (let i = 0; i < ticks; i++) {
         tick({ forward: 0, right: 0, jump: false, yaw: rig.yaw, ...step.input });
+        world.update(player.position); // zone tracking (loads that need a fetch finish after the script)
         if (++n % every === 0) {
           const s = playerState();
           samples.push({
             t: +(n * TICK).toFixed(3),
+            zone: world.current?.id,
             state: s.state + (s.sliding ? '+slide' : s.crouched ? '+crouch' : ''),
             pos: [s.position.x, s.position.y, s.position.z].map((v) => +v.toFixed(2)),
             speed: +s.horizontalSpeed.toFixed(2),
@@ -379,7 +394,12 @@ async function main() {
       renderer,
       scene,
       physics,
-      zone: () => zone,
+      zone,
+      zones: () => [...world.zones.values()],
+      setEditZone: (id) => {
+        editZoneId = zoneById(id).id;
+        editor!.attachZone(zone());
+      },
       gameCamera: camera,
       play: (position, yaw) => {
         player.teleport(position);
@@ -389,6 +409,8 @@ async function main() {
       },
       onOpenChange: (open) => {
         document.body.classList.toggle('editing', open);
+        world.editorView = open;
+        world.setStreaming(!open); // the zones you're editing stay loaded
         if (open) {
           enemies.reset(); // editing a paused world full of mobs isn't useful
           bosses.reset();
@@ -399,30 +421,67 @@ async function main() {
     if (editor.restoreOpen) editor.open();
   }
 
+  // The edit target follows the player's zone (unless the editor is open), and falls back to it when
+  // the edited zone streams out.
+  world.on((e) => {
+    // world.start() unloads everything before the new zone is entered: nothing to edit in between
+    if (!editor || !world.current) return;
+    if (e.kind === 'entered' && (!editor.active || !world.zones.has(editZoneId))) editZoneId = e.zone.id;
+    if (e.kind === 'unloaded' && e.id === editZoneId) editZoneId = world.current.id;
+    // Edit zone changed, or its runtime was rebuilt (world.start / reload)
+    if (editor.attached !== zone()) editor.attachZone(zone());
+    if (e.kind === 'loaded' || e.kind === 'unloaded' || e.kind === 'entered') editor.zonesChanged();
+  });
+
   if (import.meta.env.DEV) {
-    bridge = new DevBridge({ app: 'sandbox', zone: zone.id, backend })
-      .on('status', () => ({ zone: zone.id, entities: zone.entities.size, backend, fps, physMs, player: playerState(), editor: editor?.state() }))
-      .on('zone.get', () => zone.toJSON())
-      .on('zone.list_entities', () =>
-        [...zone.entities.values()].map(({ def }) => ({ id: def.id, type: def.type, name: def.name, position: def.position })),
+    bridge = new DevBridge({ app: 'sandbox', zone: zoneId, backend })
+      .on('status', () => ({
+        zone: zone().id,
+        currentZone: world.current?.id,
+        loadedZones: [...world.zones.keys()],
+        entities: zone().entities.size,
+        backend,
+        fps,
+        physMs,
+        player: playerState(),
+        editor: editor?.state(),
+      }))
+      .on('zone.get', ({ zone: id }) => zoneById(id).toJSON())
+      .on('zone.list_entities', ({ zone: id }) =>
+        [...zoneById(id).entities.values()].map(({ def }) => ({ id: def.id, type: def.type, name: def.name, position: def.position })),
       )
-      .on('zone.get_entity', ({ id }) => {
-        const e = zone.entities.get(id);
+      .on('zone.get_entity', ({ id, zone: zid }) => {
+        const e = zoneById(zid).entities.get(id);
         if (!e) throw new Error(`No entity "${id}"`);
         return e.def;
       })
-      .on('zone.spawn', ({ entity }) => zone.spawn(entity).def)
-      .on('zone.update', ({ id, patch }) => zone.update(id, patch))
-      .on('zone.delete', ({ id }) => (zone.remove(id), { deleted: id }))
+      .on('zone.spawn', ({ entity, zone: zid }) => zoneById(zid).spawn(entity).def)
+      .on('zone.update', ({ id, patch, zone: zid }) => zoneById(zid).update(id, patch))
+      .on('zone.delete', ({ id, zone: zid }) => (zoneById(zid).remove(id), { deleted: id }))
       .on('zone.load', ({ zone: data }) => {
+        // A zone file was rewritten: replace it live if it's loaded (otherwise the next load reads it)
         const next = parseZone(data);
-        zone.dispose();
-        zone = new ZoneRuntime(scene, physics, next, tuning.gravity);
-        editor?.attachZone(zone);
+        if (!world.reload(next)) return { zone: next.id, loaded: false };
+        if (next.id === zone().id) editor?.attachZone(zone(), true);
+        editor?.zonesChanged();
         enemies.reset();
         bosses.reset();
+        if (next.id === world.current?.id) respawn();
+        return { zone: next.id, loaded: true, entities: world.zones.get(next.id)!.entities.size };
+      })
+      .on('world.state', () => world.state())
+      .on('world.travel', async ({ zone: id, position }) => {
+        // Start over in another zone (unloads everything else), at its spawn or `position`
+        await world.start(id);
+        editZoneId = id;
+        editor?.attachZone(zone(), true);
+        editor?.zonesChanged();
+        enemies.reset();
+        bosses.reset();
+        combat.clearDrops();
         respawn();
-        return { zone: zone.id, entities: zone.entities.size };
+        if (position) player.teleport(position);
+        return world.state();
       })
       .on('player.state', playerState)
       .on('player.teleport', ({ position, velocity, yaw, pitch }) => {
@@ -497,8 +556,9 @@ async function main() {
       camera,
       rig,
       tuning,
+      world,
       get zone() {
-        return zone;
+        return zone();
       },
       get editor() {
         return editor;

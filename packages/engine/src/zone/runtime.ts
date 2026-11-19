@@ -6,6 +6,8 @@ import { buildCurveRamp } from './curve';
 import { colorNumber, parseEntity, parseZone, type Entity, type Zone } from './schema';
 
 export interface EntityInstance {
+  /** World-unique key, "<zone id>/<entity id>". Game systems key their per-entity state by it. */
+  key: string;
   def: Entity;
   object: THREE.Object3D;
   body?: number;
@@ -86,6 +88,19 @@ export function pickupVisual(itemKind: string) {
   return group;
 }
 
+/** Padding around computed zone bounds (see Zone.bounds): sideways, below, above. */
+const BOUNDS_PAD = { side: 4, below: 10, above: 30 };
+/** Extra reach around entities that aren't built yet (deferred zones). */
+const PENDING_PAD = 20;
+
+export interface ZoneRuntimeOptions {
+  /**
+   * Don't build entities in the constructor: call buildStep() each frame (a time budget per call)
+   * or finish(). Streaming uses this so a zone's bodies and meshes are created over several frames.
+   */
+  deferred?: boolean;
+}
+
 export class ZoneRuntime {
   readonly root = new THREE.Group();
   readonly entities = new Map<string, EntityInstance>();
@@ -97,18 +112,23 @@ export class ZoneRuntime {
   private materials = new Map<number, THREE.Material>();
   private listeners = new Set<(c: ZoneChange) => void>();
   private _editorView = false;
+  /** Entities not built yet (deferred construction). */
+  private pending: Entity[] = [];
+  private _bounds?: THREE.Box3;
 
   constructor(
-    private scene: THREE.Scene,
+    scene: THREE.Scene,
     private physics: Physics,
     zone: Zone,
     private gravity: number,
+    opts: ZoneRuntimeOptions = {},
   ) {
     const { entities, ...meta } = zone;
     this.zoneMeta = meta;
     this.root.name = `zone:${zone.id}`;
     scene.add(this.root);
-    for (const e of entities) this.spawn(e);
+    if (opts.deferred) this.pending = [...entities];
+    else for (const e of entities) this.spawn(e);
   }
 
   static fromJSON(scene: THREE.Scene, physics: Physics, data: unknown, gravity: number) {
@@ -119,8 +139,94 @@ export class ZoneRuntime {
     return this.zoneMeta.id;
   }
 
+  get name() {
+    return this.zoneMeta.name;
+  }
+
+  get neighbours(): readonly string[] {
+    return this.zoneMeta.neighbours;
+  }
+
+  /** Every entity is built (always true unless constructed with `deferred`). */
+  get ready() {
+    return this.pending.length === 0;
+  }
+
+  get pendingCount() {
+    return this.pending.length;
+  }
+
+  /** Build pending entities until performance.now() passes `deadline` (at least one per call). Returns ready. */
+  buildStep(deadline: number) {
+    do {
+      const def = this.pending.shift();
+      if (!def) break;
+      this.spawn(def);
+    } while (performance.now() < deadline);
+    return this.ready;
+  }
+
+  /** Build everything that's still pending, now. */
+  finish() {
+    while (this.pending.length) this.spawn(this.pending.shift()!);
+  }
+
   toJSON(): Zone {
-    return { ...this.zoneMeta, entities: [...this.entities.values()].map((e) => e.def) };
+    return { ...this.zoneMeta, entities: [...[...this.entities.values()].map((e) => e.def), ...this.pending] };
+  }
+
+  /**
+   * Where the player counts as being in this zone: the authored `bounds`, or the geometry's bounds
+   * padded (much more above, for jumps and surf arcs). Editor-only helpers (kill planes, markers) don't count.
+   * While entities are still pending, their positions are included as points.
+   */
+  bounds(): THREE.Box3 {
+    if (this._bounds) return this._bounds;
+    const b = new THREE.Box3();
+    const authored = this.zoneMeta.bounds;
+    if (authored) {
+      b.min.fromArray(authored.min);
+      b.max.fromArray(authored.max);
+    } else {
+      const tmp = new THREE.Box3();
+      this.root.updateMatrixWorld(true);
+      for (const { def, object } of this.entities.values()) {
+        if (object.userData.editorOnly) continue;
+        // Pads count by their position only (a jump pad's arc can reach into the next zone)
+        if (def.type === 'jumpPad' || def.type === 'accelZone') {
+          b.expandByPoint(tmp.min.fromArray(def.position));
+          continue;
+        }
+        b.union(tmp.setFromObject(object));
+      }
+      // Not built yet: a generous box around each position (big pieces like a 200 m lane are only known by their center).
+      // Over-estimating is safe: it only makes the streamer finish building the zone a little early.
+      for (const def of this.pending) {
+        if (def.type === 'killPlane') continue;
+        const half =
+          def.type === 'curveRamp'
+            ? Math.max(...def.points.flatMap((pt) => pt.p.map(Math.abs)))
+            : 'size' in def && Array.isArray(def.size)
+              ? Math.max(...def.size) / 2
+              : 'length' in def
+                ? def.length / 2
+                : 0;
+        const r = PENDING_PAD + half;
+        tmp.min.fromArray(def.position).subScalar(r);
+        tmp.max.fromArray(def.position).addScalar(r);
+        b.union(tmp);
+      }
+      if (!b.isEmpty()) {
+        b.min.x -= BOUNDS_PAD.side;
+        b.min.z -= BOUNDS_PAD.side;
+        b.max.x += BOUNDS_PAD.side;
+        b.max.z += BOUNDS_PAD.side;
+        b.min.y -= BOUNDS_PAD.below;
+        b.max.y += BOUNDS_PAD.above;
+      }
+    }
+    this._bounds = b;
+    return b;
   }
 
   spawnPoint(): { position: THREE.Vector3; yaw: number } {
@@ -146,6 +252,7 @@ export class ZoneRuntime {
   }
 
   private emit(c: ZoneChange) {
+    this._bounds = undefined;
     for (const fn of this.listeners) fn(c);
   }
 
@@ -307,6 +414,10 @@ export class ZoneRuntime {
   }
 
   private build(def: Entity): EntityInstance {
+    return { key: `${this.id}/${def.id}`, ...this.buildParts(def) };
+  }
+
+  private buildParts(def: Entity): Omit<EntityInstance, 'key'> {
     const p = new THREE.Vector3(...def.position);
     const q = eulerQuat(def.rotation);
     const pq = { p: { x: p.x, y: p.y, z: p.z }, q: { x: q.x, y: q.y, z: q.z, w: q.w } };

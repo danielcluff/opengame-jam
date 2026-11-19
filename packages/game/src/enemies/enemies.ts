@@ -6,7 +6,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
-import type { Entity, ZoneRuntime } from '@game/engine';
+import type { Entity, ZoneSet } from '@game/engine';
 import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
 import { capsule, type Player } from '../pmove';
 
@@ -131,7 +131,7 @@ export class EnemySystem {
 
   constructor(
     private physics: Physics,
-    private zone: () => ZoneRuntime,
+    private world: ZoneSet,
     private player: Player,
     private combat: Combat,
     private scene: THREE.Scene,
@@ -223,12 +223,14 @@ export class EnemySystem {
 
   private updateSpawners() {
     const feet = this.player.position;
-    for (const { def } of this.zone().entities.values()) {
+    const seen = new Set<string>();
+    for (const { key, def } of this.world.entities()) {
       if (def.type !== 'enemySpawn') continue;
-      let st = this.spawners.get(def.id);
+      seen.add(key);
+      let st = this.spawners.get(key);
       if (!st) {
         st = { active: false, alive: new Set(), readyAt: 0 };
-        this.spawners.set(def.id, st);
+        this.spawners.set(key, st);
       }
       if (st.active) {
         if (st.alive.size === 0) {
@@ -240,9 +242,17 @@ export class EnemySystem {
       if (this.time < st.readyAt) continue;
       const d = Math.hypot(feet.x - def.position[0], feet.y - def.position[1], feet.z - def.position[2]);
       if (d > def.activation) continue;
-      const ids = this.spawn(def.enemy, new THREE.Vector3(...def.position), def.count, def.radius, def.id);
+      const ids = this.spawn(def.enemy, new THREE.Vector3(...def.position), def.count, def.radius, key);
       st.active = true;
       for (const id of ids) st.alive.add(id);
+    }
+    // Spawner gone (its zone streamed out, or deleted): remove its living enemies. A wave that was
+    // still in progress starts over when the spawner comes back; a cleared one stays cleared.
+    for (const [key, st] of this.spawners) {
+      if (seen.has(key) || !st.alive.size) continue;
+      for (const id of [...st.alive]) this.remove(id);
+      st.active = false;
+      st.readyAt = 0;
     }
   }
 

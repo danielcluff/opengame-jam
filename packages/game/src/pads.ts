@@ -2,7 +2,7 @@
 // volume) and kill planes (feet passing down through the plane).
 
 import * as THREE from 'three/webgpu';
-import { eulerQuat, jumpPadVelocity, type ZoneRuntime } from '@game/engine';
+import { eulerQuat, jumpPadVelocity, type ZoneSet } from '@game/engine';
 import type { Player } from './pmove';
 
 const tmp = new THREE.Vector3();
@@ -12,7 +12,7 @@ export class PadSystem {
   private touching = new Set<string>();
 
   constructor(
-    private zone: () => ZoneRuntime,
+    private world: ZoneSet,
     private gravity: () => number,
   ) {}
 
@@ -21,7 +21,7 @@ export class PadSystem {
     const feet = player.position;
     const now = new Set<string>();
 
-    for (const { def } of this.zone().entities.values()) {
+    for (const { key, def } of this.world.entities()) {
       if (def.type === 'killPlane') {
         const qInv = eulerQuat(def.rotation).invert();
         const origin = new THREE.Vector3(...def.position);
@@ -45,8 +45,8 @@ export class PadSystem {
         tmp.set(feet.x - def.position[0], feet.y - def.position[1], feet.z - def.position[2]).applyQuaternion(qInv);
         if (tmp.y < -0.3 || tmp.y > 1.0) continue;
         if (Math.hypot(tmp.x, tmp.z) > def.radius) continue;
-        now.add(def.id);
-        if (!this.touching.has(def.id)) {
+        now.add(key);
+        if (!this.touching.has(key)) {
           const v = jumpPadVelocity(
             new THREE.Vector3(feet.x, feet.y, feet.z),
             new THREE.Vector3(...def.target),
@@ -69,7 +69,7 @@ export class PadSystem {
           inside = Math.abs(tmp.x) <= w / 2 + r && Math.abs(tmp.y) <= h / 2 + r && Math.abs(tmp.z) <= l / 2 + r;
         }
         if (!inside) continue;
-        now.add(def.id);
+        now.add(key);
         const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(q).normalize();
         const v = player.velocity;
         const along = v.x * dir.x + v.y * dir.y + v.z * dir.z;

@@ -11,7 +11,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
-import type { Entity, ZoneRuntime } from '@game/engine';
+import type { Entity, ZoneSet } from '@game/engine';
 import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
 import { closestSegmentSegment, type EnemySystem } from '../enemies/enemies';
 import { capsule, type Player } from '../pmove';
@@ -93,15 +93,13 @@ class GarbageCollector {
   private time = 0;
 
   constructor(
+    /** World key ("<zone>/<entity id>"). */
+    readonly id: string,
     readonly def: BossDef,
     private sys: BossSystem,
   ) {
     this.pos = new THREE.Vector3(...def.position);
     this.build();
-  }
-
-  get id() {
-    return this.def.id;
   }
 
   get hp() {
@@ -119,7 +117,7 @@ class GarbageCollector {
   private build() {
     const t = gcTuning;
     const physics = this.sys.physics;
-    this.root.name = `boss:${this.def.id}`;
+    this.root.name = `boss:${this.id}`;
     // Hull (visual) + core + plates + arms
     const hullMat = new THREE.MeshStandardMaterial({ color: 0x14161f, emissive: t.color, emissiveIntensity: 0.12, roughness: 0.5 });
     const hull = new THREE.Mesh(new THREE.CylinderGeometry(t.bodyRadius * 0.9, t.bodyRadius, t.bodyHeight, 24), hullMat);
@@ -363,7 +361,7 @@ export class BossSystem {
 
   constructor(
     readonly physics: Physics,
-    readonly zone: () => ZoneRuntime,
+    readonly world: ZoneSet,
     readonly player: Player,
     readonly combat: Combat,
     readonly enemies: EnemySystem,
@@ -387,14 +385,14 @@ export class BossSystem {
 
   private syncFromZone() {
     const seen = new Set<string>();
-    for (const { def } of this.zone().entities.values()) {
+    for (const { key, def } of this.world.entities()) {
       if (def.type !== 'boss') continue;
-      seen.add(def.id);
-      const cur = this.bosses.get(def.id);
+      seen.add(key);
+      const cur = this.bosses.get(key);
       // New boss, or its definition was edited while dormant: (re)build it
       if (!cur || (cur.phase === 'dormant' && JSON.stringify(cur.def) !== JSON.stringify(def))) {
         cur?.dispose();
-        this.bosses.set(def.id, new GarbageCollector(def, this));
+        this.bosses.set(key, new GarbageCollector(key, def, this));
       }
     }
     for (const [id, b] of this.bosses) {

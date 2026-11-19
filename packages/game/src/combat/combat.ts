@@ -7,7 +7,7 @@
 
 import * as THREE from 'three/webgpu';
 import type { Physics, Hit } from '@game/box3d-wasm';
-import { pickupVisual, type Entity, type ZoneRuntime } from '@game/engine';
+import { pickupVisual, type Entity, type ZoneSet } from '@game/engine';
 import { capsule, type Player } from '../pmove';
 import { Health, HEALTH_RULES } from './health';
 import { CombatHud } from './hud';
@@ -151,7 +151,7 @@ export class Combat {
 
   constructor(
     private physics: Physics,
-    private zone: () => ZoneRuntime,
+    private world: ZoneSet,
     private player: Player,
     private aimSource: AimSource,
     scene: THREE.Scene,
@@ -416,18 +416,18 @@ export class Combat {
 
   /** Training dummies as a target provider. */
   private dummyProvider(): TargetProvider {
-    const zone = this.zone;
+    const world = this.world;
     const feetOf = (def: DummyDef) => ({ x: def.position[0], y: def.position[1], z: def.position[2] });
     return {
       targets: () => {
         const out: CombatTarget[] = [];
-        for (const { def } of zone().entities.values()) {
+        for (const { key, def } of world.entities()) {
           if (def.type !== 'dummy') continue;
-          const st = this.dummies.get(def.id);
+          const st = this.dummies.get(key);
           if (!st || st.deadUntil > 0) continue;
           const feet = feetOf(def);
           out.push({
-            id: def.id,
+            id: key,
             center: () => new THREE.Vector3(feet.x, feet.y + 0.9, feet.z),
             distance: (p) => this.surfaceDistance(p, feet),
             labelPos: () => new THREE.Vector3(feet.x, feet.y + 2.2, feet.z),
@@ -436,7 +436,7 @@ export class Combat {
         return out;
       },
       shapeOwner: (shape) => {
-        const owner = zone().entityOfShape(shape);
+        const owner = world.entityOfShape(shape);
         const st = owner ? this.dummies.get(owner) : undefined;
         if (!st) return null;
         return st.deadUntil > 0 ? 'dead' : owner!;
@@ -448,7 +448,7 @@ export class Combat {
         st.hp -= amount;
         st.flash = 0.1;
         if (st.hp > 0) return { dealt, killed: false };
-        const def = zone().entities.get(id)!.def as DummyDef;
+        const def = world.get(id)!.def as DummyDef;
         st.deadUntil = this.time + Math.max(def.respawn, 0.01);
         return { dealt, killed: true };
       },
@@ -456,8 +456,8 @@ export class Combat {
   }
 
   private pushBody(hit: Hit, dir: THREE.Vector3, impulse: number) {
-    const owner = this.zone().entityOfShape(hit.shape);
-    const def = owner ? this.zone().entities.get(owner)?.def : undefined;
+    const owner = this.world.entityOfShape(hit.shape);
+    const def = owner ? this.world.get(owner)?.def : undefined;
     // Only dynamic bodies: zone crates and runtime boxes (which have no zone owner)
     if (hit.body >= 0 && (!owner || def?.type === 'dynamicBox')) this.physics.applyImpulse(hit.body, { x: dir.x * impulse, y: dir.y * impulse, z: dir.z * impulse });
   }
@@ -805,13 +805,13 @@ export class Combat {
 
   private syncDummies() {
     const seen = new Set<string>();
-    for (const { def } of this.zone().entities.values()) {
+    for (const { key, def } of this.world.entities()) {
       if (def.type !== 'dummy') continue;
-      seen.add(def.id);
-      let st = this.dummies.get(def.id);
+      seen.add(key);
+      let st = this.dummies.get(key);
       if (!st || st.max !== def.health) {
         st = { hp: def.health, max: def.health, deadUntil: 0, flash: 0 };
-        this.dummies.set(def.id, st);
+        this.dummies.set(key, st);
       }
       if (st.deadUntil > 0 && this.time >= st.deadUntil) {
         st.hp = st.max;
@@ -864,14 +864,14 @@ export class Combat {
       this.sfx.play('pickup');
       this.removeDrop(i);
     }
-    for (const { def } of this.zone().entities.values()) {
+    for (const { key, def } of this.world.entities()) {
       if (def.type !== 'pickup') continue;
-      if ((this.pickupReady.get(def.id) ?? 0) > this.time) continue;
+      if ((this.pickupReady.get(key) ?? 0) > this.time) continue;
       const item = new THREE.Vector3(def.position[0], def.position[1] + 0.8, def.position[2]);
       if (this.surfaceDistance(item, feet) > 0.6) continue;
       const msg = this.applyPickup(def);
       if (!msg) continue;
-      this.pickupReady.set(def.id, this.time + (def.respawn ?? PICKUP_RESPAWN[def.item]));
+      this.pickupReady.set(key, this.time + (def.respawn ?? PICKUP_RESPAWN[def.item]));
       this.hud.message(msg);
       this.sfx.play('pickup');
     }
@@ -906,10 +906,9 @@ export class Combat {
   // Render
 
   render(dt: number, camera: THREE.Camera) {
-    const zone = this.zone();
-    for (const { def, object } of zone.entities.values()) {
+    for (const { key, def, object } of this.world.entities()) {
       if (def.type === 'dummy') {
-        const st = this.dummies.get(def.id);
+        const st = this.dummies.get(key);
         object.visible = !st || st.deadUntil === 0;
         const body = object.getObjectByName('body') as THREE.Mesh | undefined;
         if (st && body) {
@@ -918,7 +917,7 @@ export class Combat {
           this.hpBar(object, st, camera);
         }
       } else if (def.type === 'pickup') {
-        const ready = (this.pickupReady.get(def.id) ?? 0) <= this.time;
+        const ready = (this.pickupReady.get(key) ?? 0) <= this.time;
         const item = object.getObjectByName('item');
         if (item) {
           item.visible = ready;

@@ -10,7 +10,10 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
 ## Layout & commands
 - `packages/box3d-wasm`: Box3D physics (WASM + TS `Physics` wrapper). `dist/` is committed. Rebuild with `pnpm build:wasm` (needs emsdk).
 - `packages/engine`: zone schema (`zone/schema.ts`, zod, shared with the MCP server), `ZoneRuntime` (builds visuals and
-  colliders from zone JSON, live edits), `DevBridge` (dev-only WebSocket client to the MCP server).
+  colliders from zone JSON, live edits), `World` (`world.ts`: streams zones, current + `neighbours` loaded, budgeted
+  builds), `DevBridge` (dev-only WebSocket client to the MCP server).
+- Game systems take the `World` as a `ZoneSet` and key per-entity state by `EntityInstance.key` (`"<zone>/<id>"`),
+  never by bare entity id (ids are only unique within a zone).
 - `packages/game`: player movement (`pmove.ts`), pads, third-person camera, combat (`combat/`: Q3-style health/armor,
   9 weapons in `weapons.ts`, projectiles/splash/knockback, pickups, training dummies, placeholder VFX/HUD/SFX).
   Combat runs in the fixed tick; MCP `play_run_script` accepts `fire` and per-step `weapon`.
@@ -25,7 +28,11 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   MCP `editor_view` opens it and aims its camera, so `screenshot` can show a build from any angle.
   Curve ramps (`curveRamp`): select one, click anchors/handles to edit, N = draw mode (click to add, drag for handles),
   Alt-drag breaks a handle's mirror. Geometry/colliders come from `packages/engine/src/zone/curve.ts`.
-- `apps/sandbox`: dev entry point. `pnpm dev` → http://localhost:5173 (`?zone=<id>`). `window.__sandbox` exposes internals.
+- `apps/sandbox`: dev entry point. `pnpm dev` → http://localhost:5173 (`?zone=<id>` = start zone; `?zone=hub` for the
+  streaming test chain hub → connector-1 → arena-1). `window.__sandbox` exposes internals (`world`, `zone` = edited zone).
+- Editor + streaming: the editor edits one loaded zone (picker in the toolbar; clicking an entity in another zone
+  switches). Streaming pauses while the editor is open. Save writes every loaded zone with unsaved edits.
+  MCP live entity tools take an optional `zone`; `world_state` / `world_travel` for streaming.
 - `content/zones/<id>/zone.json`: level data, served at runtime (Vite `publicDir`) and shipped in the build.
   Always write zone files through `serializeZone` (editor save, MCP zone tools do): defaults dropped, stable key order, inline vectors.
 - After changing `packages/editor/src/vite-plugin.ts`, restart the dev server (Node caches config-time imports).

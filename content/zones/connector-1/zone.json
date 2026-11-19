@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "id": "connector-1",
+  "name": "Connector 1",
+  "neighbours": [
+    "hub",
+    "arena-1"
+  ],
+  "entities": [
+    {
+      "id": "lane",
+      "type": "box",
+      "position": [0, 3.5, -150],
+      "size": [10, 1, 200],
+      "color": "#00e5ff",
+      "surface": "skate"
+    },
+    {
+      "id": "rail-l",
+      "group": "rails",
+      "type": "box",
+      "position": [-5.25, 4.75, -150],
+      "size": [0.5, 1.5, 200],
+      "color": "#ff00cc"
+    },
+    {
+      "id": "rail-r",
+      "group": "rails",
+      "type": "box",
+      "position": [5.25, 4.75, -150],
+      "size": [0.5, 1.5, 200],
+      "color": "#ff00cc"
+    },
+    {
+      "id": "boost-1",
+      "group": "boosts",
+      "type": "accelZone",
+      "position": [0, 6, -75],
+      "size": [10, 4, 6],
+      "speed": 28
+    },
+    {
+      "id": "boost-2",
+      "group": "boosts",
+      "type": "accelZone",
+      "position": [0, 6, -125],
+      "size": [10, 4, 6],
+      "speed": 28
+    },
+    {
+      "id": "boost-3",
+      "group": "boosts",
+      "type": "accelZone",
+      "position": [0, 6, -175],
+      "size": [10, 4, 6],
+      "speed": 28
+    },
+    {
+      "id": "boost-4",
+      "group": "boosts",
+      "type": "accelZone",
+      "position": [0, 6, -215],
+      "size": [10, 4, 6],
+      "speed": 28
+    },
+    {
+      "id": "drones",
+      "type": "enemySpawn",
+      "position": [0, 4, -170],
+      "enemy": "drone",
+      "count": 3,
+      "respawn": 0
+    },
+    {
+      "id": "exit-pad",
+      "name": "To arena 1",
+      "type": "jumpPad",
+      "position": [0, 4, -246],
+      "target": [0, 0, -345],
+      "apex": 8
+    },
+    {
+      "id": "kill",
+      "type": "killPlane",
+      "position": [0, -30, -150],
+      "size": [120, 260]
+    }
+  ]
+}

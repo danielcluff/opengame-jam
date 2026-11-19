@@ -208,8 +208,16 @@ export const Zone = z.object({
   version: z.literal(1),
   id: z.string().regex(/^[a-z0-9-]+$/),
   name: z.string(),
-  /** Neighbouring zone ids (streaming). */
+  /**
+   * Neighbouring zone ids. While the player is in this zone, its neighbours are loaded too, so a
+   * connector's far end is ready by the time the player gets there.
+   */
   neighbours: z.array(z.string()).default([]),
+  /**
+   * World-space box the player counts as "in this zone" (streaming, respawn checkpoint, editor target).
+   * Omitted: the bounds of the zone's geometry, padded (taller above, for jumps and surf arcs).
+   */
+  bounds: z.object({ min: Vec3, max: Vec3 }).optional(),
   entities: z.array(Entity),
 });
 export type Zone = z.infer<typeof Zone>;
@@ -276,7 +284,7 @@ export function serializeZone(zone: Zone): string {
     return out;
   });
   const json = JSON.stringify(
-    { version: zone.version, id: zone.id, name: zone.name, neighbours: zone.neighbours, entities },
+    { version: zone.version, id: zone.id, name: zone.name, neighbours: zone.neighbours, bounds: zone.bounds, entities },
     null,
     2,
   );

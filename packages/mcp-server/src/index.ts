@@ -24,8 +24,11 @@ const server = new McpServer(
     instructions: [
       'Tools for building and testing the game.',
       'File tools (zones_list, zone_read, zone_validate, zone_write) work on content/zones/<id>/zone.json and need nothing running.',
-      'Live tools (game_status, entity_*, zone_save, screenshot, player_*, play_run_script, tuning_*) drive the running dev build',
+      'Live tools (game_status, entity_*, zone_save, world_*, screenshot, player_*, play_run_script, tuning_*) drive the running dev build',
       '(`pnpm dev`, http://localhost:5173). Live entity edits change the running game only; call zone_save to persist them.',
+      'The world streams: the zone the player is in plus its `neighbours` are loaded. Live entity tools act on the zone being edited',
+      '(the player\'s zone unless the editor picked another) or on any loaded zone via `zone`. world_state lists loaded zones and their bounds;',
+      'world_travel starts over in another zone.',
       'Units are meters, +Y up, rotations are Euler degrees [x, y, z] applied YXZ. Surf ramps need angle > ~46° to be surfable.',
       'Use zone_read on movement-test to see example entities of every type.',
       'Never deploy or publish the game: that needs explicit approval from the user.',
@@ -119,7 +122,7 @@ server.registerTool(
   'zone_write',
   {
     description:
-      'Validate and write a whole zone file. If the running game has this zone loaded and reload is true, it reloads it live.',
+      'Validate and write a whole zone file. If the running game has this zone loaded and reload is true, it reloads it live (unsaved live edits to it are lost).',
     inputSchema: { zone: z.string(), data: z.unknown(), reload: z.boolean().default(true) },
   },
   ({ zone, data, reload }) =>
@@ -127,14 +130,16 @@ server.registerTool(
       const parsed = await writeZone(zone, data);
       let live = 'game not connected';
       if (reload && bridge.connected) {
-        const status = await bridge.call<{ zone: string }>('status');
-        live = status.zone === zone ? JSON.stringify(await bridge.call('zone.load', { zone: parsed })) : `game has "${status.zone}" loaded, not reloaded`;
+        const r = await bridge.call<{ loaded: boolean }>('zone.load', { zone: parsed });
+        live = r.loaded ? JSON.stringify(r) : 'zone not loaded in the game; it reads the new file when it streams in';
       }
       return text({ written: path.relative(ROOT, zonePath(zone)), entities: parsed.entities.length, live });
     }),
 );
 
 // ---------- live tools ----------
+
+const liveZone = z.string().optional().describe('Loaded zone id (default: the zone being edited, normally the one the player is in)');
 
 server.registerTool(
   'game_status',
@@ -148,14 +153,14 @@ server.registerTool(
 
 server.registerTool(
   'entity_list',
-  { description: 'List entities in the live zone (id, type, name, position).', inputSchema: {}, annotations: ro },
-  () => attempt(async () => text(await bridge.call('zone.list_entities'))),
+  { description: 'List entities in a live zone (id, type, name, position).', inputSchema: { zone: liveZone }, annotations: ro },
+  ({ zone }) => attempt(async () => text(await bridge.call('zone.list_entities', { zone }))),
 );
 
 server.registerTool(
   'entity_get',
-  { description: 'Full definition of one live entity.', inputSchema: { id: z.string() }, annotations: ro },
-  ({ id }) => attempt(async () => text(await bridge.call('zone.get_entity', { id }))),
+  { description: 'Full definition of one live entity.', inputSchema: { id: z.string(), zone: liveZone }, annotations: ro },
+  ({ id, zone }) => attempt(async () => text(await bridge.call('zone.get_entity', { id, zone }))),
 );
 
 server.registerTool(
@@ -166,12 +171,12 @@ server.registerTool(
       'curveRamp {points: [{p, in?, out?, roll?}] (Bézier anchors, handles relative to p, local to position), profile?: surf|flat, halfWidth?, angle?, thickness?, resolution?}, ' +
       'jumpPad {target, apex?, radius?}, accelZone {size?: [w, h, l] volume centered on position, speed?; boosts along local -Z while overlapped, not solid}, spawn, dummy {health?, respawn?} (training target), boss {boss: garbageCollector, activation? (m)}, enemySpawn {enemy: crawler|drone, count?, radius?, activation? (m), respawn? (s, 0 = once)}, pickup {item: health|healthSmall|megaHealth|armorShard|armor|heavyArmor|weapon|ammo, weapon? (for weapon/ammo)}, killPlane {size?: [w, l]} (player dies passing down through it; put it under the map), dynamicBox {size?, density?}. ' +
       'All need id, type, position; rotation optional. Call zone_save to persist.',
-    inputSchema: { entity: z.record(z.string(), z.unknown()) },
+    inputSchema: { entity: z.record(z.string(), z.unknown()), zone: liveZone },
   },
-  ({ entity }) =>
+  ({ entity, zone }) =>
     attempt(async () => {
       parseEntity(entity); // fail fast with a readable error
-      return text(await bridge.call('zone.spawn', { entity }));
+      return text(await bridge.call('zone.spawn', { entity, zone }));
     }),
 );
 
@@ -179,26 +184,47 @@ server.registerTool(
   'entity_update',
   {
     description: 'Shallow-merge fields into a live entity and rebuild it (e.g. {"position": [0, 2, 0]}). Type cannot change.',
-    inputSchema: { id: z.string(), patch: z.record(z.string(), z.unknown()) },
+    inputSchema: { id: z.string(), patch: z.record(z.string(), z.unknown()), zone: liveZone },
   },
-  ({ id, patch }) => attempt(async () => text(await bridge.call('zone.update', { id, patch }))),
+  ({ id, patch, zone }) => attempt(async () => text(await bridge.call('zone.update', { id, patch, zone }))),
 );
 
 server.registerTool(
   'entity_delete',
-  { description: 'Remove an entity from the live zone.', inputSchema: { id: z.string() }, annotations: { destructiveHint: true } },
-  ({ id }) => attempt(async () => text(await bridge.call('zone.delete', { id }))),
+  { description: 'Remove an entity from a live zone.', inputSchema: { id: z.string(), zone: liveZone }, annotations: { destructiveHint: true } },
+  ({ id, zone }) => attempt(async () => text(await bridge.call('zone.delete', { id, zone }))),
 );
 
 server.registerTool(
   'zone_save',
-  { description: 'Write the live zone (with all live edits) back to its zone.json file.', inputSchema: {} },
-  () =>
+  { description: 'Write a live zone (with all live edits) back to its zone.json file.', inputSchema: { zone: liveZone } },
+  ({ zone: id }) =>
     attempt(async () => {
-      const zone = await bridge.call<Zone>('zone.get');
+      const zone = await bridge.call<Zone>('zone.get', { zone: id });
       const parsed = await writeZone(zone.id, zone);
       return text({ written: path.relative(ROOT, zonePath(parsed.id)), entities: parsed.entities.length });
     }),
+);
+
+server.registerTool(
+  'world_state',
+  {
+    description:
+      'Streaming state: the zone the player is in, the respawn checkpoint zone, loaded zones (entities, pending builds, neighbours, ' +
+      'bounds, build time, seconds until unload), zones still fetching, and zones that failed to load.',
+    inputSchema: {},
+    annotations: ro,
+  },
+  () => attempt(async () => text(await bridge.call('world.state'))),
+);
+
+server.registerTool(
+  'world_travel',
+  {
+    description: 'Unload everything and start in another zone, at its spawn (or `position`). Unsaved live edits stay in memory for this session.',
+    inputSchema: { zone: z.string(), position: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional() },
+  },
+  ({ zone, position }) => attempt(async () => text(await bridge.call('world.travel', { zone, position }))),
 );
 
 server.registerTool(

@@ -1,6 +1,8 @@
 // In-game level editor (dev builds only). Toggle with the backquote key.
 // Edits go through History (undo/redo) into ZoneRuntime, so the game, the editor and the MCP server
 // all see the same live zone. Save writes content/zones/<id>/zone.json via the Vite dev plugin.
+// With streaming, several zones are loaded at once: the editor edits one (host.zone()), clicking an
+// entity in another loaded zone switches to it, and Save writes every loaded zone with unsaved edits.
 
 import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
@@ -17,7 +19,12 @@ export interface EditorHost {
   renderer: THREE.WebGPURenderer;
   scene: THREE.Scene;
   physics: Physics;
+  /** The zone being edited. */
   zone(): ZoneRuntime;
+  /** Every loaded zone (picking, editor-only helpers, Slopes view). Defaults to [zone()]. */
+  zones?(): ZoneRuntime[];
+  /** Edit another loaded zone. The host switches and calls attachZone(). */
+  setEditZone?(id: string): void;
   /** The gameplay camera; the editor starts from its view the first time it opens. */
   gameCamera: THREE.PerspectiveCamera;
   /** Leave the editor and play from this spot. */
@@ -56,7 +63,10 @@ export class Editor {
   selected: string | null = null;
   /** Outliner group selected instead of a single entity. */
   selectedGroup: string | null = null;
-  dirty = false;
+  /** Zones with edits that aren't saved yet. */
+  private dirtyZones = new Set<string>();
+  /** The runtime attachZone() was last called with. */
+  attached?: ZoneRuntime;
 
   private yaw = 0;
   private pitch = -0.3;
@@ -92,6 +102,7 @@ export class Editor {
     toast: HTMLDivElement;
     buttons: Record<string, HTMLButtonElement>;
     save: HTMLButtonElement;
+    zoneSelect: HTMLSelectElement;
   };
   /** True if the editor was open before a page reload; the host should call open(). */
   readonly restoreOpen: boolean;
@@ -156,14 +167,23 @@ export class Editor {
   // ---------------------------------------------------------------------------------------------
   // Lifecycle
 
-  /** Call after the host replaces its ZoneRuntime (e.g. zone.load). */
-  attachZone(zone: ZoneRuntime) {
+  /** Unsaved edits in the zone being edited. */
+  get dirty() {
+    return this.dirtyZones.has(this.host.zone().id);
+  }
+
+  /**
+   * Call after the host switches the edited zone, or replaces a zone's runtime. `reloaded` = it was
+   * just loaded from its file, so it has no unsaved edits. Undo history is per zone and starts over.
+   */
+  attachZone(zone: ZoneRuntime, reloaded = false) {
+    this.attached = zone;
     this.unsubscribe?.();
     this.unsubscribe = zone.onChange((c) => this.onZoneChange(c));
     zone.editorView = this.active;
     if (this.active) this.slopes.apply(zone);
     this.history.clear();
-    this.dirty = false;
+    if (reloaded) this.dirtyZones.delete(zone.id);
     if (this.selected && !zone.entities.has(this.selected)) this.selected = null;
     this.reattach();
     this.queueRefresh();
@@ -178,9 +198,11 @@ export class Editor {
     if (this.active) return;
     this.active = true;
     if (!this.hasView) this.copyGameView();
-    this.host.zone().resetDynamics();
-    this.host.zone().editorView = true;
-    this.slopes.apply(this.host.zone());
+    for (const z of this.allZones()) {
+      z.resetDynamics();
+      z.editorView = true;
+      this.slopes.apply(z);
+    }
     const fog = this.host.scene.fog;
     if (fog instanceof THREE.Fog) {
       this.gameFog = { near: fog.near, far: fog.far };
@@ -203,11 +225,11 @@ export class Editor {
     this.stopLooking();
     this.picking = null;
     this.ui.root.style.display = 'none';
-    this.host.zone().editorView = false;
+    for (const z of this.allZones()) z.editorView = false;
     if (this.slopes.enabled) {
       // back to normal materials while playing; re-applied on open
       this.slopes.enabled = false;
-      this.slopes.apply(this.host.zone());
+      for (const z of this.allZones()) this.slopes.apply(z);
       this.slopes.enabled = true;
     }
     const fog = this.host.scene.fog;
@@ -278,8 +300,10 @@ export class Editor {
     const p = this.camera.position;
     return {
       open: this.active,
+      zone: this.host.zone().id,
       selected: this.selected,
       dirty: this.dirty,
+      unsavedZones: [...this.dirtyZones],
       camera: { position: [r2(p.x), r2(p.y), r2(p.z)], yaw: r3(this.yaw), pitch: r3(this.pitch) },
       canUndo: this.history.canUndo,
       canRedo: this.history.canRedo,
@@ -498,22 +522,39 @@ export class Editor {
     if (this.history.redo()) this.toast('Redo');
   }
 
+  /** Save the edited zone, plus any other loaded zone with unsaved edits. */
   async save() {
-    const zone = this.host.zone().toJSON();
-    try {
-      const res = await fetch(`__editor/zone/${zone.id}`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(zone),
-      });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error ?? res.statusText);
-      this.dirty = false;
-      this.updateToolbar();
-      this.toast(`Saved ${body.path}`);
-    } catch (e) {
-      this.toast(`Save failed: ${e instanceof Error ? e.message : e}`, true);
+    const edit = this.host.zone();
+    const zones = [edit, ...this.allZones().filter((z) => z !== edit && this.dirtyZones.has(z.id))];
+    const saved: string[] = [];
+    for (const z of zones) {
+      const zone = z.toJSON();
+      try {
+        const res = await fetch(`__editor/zone/${zone.id}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(zone),
+        });
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error ?? res.statusText);
+        this.dirtyZones.delete(zone.id);
+        saved.push(body.path);
+      } catch (e) {
+        this.toast(`Save of ${zone.id} failed: ${e instanceof Error ? e.message : e}`, true);
+        break;
+      }
     }
+    this.updateToolbar();
+    if (saved.length) this.toast(`Saved ${saved.join(', ')}`);
+  }
+
+  private allZones() {
+    return this.host.zones?.() ?? [this.host.zone()];
+  }
+
+  /** The host's set of loaded zones changed: refresh the zone picker. */
+  zonesChanged() {
+    if (this.ui) this.updateToolbar();
   }
 
   playHere() {
@@ -571,7 +612,7 @@ export class Editor {
   // Zone sync
 
   private onZoneChange(c: ZoneChange) {
-    this.dirty = true;
+    this.dirtyZones.add(this.host.zone().id);
     if (this.slopes.enabled && this.active) this.slopes.apply(this.host.zone());
     if (c.kind === 'rename' && c.from === this.selected) this.selected = c.id;
     if (c.kind === 'remove' && c.id === this.selected) this.selected = null;
@@ -708,11 +749,20 @@ export class Editor {
       return;
     }
     if (this.curve.pick(this.raycaster)) return; // curve anchor/handle of the selected curve ramp
-    const hits = this.raycaster.intersectObjects(this.host.zone().root.children, true);
+    const zones = this.allZones();
+    const hits = this.raycaster.intersectObjects(zones.map((z) => z.root), true);
     for (const h of hits) {
       let o: THREE.Object3D | null = h.object;
       while (o && o.userData.entityId === undefined) o = o.parent;
-      if (o) return this.select(o.userData.entityId);
+      if (!o) continue;
+      const id = o.userData.entityId as string;
+      // An entity in another loaded zone: edit that zone
+      const owner = zones.find((z) => z.entities.get(id)?.object === o);
+      if (owner && owner !== this.host.zone() && this.host.setEditZone) {
+        this.host.setEditZone(owner.id);
+        this.toast(`Editing zone ${owner.id}`);
+      }
+      return this.select(id);
     }
     this.select(null);
   }
@@ -825,7 +875,7 @@ export class Editor {
     });
     add('slopes', 'Slopes', SLOPE_LEGEND, () => {
       this.slopes.enabled = !this.slopes.enabled;
-      this.slopes.apply(this.host.zone());
+      for (const z of this.allZones()) this.slopes.apply(z);
       this.updateToolbar();
       this.persist();
       if (this.slopes.enabled) this.toast(SLOPE_LEGEND);
@@ -834,7 +884,15 @@ export class Editor {
     add('undo', 'Undo', 'Undo (⌘Z)', () => this.undo());
     add('redo', 'Redo', 'Redo (⇧⌘Z)', () => this.redo());
     sep();
-    const save = add('save', 'Save', 'Save zone file (⌘S)', () => void this.save());
+    const zoneSelect = document.createElement('select');
+    zoneSelect.className = 'ed-zone';
+    zoneSelect.title = 'Zone being edited (clicking an entity in another loaded zone also switches)';
+    zoneSelect.onchange = () => {
+      this.host.setEditZone?.(zoneSelect.value);
+      zoneSelect.blur();
+    };
+    bar.append(zoneSelect);
+    const save = add('save', 'Save', 'Save zone file (⌘S). Also saves other loaded zones with unsaved edits.', () => void this.save());
     add('play', 'Play here', 'Play from the camera position (P)', () => this.playHere());
     add('close', 'Close', 'Close editor (`)', () => this.close());
 
@@ -872,7 +930,7 @@ export class Editor {
     root.append(toast);
 
     document.body.append(root);
-    this.ui = { root, list, filter, inspector, toast, buttons, save };
+    this.ui = { root, list, filter, inspector, toast, buttons, save, zoneSelect };
 
     // Keep the inspector below the toolbar. At high zoom the toolbar gets wider (and can wrap), and a
     // fixed offset would let the inspector cover it.
@@ -1008,8 +1066,21 @@ export class Editor {
     b.slopes.classList.toggle('on', this.slopes.enabled);
     b.undo.disabled = !this.history.canUndo;
     b.redo.disabled = !this.history.canRedo;
-    this.ui.save.textContent = this.dirty ? 'Save •' : 'Save';
-    this.ui.save.classList.toggle('ed-dirty', this.dirty);
+    const unsaved = this.dirty || this.allZones().some((z) => this.dirtyZones.has(z.id));
+    this.ui.save.textContent = unsaved ? 'Save •' : 'Save';
+    this.ui.save.classList.toggle('ed-dirty', unsaved);
+    const sel = this.ui.zoneSelect;
+    const zones = this.allZones();
+    const edit = this.host.zone().id;
+    const sig = zones.map((z) => z.id + (this.dirtyZones.has(z.id) ? '*' : '')).join(',') + '|' + edit;
+    if (sel.dataset.sig !== sig) {
+      sel.dataset.sig = sig;
+      sel.replaceChildren(
+        ...zones.map((z) => Object.assign(document.createElement('option'), { value: z.id, textContent: `${z.id}${this.dirtyZones.has(z.id) ? ' •' : ''}` })),
+      );
+      sel.value = edit;
+    }
+    sel.style.display = zones.length > 1 ? '' : 'none';
   }
 
   private toastTimer = 0;

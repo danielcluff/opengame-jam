@@ -21,7 +21,7 @@ as buffer (re-submissions are allowed until close, and each one goes back throug
 - [x] Health/armor (Q3 rules), hit feedback (hit markers, damage numbers, sounds). Boss parts model still to do
 - [x] Bit Crawlers (swarm) + Glitch Drones, enemy spawners
 - [x] Editor v1: gizmos, palette, outliner, inspector, undo/redo, save to disk, play-in-editor, surf-angle (Slopes) view
-- [ ] Zone streaming: hub ↔ connector ↔ arena
+- [x] Zone streaming: hub ↔ connector ↔ arena (test chain `hub` → `connector-1` → `arena-1`)
 - [x] **Boss 1 prototype** (Garbage Collector): armor plates → weak point, 2 phases (arena-shrinking floor not done)
 - [ ] Toon shader + neon world material v1, bloom
 - [ ] **Character pipeline test:** player concept → Meshy → rig → one mocap clip → in-game with toon shader

@@ -1,0 +1,329 @@
+// World streaming: one shared coordinate space cut into zones (content/zones/<id>/zone.json).
+//
+// The zone the player is in is "current". Current + its neighbours stay loaded; other zones unload a
+// few seconds after they stop being needed. Loading = fetch + parse (async), then the zone's bodies and
+// meshes are built over several frames within a per-frame time budget. If the player gets inside a zone
+// that's still building, the rest is built at once (a hitch beats falling through the floor).
+//
+// Game systems read entities across every loaded zone through this class (the ZoneSet interface), so
+// enemies, pickups, pads and bosses work in whichever zones are loaded. Entities are addressed by
+// EntityInstance.key ("<zone>/<id>"), since ids are only unique within a zone.
+
+import * as THREE from 'three/webgpu';
+import type { Physics } from '@game/box3d-wasm';
+import { ZoneRuntime, type EntityInstance, type SurfaceInfo, type ZoneChange } from './zone/runtime';
+import type { Zone } from './zone/schema';
+
+/** Read access to entities in every loaded zone. */
+export interface ZoneSet {
+  entities(): Iterable<EntityInstance>;
+  get(key: string): EntityInstance | undefined;
+  /** Key of the entity that owns a physics shape. */
+  entityOfShape(shape: number): string | undefined;
+  surfaceOf(shape: number): SurfaceInfo | undefined;
+}
+
+export interface WorldOptions {
+  scene: THREE.Scene;
+  physics: Physics;
+  gravity: number;
+  /** Fetch and validate a zone file. */
+  fetchZone(id: string): Promise<Zone>;
+  /** Seconds a zone stays loaded after it stops being needed. */
+  unloadDelay?: number;
+}
+
+export type WorldEvent =
+  | { kind: 'loaded'; zone: ZoneRuntime }
+  | { kind: 'unloaded'; id: string }
+  | { kind: 'entered'; zone: ZoneRuntime; from: string | null }
+  | { kind: 'change'; zone: ZoneRuntime; change: ZoneChange }
+  | { kind: 'error'; id: string; error: string };
+
+interface Slot {
+  zone: ZoneRuntime;
+  /** performance.now() when it stopped being needed (null = needed). */
+  unneededSince: number | null;
+  /** When loading started, for the load-time stat. */
+  started: number;
+  builtMs?: number;
+  off: () => void;
+}
+
+type Point = { x: number; y: number; z: number };
+
+export class World implements ZoneSet {
+  /** Loaded zones (fully built or still building), in load order. */
+  readonly zones = new Map<string, ZoneRuntime>();
+  current: ZoneRuntime | null = null;
+  /** Zone whose spawn point the player respawns at (the last zone entered that has one). */
+  checkpoint: ZoneRuntime | null = null;
+  /** Build budget in ms per update() while a zone is building. */
+  budgetMs = 3;
+
+  private slots = new Map<string, Slot>();
+  private fetching = new Map<string, Promise<Zone | null>>();
+  private failed = new Map<string, string>();
+  /**
+   * Last known data of every zone that has been loaded, so unloading and reloading keeps live edits
+   * (editor, MCP) that weren't saved yet. Zone JSON is small; meshes and bodies are what get freed.
+   */
+  private cache = new Map<string, Zone>();
+  private listeners = new Set<(e: WorldEvent) => void>();
+  private _editorView = false;
+  private streaming = true;
+  private generation = 0;
+
+  constructor(private opts: WorldOptions) {}
+
+  // ---------------------------------------------------------------------------------------------
+  // Events
+
+  on(fn: (e: WorldEvent) => void) {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  private emit(e: WorldEvent) {
+    for (const fn of this.listeners) fn(e);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Loading
+
+  /**
+   * Unload everything and start in zone `id` (built immediately). Its neighbours start loading.
+   * `data` skips the fetch (live reloads).
+   */
+  async start(id: string, data?: Zone) {
+    const gen = ++this.generation;
+    for (const zid of [...this.slots.keys()]) this.unload(zid);
+    const zone = data ?? this.cache.get(id) ?? (await this.opts.fetchZone(id));
+    if (gen !== this.generation) return this.current!;
+    const z = this.add(zone, false);
+    this.enter(z);
+    this.requestNeighbours();
+    return z;
+  }
+
+  /** Load a zone if it isn't loaded or loading. Resolves when it's added (it may still be building). */
+  load(id: string): Promise<ZoneRuntime | null> {
+    const loaded = this.zones.get(id);
+    if (loaded) return Promise.resolve(loaded);
+    if (this.failed.has(id)) return Promise.resolve(null);
+    const gen = this.generation;
+    let p = this.fetching.get(id);
+    if (!p) {
+      const cached = this.cache.get(id);
+      p = cached
+        ? Promise.resolve(cached)
+        : this.opts.fetchZone(id).catch((e: unknown) => {
+            const msg = e instanceof Error ? e.message : String(e);
+            this.failed.set(id, msg);
+            this.emit({ kind: 'error', id, error: msg });
+            console.warn(`[world] zone "${id}" failed to load: ${msg}`);
+            return null;
+          });
+      this.fetching.set(id, p);
+    }
+    return p.then((zone) => {
+      this.fetching.delete(id);
+      if (!zone || gen !== this.generation) return null;
+      return this.zones.get(id) ?? this.add(zone, true);
+    });
+  }
+
+  /** Replace a loaded zone's contents in place (zone file written by a tool). False if it isn't loaded. */
+  reload(data: Zone) {
+    this.cache.set(data.id, data);
+    this.failed.delete(data.id);
+    const old = this.zones.get(data.id);
+    if (!old) return false;
+    const wasCurrent = this.current === old;
+    const wasCheckpoint = this.checkpoint === old;
+    this.unload(data.id);
+    const z = this.add(data, false);
+    if (wasCurrent) this.current = z;
+    if (wasCheckpoint) this.checkpoint = z;
+    if (wasCurrent) this.requestNeighbours();
+    return true;
+  }
+
+  unload(id: string) {
+    const slot = this.slots.get(id);
+    if (!slot) return;
+    this.cache.set(id, slot.zone.toJSON());
+    slot.off();
+    slot.zone.dispose();
+    this.slots.delete(id);
+    this.zones.delete(id);
+    if (this.current === slot.zone) this.current = null;
+    if (this.checkpoint === slot.zone) this.checkpoint = null;
+    this.emit({ kind: 'unloaded', id });
+  }
+
+  private add(data: Zone, deferred: boolean) {
+    this.cache.set(data.id, data);
+    const started = performance.now();
+    const zone = new ZoneRuntime(this.opts.scene, this.opts.physics, data, this.opts.gravity, { deferred });
+    zone.editorView = this._editorView;
+    const off = zone.onChange((change) => this.emit({ kind: 'change', zone, change }));
+    const slot: Slot = { zone, unneededSince: null, started, off };
+    if (zone.ready) slot.builtMs = performance.now() - started;
+    this.slots.set(data.id, slot);
+    this.zones.set(data.id, zone);
+    this.emit({ kind: 'loaded', zone });
+    return zone;
+  }
+
+  private requestNeighbours() {
+    for (const n of this.current?.neighbours ?? []) void this.load(n);
+  }
+
+  private enter(zone: ZoneRuntime) {
+    const from = this.current?.id ?? null;
+    this.current = zone;
+    if (!zone.ready) zone.finish();
+    if ([...zone.entities.values()].some((e) => e.def.type === 'spawn')) this.checkpoint = zone;
+    this.emit({ kind: 'entered', zone, from });
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Per frame
+
+  /**
+   * Pick the current zone from the player's position, keep current + neighbours loaded, build pending
+   * zones within the time budget and unload what's no longer needed. Call once per frame.
+   */
+  update(player: Point) {
+    const p = new THREE.Vector3(player.x, player.y, player.z);
+    const now = performance.now();
+
+    // Building zones the player is already inside get finished now
+    for (const slot of this.slots.values()) {
+      if (!slot.zone.ready && slot.zone.bounds().containsPoint(p)) {
+        slot.zone.finish();
+        slot.builtMs = performance.now() - slot.started;
+      }
+    }
+
+    // Current zone: stay while inside it; otherwise the smallest loaded zone containing the player
+    if (!this.current || !this.current.bounds().containsPoint(p)) {
+      let best: ZoneRuntime | null = null;
+      let bestVol = Infinity;
+      for (const z of this.zones.values()) {
+        if (z === this.current) continue;
+        const b = z.bounds();
+        if (!b.containsPoint(p)) continue;
+        const s = b.getSize(new THREE.Vector3());
+        const vol = s.x * s.y * s.z;
+        if (vol < bestVol) {
+          best = z;
+          bestVol = vol;
+        }
+      }
+      if (best) {
+        this.enter(best);
+        this.requestNeighbours();
+      }
+    }
+
+    if (!this.streaming) return;
+
+    // Build pending zones (one at a time, nearest first)
+    const deadline = now + this.budgetMs;
+    const building = [...this.slots.values()].filter((s) => !s.zone.ready);
+    building.sort((a, b) => a.zone.bounds().distanceToPoint(p) - b.zone.bounds().distanceToPoint(p));
+    for (const slot of building) {
+      if (performance.now() >= deadline) break;
+      if (slot.zone.buildStep(deadline)) slot.builtMs = performance.now() - slot.started;
+    }
+
+    // Unload zones that aren't current or a neighbour of it
+    const needed = new Set<string>(this.current ? [this.current.id, ...this.current.neighbours] : []);
+    for (const [id, slot] of [...this.slots]) {
+      if (needed.has(id) || slot.zone.bounds().containsPoint(p)) {
+        slot.unneededSince = null;
+        continue;
+      }
+      slot.unneededSince ??= now;
+      if (now - slot.unneededSince >= (this.opts.unloadDelay ?? 3) * 1000) this.unload(id);
+    }
+  }
+
+  /** Pause loading/unloading (the editor does while it's open, so the zones you see stay put). Zone tracking continues. */
+  setStreaming(on: boolean) {
+    this.streaming = on;
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Queries (ZoneSet)
+
+  *entities(): Iterable<EntityInstance> {
+    for (const z of this.zones.values()) yield* z.entities.values();
+  }
+
+  get(key: string) {
+    const slash = key.indexOf('/');
+    if (slash < 0) return undefined;
+    return this.zones.get(key.slice(0, slash))?.entities.get(key.slice(slash + 1));
+  }
+
+  entityOfShape(shape: number) {
+    for (const z of this.zones.values()) {
+      const id = z.entityOfShape(shape);
+      if (id !== undefined) return `${z.id}/${id}`;
+    }
+    return undefined;
+  }
+
+  surfaceOf(shape: number) {
+    for (const z of this.zones.values()) {
+      const s = z.surfaceOf(shape);
+      if (s) return s;
+    }
+    return undefined;
+  }
+
+  /** Respawn point: the checkpoint zone's spawn, else the current zone's (or its origin). */
+  spawnPoint() {
+    return (this.checkpoint ?? this.current)?.spawnPoint() ?? { position: new THREE.Vector3(0, 1, 0), yaw: 0 };
+  }
+
+  syncDynamics() {
+    for (const z of this.zones.values()) z.syncDynamics();
+  }
+
+  get editorView() {
+    return this._editorView;
+  }
+  set editorView(on: boolean) {
+    this._editorView = on;
+    for (const z of this.zones.values()) z.editorView = on;
+  }
+
+  /** Summary for the HUD and MCP. */
+  state() {
+    const r = (v: THREE.Vector3) => [v.x, v.y, v.z].map((n) => Math.round(n * 10) / 10);
+    return {
+      current: this.current?.id ?? null,
+      checkpoint: this.checkpoint?.id ?? null,
+      streaming: this.streaming,
+      loaded: [...this.slots.values()].map(({ zone, unneededSince, builtMs }) => {
+        const b = zone.bounds();
+        return {
+          id: zone.id,
+          name: zone.name,
+          entities: zone.entities.size,
+          pending: zone.pendingCount,
+          neighbours: [...zone.neighbours],
+          bounds: b.isEmpty() ? null : { min: r(b.min), max: r(b.max) },
+          builtMs: builtMs === undefined ? null : Math.round(builtMs),
+          unloadingIn: unneededSince === null ? null : Math.max(0, (this.opts.unloadDelay ?? 3) - (performance.now() - unneededSince) / 1000),
+        };
+      }),
+      loading: [...this.fetching.keys()],
+      failed: Object.fromEntries(this.failed),
+    };
+  }
+}

@@ -1,6 +1,27 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "sandbox", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "sandbox", "dev"], "port": 5173 }
+    {
+      "name": "sandbox",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "sandbox",
+        "dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "sandbox-5174",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "sandbox",
+        "dev",
+        "--port",
+        "5174"
+      ],
+      "port": 5174
+    }
   ]
 }
