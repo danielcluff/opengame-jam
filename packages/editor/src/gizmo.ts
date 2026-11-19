@@ -317,8 +317,8 @@ export class Gizmo {
     const parentInv = o.parent ? new THREE.Matrix4().copy(o.parent.matrixWorld).invert() : new THREE.Matrix4();
     const ray = this.rayFrom(e);
     const h = d.handle;
-    // Ctrl (or Cmd) held: no snapping, move/rotate freely
-    const free = e.ctrlKey || e.metaKey;
+    // Ctrl held: no snapping, move/rotate freely
+    const free = e.ctrlKey;
 
     if (h === 'RX' || h === 'RY' || h === 'RZ') {
       let angle = this.screenAngle(e) - d.startHit.x;
