@@ -3,6 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
 import { buildCurveRamp } from './curve';
+import { neonSurface, outlineMesh, toonMaterial } from '../render/materials';
 import { colorNumber, parseEntity, parseZone, type Entity, type Zone } from './schema';
 
 export interface EntityInstance {
@@ -140,6 +141,8 @@ export interface ZoneRuntimeOptions {
   deferred?: boolean;
 }
 
+const sharedMaterials = new Map<string, THREE.Material>();
+
 export class ZoneRuntime {
   readonly root = new THREE.Group();
   readonly entities = new Map<string, EntityInstance>();
@@ -148,7 +151,6 @@ export class ZoneRuntime {
   private shapeOwners = new Map<number, string>();
   private reader?: ReturnType<Physics['createTransformReader']>;
   private dynamicIds: string[] = [];
-  private materials = new Map<number, THREE.Material>();
   private listeners = new Set<(c: ZoneChange) => void>();
   private _editorView = false;
   /** Entities not built yet (deferred construction). */
@@ -412,6 +414,8 @@ export class ZoneRuntime {
   }
 
   dispose() {
+    // Unloading isn't an edit: listeners (editor dirty tracking) must not see the removals
+    this.listeners.clear();
     for (const id of [...this.entities.keys()]) this.remove(id);
     this.reader?.dispose();
     this.root.removeFromParent();
@@ -427,11 +431,13 @@ export class ZoneRuntime {
       : undefined;
   }
 
-  private material(color: number) {
-    let m = this.materials.get(color);
+  private material(color: number, skate = false) {
+    // Shared across zones: one shader per (color, surface) instead of one per zone
+    const key = `${color}:${skate}`;
+    let m = sharedMaterials.get(key);
     if (!m) {
-      m = new THREE.MeshStandardMaterial({ color: 0x101018, emissive: color, emissiveIntensity: 0.25, roughness: 0.6 });
-      this.materials.set(color, m);
+      m = neonSurface(color, { skate });
+      sharedMaterials.set(key, m);
     }
     return m;
   }
@@ -460,7 +466,7 @@ export class ZoneRuntime {
     switch (def.type) {
       case 'box': {
         const color = colorNumber(def.color);
-        const mesh = this.withEdges(new THREE.Mesh(new THREE.BoxGeometry(...def.size), this.material(color)), color);
+        const mesh = this.withEdges(new THREE.Mesh(new THREE.BoxGeometry(...def.size), this.material(color, def.surface === 'skate')), color);
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addBox(
           body,
@@ -482,7 +488,7 @@ export class ZoneRuntime {
       case 'curveRamp': {
         const color = colorNumber(def.color);
         const g = buildCurveRamp(def);
-        const mesh = this.withEdges(new THREE.Mesh(g.render, this.material(color)), color);
+        const mesh = this.withEdges(new THREE.Mesh(g.render, this.material(color, def.surface === 'skate')), color);
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0 });
         if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: def.surface });
@@ -562,9 +568,11 @@ export class ZoneRuntime {
       case 'dummy': {
         const color = colorNumber(def.color);
         const group = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 1.0, 6, 12), new THREE.MeshStandardMaterial({ color: 0x18181f, emissive: color, emissiveIntensity: 0.5 }));
+        const geo = new THREE.CapsuleGeometry(0.4, 1.0, 6, 12);
+        const body = new THREE.Mesh(geo, toonMaterial({ color, rim: 0xfff0d0, rimStrength: 0.6 }));
         body.position.y = 0.9;
         body.name = 'body';
+        body.add(outlineMesh(geo, 0.035));
         group.add(body);
         // Same capsule as the player, so hit/splash numbers match what a player would take
         const phys = this.physics.createBody(BodyType.Static, pq.p, pq.q);

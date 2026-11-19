@@ -913,7 +913,9 @@ export class Combat {
         const body = object.getObjectByName('body') as THREE.Mesh | undefined;
         if (st && body) {
           st.flash = Math.max(0, st.flash - dt);
-          (body.material as THREE.MeshStandardMaterial).emissiveIntensity = st.flash > 0 ? 2.5 : 0.5;
+          const mat = body.material as THREE.Material;
+          if (mat.userData.flash) mat.userData.flash.value = st.flash > 0 ? 1 : 0;
+          else (mat as THREE.MeshStandardMaterial).emissiveIntensity = st.flash > 0 ? 2.5 : 0.5;
           this.hpBar(object, st, camera);
         }
       } else if (def.type === 'pickup') {

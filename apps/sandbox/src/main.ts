@@ -4,7 +4,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { DevBridge, World, parseZone, type ZoneRuntime } from '@game/engine';
+import { DevBridge, PostFx, World, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
 import { BossSystem, CROUCH_DROP, Combat, EnemySystem, NO_ENEMIES, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 
@@ -42,9 +42,14 @@ async function main() {
   const sun = new THREE.DirectionalLight(0xffffff, 1.5);
   sun.position.set(30, 60, 20);
   scene.add(sun);
+  toonLight.value.copy(sun.position).normalize(); // characters are lit by the same key light
   const grid = new THREE.GridHelper(400, 200, 0x00ffff, 0x103040);
   grid.position.y = 0.01;
   scene.add(grid);
+
+  // Bloom + tone mapping (?post=0 renders without post-processing, for comparisons)
+  const post = new PostFx(renderer, scene, camera);
+  post.enabled = params.get('post') !== '0';
 
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight;
@@ -124,10 +129,10 @@ async function main() {
 
   const standGeo = new THREE.CapsuleGeometry(capsule.radius, capsule.c2.y - capsule.c1.y, 6, 12);
   const crouchGeo = new THREE.CapsuleGeometry(crouchCapsule.radius, crouchCapsule.c2.y - crouchCapsule.c1.y, 6, 12);
-  const playerMesh = new THREE.Mesh(
-    standGeo,
-    new THREE.MeshStandardMaterial({ color: 0x222233, emissive: 0x00ffff, emissiveIntensity: 0.6 }),
-  );
+  // Placeholder body: toon-shaded capsule with an outline (the real character uses the same materials)
+  const playerMesh = new THREE.Mesh(standGeo, toonMaterial({ color: 0x1f7f9a, shade: 0x101433, rim: 0xff4fe0, rimStrength: 0.7 }));
+  const playerOutline = outlineMesh(standGeo, 0.03);
+  playerMesh.add(playerOutline);
   scene.add(playerMesh);
 
   // Runtime-only boxes (RMB), not part of the zone file
@@ -256,7 +261,7 @@ async function main() {
 
   function render() {
     if (editor?.active) {
-      renderer.render(scene, editor.camera);
+      post.render(editor.camera);
       return;
     }
     world.syncDynamics();
@@ -274,14 +279,14 @@ async function main() {
       z: player.prevPosition.z + (player.position.z - player.prevPosition.z) * a,
     };
     const cap = player.capsule;
-    playerMesh.geometry = player.crouched ? crouchGeo : standGeo;
+    playerMesh.geometry = playerOutline.geometry = player.crouched ? crouchGeo : standGeo;
     playerMesh.position.set(ip.x, ip.y + (cap.c1.y + cap.c2.y) / 2, ip.z);
     rig.update(ip, player.horizontalSpeed);
     combat.render(lastFrameDt, camera);
     enemies.render(lastFrameDt);
     bosses.render(lastFrameDt);
     document.body.classList.toggle('stowed', combat.stowed);
-    renderer.render(scene, camera);
+    post.render(camera);
   }
 
   renderer.setAnimationLoop(() => {
@@ -435,6 +440,11 @@ async function main() {
     if (e.kind === 'loaded' || e.kind === 'unloaded' || e.kind === 'entered') editor.zonesChanged();
   });
 
+  const lookState = () => ({
+    post: { enabled: post.enabled, ...postTuning },
+    look: Object.fromEntries(Object.entries(neonLook).map(([k, u]) => [k, u.value])),
+  });
+
   if (import.meta.env.DEV) {
     bridge = new DevBridge({ app: 'sandbox', zone: zoneId, backend })
       .on('status', () => ({
@@ -526,8 +536,17 @@ async function main() {
         return combatState();
       })
       .on('play.run_script', runScript)
-      .on('tuning.get', () => ({ movement: { ...tuning }, camera: { ...cameraTuning } }))
-      .on('tuning.set', ({ movement, camera: cam }) => {
+      .on('tuning.get', () => ({ movement: { ...tuning }, camera: { ...cameraTuning }, ...lookState() }))
+      .on('tuning.set', ({ movement, camera: cam, post: postSet, look }) => {
+        for (const [k, v] of Object.entries(postSet ?? {})) {
+          if (k === 'enabled') post.enabled = Boolean(v);
+          else if (k in postTuning) (postTuning as Record<string, number>)[k] = Number(v);
+          else throw new Error(`Unknown post tuning "${k}"`);
+        }
+        for (const [k, v] of Object.entries(look ?? {})) {
+          if (!(k in neonLook)) throw new Error(`Unknown look tuning "${k}"`);
+          neonLook[k as keyof typeof neonLook].value = Number(v);
+        }
         for (const [k, v] of Object.entries(movement ?? {})) {
           if (!(k in tuning)) throw new Error(`Unknown movement tuning "${k}"`);
           (tuning as Record<string, number>)[k] = Number(v);
@@ -537,7 +556,7 @@ async function main() {
           (cameraTuning as Record<string, number>)[k] = Number(v);
         }
         if (movement?.gravity !== undefined) physics.setGravity({ x: 0, y: -tuning.gravity, z: 0 });
-        return { movement: { ...tuning }, camera: { ...cameraTuning } };
+        return { movement: { ...tuning }, camera: { ...cameraTuning }, ...lookState() };
       })
       .on('screenshot', ({ maxWidth, quality }) => screenshot(maxWidth, quality))
       .on('editor.state', () => editor!.state())
@@ -569,6 +588,9 @@ async function main() {
       combat,
       enemies,
       bosses,
+      post,
+      postTuning,
+      neonLook,
       setScripted: (i: Partial<Input> | null) => (scripted = i),
       runScript,
       screenshot,
