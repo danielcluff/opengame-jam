@@ -14,6 +14,7 @@
         letter-spacing: 0.4em; text-transform: uppercase; text-shadow: 0 0 12px #f04; }
       #flash.show { animation: flash 1.2s ease-out; }
       @keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+      body.editing #combat-hud,
       body.editing #hud, body.editing #help, body.editing #crosshair { display: none; }
       #crosshair { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #f0f; box-shadow: 0 0 8px #f0f; pointer-events: none; }
     </style>
@@ -22,7 +23,7 @@
     <div id="hud">loading…</div>
     <div id="crosshair"></div>
     <div id="flash"></div>
-    <div id="help">click to capture mouse · WASD move · space jump (hold to bhop) · LMB rocket (rocket-jump!) · RMB spawn box · R reset · ` editor · strafe into the steep ramps to surf</div>
+    <div id="help">click to capture mouse · WASD move · space jump (hold to bhop) · LMB fire · 1-9 / wheel weapons · RMB spawn box · R reset · ` editor · strafe into the steep ramps to surf</div>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

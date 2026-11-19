@@ -47,20 +47,24 @@ muzzle and converge on that point.
 
 ## Weapons (Q3-shaped arsenal, own spin)
 
-The roles are borrowed from Q3. The names, looks and twists are ours, with a digital theme (all names are placeholders).
+Hacking-term names. Definitions and tuning live in `packages/game/src/combat/weapons.ts`.
 
-| Slot | Role | Placeholder name & twist |
-|---|---|---|
-| 1 | Melee / fallback | **Kill Switch**: energy blade, short lunge (movement tool) |
-| 2 | Hitscan auto | **Pinger**: rapid hitscan, infinite ammo, low damage |
-| 3 | Shotgun | **Packet Burst**: spread of packets |
-| 4 | Splash / rocket | **Fork Bomb**: rockets that split on impact. Main rocket-jump tool |
-| 5 | Beam | **Bus Line**: continuous lightning-style beam, chains between swarm enemies |
-| 6 | Rail | **Root Access**: charged pierce shot. Strips boss armor plates |
-| 7 | Plasma | **Overflow**: fast bouncing bolts, splash-climbing up walls |
+| Slot | Name | Role | Notes |
+|---|---|---|---|
+| 1 | **Kill Switch** | Melee | 100 damage up close |
+| 2 | **Ping Flood** | Machine gun (start weapon) | Hitscan, 7 dmg / 0.1 s, **unlimited ammo**: you always have a ranged option |
+| 3 | **Brute Force** | Nailgun (replaces shotgun; Q3 Team Arena / UT flak style) | 15 nails × 15 dmg |
+| 4 | **Firewall** | Flamethrower (replaces grenade launcher) | Growing flames, burning floor patches for area denial, good vs swarms |
+| 5 | **Fork Bomb** | Rocket launcher | 100 direct + 100 splash (3.75 m). Looking down past -60° fires straight down for clean rocket jumps |
+| 6 | **Botnet** | Lightning-gun beam | 8 dmg / 0.05 s, chains to 3 nearby targets |
+| 7 | **Root Access** | Railgun | 100 dmg, pierces every target in line |
+| 8 | **Buffer Overflow** | Plasma | Fast bolts, small splash (plasma climbing) |
+| 9 | **Zero Day** | BFG (Quake 2 style) | 0.5 s charge, slow orb that zaps targets on the way, 200 dmg / 9 m blast |
 
-Scope cut line: ship 4 weapons (Pinger, Packet Burst, Fork Bomb, Root Access) and add the others if time allows.
-Pickups are placed in arenas (Q3 style), not a loadout screen.
+**Health (Q3 rules):** 100 standard, 200 max via bonus items (small health, mega health), armor up to 200
+absorbing 2/3 of damage. No health decay. No fall damage, no impact damage. Own splash damage is halved,
+knockback is not (rocket jumps cost ~50 HP without armor). Pickups: health (+25 to 100), small health
+(+5 to 200), mega health (+100 to 200), armor shard (+5), armor (+50), heavy armor (+100), weapons, ammo.
 
 ## Enemies
 

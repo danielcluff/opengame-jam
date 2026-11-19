@@ -112,6 +112,44 @@ export const SpawnEntity = z.object({
   type: z.literal('spawn'),
 });
 
+/** Weapon ids (shared by pickups here and the weapon definitions in packages/game). */
+export const WEAPON_IDS = [
+  'killSwitch',
+  'pingFlood',
+  'bruteForce',
+  'firewall',
+  'forkBomb',
+  'botnet',
+  'rootAccess',
+  'bufferOverflow',
+  'zeroDay',
+] as const;
+export const WeaponId = z.enum(WEAPON_IDS);
+export type WeaponId = z.infer<typeof WeaponId>;
+
+/** Training dummy: a player-sized target with health that respawns. For testing weapons. */
+export const DummyEntity = z.object({
+  ...base,
+  type: z.literal('dummy'),
+  health: z.number().positive().default(200),
+  /** Seconds until it stands back up after being killed. */
+  respawn: z.number().nonnegative().default(3),
+  color: Color.default(0xffaa22),
+});
+
+/**
+ * Pickup (Q3 rules). health +25 up to 100, healthSmall +5 and megaHealth +100 up to 200,
+ * armorShard +5 / armor +50 / heavyArmor +100 up to 200, weapon (gives the weapon and some ammo),
+ * ammo (for `weapon`). `respawn` overrides the default respawn time in seconds.
+ */
+export const PickupEntity = z.object({
+  ...base,
+  type: z.literal('pickup'),
+  item: z.enum(['health', 'healthSmall', 'megaHealth', 'armorShard', 'armor', 'heavyArmor', 'weapon', 'ammo']).default('health'),
+  weapon: WeaponId.optional(),
+  respawn: z.number().nonnegative().optional(),
+});
+
 /** Dynamic physics box (props, debris tests). */
 export const DynamicBoxEntity = z.object({
   ...base,
@@ -129,6 +167,8 @@ export const Entity = z.discriminatedUnion('type', [
   AccelZoneEntity,
   SpawnEntity,
   KillPlaneEntity,
+  DummyEntity,
+  PickupEntity,
   DynamicBoxEntity,
 ]);
 export type Entity = z.infer<typeof Entity>;

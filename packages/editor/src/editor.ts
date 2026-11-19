@@ -36,6 +36,8 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'dynamicBox', label: 'Crate' },
   { type: 'spawn', label: 'Spawn' },
   { type: 'killPlane', label: 'Kill plane' },
+  { type: 'dummy', label: 'Dummy' },
+  { type: 'pickup', label: 'Pickup' },
 ];
 const HELP =
   'RMB drag look · RMB+WASD fly, Space up, Shift down (wheel = speed) · LMB select · drag arrows/squares to move, arcs to rotate (Ctrl = no snap) · F focus · ' +
@@ -407,6 +409,13 @@ export class Editor {
         break;
       case 'spawn':
         def = { position: at(0.05), rotation: [0, yawDeg, 0] };
+        break;
+      case 'dummy':
+        def = { position: at(0.02), rotation: [0, yawDeg + 180, 0] };
+        break;
+      case 'pickup':
+        // change `item` (and `weapon` for weapon/ammo pickups) in the inspector
+        def = { position: at(0.02), item: 'health' };
         break;
       case 'killPlane':
         // well below where you're looking; size covers the whole area by default

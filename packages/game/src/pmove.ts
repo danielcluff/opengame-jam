@@ -31,6 +31,8 @@ export interface Input {
   right: number; // -1..1
   jump: boolean;
   yaw: number; // radians, camera yaw
+  /** Primary fire held (used by combat, ignored by movement). */
+  fire?: boolean;
 }
 
 export type MoveState = 'ground' | 'air' | 'surf';

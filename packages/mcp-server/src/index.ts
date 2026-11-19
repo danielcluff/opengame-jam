@@ -9,7 +9,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { parseEntity, parseZone, serializeZone, type Zone } from '@game/engine/zone-schema';
+import { WeaponId, parseEntity, parseZone, serializeZone, type Zone } from '@game/engine/zone-schema';
 import { GameBridge, log } from './bridge.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -164,7 +164,7 @@ server.registerTool(
     description:
       'Add an entity to the live zone. Types: box {size, color?, surface?: default|skate}, ramp {length, halfWidth, angle?}, ' +
       'curveRamp {points: [{p, in?, out?, roll?}] (Bézier anchors, handles relative to p, local to position), profile?: surf|flat, halfWidth?, angle?, thickness?, resolution?}, ' +
-      'jumpPad {target, apex?, radius?}, accelZone {size?: [w, h, l] volume centered on position, speed?; boosts along local -Z while overlapped, not solid}, spawn, killPlane {size?: [w, l]} (player dies passing down through it; put it under the map), dynamicBox {size?, density?}. ' +
+      'jumpPad {target, apex?, radius?}, accelZone {size?: [w, h, l] volume centered on position, speed?; boosts along local -Z while overlapped, not solid}, spawn, dummy {health?, respawn?} (training target), pickup {item: health|healthSmall|megaHealth|armorShard|armor|heavyArmor|weapon|ammo, weapon? (for weapon/ammo)}, killPlane {size?: [w, l]} (player dies passing down through it; put it under the map), dynamicBox {size?, density?}. ' +
       'All need id, type, position; rotation optional. Call zone_save to persist.',
     inputSchema: { entity: z.record(z.string(), z.unknown()) },
   },
@@ -253,7 +253,7 @@ server.registerTool(
   {
     description:
       'Deterministic movement test: runs fixed 120 Hz ticks synchronously (independent of frame rate) with scripted input, ' +
-      'and returns samples. input: forward/right in -1..1, jump bool, yaw radians (camera heading; 0 = -Z). ' +
+      'and returns samples. input: forward/right in -1..1, jump bool, fire bool, yaw radians (camera heading; 0 = -Z); step.weapon switches weapon. ' +
       'Example: {"from": {"position": {"x": -2.5, "y": 8, "z": -24}, "velocity": {"x": 0, "y": 0, "z": -12}, "yaw": 0}, ' +
       '"steps": [{"input": {"right": 1}, "seconds": 3}]} surfs the main ramp in movement-test.',
     inputSchema: {
@@ -261,8 +261,11 @@ server.registerTool(
       steps: z
         .array(
           z.object({
-            input: z.object({ forward: z.number().optional(), right: z.number().optional(), jump: z.boolean().optional(), yaw: z.number().optional() }).optional(),
+            input: z
+              .object({ forward: z.number().optional(), right: z.number().optional(), jump: z.boolean().optional(), yaw: z.number().optional(), fire: z.boolean().optional() })
+              .optional(),
             seconds: z.number().positive().max(60),
+            weapon: WeaponId.optional().describe('Switch to this weapon at the start of the step'),
           }),
         )
         .min(1),
@@ -270,6 +273,29 @@ server.registerTool(
     },
   },
   (p) => attempt(async () => text(await bridge.call('play.run_script', p, 30_000))),
+);
+
+server.registerTool(
+  'combat_state',
+  { description: 'Player health/armor, current weapon, owned weapons, ammo, damage stats, deaths.', inputSchema: {}, annotations: ro },
+  () => attempt(async () => text(await bridge.call('combat.state'))),
+);
+
+server.registerTool(
+  'combat_give',
+  {
+    description:
+      'Give weapons/ammo or set health/armor (testing). Weapons: killSwitch (melee), pingFlood (MG, infinite), bruteForce (nailgun), ' +
+      'firewall (flamethrower), forkBomb (rockets), botnet (chain beam), rootAccess (rail), bufferOverflow (plasma), zeroDay (BFG).',
+    inputSchema: { all: z.boolean().optional(), weapon: WeaponId.optional(), health: z.number().optional(), armor: z.number().optional() },
+  },
+  (p) => attempt(async () => text(await bridge.call('combat.give', p))),
+);
+
+server.registerTool(
+  'combat_select',
+  { description: 'Switch to an owned weapon.', inputSchema: { weapon: WeaponId } },
+  (p) => attempt(async () => text(await bridge.call('combat.select', p))),
 );
 
 server.registerTool(

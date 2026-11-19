@@ -281,6 +281,163 @@
         { "p": [16.739, 31.5, -72.269], "in": [-13.297, 0, 20.561], "out": [13.297, 0, -20.561] },
         { "p": [90.357, 35.75, -117.059], "in": [-44.909, 0, 4.929], "out": [44.909, 0, -4.929] }
       ]
+    },
+    {
+      "id": "dummy-row-1",
+      "group": "range",
+      "type": "dummy",
+      "position": [40, 0, 20]
+    },
+    {
+      "id": "dummy-row-2",
+      "group": "range",
+      "type": "dummy",
+      "position": [44, 0, 20]
+    },
+    {
+      "id": "dummy-row-3",
+      "group": "range",
+      "type": "dummy",
+      "position": [48, 0, 20]
+    },
+    {
+      "id": "dummy-row-4",
+      "group": "range",
+      "type": "dummy",
+      "position": [52, 0, 20]
+    },
+    {
+      "id": "dummy-row-5",
+      "group": "range",
+      "type": "dummy",
+      "position": [56, 0, 20]
+    },
+    {
+      "id": "dummy-cluster-1",
+      "group": "range",
+      "type": "dummy",
+      "position": [47, 0, 40]
+    },
+    {
+      "id": "dummy-cluster-2",
+      "group": "range",
+      "type": "dummy",
+      "position": [49, 0, 40]
+    },
+    {
+      "id": "dummy-cluster-3",
+      "group": "range",
+      "type": "dummy",
+      "position": [48, 0, 41.5]
+    },
+    {
+      "id": "dummy-cluster-4",
+      "group": "range",
+      "type": "dummy",
+      "position": [46.5, 0, 38.8]
+    },
+    {
+      "id": "dummy-cluster-5",
+      "group": "range",
+      "type": "dummy",
+      "position": [49.5, 0, 38.8]
+    },
+    {
+      "id": "pickup-health",
+      "group": "pickups",
+      "type": "pickup",
+      "position": [-12, 0, 26]
+    },
+    {
+      "id": "pickup-healthSmall",
+      "group": "pickups",
+      "type": "pickup",
+      "position": [-10, 0, 26],
+      "item": "healthSmall"
+    },
+    {
+      "id": "pickup-megaHealth",
+      "group": "pickups",
+      "type": "pickup",
+      "position": [-8, 0, 26],
+      "item": "megaHealth"
+    },
+    {
+      "id": "pickup-armorShard",
+      "group": "pickups",
+      "type": "pickup",
+      "position": [-6, 0, 26],
+      "item": "armorShard"
+    },
+    {
+      "id": "pickup-armor",
+      "group": "pickups",
+      "type": "pickup",
+      "position": [-4, 0, 26],
+      "item": "armor"
+    },
+    {
+      "id": "pickup-heavyArmor",
+      "group": "pickups",
+      "type": "pickup",
+      "position": [-2, 0, 26],
+      "item": "heavyArmor"
+    },
+    {
+      "id": "pickup-bruteForce",
+      "group": "pickups",
+      "type": "pickup",
+      "position": [0, 0, 26],
+      "item": "weapon",
+      "weapon": "bruteForce"
+    },
+    {
+      "id": "pickup-firewall",
+      "group": "pickups",
+      "type": "pickup",
+      "position": [2, 0, 26],
+      "item": "weapon",
+      "weapon": "firewall"
+    },
+    {
+      "id": "pickup-forkBomb",
+      "group": "pickups",
+      "type": "pickup",
+      "position": [4, 0, 26],
+      "item": "weapon",
+      "weapon": "forkBomb"
+    },
+    {
+      "id": "pickup-botnet",
+      "group": "pickups",
+      "type": "pickup",
+      "position": [6, 0, 26],
+      "item": "weapon",
+      "weapon": "botnet"
+    },
+    {
+      "id": "pickup-rootAccess",
+      "group": "pickups",
+      "type": "pickup",
+      "position": [8, 0, 26],
+      "item": "weapon",
+      "weapon": "rootAccess"
+    },
+    {
+      "id": "pickup-bufferOverflow",
+      "group": "pickups",
+      "type": "pickup",
+      "position": [10, 0, 26],
+      "item": "weapon",
+      "weapon": "bufferOverflow"
+    },
+    {
+      "id": "pickup-zeroDay",
+      "group": "pickups",
+      "type": "pickup",
+      "position": [12, 0, 26],
+      "item": "weapon",
+      "weapon": "zeroDay"
     }
   ]
 }

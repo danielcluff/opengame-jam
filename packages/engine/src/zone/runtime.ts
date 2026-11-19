@@ -62,6 +62,7 @@ export class ZoneRuntime {
   readonly entities = new Map<string, EntityInstance>();
   private zoneMeta: Omit<Zone, 'entities'>;
   private surfaces = new Map<number, SurfaceInfo>();
+  private shapeOwners = new Map<number, string>();
   private reader?: ReturnType<Physics['createTransformReader']>;
   private dynamicIds: string[] = [];
   private materials = new Map<number, THREE.Material>();
@@ -126,6 +127,11 @@ export class ZoneRuntime {
     for (let i = 2; ; i++) if (!this.entities.has(`${stem}-${i}`)) return `${stem}-${i}`;
   }
 
+  /** Entity id that owns a physics shape (hit results -> entity). */
+  entityOfShape(shape: number): string | undefined {
+    return this.shapeOwners.get(shape);
+  }
+
   surfaceOf(shape: number): SurfaceInfo | undefined {
     return this.surfaces.get(shape);
   }
@@ -135,6 +141,7 @@ export class ZoneRuntime {
     const def = parseEntity(input);
     if (this.entities.has(def.id)) throw new Error(`Entity "${def.id}" already exists`);
     const inst = this.build(def);
+    this.registerShapes(inst);
     this.entities.set(def.id, inst);
     this.root.add(inst.object);
     if (def.type === 'dynamicBox') this.rebuildReader();
@@ -186,6 +193,7 @@ export class ZoneRuntime {
     const entries = [...this.entities.entries()];
     this.destroyInstance(inst);
     const built = this.build(next);
+    this.registerShapes(built);
     this.root.add(built.object);
     this.entities.clear();
     for (const [k, v] of entries) this.entities.set(k === from ? to : k, k === from ? built : v);
@@ -201,9 +209,16 @@ export class ZoneRuntime {
     }
   }
 
+  private registerShapes(inst: EntityInstance) {
+    for (const s of inst.shapes) this.shapeOwners.set(s, inst.def.id);
+  }
+
   private destroyInstance(inst: EntityInstance) {
     if (inst.body !== undefined) this.physics.destroyBody(inst.body);
-    for (const s of inst.shapes) this.surfaces.delete(s);
+    for (const s of inst.shapes) {
+      this.surfaces.delete(s);
+      this.shapeOwners.delete(s);
+    }
     inst.object.removeFromParent();
     inst.object.traverse((o) => {
       if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments || o instanceof THREE.Line) o.geometry.dispose();
@@ -215,6 +230,7 @@ export class ZoneRuntime {
     const old = this.entities.get(id)!;
     this.destroyInstance(old);
     const inst = this.build(def);
+    this.registerShapes(inst);
     this.entities.set(id, inst); // existing key: Map keeps its position
     this.root.add(inst.object);
     if (def.type === 'dynamicBox' || old.def.type === 'dynamicBox') this.rebuildReader();
@@ -373,6 +389,45 @@ export class ZoneRuntime {
         group.add(new THREE.LineSegments(grid, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.5, toneMapped: false })));
         group.userData.editorOnly = true;
         group.visible = this._editorView;
+        return { def, object: place(group), shapes: [] };
+      }
+      case 'dummy': {
+        const color = colorNumber(def.color);
+        const group = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 1.0, 6, 12), new THREE.MeshStandardMaterial({ color: 0x18181f, emissive: color, emissiveIntensity: 0.5 }));
+        body.position.y = 0.9;
+        body.name = 'body';
+        group.add(body);
+        // Same capsule as the player, so hit/splash numbers match what a player would take
+        const phys = this.physics.createBody(BodyType.Static, pq.p, pq.q);
+        const shape = this.physics.addCapsule(phys, { c1: { x: 0, y: 0.4, z: 0 }, c2: { x: 0, y: 1.4, z: 0 }, radius: 0.4 });
+        return { def, object: place(group), body: phys, shapes: [shape] };
+      }
+      case 'pickup': {
+        const colors: Record<string, number> = {
+          health: 0xffcc33, healthSmall: 0x66ff66, megaHealth: 0x3388ff, armorShard: 0x88ff88,
+          armor: 0xffee44, heavyArmor: 0xff4444, weapon: 0xff66ff, ammo: 0x66ffff,
+        };
+        const color = colorNumber(colors[def.item]);
+        const mat = new THREE.MeshBasicMaterial({ color, toneMapped: false });
+        const group = new THREE.Group();
+        const item = new THREE.Group();
+        item.name = 'item';
+        item.position.y = 0.8;
+        if (def.item.startsWith('health') || def.item === 'megaHealth') {
+          const s = def.item === 'healthSmall' ? 0.5 : def.item === 'megaHealth' ? 1.2 : 0.8;
+          item.add(new THREE.Mesh(new THREE.BoxGeometry(0.25 * s, 0.8 * s, 0.25 * s), mat), new THREE.Mesh(new THREE.BoxGeometry(0.8 * s, 0.25 * s, 0.25 * s), mat));
+        } else if (def.item.toLowerCase().includes('armor')) {
+          const s = def.item === 'armorShard' ? 0.35 : def.item === 'heavyArmor' ? 0.75 : 0.6;
+          item.add(new THREE.Mesh(new THREE.OctahedronGeometry(s), mat));
+        } else if (def.item === 'weapon') {
+          item.add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 1.0, 8).rotateZ(Math.PI / 2), mat));
+        } else {
+          item.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), mat));
+        }
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.65, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, toneMapped: false, transparent: true, opacity: 0.6 }));
+        ring.position.y = 0.03;
+        group.add(item, ring);
         return { def, object: place(group), shapes: [] };
       }
       case 'dynamicBox': {

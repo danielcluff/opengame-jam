@@ -4,7 +4,7 @@
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { DevBridge, ZoneRuntime, parseZone } from '@game/engine';
-import { PadSystem, Player, ThirdPersonCamera, cameraTuning, capsule, tuning, type Input } from '@game/game';
+import { Combat, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 
 const TICK = 1 / 120;
@@ -63,11 +63,12 @@ async function main() {
   const rig = new ThirdPersonCamera(camera, physics);
   let deaths = 0;
   const flash = document.getElementById('flash')!;
-  /** Player died (kill plane): respawn with a short flash. */
-  const die = () => {
+  /** Player died (kill plane, own rockets, ...): respawn with a fresh loadout and a short flash. */
+  const die = (reason = 'you fell') => {
     deaths++;
     respawn();
-    flash.textContent = 'you fell';
+    combat.respawn();
+    flash.textContent = reason;
     flash.classList.remove('show');
     void flash.offsetWidth; // restart the CSS animation
     flash.classList.add('show');
@@ -78,6 +79,28 @@ async function main() {
     rig.yaw = s.yaw;
   };
   respawn();
+
+  // ---------- combat ----------
+  const combat = new Combat(
+    physics,
+    () => zone,
+    player,
+    {
+      ray: () => {
+        rig.update(player.position, player.horizontalSpeed);
+        camera.updateMatrixWorld();
+        return { origin: camera.position.clone(), dir: camera.getWorldDirection(new THREE.Vector3()) };
+      },
+      pitch: () => rig.pitch,
+    },
+    scene,
+  );
+  // Sandbox: every weapon with full ammo (?loadout=start for the real starting loadout)
+  combat.devAllWeapons = params.get('loadout') !== 'start';
+  combat.respawn();
+  combat.onPlayerDeath = (reason) => die(reason);
+  let firing = false;
+
   const playerMesh = new THREE.Mesh(
     new THREE.CapsuleGeometry(capsule.radius, capsule.c2.y - capsule.c1.y, 6, 12),
     new THREE.MeshStandardMaterial({ color: 0x222233, emissive: 0x00ffff, emissiveIntensity: 0.6 }),
@@ -107,19 +130,36 @@ async function main() {
     if (editor?.active) return;
     keys.add(e.code);
     if (e.code === 'KeyR') respawn();
+    const slot = /^Digit([1-9])$/.exec(e.code);
+    if (slot) combat.selectSlot(Number(slot[1]));
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
   const canvas = renderer.domElement;
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('mousedown', (e) => {
     if (editor?.active) return;
+    combat.sfx.unlock();
     if (document.pointerLockElement !== canvas) return void canvas.requestPointerLock();
-    if (e.button === 0) fireRocket();
+    if (e.button === 0) firing = true;
     if (e.button === 2) {
       const dir = camera.getWorldDirection(new THREE.Vector3());
       const p = camera.position.clone().addScaledVector(dir, 3);
       throwBox(p, { x: dir.x * 15, y: dir.y * 15, z: dir.z * 15 });
     }
+  });
+  addEventListener('mouseup', (e) => {
+    if (e.button === 0) firing = false;
+  });
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      if (editor?.active || document.pointerLockElement !== canvas) return;
+      combat.cycle(e.deltaY > 0 ? 1 : -1);
+    },
+    { passive: true },
+  );
+  document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement !== canvas) firing = false;
   });
   addEventListener('mousemove', (e) => {
     if (document.pointerLockElement === canvas && !editor?.active) rig.look(e.movementX, e.movementY);
@@ -132,70 +172,22 @@ async function main() {
       right: (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0),
       jump: keys.has('Space'),
       yaw: rig.yaw,
+      fire: firing,
     };
-  }
-
-  // ---------- rockets (instant for now: ray → explosion + self knockback) ----------
-  const blasts: { mesh: THREE.Mesh; life: number }[] = [];
-  const rocketTuning = {
-    /** Looking further down than this (degrees) fires straight down from the character: clean rocket jumps. */
-    downAimPitch: -60,
-    muzzleHeight: 1.3,
-    range: 300,
-    radius: 4,
-    knockback: 14,
-    lift: 4,
-  };
-
-  /** Returns the explosion point, or null if nothing was hit. */
-  function fireRocket(): THREE.Vector3 | null {
-    const t = rocketTuning;
-    const muzzle = new THREE.Vector3(player.position.x, player.position.y + t.muzzleHeight, player.position.z);
-    const camDir = camera.getWorldDirection(new THREE.Vector3());
-    let dir: THREE.Vector3;
-    if (rig.pitch <= THREE.MathUtils.degToRad(t.downAimPitch)) {
-      // Looking down: straight down from the character, not toward the (offset) crosshair
-      dir = new THREE.Vector3(0, -1, 0);
-    } else {
-      // Aim at what's under the crosshair, fire from the muzzle. Start the aim ray level with the
-      // character so things between the over-the-shoulder camera and the player are ignored.
-      const skip = Math.max(0, muzzle.clone().sub(camera.position).dot(camDir));
-      const aimFrom = camera.position.clone().addScaledVector(camDir, skip);
-      const aim = physics.raycast(aimFrom, { x: camDir.x * t.range, y: camDir.y * t.range, z: camDir.z * t.range });
-      const target = aim ? new THREE.Vector3(aim.point.x, aim.point.y, aim.point.z) : aimFrom.clone().addScaledVector(camDir, t.range);
-      dir = target.sub(muzzle).normalize();
-    }
-    const hit = physics.raycast(muzzle, { x: dir.x * t.range, y: dir.y * t.range, z: dir.z * t.range });
-    if (!hit) return null;
-    const p = new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z);
-    physics.explode(p, t.radius, 1, 20);
-    const center = new THREE.Vector3(player.position.x, player.position.y + 0.9, player.position.z);
-    const away = center.sub(p);
-    const d = away.length();
-    if (d < t.radius) {
-      const k = 1 - d / t.radius;
-      away.normalize().multiplyScalar(t.knockback * k);
-      player.velocity.x += away.x;
-      player.velocity.y += away.y + t.lift * k;
-      player.velocity.z += away.z;
-    }
-    const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xff8800, transparent: true }));
-    m.position.copy(p);
-    scene.add(m);
-    blasts.push({ mesh: m, life: 0.3 });
-    return p;
   }
 
   // ---------- simulation ----------
   let peakSpeed = 0;
   function tick(input: Input) {
     player.tick(input, TICK);
-    if (pads.tick(player) === 'killed') die();
+    combat.tick(TICK, !!input.fire);
+    if (pads.tick(player) === 'killed') die('you fell');
     physics.step(TICK, 4);
     peakSpeed = Math.max(peakSpeed, player.horizontalSpeed);
   }
 
   // ---------- render loop ----------
+  let lastFrameDt = 0;
   let acc = 0,
     last = performance.now(),
     fps = 0,
@@ -224,12 +216,14 @@ async function main() {
     };
     playerMesh.position.set(ip.x, ip.y + (capsule.c1.y + capsule.c2.y) / 2, ip.z);
     rig.update(ip, player.horizontalSpeed);
+    combat.render(lastFrameDt, camera);
     renderer.render(scene, camera);
   }
 
   renderer.setAnimationLoop(() => {
     const now = performance.now();
     const frameDt = Math.min((now - last) / 1000, 0.1);
+    lastFrameDt = frameDt;
     last = now;
     acc += frameDt;
     const ps = performance.now();
@@ -243,16 +237,6 @@ async function main() {
     }
     physMs = physMs * 0.9 + (performance.now() - ps) * 0.1;
 
-    for (let i = blasts.length - 1; i >= 0; i--) {
-      const b = blasts[i];
-      b.life -= frameDt;
-      b.mesh.scale.setScalar(1 + (0.3 - b.life) * 10);
-      (b.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(b.life / 0.3, 0);
-      if (b.life <= 0) {
-        scene.remove(b.mesh);
-        blasts.splice(i, 1);
-      }
-    }
     render();
 
     frames++;
@@ -279,10 +263,21 @@ async function main() {
     pitch: rig.pitch,
   });
 
+  const combatState = () => ({
+    health: Math.round(combat.health.hp * 10) / 10,
+    armor: Math.round(combat.health.armor * 10) / 10,
+    weapon: combat.current,
+    weaponName: WEAPONS[combat.current].name,
+    owned: [...combat.owned],
+    ammo: { ...combat.ammo },
+    stats: { ...combat.stats },
+    deaths,
+  });
+
   /** Deterministic scripted run: ticks synchronously, independent of frame rate. */
   function runScript(p: {
     from?: { position?: Vec3; velocity?: Vec3; yaw?: number };
-    steps: { input?: Partial<Input>; seconds: number }[];
+    steps: { input?: Partial<Input>; seconds: number; weapon?: WeaponId }[];
     sampleEvery?: number;
   }) {
     if (p.from?.position) player.teleport(p.from.position, p.from.velocity);
@@ -293,6 +288,7 @@ async function main() {
     const samples: unknown[] = [];
     let n = 0;
     for (const step of p.steps) {
+      if (step.weapon) combat.select(step.weapon);
       const ticks = Math.round(step.seconds / TICK);
       for (let i = 0; i < ticks; i++) {
         tick({ forward: 0, right: 0, jump: false, yaw: rig.yaw, ...step.input });
@@ -373,6 +369,19 @@ async function main() {
       })
       .on('player.respawn', () => (respawn(), playerState()))
       .on('player.deaths', () => ({ deaths }))
+      .on('combat.state', () => combatState())
+      .on('combat.give', ({ all, weapon, health, armor }) => {
+        if (all) combat.giveAll();
+        if (weapon) combat.giveWeapon(weapon);
+        if (health !== undefined) combat.health.hp = Number(health);
+        if (armor !== undefined) combat.health.armor = Number(armor);
+        return combatState();
+      })
+      .on('combat.select', ({ weapon }) => {
+        if (!combat.owned.has(weapon)) throw new Error(`Weapon "${weapon}" not owned. Owned: ${[...combat.owned].join(', ')}`);
+        combat.select(weapon);
+        return combatState();
+      })
       .on('play.run_script', runScript)
       .on('tuning.get', () => ({ movement: { ...tuning }, camera: { ...cameraTuning } }))
       .on('tuning.set', ({ movement, camera: cam }) => {
@@ -412,11 +421,10 @@ async function main() {
       get editor() {
         return editor;
       },
+      combat,
       setScripted: (i: Partial<Input> | null) => (scripted = i),
       runScript,
       screenshot,
-      fireRocket,
-      rocketTuning,
       stats: () => ({ fps, physMs, backend, wasmMs, peakSpeed, ...playerState() }),
     },
   });

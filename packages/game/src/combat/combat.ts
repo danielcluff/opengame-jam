@@ -1,0 +1,753 @@
+// Combat: inventory, firing, projectiles, splash + knockback, flames, beams, the BFG orb, pickups,
+// and training dummies. Runs in the fixed 120 Hz tick (deterministic, scriptable); render() handles
+// visuals and the HUD once per frame.
+//
+// Damage rules (Q3): armor absorbs 2/3, own splash damage is halved (knockback is not), the direct
+// hit target is excluded from that projectile's splash. No fall or impact damage anywhere.
+
+import * as THREE from 'three/webgpu';
+import type { Physics, Hit } from '@game/box3d-wasm';
+import type { Entity, ZoneRuntime } from '@game/engine';
+import { capsule, type Player } from '../pmove';
+import { Health, HEALTH_RULES } from './health';
+import { CombatHud } from './hud';
+import { Sfx } from './sfx';
+import { Vfx } from './vfx';
+import {
+  KNOCKBACK_PER_DAMAGE,
+  ROCKET_DOWN_AIM,
+  START_LOADOUT,
+  WEAPON_ORDER,
+  WEAPONS,
+  type BeamDef,
+  type BfgDef,
+  type FlameDef,
+  type HitscanDef,
+  type MeleeDef,
+  type ProjectileDef,
+  type WeaponDef,
+  type WeaponId,
+} from './weapons';
+
+type DummyDef = Extract<Entity, { type: 'dummy' }>;
+type PickupDef = Extract<Entity, { type: 'pickup' }>;
+
+export const PLAYER_TARGET = '@player';
+
+export interface AimSource {
+  /** Camera position and forward direction for the player's current position. */
+  ray(): { origin: THREE.Vector3; dir: THREE.Vector3 };
+  /** Camera pitch in radians (negative = looking down). */
+  pitch(): number;
+}
+
+interface DummyState {
+  hp: number;
+  max: number;
+  deadUntil: number;
+  flash: number;
+}
+interface Projectile {
+  def: ProjectileDef | BfgDef;
+  pos: THREE.Vector3;
+  vel: THREE.Vector3;
+  life: number;
+  mesh: THREE.Mesh;
+  zapT: number;
+}
+interface Flame {
+  pos: THREE.Vector3;
+  vel: THREE.Vector3;
+  life: number;
+  mesh: THREE.Mesh;
+  hit: Set<string>;
+}
+interface Patch {
+  pos: THREE.Vector3;
+  life: number;
+  mesh: THREE.Mesh;
+}
+
+const PICKUP_RESPAWN: Record<PickupDef['item'], number> = {
+  health: 35, healthSmall: 35, megaHealth: 35, armorShard: 25, armor: 25, heavyArmor: 25, weapon: 5, ammo: 40,
+};
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** Small deterministic RNG so scripted tests are repeatable. */
+function mulberry32(seed: number) {
+  return () => {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export class Combat {
+  readonly health = new Health();
+  owned = new Set<WeaponId>();
+  ammo: Partial<Record<WeaponId, number>> = {};
+  current: WeaponId = 'pingFlood';
+  /** Give every weapon with full ammo on (re)spawn. For the sandbox. */
+  devAllWeapons = false;
+  readonly vfx: Vfx;
+  readonly sfx = new Sfx();
+  readonly hud = new CombatHud();
+  /** Counters for tests and tuning. */
+  stats = { shots: 0, damageDealt: 0, kills: 0, selfDamage: 0 };
+  onPlayerDeath?: (reason: string) => void;
+
+  private time = 0;
+  private cooldown = 0;
+  private switchT = 0;
+  private charge = -1;
+  private hitSoundT = 0;
+  private projectiles: Projectile[] = [];
+  private flames: Flame[] = [];
+  private patches: Patch[] = [];
+  private dummies = new Map<string, DummyState>();
+  private pickupReady = new Map<string, number>();
+  private rng = mulberry32(1);
+
+  constructor(
+    private physics: Physics,
+    private zone: () => ZoneRuntime,
+    private player: Player,
+    private aimSource: AimSource,
+    scene: THREE.Scene,
+  ) {
+    this.vfx = new Vfx(scene);
+    this.respawn();
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Inventory
+
+  /** Fresh life: 100 health, no armor, starting loadout. */
+  respawn() {
+    this.health.reset();
+    this.owned = new Set(START_LOADOUT);
+    this.ammo = {};
+    this.current = 'pingFlood';
+    this.charge = -1;
+    this.cooldown = 0;
+    if (this.devAllWeapons) this.giveAll();
+  }
+
+  giveAll() {
+    for (const id of WEAPON_ORDER) {
+      this.owned.add(id);
+      const a = WEAPONS[id].ammo;
+      if (a) this.ammo[id] = a.max;
+    }
+  }
+
+  giveWeapon(id: WeaponId) {
+    const isNew = !this.owned.has(id);
+    this.owned.add(id);
+    const a = WEAPONS[id].ammo;
+    if (a) this.addAmmo(id, isNew ? Math.max(a.start, a.pickup) : a.pickup);
+    return isNew;
+  }
+
+  addAmmo(id: WeaponId, n: number) {
+    const a = WEAPONS[id].ammo;
+    if (!a) return false;
+    const have = this.ammo[id] ?? 0;
+    if (have >= a.max) return false;
+    this.ammo[id] = Math.min(a.max, have + n);
+    return true;
+  }
+
+  select(id: WeaponId) {
+    if (!this.owned.has(id) || id === this.current) return false;
+    this.current = id;
+    this.switchT = 0.15;
+    this.charge = -1;
+    return true;
+  }
+
+  selectSlot(slot: number) {
+    const w = WEAPON_ORDER.find((id) => WEAPONS[id].slot === slot);
+    return w ? this.select(w) : false;
+  }
+
+  /** Next/previous owned weapon that can fire. */
+  cycle(dir: 1 | -1) {
+    const list = WEAPON_ORDER.filter((id) => this.owned.has(id) && this.hasAmmo(id));
+    if (!list.length) return;
+    const i = list.indexOf(this.current);
+    this.select(list[(i + dir + list.length) % list.length]);
+  }
+
+  private hasAmmo(id: WeaponId) {
+    return !WEAPONS[id].ammo || (this.ammo[id] ?? 0) > 0;
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Tick
+
+  tick(dt: number, firing: boolean) {
+    this.time += dt;
+    this.cooldown = Math.max(0, this.cooldown - dt);
+    this.switchT = Math.max(0, this.switchT - dt);
+    this.hitSoundT = Math.max(0, this.hitSoundT - dt);
+    this.syncDummies();
+    this.touchPickups();
+
+    if (this.charge >= 0) {
+      this.charge -= dt;
+      if (this.charge <= 0) {
+        this.charge = -1;
+        this.launchBfg(WEAPONS.zeroDay as BfgDef);
+      }
+    } else if (firing && this.cooldown <= 0 && this.switchT <= 0) {
+      this.fire();
+    }
+
+    this.stepProjectiles(dt);
+    this.stepFlames(dt);
+    this.stepPatches(dt);
+  }
+
+  private fire() {
+    const w = WEAPONS[this.current];
+    if (!this.hasAmmo(this.current)) {
+      this.sfx.play('empty');
+      this.cooldown = 0.3;
+      this.cycle(-1); // Q3: out of ammo switches to something that can fire (the machine gun at worst)
+      return;
+    }
+    this.cooldown = w.cooldown;
+    this.stats.shots++;
+    switch (w.kind) {
+      case 'melee':
+        this.melee(w);
+        break;
+      case 'hitscan':
+        this.hitscan(w);
+        break;
+      case 'projectile':
+        this.launchProjectiles(w);
+        break;
+      case 'flame':
+        this.spawnFlame(w);
+        break;
+      case 'beam':
+        this.beam(w);
+        break;
+      case 'bfg':
+        this.charge = w.charge; // ammo is used when the orb launches
+        this.sfx.play('zap');
+        return;
+    }
+    if (w.ammo) this.ammo[this.current] = (this.ammo[this.current] ?? 0) - 1;
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Aiming and queries
+
+  private muzzle() {
+    const p = this.player.position;
+    return new THREE.Vector3(p.x, p.y + 1.3, p.z);
+  }
+
+  /** Muzzle and direction toward whatever is under the crosshair (or straight down for rocket jumps). */
+  private aim(w: WeaponDef) {
+    const muzzle = this.muzzle();
+    if (w.kind === 'projectile' && w.straightDown && this.aimSource.pitch() <= THREE.MathUtils.degToRad(ROCKET_DOWN_AIM)) {
+      return { muzzle, dir: new THREE.Vector3(0, -1, 0) };
+    }
+    const { origin, dir: camDir } = this.aimSource.ray();
+    // Start the aim ray level with the player: ignore things between the shoulder camera and the player
+    const skip = Math.max(0, muzzle.clone().sub(origin).dot(camDir));
+    const from = origin.clone().addScaledVector(camDir, skip);
+    const hit = this.cast(from, camDir, 500);
+    const target = hit ? v3(hit.point) : from.clone().addScaledVector(camDir, 500);
+    const dir = target.sub(muzzle).normalize();
+    if (dir.dot(camDir) < 0.2) dir.copy(camDir); // target behind/beside the muzzle: shoot where the camera looks
+    return { muzzle, dir };
+  }
+
+  /**
+   * Ray cast that passes through dead dummies. `visit` decides per hit whether to keep going
+   * (piercing). Returns the hit that stopped the ray, or null.
+   */
+  private cast(origin: THREE.Vector3, dir: THREE.Vector3, range: number, visit?: (hit: Hit, target: string | null) => 'stop' | 'continue') {
+    const o = origin.clone();
+    let remaining = range;
+    for (let i = 0; i < 16 && remaining > 0; i++) {
+      const hit = this.physics.raycast(o, { x: dir.x * remaining, y: dir.y * remaining, z: dir.z * remaining });
+      if (!hit) return null;
+      const owner = this.zone().entityOfShape(hit.shape);
+      const st = owner ? this.dummies.get(owner) : undefined;
+      const target = st && st.deadUntil === 0 ? owner! : null;
+      const passDead = st && st.deadUntil > 0;
+      const decision = passDead ? 'continue' : visit ? visit(hit, target) : 'stop';
+      if (decision === 'stop') return hit;
+      const step = hit.fraction * remaining + 0.02;
+      o.addScaledVector(dir, step);
+      remaining -= step;
+    }
+    return null;
+  }
+
+  private targetOfHit(hit: Hit): string | null {
+    const owner = this.zone().entityOfShape(hit.shape);
+    const st = owner ? this.dummies.get(owner) : undefined;
+    return st && st.deadUntil === 0 ? owner! : null;
+  }
+
+  /** Distance from a point to a player-sized capsule standing at `feet` (0 inside). */
+  private surfaceDistance(p: THREE.Vector3, feet: { x: number; y: number; z: number }) {
+    const y = THREE.MathUtils.clamp(p.y, feet.y + capsule.c1.y, feet.y + capsule.c2.y);
+    return Math.max(0, Math.hypot(p.x - feet.x, p.y - y, p.z - feet.z) - capsule.radius);
+  }
+
+  private aliveDummies() {
+    const out: { id: string; def: DummyDef; st: DummyState }[] = [];
+    for (const { def } of this.zone().entities.values()) {
+      if (def.type !== 'dummy') continue;
+      const st = this.dummies.get(def.id);
+      if (st && st.deadUntil === 0) out.push({ id: def.id, def, st });
+    }
+    return out;
+  }
+
+  private center(id: string) {
+    if (id === PLAYER_TARGET) return this.muzzle().setY(this.player.position.y + 0.9);
+    const p = this.zone().entities.get(id)!.def.position;
+    return new THREE.Vector3(p[0], p[1] + 0.9, p[2]);
+  }
+
+  private hasLineOfSight(a: THREE.Vector3, b: THREE.Vector3, targetId: string) {
+    const d = b.clone().sub(a);
+    const len = d.length();
+    const hit = this.physics.raycast(a, d);
+    return !hit || hit.fraction * len >= len - 0.05 || this.zone().entityOfShape(hit.shape) === targetId;
+  }
+
+  private pushBody(hit: Hit, dir: THREE.Vector3, impulse: number) {
+    const owner = this.zone().entityOfShape(hit.shape);
+    const def = owner ? this.zone().entities.get(owner)?.def : undefined;
+    // Only dynamic bodies: zone crates and runtime boxes (which have no zone owner)
+    if (hit.body >= 0 && (!owner || def?.type === 'dynamicBox')) this.physics.applyImpulse(hit.body, { x: dir.x * impulse, y: dir.y * impulse, z: dir.z * impulse });
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Damage
+
+  /**
+   * Damage the player. `self` = from the player's own weapon: halved (Q3), knockback is applied by
+   * the caller at full strength. Returns damage taken (health + armor).
+   */
+  damagePlayer(amount: number, self: boolean, reason = self ? 'fragged yourself' : 'you died') {
+    if (amount <= 0 || this.health.dead) return 0;
+    const dmg = self ? amount * HEALTH_RULES.selfDamageScale : amount;
+    this.health.damage(dmg);
+    if (self) this.stats.selfDamage += dmg;
+    this.hud.hurtFlash(dmg);
+    this.sfx.play('hurt');
+    if (this.health.dead) this.onPlayerDeath?.(reason);
+    return dmg;
+  }
+
+  /** Apply damage to a target id (a dummy, or PLAYER_TARGET). Returns damage dealt. */
+  damage(id: string, amount: number) {
+    if (amount <= 0) return 0;
+    if (id === PLAYER_TARGET) return this.damagePlayer(amount, false);
+    const st = this.dummies.get(id);
+    if (!st || st.deadUntil > 0) return 0;
+    const dealt = Math.min(amount, st.hp);
+    st.hp -= amount;
+    st.flash = 0.1;
+    this.stats.damageDealt += dealt;
+    this.hud.damageNumber(this.center(id).add(new THREE.Vector3(0, 1.3, 0)), amount);
+    if (st.hp <= 0) {
+      const def = this.zone().entities.get(id)!.def as DummyDef;
+      st.deadUntil = this.time + Math.max(def.respawn, 0.01);
+      this.stats.kills++;
+      this.hud.hit(true);
+      this.sfx.play('kill');
+    } else {
+      this.hud.hit(false);
+      if (this.hitSoundT <= 0) {
+        this.sfx.play('hit');
+        this.hitSoundT = 0.05;
+      }
+    }
+    return dealt;
+  }
+
+  /** Radius damage with linear falloff and Q3 knockback on the player. */
+  private splash(point: THREE.Vector3, amount: number, radius: number, color: number, exclude?: string) {
+    for (const { id, def } of this.aliveDummies()) {
+      if (id === exclude) continue;
+      const d = this.surfaceDistance(point, { x: def.position[0], y: def.position[1], z: def.position[2] });
+      if (d < radius) this.damage(id, amount * (1 - d / radius));
+    }
+    const pd = this.surfaceDistance(point, this.player.position);
+    if (pd < radius) {
+      const pts = amount * (1 - pd / radius);
+      // Q3: push away from the blast, biased upward by 24 units, scaled by the full (unhalved) points
+      const dir = this.center(PLAYER_TARGET).add(new THREE.Vector3(0, 0.75, 0)).sub(point).normalize();
+      const v = this.player.velocity;
+      v.x += dir.x * pts * KNOCKBACK_PER_DAMAGE;
+      v.y += dir.y * pts * KNOCKBACK_PER_DAMAGE;
+      v.z += dir.z * pts * KNOCKBACK_PER_DAMAGE;
+      this.damagePlayer(pts, true);
+    }
+    this.physics.explode(point, radius, 1, amount * 0.2);
+    this.vfx.burst(point, radius * 0.7, color, 0.3);
+    this.sfx.play('explode');
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Weapons
+
+  private melee(w: MeleeDef) {
+    const chest = this.player.position;
+    const from = new THREE.Vector3(chest.x, chest.y + 1.0, chest.z);
+    const { dir } = this.aim(w);
+    const cone = Math.cos(THREE.MathUtils.degToRad(w.cone));
+    let best: { id: string; d: number } | null = null;
+    for (const { id, def } of this.aliveDummies()) {
+      const feet = { x: def.position[0], y: def.position[1], z: def.position[2] };
+      const d = this.surfaceDistance(from, feet);
+      if (d > w.range) continue;
+      const to = this.center(id).sub(from).normalize();
+      if (d > 0.3 && to.dot(dir) < cone) continue;
+      if (!best || d < best.d) best = { id, d };
+    }
+    const tip = from.clone().addScaledVector(dir, w.range);
+    this.vfx.line(from.clone().add(new THREE.Vector3(0, 0.3, 0)), tip, w.color, 0.12);
+    this.sfx.play('melee');
+    if (best) this.damage(best.id, w.damage);
+  }
+
+  private spread(dir: THREE.Vector3, amount: number) {
+    if (amount <= 0) return dir.clone();
+    const a = this.rng() * Math.PI * 2;
+    const r = Math.sqrt(this.rng()) * amount;
+    const side = new THREE.Vector3().crossVectors(dir, Math.abs(dir.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : UP).normalize();
+    const up = new THREE.Vector3().crossVectors(side, dir);
+    return dir.clone().addScaledVector(side, Math.cos(a) * r).addScaledVector(up, Math.sin(a) * r).normalize();
+  }
+
+  private hitscan(w: HitscanDef) {
+    const { muzzle, dir: aimDir } = this.aim(w);
+    const dir = this.spread(aimDir, w.spread);
+    const pierced: string[] = [];
+    const hit = this.cast(muzzle, dir, w.range, (h, target) => {
+      if (target && w.pierce) {
+        pierced.push(target);
+        return 'continue';
+      }
+      return 'stop';
+    });
+    const end = hit ? v3(hit.point) : muzzle.clone().addScaledVector(dir, w.range);
+    if (w.pierce) for (const id of pierced) this.damage(id, w.damage);
+    if (hit) {
+      const target = this.targetOfHit(hit);
+      if (target) this.damage(target, w.damage);
+      else {
+        this.vfx.burst(end, 0.25, w.color, 0.15);
+        this.pushBody(hit, dir, w.damage * 0.05);
+      }
+    }
+    this.vfx.line(muzzle, end, w.color, w.pierce ? 0.7 : 0.06, w.pierce ? 1 : 0.6);
+    this.sfx.play(w.pierce ? 'heavy' : 'shoot');
+  }
+
+  private launchProjectiles(w: ProjectileDef) {
+    const { muzzle, dir } = this.aim(w);
+    for (let i = 0; i < w.pellets; i++) {
+      const d = this.spread(dir, w.spread);
+      this.projectiles.push({
+        def: w,
+        pos: muzzle.clone(),
+        vel: d.multiplyScalar(w.speed),
+        life: w.life,
+        mesh: this.vfx.projectile(w.size, w.color),
+        zapT: 0,
+      });
+    }
+    this.sfx.play(w.splashDamage > 50 ? 'heavy' : 'shoot');
+  }
+
+  private launchBfg(w: BfgDef) {
+    if (!this.hasAmmo('zeroDay') || this.current !== 'zeroDay') return;
+    this.ammo.zeroDay = (this.ammo.zeroDay ?? 0) - 1;
+    const { muzzle, dir } = this.aim(w);
+    this.projectiles.push({ def: w, pos: muzzle, vel: dir.multiplyScalar(w.speed), life: w.life, mesh: this.vfx.projectile(w.size, w.color), zapT: 0 });
+    this.sfx.play('heavy');
+  }
+
+  private stepProjectiles(dt: number) {
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const p = this.projectiles[i];
+      const step = p.vel.clone().multiplyScalar(dt);
+      const len = step.length();
+      const dir = step.clone().divideScalar(len || 1);
+      const hit = this.cast(p.pos, dir, len);
+      p.life -= dt;
+
+      if (p.def.kind === 'bfg') this.bfgZap(p, dt);
+
+      if (hit || p.life <= 0) {
+        const at = hit ? v3(hit.point).addScaledVector(v3(hit.normal), 0.05) : p.pos.clone();
+        const direct = hit ? this.targetOfHit(hit) : null;
+        if (p.def.kind === 'bfg') {
+          this.splash(at, p.def.damage, p.def.splashRadius, p.def.color);
+        } else {
+          if (direct) this.damage(direct, p.def.damage);
+          else if (hit) this.pushBody(hit, dir, p.def.damage * 0.03);
+          if (p.def.splashRadius > 0) this.splash(at, p.def.splashDamage, p.def.splashRadius, p.def.color, direct ?? undefined);
+          else if (hit) this.vfx.burst(at, 0.2, p.def.color, 0.12);
+        }
+        this.vfx.remove(p.mesh);
+        this.projectiles.splice(i, 1);
+        continue;
+      }
+      p.pos.add(step);
+      p.mesh.position.copy(p.pos);
+    }
+  }
+
+  private bfgZap(p: Projectile, dt: number) {
+    const w = p.def as BfgDef;
+    p.zapT -= dt;
+    if (p.zapT > 0) return;
+    p.zapT = w.zap.interval;
+    for (const { id, def } of this.aliveDummies()) {
+      const c = this.center(id);
+      if (this.surfaceDistance(p.pos, { x: def.position[0], y: def.position[1], z: def.position[2] }) > w.zap.range) continue;
+      if (!this.hasLineOfSight(p.pos, c, id)) continue;
+      this.damage(id, w.zap.damage);
+      this.vfx.line(p.pos, c, w.color, 0.12);
+    }
+  }
+
+  private spawnFlame(w: FlameDef) {
+    const { muzzle, dir } = this.aim(w);
+    const v = this.player.velocity;
+    const vel = this.spread(dir, 0.06).multiplyScalar(w.speed).add(new THREE.Vector3(v.x, v.y, v.z).multiplyScalar(0.5));
+    this.flames.push({
+      pos: muzzle.clone().addScaledVector(dir, 0.6),
+      vel,
+      life: w.life,
+      mesh: this.vfx.flame(w.radius[0], w.color),
+      hit: new Set(),
+    });
+  }
+
+  private stepFlames(dt: number) {
+    const w = WEAPONS.firewall as FlameDef;
+    for (let i = this.flames.length - 1; i >= 0; i--) {
+      const f = this.flames[i];
+      f.life -= dt;
+      const t = 1 - f.life / w.life;
+      const radius = w.radius[0] + (w.radius[1] - w.radius[0]) * t;
+      const step = f.vel.clone().multiplyScalar(dt);
+      const len = step.length();
+      const hit = len > 0 ? this.physics.raycast(f.pos, step) : null;
+      // Burn every target the growing flame touches (once per flame per target)
+      for (const { id, def } of this.aliveDummies()) {
+        if (f.hit.has(id)) continue;
+        if (this.surfaceDistance(f.pos, { x: def.position[0], y: def.position[1], z: def.position[2] }) < radius) {
+          f.hit.add(id);
+          this.damage(id, w.damage);
+        }
+      }
+      if (hit && !this.targetOfHit(hit)) {
+        this.addPatch(v3(hit.point), v3(hit.normal), w);
+        f.life = 0;
+      } else f.pos.add(step);
+      if (f.life <= 0) {
+        this.vfx.remove(f.mesh);
+        this.flames.splice(i, 1);
+        continue;
+      }
+      f.mesh.position.copy(f.pos);
+      f.mesh.scale.setScalar(radius * 0.6);
+      (f.mesh.material as THREE.MeshBasicMaterial).opacity = 0.55 * (1 - t * 0.7);
+    }
+  }
+
+  private addPatch(point: THREE.Vector3, normal: THREE.Vector3, w: FlameDef) {
+    if (normal.y < 0.3) return; // only on floors/ramps
+    const near = this.patches.find((p) => p.pos.distanceToSquared(point) < 1);
+    if (near) {
+      near.life = w.patch.duration; // refresh instead of stacking
+      return;
+    }
+    if (this.patches.length >= w.patch.max) this.vfx.remove(this.patches.shift()!.mesh);
+    this.patches.push({ pos: point, life: w.patch.duration, mesh: this.vfx.patch(point, normal, w.patch.radius, w.color) });
+  }
+
+  private stepPatches(dt: number) {
+    const w = WEAPONS.firewall as FlameDef;
+    for (let i = this.patches.length - 1; i >= 0; i--) {
+      const p = this.patches[i];
+      p.life -= dt;
+      for (const { id, def } of this.aliveDummies()) {
+        const feet = { x: def.position[0], y: def.position[1], z: def.position[2] };
+        if (Math.hypot(feet.x - p.pos.x, feet.z - p.pos.z) < w.patch.radius && Math.abs(feet.y - p.pos.y) < 1.5) {
+          this.damage(id, w.patch.dps * dt);
+        }
+      }
+      const m = p.mesh.material as THREE.MeshBasicMaterial;
+      m.opacity = Math.min(1, p.life) * (0.35 + 0.15 * Math.sin(this.time * 20 + i));
+      if (p.life <= 0) {
+        this.vfx.remove(p.mesh);
+        this.patches.splice(i, 1);
+      }
+    }
+  }
+
+  private beam(w: BeamDef) {
+    const { muzzle, dir } = this.aim(w);
+    const hit = this.cast(muzzle, dir, w.range);
+    const end = hit ? v3(hit.point) : muzzle.clone().addScaledVector(dir, w.range);
+    this.vfx.line(muzzle, end, w.color, 0.06);
+    const first = hit ? this.targetOfHit(hit) : null;
+    if (!first) return;
+    this.damage(first, w.damage);
+    // Chain to nearby targets
+    const visited = new Set([first]);
+    let from = first;
+    let dmg = w.damage;
+    for (let j = 0; j < w.chain.jumps; j++) {
+      const a = this.center(from);
+      let next: { id: string; d: number } | null = null;
+      for (const { id } of this.aliveDummies()) {
+        if (visited.has(id)) continue;
+        const d = this.center(id).distanceTo(a);
+        if (d <= w.chain.range && (!next || d < next.d) && this.hasLineOfSight(a, this.center(id), id)) next = { id, d };
+      }
+      if (!next) break;
+      dmg *= w.chain.falloff;
+      this.vfx.line(a, this.center(next.id), w.color, 0.06, 0.7);
+      this.damage(next.id, dmg);
+      visited.add(next.id);
+      from = next.id;
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Dummies and pickups
+
+  private syncDummies() {
+    const seen = new Set<string>();
+    for (const { def } of this.zone().entities.values()) {
+      if (def.type !== 'dummy') continue;
+      seen.add(def.id);
+      let st = this.dummies.get(def.id);
+      if (!st || st.max !== def.health) {
+        st = { hp: def.health, max: def.health, deadUntil: 0, flash: 0 };
+        this.dummies.set(def.id, st);
+      }
+      if (st.deadUntil > 0 && this.time >= st.deadUntil) {
+        st.hp = st.max;
+        st.deadUntil = 0;
+      }
+    }
+    for (const id of this.dummies.keys()) if (!seen.has(id)) this.dummies.delete(id);
+  }
+
+  private touchPickups() {
+    const feet = this.player.position;
+    for (const { def } of this.zone().entities.values()) {
+      if (def.type !== 'pickup') continue;
+      if ((this.pickupReady.get(def.id) ?? 0) > this.time) continue;
+      const item = new THREE.Vector3(def.position[0], def.position[1] + 0.8, def.position[2]);
+      if (this.surfaceDistance(item, feet) > 0.6) continue;
+      const msg = this.applyPickup(def);
+      if (!msg) continue;
+      this.pickupReady.set(def.id, this.time + (def.respawn ?? PICKUP_RESPAWN[def.item]));
+      this.hud.message(msg);
+      this.sfx.play('pickup');
+    }
+  }
+
+  private applyPickup(def: PickupDef): string | null {
+    const h = this.health;
+    switch (def.item) {
+      case 'health': return h.heal(25, HEALTH_RULES.standardMax) ? '+25 health' : null;
+      case 'healthSmall': return h.heal(5, HEALTH_RULES.max) ? '+5 health' : null;
+      case 'megaHealth': return h.heal(100, HEALTH_RULES.max) ? 'Mega health' : null;
+      case 'armorShard': return h.addArmor(5) ? '+5 armor' : null;
+      case 'armor': return h.addArmor(50) ? '+50 armor' : null;
+      case 'heavyArmor': return h.addArmor(100) ? '+100 armor' : null;
+      case 'weapon': {
+        if (!def.weapon) return null;
+        const w = WEAPONS[def.weapon];
+        const had = this.owned.has(def.weapon);
+        if (had && w.ammo && (this.ammo[def.weapon] ?? 0) >= w.ammo.max) return null;
+        const isNew = this.giveWeapon(def.weapon);
+        if (isNew) this.select(def.weapon);
+        return w.name;
+      }
+      case 'ammo': {
+        if (!def.weapon || !WEAPONS[def.weapon].ammo) return null;
+        return this.addAmmo(def.weapon, WEAPONS[def.weapon].ammo!.pickup) ? `${WEAPONS[def.weapon].name} ammo` : null;
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Render
+
+  render(dt: number, camera: THREE.Camera) {
+    const zone = this.zone();
+    for (const { def, object } of zone.entities.values()) {
+      if (def.type === 'dummy') {
+        const st = this.dummies.get(def.id);
+        object.visible = !st || st.deadUntil === 0;
+        const body = object.getObjectByName('body') as THREE.Mesh | undefined;
+        if (st && body) {
+          st.flash = Math.max(0, st.flash - dt);
+          (body.material as THREE.MeshStandardMaterial).emissiveIntensity = st.flash > 0 ? 2.5 : 0.5;
+          this.hpBar(object, st, camera);
+        }
+      } else if (def.type === 'pickup') {
+        const ready = (this.pickupReady.get(def.id) ?? 0) <= this.time;
+        const item = object.getObjectByName('item');
+        if (item) {
+          item.visible = ready;
+          item.rotation.y += dt * 2;
+          item.position.y = 0.8 + Math.sin(this.time * 3) * 0.1;
+        }
+      }
+    }
+    this.vfx.update(dt);
+    this.hud.update({ hp: this.health.hp, armor: this.health.armor, current: this.current, owned: this.owned, ammo: this.ammo });
+    this.hud.frame(dt, camera);
+  }
+
+  private hpBar(object: THREE.Object3D, st: DummyState, camera: THREE.Camera) {
+    let bar = object.getObjectByName('hpbar') as THREE.Group | undefined;
+    if (!bar) {
+      bar = new THREE.Group();
+      bar.name = 'hpbar';
+      bar.position.y = 2.1;
+      const bg = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.08), new THREE.MeshBasicMaterial({ color: 0x220000, toneMapped: false }));
+      const fg = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.08).translate(0.5, 0, 0.001), new THREE.MeshBasicMaterial({ color: 0x33ff66, toneMapped: false }));
+      fg.name = 'fg';
+      fg.position.x = -0.5;
+      bar.add(bg, fg);
+      object.add(bar);
+    }
+    bar.quaternion.copy(camera.quaternion);
+    const parentQ = object.getWorldQuaternion(new THREE.Quaternion()).invert();
+    bar.quaternion.premultiply(parentQ);
+    const fg = bar.getObjectByName('fg')!;
+    fg.scale.x = Math.max(0.001, st.hp / st.max);
+  }
+}
+
+function v3(p: { x: number; y: number; z: number }) {
+  return new THREE.Vector3(p.x, p.y, p.z);
+}
