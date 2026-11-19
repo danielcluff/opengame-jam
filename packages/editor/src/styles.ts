@@ -26,6 +26,8 @@ export const css = `
 .ed-root input, .ed-root select { background: #050810; color: #dff; border: 1px solid #1d3a4a; font: inherit; padding: 2px 4px; border-radius: 2px; min-width: 0; }
 .ed-root input[type=number] { width: 100%; }
 .ed-root input[type=color] { padding: 0; height: 22px; width: 48px; }
+.ed-root input.ed-range { width: 64px; }
+.ed-toolbar .ed-muted { padding: 0 2px 0 4px; }
 .ed-sep { width: 1px; align-self: stretch; background: #1d3a4a; margin: 0 2px; }
 .ed-insp-type { color: #f0f; font-size: 14px; margin-bottom: 6px; }
 .ed-row { display: grid; grid-template-columns: 92px 1fr; gap: 6px; align-items: center; margin: 3px 0; }

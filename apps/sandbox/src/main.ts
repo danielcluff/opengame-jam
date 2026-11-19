@@ -9,8 +9,6 @@ import { BossSystem, CROUCH_DROP, Combat, EnemySystem, NO_ENEMIES, PadSystem, Pl
 import type { Editor } from '@game/editor';
 
 const TICK = 1 / 120;
-/** While editing, zones whose boundary is within this many meters of the editor camera are loaded. */
-const EDITOR_STREAM_RADIUS = 300;
 const hud = document.getElementById('hud')!;
 const params = new URLSearchParams(location.search);
 const zoneId = params.get('zone') ?? 'movement-test';
@@ -302,7 +300,7 @@ async function main() {
       acc -= TICK;
     }
     // Streaming follows the player, or the editor camera while editing
-    if (editor?.active) world.updateEditor(editor.camera.position, EDITOR_STREAM_RADIUS, [editZoneId]);
+    if (editor?.active) world.updateEditor(editor.camera.position, editor.loadRange, [editZoneId]);
     else world.update(player.position);
     physMs = physMs * 0.9 + (performance.now() - ps) * 0.1;
 

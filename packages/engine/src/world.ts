@@ -264,21 +264,26 @@ export class World implements ZoneSet {
 
     const needed = new Set<string>(this.current ? [this.current.id, ...this.current.neighbours] : []);
     for (const [id, slot] of this.slots) if (slot.zone.bounds().containsPoint(p)) needed.add(id);
+    // Neighbours that aren't loaded (e.g. unloaded while the editor was open) load again
+    for (const id of needed) if (!this.zones.has(id) && !this.fetching.has(id)) void this.load(id);
     this.stream(p, needed);
   }
 
   /**
    * Editor streaming: zones whose boundary is within `radius` of the editor camera are loaded, plus the
-   * player's zone, its neighbours and `keep` (the zone being edited). The player's zone doesn't change.
+   * player's zone and `keep` (the zone being edited). The player's zone doesn't change; its neighbours
+   * load again when play resumes (update()). Loading is by distance only, so the range is easy to read.
+   * Distance is measured across the ground (height ignored), so flying up for an overview doesn't unload things.
    */
   updateEditor(camera: Point, radius: number, keep: string[] = []) {
     const p = new THREE.Vector3(camera.x, camera.y, camera.z);
-    const needed = new Set<string>([...keep, ...(this.current ? [this.current.id, ...this.current.neighbours] : [])]);
+    const q = new THREE.Vector3();
+    const needed = new Set<string>([...keep, ...(this.current ? [this.current.id] : [])]);
     for (const id of this.knownZones()) {
       const b = this.zoneBounds(id);
-      // Loaded zones stay until a bit further out, so hovering near the edge doesn't load/unload over and over
-      const reach = this.zones.has(id) ? radius * 1.25 : radius;
-      if (b && !b.isEmpty() && b.distanceToPoint(p) <= reach) needed.add(id);
+      // Loaded zones stay until 15 m further out, so hovering at the edge doesn't load/unload over and over
+      const reach = this.zones.has(id) ? radius + 15 : radius;
+      if (b && !b.isEmpty() && b.distanceToPoint(q.set(p.x, THREE.MathUtils.clamp(p.y, b.min.y, b.max.y), p.z)) <= reach) needed.add(id);
     }
     for (const id of needed) if (!this.zones.has(id) && !this.fetching.has(id)) void this.load(id);
     this.stream(p, needed);

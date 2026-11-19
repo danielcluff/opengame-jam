@@ -30,8 +30,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   Alt-drag breaks a handle's mirror. Geometry/colliders come from `packages/engine/src/zone/curve.ts`.
 - `apps/sandbox`: dev entry point. `pnpm dev` → http://localhost:5173 (`?zone=<id>` = start zone; `?zone=hub` for the
   streaming test chain hub → connector-1 → arena-1). `window.__sandbox` exposes internals (`world`, `zone` = edited zone).
-- Editor + streaming: the editor shows the whole world (every zone's boundary = geometry + 10 m gutter; zones near the
-  editor camera stream in) and edits one zone at a time (toolbar picker, or click an entity in another zone). The
+- Editor + streaming: the editor shows the whole world (every zone's boundary = geometry + 10 m gutter; zones within the
+  toolbar's load range of the editor camera stream in, shown as a ring) and edits one zone at a time (toolbar picker, or click an entity in another zone). The
   outliner's top row selects the whole zone so the gizmo moves/rotates it. Save writes every zone with unsaved edits.
   MCP live entity tools take an optional `zone`; `world_state` / `world_travel` for streaming; `editor_view {zone}`.
 - Zones share one coordinate space: keep their boundaries from overlapping (movement-test sits at the origin, the

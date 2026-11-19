@@ -59,6 +59,7 @@ const HELP =
   'N draw curve points · Del delete · ⌘D duplicate · ⌘Z / ⇧⌘Z undo/redo · ⌘S save · P play here · ` close';
 
 const VIEW_DISTANCE_SCALE = 4;
+const DEFAULT_LOAD_RANGE = 250;
 /** selectedGroup value meaning "the whole edited zone". */
 const ZONE_SEL = '\u0000zone';
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
@@ -75,11 +76,31 @@ export class Editor {
   /** The runtime attachZone() was last called with. */
   attached?: ZoneRuntime;
   private boundaries = new ZoneBoundaries();
+  /**
+   * Zones whose boundary is within this many meters (across the ground) of the editor camera are loaded.
+   * Set in the toolbar; shown as a ring on the ground under the camera.
+   */
+  loadRange = DEFAULT_LOAD_RANGE;
+  private rangeRing = (() => {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 128; i++) {
+      const a = (i / 128) * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(a), 0, Math.sin(a)));
+    }
+    const ring = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false, fog: false }),
+    );
+    ring.name = 'editor:load-range';
+    ring.raycast = () => {};
+    ring.visible = false;
+    return ring;
+  })();
 
   private yaw = 0;
   private pitch = -0.3;
   private hasView = false;
-  private speed = 15;
+  private speed = 100;
   private looking = false;
   private keys = new Set<string>();
   private down: { x: number; y: number } | null = null;
@@ -111,6 +132,7 @@ export class Editor {
     buttons: Record<string, HTMLButtonElement>;
     save: HTMLButtonElement;
     zoneSelect: HTMLSelectElement;
+    range: HTMLInputElement;
   };
   /** True if the editor was open before a page reload; the host should call open(). */
   readonly restoreOpen: boolean;
@@ -153,12 +175,13 @@ export class Editor {
     this.selBox.visible = false;
     host.scene.add(this.selBox);
     this.boundaries.root.visible = false;
-    host.scene.add(this.boundaries.root);
+    host.scene.add(this.boundaries.root, this.rangeRing);
     this.applySnap();
     this.raycaster.params.Line = { threshold: 0.2 };
 
     this.buildUI();
     this.restoreOpen = this.restoreSession();
+    this.ui.range.value = String(this.loadRange);
     this.attachZone(host.zone());
 
     canvas.addEventListener('pointerdown', this.onPointerDown);
@@ -223,6 +246,7 @@ export class Editor {
     }
     this.ui.root.style.display = '';
     this.boundaries.root.visible = true;
+    this.rangeRing.visible = true;
     this.placeInspector();
     this.gizmo.enabled = true;
     this.reattach();
@@ -239,6 +263,7 @@ export class Editor {
     this.picking = null;
     this.ui.root.style.display = 'none';
     this.boundaries.root.visible = false;
+    this.rangeRing.visible = false;
     for (const z of this.allZones()) z.editorView = false;
     if (this.slopes.enabled) {
       // back to normal materials while playing; re-applied on open
@@ -287,6 +312,10 @@ export class Editor {
     this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     this.camera.updateMatrixWorld();
     this.boundaries.update(this.outlines(), this.host.zone().id, this.zoneSelected, this.camera);
+    // Load range ring at the edited zone's floor level (its boundary bottom + gutter), under the camera
+    const zb = this.host.zone().bounds();
+    this.rangeRing.position.set(this.camera.position.x, zb.isEmpty() ? 0 : zb.min.y + 10, this.camera.position.z);
+    this.rangeRing.scale.setScalar(this.loadRange);
     if (this.curve.hasControl && !this.gizmo.dragging) this.curve.placeProxy();
     this.curve.update();
     this.gizmo.update();
@@ -841,7 +870,7 @@ export class Editor {
     if (!this.active) return;
     e.preventDefault();
     if (this.looking) {
-      this.speed = THREE.MathUtils.clamp(this.speed * (e.deltaY < 0 ? 1.2 : 1 / 1.2), 1, 200);
+      this.speed = THREE.MathUtils.clamp(this.speed * (e.deltaY < 0 ? 1.2 : 1 / 1.2), 1, 500);
       this.toast(`Fly speed ${this.speed.toFixed(1)} m/s`);
     } else {
       const dir = this.camera.getWorldDirection(new THREE.Vector3());
@@ -985,6 +1014,22 @@ export class Editor {
       this.applySnap();
       this.updateToolbar();
     });
+    const range = Object.assign(document.createElement('input'), {
+      type: 'number',
+      min: '50',
+      max: '5000',
+      step: '50',
+      className: 'ed-range',
+      title: 'Load range (m): zones whose boundary is this close to the camera, across the ground, are loaded. Shown as a ring under the camera.',
+    });
+    range.onchange = () => {
+      const v = Number(range.value);
+      if (Number.isFinite(v) && v > 0) this.loadRange = THREE.MathUtils.clamp(v, 50, 5000);
+      range.value = String(this.loadRange);
+      range.blur();
+      this.persist();
+    };
+    bar.append(Object.assign(document.createElement('span'), { className: 'ed-muted', textContent: 'load', title: range.title }), range);
     add('slopes', 'Slopes', SLOPE_LEGEND, () => {
       this.slopes.enabled = !this.slopes.enabled;
       for (const z of this.allZones()) this.slopes.apply(z);
@@ -1045,7 +1090,8 @@ export class Editor {
     root.append(toast);
 
     document.body.append(root);
-    this.ui = { root, list, filter, inspector, toast, buttons, save, zoneSelect };
+    this.ui = { root, list, filter, inspector, toast, buttons, save, zoneSelect, range };
+    range.value = String(this.loadRange);
 
     // Keep the inspector below the toolbar. At high zoom the toolbar gets wider (and can wrap), and a
     // fixed offset would let the inspector cover it.
@@ -1290,6 +1336,7 @@ export class Editor {
           selectedGroup: this.selectedGroup,
           expandedGroups: [...this.expandedGroups],
           slopeView: this.slopes.enabled,
+          loadRange: this.loadRange,
           hasView: this.hasView,
         }),
       );
@@ -1312,6 +1359,7 @@ export class Editor {
       this.selectedGroup = s.selectedGroup ?? null;
       this.expandedGroups = new Set(s.expandedGroups ?? []);
       this.slopes.enabled = Boolean(s.slopeView);
+      if (typeof s.loadRange === 'number' && s.loadRange > 0) this.loadRange = s.loadRange;
       return Boolean(s.open);
     } catch {
       return false;
