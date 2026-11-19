@@ -75,6 +75,7 @@ export class Editor {
   private unsubscribe?: () => void;
   private refreshQueued = false;
   private persistT = 0;
+  private placeInspector = () => {};
   /** Game fog range, restored when the editor closes (the editor sees VIEW_DISTANCE_SCALE times further). */
   private gameFog: { near: number; far: number } | null = null;
   private ui!: {
@@ -175,6 +176,7 @@ export class Editor {
       fog.far *= VIEW_DISTANCE_SCALE;
     }
     this.ui.root.style.display = '';
+    this.placeInspector();
     this.gizmo.enabled = true;
     this.reattach();
     this.queueRefresh();
@@ -820,6 +822,18 @@ export class Editor {
 
     document.body.append(root);
     this.ui = { root, list, filter, inspector, toast, buttons, save };
+
+    // Keep the inspector below the toolbar. At high zoom the toolbar gets wider (and can wrap), and a
+    // fixed offset would let the inspector cover it.
+    this.placeInspector = () => {
+      const bottom = bar.getBoundingClientRect().bottom;
+      if (bottom <= 0) return; // hidden
+      const top = Math.round(bottom + 8);
+      inspector.style.top = `${top}px`;
+      inspector.style.maxHeight = `calc(100vh - ${top + 44}px)`;
+    };
+    new ResizeObserver(() => this.placeInspector()).observe(bar);
+    addEventListener('resize', () => this.placeInspector());
   }
 
   private refreshList() {
