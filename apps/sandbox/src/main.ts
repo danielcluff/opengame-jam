@@ -130,6 +130,7 @@ async function main() {
     if (editor?.active) return;
     keys.add(e.code);
     if (e.code === 'KeyR') respawn();
+    if (e.code === 'KeyH') combat.setStowed(!combat.stowed);
     const slot = /^Digit([1-9])$/.exec(e.code);
     if (slot) combat.selectSlot(Number(slot[1]));
   });
@@ -140,7 +141,10 @@ async function main() {
     if (editor?.active) return;
     combat.sfx.unlock();
     if (document.pointerLockElement !== canvas) return void canvas.requestPointerLock();
-    if (e.button === 0) firing = true;
+    if (e.button === 0) {
+      if (combat.stowed) combat.setStowed(false); // first click draws the weapon
+      else firing = true;
+    }
     if (e.button === 2) {
       const dir = camera.getWorldDirection(new THREE.Vector3());
       const p = camera.position.clone().addScaledVector(dir, 3);
@@ -150,11 +154,26 @@ async function main() {
   addEventListener('mouseup', (e) => {
     if (e.button === 0) firing = false;
   });
+  // Weapon scroll: trackpads send dozens of small wheel events per swipe (plus momentum). Accumulate
+  // until a notch-sized delta, then step once and ignore the wheel for a moment.
+  const WHEEL_STEP = 40; // pixels of delta per weapon step
+  const WHEEL_COOLDOWN = 160; // ms between steps
+  let wheelAcc = 0;
+  let wheelLast = 0;
   canvas.addEventListener(
     'wheel',
     (e) => {
       if (editor?.active || document.pointerLockElement !== canvas) return;
-      combat.cycle(e.deltaY > 0 ? 1 : -1);
+      const now = performance.now();
+      if (now - wheelLast < WHEEL_COOLDOWN) {
+        wheelAcc = 0; // swallow momentum during the cooldown
+        return;
+      }
+      wheelAcc += e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
+      if (Math.abs(wheelAcc) < WHEEL_STEP) return;
+      combat.cycle(wheelAcc > 0 ? 1 : -1);
+      wheelAcc = 0;
+      wheelLast = now;
     },
     { passive: true },
   );
@@ -181,6 +200,7 @@ async function main() {
   function tick(input: Input) {
     player.tick(input, TICK);
     combat.tick(TICK, !!input.fire);
+    rig.centered = combat.stowed;
     if (pads.tick(player) === 'killed') die('you fell');
     physics.step(TICK, 4);
     peakSpeed = Math.max(peakSpeed, player.horizontalSpeed);
@@ -217,6 +237,7 @@ async function main() {
     playerMesh.position.set(ip.x, ip.y + (capsule.c1.y + capsule.c2.y) / 2, ip.z);
     rig.update(ip, player.horizontalSpeed);
     combat.render(lastFrameDt, camera);
+    document.body.classList.toggle('stowed', combat.stowed);
     renderer.render(scene, camera);
   }
 
@@ -267,6 +288,7 @@ async function main() {
     health: Math.round(combat.health.hp * 10) / 10,
     armor: Math.round(combat.health.armor * 10) / 10,
     weapon: combat.current,
+    stowed: combat.stowed,
     weaponName: WEAPONS[combat.current].name,
     owned: [...combat.owned],
     ammo: { ...combat.ammo },
@@ -375,6 +397,10 @@ async function main() {
         if (weapon) combat.giveWeapon(weapon);
         if (health !== undefined) combat.health.hp = Number(health);
         if (armor !== undefined) combat.health.armor = Number(armor);
+        return combatState();
+      })
+      .on('combat.stow', ({ stowed }) => {
+        combat.setStowed(stowed ?? !combat.stowed);
         return combatState();
       })
       .on('combat.select', ({ weapon }) => {

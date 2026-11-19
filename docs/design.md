@@ -59,11 +59,12 @@ Hacking-term names. Definitions and tuning live in `packages/game/src/combat/wea
 | 6 | **Botnet** | Lightning-gun beam | 8 dmg / 0.05 s, chains to 3 nearby targets |
 | 7 | **Root Access** | Railgun | 100 dmg, pierces every target in line |
 | 8 | **Buffer Overflow** | Plasma | Fast bolts, small splash (plasma climbing) |
-| 9 | **Zero Day** | BFG (Quake 2 style) | 0.5 s charge, slow orb that zaps targets on the way, 200 dmg / 9 m blast |
+| 9 | **Zero Day** | BFG | Slow orb, 200 dmg / 4.5 m blast. **Combo:** hit its core with Root Access and it detonates at 4× radius (18 m) |
 
 **Health (Q3 rules):** 100 standard, 200 max via bonus items (small health, mega health), armor up to 200
 absorbing 2/3 of damage. No health decay. No fall damage, no impact damage. Own splash damage is halved,
-knockback is not (rocket jumps cost ~50 HP without armor). Pickups: health (+25 to 100), small health
+knockback is not (rocket jumps cost ~50 HP without armor). Weapon refire timers are per weapon (switching takes 0.15 s), so combos work. H stows the weapon
+(camera centers behind the player). Pickups: health (+25 to 100), small health
 (+5 to 200), mega health (+100 to 200), armor shard (+5), armor (+50), heavy armor (+100), weapons, ammo.
 
 ## Enemies

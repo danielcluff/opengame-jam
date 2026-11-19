@@ -73,14 +73,15 @@ export interface BeamDef extends Base {
 }
 export interface BfgDef extends Base {
   kind: 'bfg';
-  charge: number;
   speed: number;
   size: number;
   damage: number;
   splashRadius: number;
   life: number;
-  /** While flying, zaps targets in range every `interval` seconds. */
-  zap: { interval: number; range: number; damage: number };
+  /** Railgun shot through the core detonates the orb with this radius multiplier. */
+  comboScale: number;
+  /** Radius of the core the rail has to hit (a bit larger than the visual for fairness). */
+  coreRadius: number;
 }
 
 export type WeaponDef = MeleeDef | HitscanDef | ProjectileDef | FlameDef | BeamDef | BfgDef;
@@ -134,10 +135,10 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     pellets: 1, spread: 0, speed: 60, damage: 20, splashDamage: 15, splashRadius: 0.8, life: 4, size: 0.12, straightDown: false,
   },
   zeroDay: {
-    id: 'zeroDay', slot: 9, name: 'Zero Day', blurb: 'Slow orb, zaps on the way, huge blast.',
+    id: 'zeroDay', slot: 9, name: 'Zero Day', blurb: 'Slow orb. Rail its core for a 4x blast.',
     kind: 'bfg', cooldown: 2.0, ammo: { start: 5, max: 15, pickup: 3 }, color: 0x44ff44,
-    charge: 0.5, speed: 14, size: 0.6, damage: 200, splashRadius: 9, life: 10,
-    zap: { interval: 0.2, range: 8, damage: 15 },
+    speed: 14, size: 0.6, damage: 200, splashRadius: 4.5, life: 10,
+    comboScale: 4, coreRadius: 0.9,
   },
 };
 

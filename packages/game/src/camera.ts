@@ -21,6 +21,8 @@ export const cameraTuning = {
   speedFov: 0.35,
   maxSpeedFov: 40,
   probeRadius: 0.2,
+  /** How fast the framing eases between over-the-shoulder and centered (per second). */
+  frameEase: 6,
   sensitivity: 0.0022,
 };
 
@@ -33,6 +35,11 @@ export class ThirdPersonCamera {
   distance = 0;
   /** Solved shoulder offset to the left of the pivot (m). */
   shoulder = 0;
+  /** Weapon stowed: frame the character in the screen center, camera directly behind. */
+  centered = false;
+  /** Current horizontal framing (eases toward frameX, or 0 when centered). */
+  private frame: number = cameraTuning.frameX;
+  private lastUpdate = 0;
   private back = new THREE.Vector3();
   private right = new THREE.Vector3();
   private pivot = new THREE.Vector3();
@@ -56,8 +63,14 @@ export class ThirdPersonCamera {
 
     // Feet are pivotHeight below the camera at depth d: feetY = -pivotHeight / (d * tanHalf).
     const d = t.pivotHeight / (-t.feetY * tanHalf);
-    // Character at depth d projects to frameX when shifted by frameX * half-width at that depth.
-    const s = t.frameX * d * tanHalf * cam.aspect;
+    // Ease between shoulder framing and centered (stowed). Time-based so extra calls (aim rays) don't speed it up.
+    const now = performance.now() / 1000;
+    const dt = this.lastUpdate ? Math.min(now - this.lastUpdate, 0.1) : 0;
+    this.lastUpdate = now;
+    const goal = this.centered ? 0 : t.frameX;
+    this.frame += (goal - this.frame) * Math.min(1, dt * t.frameEase);
+    // Character at depth d projects to `frame` when shifted by frame * half-width at that depth.
+    const s = this.frame * d * tanHalf * cam.aspect;
     this.distance = d;
     this.shoulder = s;
 

@@ -293,6 +293,12 @@ server.registerTool(
 );
 
 server.registerTool(
+  'combat_stow',
+  { description: 'Holster (stowed: true) or draw (false) the weapon; omit to toggle. Stowed = no firing, camera centered behind the player.', inputSchema: { stowed: z.boolean().optional() } },
+  (p) => attempt(async () => text(await bridge.call('combat.stow', p))),
+);
+
+server.registerTool(
   'combat_select',
   { description: 'Switch to an owned weapon.', inputSchema: { weapon: WeaponId } },
   (p) => attempt(async () => text(await bridge.call('combat.select', p))),

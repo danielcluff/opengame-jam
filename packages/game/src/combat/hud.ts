@@ -14,7 +14,9 @@ const css = `
 #combat-hud .weapon { position: absolute; right: 24px; bottom: 20px; text-align: right; color: #f6f; text-shadow: 0 0 8px currentColor; }
 #combat-hud .weapon b { display: block; font-size: 42px; line-height: 1; }
 #combat-hud .weapon span { font-size: 12px; letter-spacing: 0.15em; text-transform: uppercase; }
-#combat-hud .bar { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 4px; }
+#combat-hud .bar { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 4px; opacity: 0; transition: opacity 0.3s; }
+#combat-hud .bar.show { opacity: 1; transition: opacity 0.08s; }
+#combat-hud .weapon.stowed { opacity: 0.45; }
 #combat-hud .slot { width: 64px; padding: 3px 4px; border: 1px solid #234; background: rgba(5, 8, 16, 0.6); font-size: 10px; opacity: 0.35; }
 #combat-hud .slot.owned { opacity: 0.8; } #combat-hud .slot.cur { opacity: 1; border-color: #0ff; box-shadow: 0 0 8px #0ff; }
 #combat-hud .slot .n { color: #0ff; } #combat-hud .slot .a { float: right; color: #9bb; }
@@ -41,6 +43,7 @@ export interface HudState {
   current: WeaponId;
   owned: Set<WeaponId>;
   ammo: Partial<Record<WeaponId, number>>;
+  stowed: boolean;
 }
 
 export class CombatHud {
@@ -55,6 +58,9 @@ export class CombatHud {
   private hurt: HTMLDivElement;
   private numbers: DamageNumber[] = [];
   private msgTimer = 0;
+  private bar!: HTMLDivElement;
+  private barTimer = 0;
+  private weaponBox!: HTMLDivElement;
 
   constructor() {
     if (!document.getElementById('combat-hud-style')) {
@@ -82,6 +88,8 @@ export class CombatHud {
     this.msg = q('.msg');
     this.hurt = q('.hurt');
     const bar = q('.bar');
+    this.bar = bar;
+    this.weaponBox = q('.weapon');
     for (const id of WEAPON_ORDER) {
       const w = WEAPONS[id];
       const el = document.createElement('div');
@@ -98,13 +106,20 @@ export class CombatHud {
     this.hp.classList.toggle('over', s.hp > 100);
     (this.armor.firstChild as HTMLElement).textContent = String(Math.ceil(s.armor));
     const w = WEAPONS[s.current];
-    this.weaponName.textContent = w.name;
+    this.weaponName.textContent = s.stowed ? `${w.name} · stowed` : w.name;
     this.weaponAmmo.textContent = w.ammo ? String(s.ammo[s.current] ?? 0) : '∞';
+    this.weaponBox.classList.toggle('stowed', s.stowed);
     for (const [id, el] of this.slots) {
       el.classList.toggle('owned', s.owned.has(id));
       el.classList.toggle('cur', id === s.current);
       (el.querySelector('.a') as HTMLElement).textContent = WEAPONS[id].ammo ? String(s.ammo[id] ?? 0) : '∞';
     }
+  }
+
+  /** Show the weapon bar briefly (on weapon switch). */
+  showBar(seconds = 1.5) {
+    this.bar.classList.add('show');
+    this.barTimer = seconds;
   }
 
   hit(kill: boolean) {
@@ -159,6 +174,10 @@ export class CombatHud {
         n.el.remove();
         this.numbers.splice(i, 1);
       }
+    }
+    if (this.barTimer > 0) {
+      this.barTimer -= dt;
+      if (this.barTimer <= 0) this.bar.classList.remove('show');
     }
     if (this.msgTimer > 0) {
       this.msgTimer -= dt;

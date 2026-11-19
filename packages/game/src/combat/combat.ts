@@ -53,7 +53,6 @@ interface Projectile {
   vel: THREE.Vector3;
   life: number;
   mesh: THREE.Mesh;
-  zapT: number;
 }
 interface Flame {
   pos: THREE.Vector3;
@@ -100,9 +99,14 @@ export class Combat {
   onPlayerDeath?: (reason: string) => void;
 
   private time = 0;
-  private cooldown = 0;
+  /**
+   * Refire timers per weapon (not shared like Q3), so switching to another weapon can fire it
+   * right after the switch: needed for combos like railing your own Zero Day orb.
+   */
+  private cooldowns: Partial<Record<WeaponId, number>> = {};
   private switchT = 0;
-  private charge = -1;
+  /** Weapon holstered: can't fire, camera centers behind the player. */
+  stowed = false;
   private hitSoundT = 0;
   private projectiles: Projectile[] = [];
   private flames: Flame[] = [];
@@ -131,8 +135,8 @@ export class Combat {
     this.owned = new Set(START_LOADOUT);
     this.ammo = {};
     this.current = 'pingFlood';
-    this.charge = -1;
-    this.cooldown = 0;
+    this.stowed = false;
+    this.cooldowns = {};
     if (this.devAllWeapons) this.giveAll();
   }
 
@@ -162,11 +166,20 @@ export class Combat {
   }
 
   select(id: WeaponId) {
-    if (!this.owned.has(id) || id === this.current) return false;
+    if (!this.owned.has(id)) return false;
+    this.hud.showBar();
+    if (id === this.current && !this.stowed) return false;
     this.current = id;
+    this.stowed = false;
     this.switchT = 0.15;
-    this.charge = -1;
     return true;
+  }
+
+  /** Holster / draw the current weapon. */
+  setStowed(on: boolean) {
+    if (this.stowed === on) return;
+    this.stowed = on;
+    if (!on) this.switchT = 0.15; // drawing takes a moment, like switching
   }
 
   selectSlot(slot: number) {
@@ -179,7 +192,8 @@ export class Combat {
     const list = WEAPON_ORDER.filter((id) => this.owned.has(id) && this.hasAmmo(id));
     if (!list.length) return;
     const i = list.indexOf(this.current);
-    this.select(list[(i + dir + list.length) % list.length]);
+    // From stowed, the first scroll just draws the current weapon
+    this.select(this.stowed && i >= 0 ? this.current : list[(i + dir + list.length) % list.length]);
   }
 
   private hasAmmo(id: WeaponId) {
@@ -191,21 +205,16 @@ export class Combat {
 
   tick(dt: number, firing: boolean) {
     this.time += dt;
-    this.cooldown = Math.max(0, this.cooldown - dt);
+    for (const id in this.cooldowns) {
+      const k = id as WeaponId;
+      this.cooldowns[k] = Math.max(0, this.cooldowns[k]! - dt);
+    }
     this.switchT = Math.max(0, this.switchT - dt);
     this.hitSoundT = Math.max(0, this.hitSoundT - dt);
     this.syncDummies();
     this.touchPickups();
 
-    if (this.charge >= 0) {
-      this.charge -= dt;
-      if (this.charge <= 0) {
-        this.charge = -1;
-        this.launchBfg(WEAPONS.zeroDay as BfgDef);
-      }
-    } else if (firing && this.cooldown <= 0 && this.switchT <= 0) {
-      this.fire();
-    }
+    if (firing && !this.stowed && (this.cooldowns[this.current] ?? 0) <= 0 && this.switchT <= 0) this.fire();
 
     this.stepProjectiles(dt);
     this.stepFlames(dt);
@@ -216,11 +225,11 @@ export class Combat {
     const w = WEAPONS[this.current];
     if (!this.hasAmmo(this.current)) {
       this.sfx.play('empty');
-      this.cooldown = 0.3;
+      this.cooldowns[this.current] = 0.3;
       this.cycle(-1); // Q3: out of ammo switches to something that can fire (the machine gun at worst)
       return;
     }
-    this.cooldown = w.cooldown;
+    this.cooldowns[this.current] = w.cooldown;
     this.stats.shots++;
     switch (w.kind) {
       case 'melee':
@@ -239,9 +248,8 @@ export class Combat {
         this.beam(w);
         break;
       case 'bfg':
-        this.charge = w.charge; // ammo is used when the orb launches
-        this.sfx.play('zap');
-        return;
+        this.launchBfg(w);
+        break;
     }
     if (w.ammo) this.ammo[this.current] = (this.ammo[this.current] ?? 0) - 1;
   }
@@ -448,6 +456,11 @@ export class Combat {
       return 'stop';
     });
     const end = hit ? v3(hit.point) : muzzle.clone().addScaledVector(dir, w.range);
+    if (w.pierce) {
+      // Railgun through a Zero Day core: combo detonation
+      const orb = this.orbOnRay(muzzle, dir, end.distanceTo(muzzle));
+      if (orb) this.detonateBfg(orb.p, orb.p.pos.clone(), true);
+    }
     if (w.pierce) for (const id of pierced) this.damage(id, w.damage);
     if (hit) {
       const target = this.targetOfHit(hit);
@@ -471,18 +484,42 @@ export class Combat {
         vel: d.multiplyScalar(w.speed),
         life: w.life,
         mesh: this.vfx.projectile(w.size, w.color),
-        zapT: 0,
       });
     }
     this.sfx.play(w.splashDamage > 50 ? 'heavy' : 'shoot');
   }
 
   private launchBfg(w: BfgDef) {
-    if (!this.hasAmmo('zeroDay') || this.current !== 'zeroDay') return;
-    this.ammo.zeroDay = (this.ammo.zeroDay ?? 0) - 1;
     const { muzzle, dir } = this.aim(w);
-    this.projectiles.push({ def: w, pos: muzzle, vel: dir.multiplyScalar(w.speed), life: w.life, mesh: this.vfx.projectile(w.size, w.color), zapT: 0 });
+    this.projectiles.push({ def: w, pos: muzzle, vel: dir.multiplyScalar(w.speed), life: w.life, mesh: this.vfx.projectile(w.size, w.color) });
     this.sfx.play('heavy');
+  }
+
+  /** Zero Day blast. `combo` = detonated by a railgun shot through the core: 4x radius. */
+  private detonateBfg(p: Projectile, at: THREE.Vector3, combo: boolean) {
+    const w = p.def as BfgDef;
+    const radius = w.splashRadius * (combo ? w.comboScale : 1);
+    this.splash(at, w.damage, radius, w.color);
+    if (combo) {
+      this.vfx.burst(at, radius, 0xffffff, 0.5);
+      this.hud.message('ZERO DAY COMBO');
+    }
+    this.vfx.remove(p.mesh);
+    this.projectiles.splice(this.projectiles.indexOf(p), 1);
+  }
+
+  /** Nearest Zero Day core along a ray within maxDist (ray-sphere), or null. */
+  private orbOnRay(origin: THREE.Vector3, dir: THREE.Vector3, maxDist: number) {
+    let best: { p: Projectile; t: number } | null = null;
+    for (const p of this.projectiles) {
+      if (p.def.kind !== 'bfg') continue;
+      const oc = p.pos.clone().sub(origin);
+      const t = oc.dot(dir);
+      if (t < 0 || t > maxDist) continue;
+      const d2 = oc.lengthSq() - t * t;
+      if (d2 <= p.def.coreRadius ** 2 && (!best || t < best.t)) best = { p, t };
+    }
+    return best;
   }
 
   private stepProjectiles(dt: number) {
@@ -494,13 +531,12 @@ export class Combat {
       const hit = this.cast(p.pos, dir, len);
       p.life -= dt;
 
-      if (p.def.kind === 'bfg') this.bfgZap(p, dt);
-
       if (hit || p.life <= 0) {
         const at = hit ? v3(hit.point).addScaledVector(v3(hit.normal), 0.05) : p.pos.clone();
         const direct = hit ? this.targetOfHit(hit) : null;
         if (p.def.kind === 'bfg') {
-          this.splash(at, p.def.damage, p.def.splashRadius, p.def.color);
+          this.detonateBfg(p, at, false);
+          continue;
         } else {
           if (direct) this.damage(direct, p.def.damage);
           else if (hit) this.pushBody(hit, dir, p.def.damage * 0.03);
@@ -513,20 +549,6 @@ export class Combat {
       }
       p.pos.add(step);
       p.mesh.position.copy(p.pos);
-    }
-  }
-
-  private bfgZap(p: Projectile, dt: number) {
-    const w = p.def as BfgDef;
-    p.zapT -= dt;
-    if (p.zapT > 0) return;
-    p.zapT = w.zap.interval;
-    for (const { id, def } of this.aliveDummies()) {
-      const c = this.center(id);
-      if (this.surfaceDistance(p.pos, { x: def.position[0], y: def.position[1], z: def.position[2] }) > w.zap.range) continue;
-      if (!this.hasLineOfSight(p.pos, c, id)) continue;
-      this.damage(id, w.zap.damage);
-      this.vfx.line(p.pos, c, w.color, 0.12);
     }
   }
 
@@ -723,7 +745,7 @@ export class Combat {
       }
     }
     this.vfx.update(dt);
-    this.hud.update({ hp: this.health.hp, armor: this.health.armor, current: this.current, owned: this.owned, ammo: this.ammo });
+    this.hud.update({ hp: this.health.hp, armor: this.health.armor, current: this.current, owned: this.owned, ammo: this.ammo, stowed: this.stowed });
     this.hud.frame(dt, camera);
   }
 
