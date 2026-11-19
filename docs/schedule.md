@@ -1,0 +1,65 @@
+# Schedule (Nov 18 – Dec 18, 2026)
+
+Entries close **Fri Dec 18, 11:59 pm PT**. Plan to submit a complete build by **Wed Dec 16** and use the last two days
+as buffer (re-submissions are allowed until close, and each one goes back through review).
+
+## Week 1: Foundations & feel (Wed Nov 18 – Tue Nov 24)
+- [ ] Monorepo: Vite + TS + three r184 WebGPURenderer, resize handling, perf HUD
+- [ ] **Box3D → WASM spike** (day 1–2): build, C shim, TS wrapper, static mesh + shape cast working in the browser
+- [ ] Physics interface so Rapier could be swapped in if Box3D blocks us
+- [ ] Player controller: Q3 ground/air movement, strafe-jump, **surf**, jump/accel pads, fixed tick + interpolation
+- [ ] Third-person spring-arm camera, crosshair aim ray
+- [ ] Grey-box movement test map (surf ramps, pads, halfpipe)
+- [ ] `zone.json` schema + loader
+- [ ] MCP server skeleton + WebSocket bridge (`list_entities`, `spawn_prefab`, `screenshot`, `tuning.set`)
+- [ ] Private test deploy to check load path, headers, `og:ready` (needs your approval)
+
+**Milestone:** surfing and strafe-jumping around a grey-box map in the browser feels good.
+
+## Week 2: Combat & vertical slice (Wed Nov 25 – Tue Dec 1)
+- [ ] Weapons framework + Pinger, Packet Burst, Fork Bomb (rocket jump), Root Access
+- [ ] Damage/parts model, hit feedback (hit markers, damage numbers, sounds)
+- [ ] Bit Crawlers (swarm path) + Glitch Drones
+- [ ] Editor v1: gizmos, prefab palette, save to disk, play-in-editor, surf-angle debug view
+- [ ] Zone streaming: hub ↔ connector ↔ arena
+- [ ] **Boss 1 prototype** (Garbage Collector): armor plates → weak point, 2 phases
+- [ ] Toon shader + neon world material v1, bloom
+- [ ] **Character pipeline test:** player concept → Meshy → rig → one mocap clip → in-game with toon shader
+
+**Milestone (vertical slice):** hub → surf connector → arena → boss kill. Grey-box is fine.
+
+## Week 3: Content & story (Wed Dec 2 – Tue Dec 8)
+- [ ] Connectors 2 & 3, arenas 2 & 3 (grey-box → first art pass)
+- [ ] Bosses 2 & 3
+- [ ] Dialogue system: inkjs + dialogue wheel UI + companion bark system
+- [ ] Story outline locked, opening + per-arena conversations written
+- [ ] Final player + companion models. Mocap session for the full player shot list, retarget + cleanup
+- [ ] Hub progression / unlocks, save state (localStorage)
+
+**Milestone:** game is completable start to finish, rough.
+
+## Week 4: Art, audio, polish (Wed Dec 9 – Tue Dec 15)
+- [ ] Art pass on all zones (neon materials, CS motifs, set dressing)
+- [ ] Cloth/soft-body/fluid touches (WebGPU only)
+- [ ] VFX: muzzle, impacts, explosions, armor shatter, surf trails
+- [ ] Audio: SFX, music per zone, companion VO (optional ElevenLabs)
+- [ ] Final area + ending(s)
+- [ ] Perf pass: quality presets, auto res-scale, memory check, 5 resolutions
+- [ ] Title screen, settings (sensitivity, FOV, volume, quality), pause, controls screen
+
+## Ship (Wed Dec 16 – Fri Dec 18)
+- [ ] Bug bash, smoke test on clean browsers (Chrome, Edge, Firefox, Safari)
+- [ ] Build validation (size, paths, file count, `index.html` uncompressed)
+- [ ] Credits / third-party notices
+- [ ] Submit by Dec 16. Hotfix re-submits only after that.
+
+## Cut list (cut from the top when behind)
+1. Final area becomes a cutscene/conversation + reuse a boss with a twist
+2. Weapons 5–7 (Bus Line, Overflow, Kill Switch)
+3. Sentinel enemy
+4. Third boss mechanic complexity (keep armor + weak point, drop arena-changing phases)
+5. Soft-body/fluid (keep cloth on companion only)
+6. Voice acting (text only)
+7. Multiple endings → one ending with choice-flavoured epilogue lines
+
+**Never cut:** movement feel, performance, first-frame/loading experience, one polished boss.
