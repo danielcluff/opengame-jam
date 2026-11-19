@@ -81,17 +81,27 @@ export class Player {
 
     this.categorize();
 
+    let jumped = false;
     if (this.state === 'ground' && input.jump) {
       v.y = t.jumpSpeed;
       this.state = 'air';
       this.groundNormal = null;
+      jumped = true;
     }
 
     if (this.state === 'ground') {
       this.applyFriction(dt);
       accelerate(v, wx, 0, wz, wishSpeed, wishSpeed, t.groundAccel, dt);
-      // Keep velocity on the ground plane
-      clip(v, this.groundNormal!);
+      // Q3 PM_WalkMove: put velocity on the ground plane in both directions (uphill and downhill)
+      // and keep its speed, so slopes and creases neither slow you down nor launch you.
+      const speed = Math.hypot(v.x, v.y, v.z);
+      projectOnPlane(v, this.groundNormal!);
+      const len = Math.hypot(v.x, v.y, v.z);
+      if (len > 1e-6) {
+        v.x *= speed / len;
+        v.y *= speed / len;
+        v.z *= speed / len;
+      }
     } else {
       accelerate(v, wx, 0, wz, Math.min(wishSpeed, t.airWishCap), wishSpeed, t.airAccel, dt);
       v.y -= t.gravity * dt;
@@ -100,9 +110,15 @@ export class Player {
     const r = this.physics.moveCapsule(this.position, capsule, v, dt, this.mask);
     this.position = r.position;
     this.velocity = r.velocity;
+    if (this.state === 'ground' && !jumped) {
+      // Grounded: keep the mover's clipping against walls, but drop any kick off the ground plane
+      // (mesh creases on curved ramps). Real slope changes are picked up by next tick's ground probe.
+      projectOnPlane(this.velocity, this.groundNormal!);
+    }
 
-    // Ground snap so walking down slopes doesn't turn into tiny hops.
-    if (this.state === 'ground' && this.velocity.y <= 0) {
+    // Ground snap: stay on the ground over crests and down slopes instead of making tiny hops.
+    // Skipped when jumping or launched (pads, rockets) so those still leave the ground.
+    if (this.state === 'ground' && !jumped && dot(this.velocity, this.groundNormal!) <= kickoff(this.velocity)) {
       const hit = this.castDown(t.stepSnap);
       if (hit && hit.normal.y >= t.walkableNormalY && hit.distance > 0) {
         this.position.y -= hit.distance;
@@ -126,13 +142,6 @@ export class Player {
   /** Ground / air / surf, from a short downward capsule cast. */
   private categorize() {
     const t = tuning;
-    // Moving up fast (jump, pad, rocket): never grounded. Mirrors Q3's 180 u/s check.
-    if (this.velocity.y > 5.6) {
-      this.state = 'air';
-      this.groundNormal = null;
-      this.groundShape = -1;
-      return;
-    }
     // Contact planes with the capsule nudged down by the probe distance. Walls (normal.y ≈ 0) and
     // ceilings are ignored; the most upward-facing plane decides ground vs surf.
     const probe = { x: this.position.x, y: this.position.y - t.groundProbe, z: this.position.z };
@@ -144,7 +153,25 @@ export class Player {
         this.groundShape = pl.shape;
       }
     }
+    // Prefer the face normal straight below the capsule's bottom sphere. Contact planes on curved
+    // meshes include tilted edge contacts from neighbouring triangles; a ray hits the actual face.
+    if (best) {
+      const foot = { x: this.position.x, y: this.position.y + capsule.c1.y, z: this.position.z };
+      const ray = this.physics.raycast(foot, { x: 0, y: -(capsule.radius + t.groundProbe + 0.1), z: 0 }, this.mask);
+      if (ray && ray.normal.y > 0.05) {
+        best = ray.normal;
+        this.groundShape = ray.shape;
+      }
+    }
     if (!best || best.y < t.walkableNormalY) this.groundShape = -1;
+    // Q3 PM_GroundTrace "kickoff": moving away from the ground plane (jump, pad, rocket) means
+    // airborne, even if the probe still touches it. Walking up a slope moves along the plane, not away.
+    if (best && this.velocity.y > 0 && dot(this.velocity, best) > kickoff(this.velocity)) {
+      this.state = 'air';
+      this.groundNormal = null;
+      this.groundShape = -1;
+      return;
+    }
     if (!best) {
       this.state = 'air';
       this.groundNormal = null;
@@ -189,11 +216,23 @@ function accelerate(
   v.z += accelSpeed * wz;
 }
 
-function clip(v: Vec3, n: Vec3) {
+/**
+ * Speed away from the ground plane that counts as leaving it. Q3 uses a flat 10 u/s, but Box3D's
+ * mover picks up small contacts at the creases between triangles of curved meshes, which kick the
+ * player up by 1-2 m/s at walking speed (more when faster). Jumps (8.4 m/s), pads and rockets are well
+ * above this, so they still launch; mesh creases no longer flicker you into the air.
+ */
+function kickoff(v: Vec3) {
+  return Math.max(2.0, 0.15 * Math.hypot(v.x, v.y, v.z));
+}
+
+function dot(a: Vec3, b: Vec3) {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+function projectOnPlane(v: Vec3, n: Vec3) {
   const d = v.x * n.x + v.y * n.y + v.z * n.z;
-  if (d < 0) {
-    v.x -= d * n.x;
-    v.y -= d * n.y;
-    v.z -= d * n.z;
-  }
+  v.x -= d * n.x;
+  v.y -= d * n.y;
+  v.z -= d * n.z;
 }
