@@ -476,7 +476,8 @@
       "id": "boss-gc",
       "name": "Garbage Collector",
       "type": "boss",
-      "position": [-120, 0, -120]
+      "position": [-120, 0, -120],
+      "activation": 80
     }
   ]
 }

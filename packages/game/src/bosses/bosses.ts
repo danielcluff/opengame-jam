@@ -21,17 +21,24 @@ export const BOSS_CATEGORY = 0x8;
 
 type BossDef = Extract<Entity, { type: 'boss' }>;
 
+/** Overall size of the Garbage Collector (4 = four times the original prototype). */
+const SCALE = 4;
+
 export const gcTuning = {
   name: 'GARBAGE COLLECTOR',
   plateHp: 200,
   plates: 6,
   coreHp: 800,
-  bodyRadius: 3.2,
-  bodyHeight: 2.6,
-  coreRadius: 1.4,
-  coreHeight: 3.4,
+  // Body sizes are scaled by SCALE (the sweeper arms' height/thickness are not, so they stay jumpable)
+  bodyRadius: 3.2 * SCALE,
+  bodyHeight: 2.6 * SCALE,
+  coreRadius: 1.4 * SCALE,
+  coreHeight: 3.4 * SCALE,
+  plateSize: [1.9 * SCALE, 2.4 * SCALE, 0.35 * SCALE] as [number, number, number],
+  /** Plates stand on the hull rim (a crown around the core) so they can be shot from the ground. */
+  plateRing: 2.75 * SCALE,
   /** Sweeping arms: length from the center, height band (jump over it), thickness. */
-  armLength: 12,
+  armLength: 12 * SCALE,
   // Low and thin enough that a normal jump clears it with decent timing (feet must be above
   // ~0.75 m for the ~0.3 s the arm takes to pass); a crouch-jump clears it easily.
   armHeight: 0.45,
@@ -39,9 +46,9 @@ export const gcTuning = {
   armDamage: 20,
   armKnockback: 11,
   turnSpeed: [0.55, 1.1] as [number, number], // rad/s per phase
-  moveSpeed: [2.2, 3.8] as [number, number],
+  moveSpeed: [3.3, 5.7] as [number, number],
   /** Keeps this far from the player (center to player). */
-  holdDistance: 7,
+  holdDistance: 7 * SCALE,
   crawlerWave: { every: 12, count: 6 },
   volley: { every: 3, bolts: 5, spread: 0.35, speed: 20 },
   color: 0x44ff88,
@@ -118,13 +125,21 @@ class GarbageCollector {
     const hull = new THREE.Mesh(new THREE.CylinderGeometry(t.bodyRadius * 0.9, t.bodyRadius, t.bodyHeight, 24), hullMat);
     hull.position.y = t.bodyHeight / 2;
     this.root.add(hull);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(t.bodyRadius, 0.15, 8, 48).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: t.color, toneMapped: false }));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(t.bodyRadius, 0.15 * SCALE, 8, 64).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: t.color, toneMapped: false }));
     ring.position.y = t.bodyHeight;
     this.root.add(ring);
 
     this.body = physics.createBody(BodyType.Kinematic, this.pos);
-    // Hull collider so the player can't walk through (and can stand on it)
-    physics.addCapsule(this.body, { c1: { x: 0, y: t.bodyRadius * 0.5, z: 0 }, c2: { x: 0, y: t.bodyHeight - 0.5, z: 0 }, radius: t.bodyRadius * 0.9 }, { category: BOSS_CATEGORY, density: 0 });
+    // Hull collider so the player can't walk through (and can stand on it). A flat-topped prism
+    // matching the visual hull: a capsule's round top would swallow the plates and core above it,
+    // and hitscan rays would stop on the hull instead of hitting them.
+    const hullPts: number[] = [];
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      hullPts.push(Math.cos(a) * t.bodyRadius, 0, Math.sin(a) * t.bodyRadius);
+      hullPts.push(Math.cos(a) * t.bodyRadius * 0.9, t.bodyHeight, Math.sin(a) * t.bodyRadius * 0.9);
+    }
+    physics.addHull(this.body, new Float32Array(hullPts), { category: BOSS_CATEGORY, density: 0 });
 
     const coreMesh = new THREE.Mesh(new THREE.SphereGeometry(t.coreRadius, 24, 16), new THREE.MeshBasicMaterial({ color: t.color, toneMapped: false }));
     const coreLocal = new THREE.Vector3(0, t.coreHeight, 0);
@@ -134,18 +149,19 @@ class GarbageCollector {
     this.parts.push({ id: `${this.id}:core`, kind: 'core', hp: t.coreHp, max: t.coreHp, shape: coreShape, local: coreLocal, localQuat: new THREE.Quaternion(), radius: t.coreRadius, mesh: coreMesh, flash: 0, alive: true });
 
     // Plates: a ring of armor around the core, tilted inward like petals
-    const plateGeo = new THREE.BoxGeometry(1.9, 2.4, 0.35);
+    const [pw, ph, pd] = t.plateSize;
+    const plateGeo = new THREE.BoxGeometry(pw, ph, pd);
     for (let i = 0; i < t.plates; i++) {
       const a = (i / t.plates) * Math.PI * 2;
-      const local = new THREE.Vector3(Math.sin(a) * 1.75, t.coreHeight, Math.cos(a) * 1.75);
+      const local = new THREE.Vector3(Math.sin(a) * t.plateRing, t.bodyHeight + ph * 0.45, Math.cos(a) * t.plateRing);
       const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.25, a, 0, 'YXZ'));
       const mesh = new THREE.Mesh(plateGeo, new THREE.MeshStandardMaterial({ color: 0x2a2d3a, emissive: 0x88ffcc, emissiveIntensity: 0.15, roughness: 0.4 }));
       mesh.position.copy(local);
       mesh.quaternion.copy(q);
       mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(plateGeo), new THREE.LineBasicMaterial({ color: t.color, toneMapped: false })));
       this.root.add(mesh);
-      const shape = physics.addBox(this.body, { x: 0.95, y: 1.2, z: 0.175 }, { category: BOSS_CATEGORY, density: 0 }, { p: { x: local.x, y: local.y, z: local.z }, q: { x: q.x, y: q.y, z: q.z, w: q.w } });
-      this.parts.push({ id: `${this.id}:plate${i + 1}`, kind: 'plate', hp: t.plateHp, max: t.plateHp, shape, local, localQuat: q, radius: 1.3, mesh, flash: 0, alive: true });
+      const shape = physics.addBox(this.body, { x: pw / 2, y: ph / 2, z: pd / 2 }, { category: BOSS_CATEGORY, density: 0 }, { p: { x: local.x, y: local.y, z: local.z }, q: { x: q.x, y: q.y, z: q.z, w: q.w } });
+      this.parts.push({ id: `${this.id}:plate${i + 1}`, kind: 'plate', hp: t.plateHp, max: t.plateHp, shape, local, localQuat: q, radius: 1.3 * SCALE, mesh, flash: 0, alive: true });
     }
 
     // Arms (visual; damage is computed geometrically)
@@ -298,8 +314,8 @@ class GarbageCollector {
     // Debris: the plate flies off as a dynamic body
     const world = this.partWorld(part);
     const q = this.quat().multiply(part.localQuat);
-    this.sys.spawnDebris(world, q, new THREE.Vector3(1.9, 2.4, 0.35), world.clone().sub(this.pos).setY(0).normalize().multiplyScalar(9).setY(7), 0x88ffcc);
-    this.sys.combat.vfx.burst(world, 2, 0x88ffcc, 0.3);
+    this.sys.spawnDebris(world, q, new THREE.Vector3(...gcTuning.plateSize), world.clone().sub(this.pos).setY(0).normalize().multiplyScalar(12).setY(10), 0x88ffcc);
+    this.sys.combat.vfx.burst(world, 2 * SCALE, 0x88ffcc, 0.3);
     this.sys.combat.sfx.play('explode');
     if (this.coreExposed && this.phase === 'phase1') {
       this.phase = 'phase2';
@@ -311,13 +327,13 @@ class GarbageCollector {
   private defeat() {
     this.phase = 'defeated';
     const core = this.partWorld(this.parts[0]);
-    this.sys.combat.vfx.burst(core, 8, gcTuning.color, 0.8);
+    this.sys.combat.vfx.burst(core, 8 * SCALE, gcTuning.color, 0.8);
     this.sys.combat.sfx.play('explode');
     this.sys.combat.hud.message('GARBAGE COLLECTED');
     // Hull and arms break apart
     for (const arm of this.arms) {
       const p = arm.getWorldPosition(new THREE.Vector3());
-      this.sys.spawnDebris(p, arm.getWorldQuaternion(new THREE.Quaternion()), new THREE.Vector3(0.8, 0.8, 8.8), new THREE.Vector3((Math.random() - 0.5) * 6, 8, (Math.random() - 0.5) * 6), 0xff3355);
+      this.sys.spawnDebris(p, arm.getWorldQuaternion(new THREE.Quaternion()), new THREE.Vector3(gcTuning.armRadius * 2, gcTuning.armRadius * 2, gcTuning.armLength - gcTuning.bodyRadius), new THREE.Vector3((Math.random() - 0.5) * 6, 8, (Math.random() - 0.5) * 6), 0xff3355);
     }
     this.dispose();
   }
