@@ -36,7 +36,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'spawn', label: 'Spawn' },
 ];
 const HELP =
-  'RMB drag look · RMB+WASD/QE fly (shift fast, wheel speed) · LMB select · drag arrows/squares to move, arcs to rotate · F focus · ' +
+  'RMB drag look · RMB+WASD fly, Space up, Shift down (wheel = speed) · LMB select · drag arrows/squares to move, arcs to rotate · F focus · ' +
   'N draw curve points · Del delete · ⌘D duplicate · ⌘Z / ⇧⌘Z undo/redo · ⌘S save · P play here · ` close';
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
@@ -179,8 +179,9 @@ export class Editor {
       const k = this.keys;
       const f = (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0);
       const r = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
-      const u = (k.has('KeyE') ? 1 : 0) - (k.has('KeyQ') ? 1 : 0);
-      const mult = k.has('ShiftLeft') || k.has('ShiftRight') ? 3 : 1;
+      // Space = up, Shift = down (world vertical). Fly speed is set with the mouse wheel.
+      const u = (k.has('Space') ? 1 : 0) - (k.has('ShiftLeft') || k.has('ShiftRight') ? 1 : 0);
+      const mult = 1;
       if (f || r || u) {
         const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
         const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion);
@@ -521,7 +522,11 @@ export class Editor {
     }
     if (typing) return;
     this.keys.add(e.code);
-    if (this.looking) return; // WASD/QE fly while RMB is held
+    if (this.looking) {
+      // WASD + Space/Shift fly while RMB is held
+      if (e.code === 'Space') e.preventDefault();
+      return;
+    }
     if (!mod && this.curve.onKey(e)) {
       e.preventDefault();
       this.queueRefresh();
