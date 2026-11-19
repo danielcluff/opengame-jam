@@ -44,14 +44,30 @@ function arcGeometry(u: THREE.Vector3, v: THREE.Vector3, r: number, tube: number
   return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, tube, 8, false);
 }
 
+/**
+ * Snap a rotation so the Euler angle this drag is changing (YXZ, the entity convention) lands on a
+ * multiple of `step`. Snapping the result instead of the drag delta drops stray fractions:
+ * 94.23° dragged down becomes 90°, not 79.23°.
+ */
+function snapRotation(q: THREE.Quaternion, start: THREE.Quaternion, step: number) {
+  const e0 = new THREE.Euler().setFromQuaternion(start, 'YXZ');
+  const e1 = new THREE.Euler().setFromQuaternion(q, 'YXZ');
+  const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  const diffs = [Math.abs(wrap(e1.x - e0.x)), Math.abs(wrap(e1.y - e0.y)), Math.abs(wrap(e1.z - e0.z))];
+  const k = diffs.indexOf(Math.max(...diffs));
+  const key = (['x', 'y', 'z'] as const)[k];
+  e1[key] = Math.round(e1[key] / step) * step;
+  return new THREE.Quaternion().setFromEuler(e1);
+}
+
 export class Gizmo {
   readonly root = new THREE.Group();
   object: THREE.Object3D | null = null;
   space: 'world' | 'local' = 'world';
   /** Translation snap in meters (null = off). */
   translationSnap: number | null = 0.25;
-  /** Rotation snap in radians (null = off). */
-  rotationSnap: number | null = THREE.MathUtils.degToRad(15);
+  /** Rotation snap in radians (null = off). Snaps the resulting angle, not the drag delta. */
+  rotationSnap: number | null = THREE.MathUtils.degToRad(5);
   showRotate = true;
   enabled = true;
   hovered: GizmoHandle | null = null;
@@ -301,6 +317,8 @@ export class Gizmo {
     const parentInv = o.parent ? new THREE.Matrix4().copy(o.parent.matrixWorld).invert() : new THREE.Matrix4();
     const ray = this.rayFrom(e);
     const h = d.handle;
+    // Ctrl (or Cmd) held: no snapping, move/rotate freely
+    const free = e.ctrlKey || e.metaKey;
 
     if (h === 'RX' || h === 'RY' || h === 'RZ') {
       let angle = this.screenAngle(e) - d.startHit.x;
@@ -308,8 +326,8 @@ export class Gizmo {
       // CCW on screen is positive around an axis pointing at the camera
       const toCam = this.camera.position.clone().sub(this.root.position);
       if (d.axis.dot(toCam) < 0) angle = -angle;
-      if (this.rotationSnap) angle = Math.round(angle / this.rotationSnap) * this.rotationSnap;
-      o.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(d.axis, angle).multiply(d.startQuat));
+      const q = new THREE.Quaternion().setFromAxisAngle(d.axis, angle).multiply(d.startQuat);
+      o.quaternion.copy(this.rotationSnap && !free ? snapRotation(q, d.startQuat, this.rotationSnap) : q);
     } else {
       const startWorld = d.startPos.clone().applyMatrix4(o.parent?.matrixWorld ?? new THREE.Matrix4());
       const target = startWorld.clone();
@@ -319,7 +337,7 @@ export class Gizmo {
       const delta = p.sub(d.startHit);
       if (h === 'X' || h === 'Y' || h === 'Z') target.addScaledVector(d.axis, delta.dot(d.axis));
       else target.add(delta);
-      if (this.translationSnap) {
+      if (this.translationSnap && !free) {
         const s = this.translationSnap;
         if (this.space === 'world') {
           // Snap moved world components to the grid (free move snaps all three)

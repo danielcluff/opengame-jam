@@ -38,7 +38,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'killPlane', label: 'Kill plane' },
 ];
 const HELP =
-  'RMB drag look · RMB+WASD fly, Space up, Shift down (wheel = speed) · LMB select · drag arrows/squares to move, arcs to rotate · F focus · ' +
+  'RMB drag look · RMB+WASD fly, Space up, Shift down (wheel = speed) · LMB select · drag arrows/squares to move, arcs to rotate (Ctrl = no snap) · F focus · ' +
   'N draw curve points · Del delete · ⌘D duplicate · ⌘Z / ⇧⌘Z undo/redo · ⌘S save · P play here · ` close';
 
 const VIEW_DISTANCE_SCALE = 2;
@@ -738,7 +738,7 @@ export class Editor {
 
   private applySnap() {
     this.gizmo.translationSnap = this.snap ? 0.25 : null;
-    this.gizmo.rotationSnap = this.snap ? THREE.MathUtils.degToRad(15) : null;
+    this.gizmo.rotationSnap = this.snap ? THREE.MathUtils.degToRad(5) : null;
   }
 
   private copyGameView() {
@@ -790,7 +790,7 @@ export class Editor {
       this.gizmo.space = this.space;
       this.updateToolbar();
     });
-    add('snap', 'Snap', 'Snap: 0.25 m / 15°', () => {
+    add('snap', 'Snap', 'Snap: 0.25 m / 5° (hold Ctrl while dragging to ignore)', () => {
       this.snap = !this.snap;
       this.applySnap();
       this.updateToolbar();
