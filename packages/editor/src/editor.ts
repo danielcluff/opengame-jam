@@ -39,6 +39,7 @@ const HELP =
   'RMB drag look · RMB+WASD fly, Space up, Shift down (wheel = speed) · LMB select · drag arrows/squares to move, arcs to rotate · F focus · ' +
   'N draw curve points · Del delete · ⌘D duplicate · ⌘Z / ⇧⌘Z undo/redo · ⌘S save · P play here · ` close';
 
+const VIEW_DISTANCE_SCALE = 2;
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -66,6 +67,8 @@ export class Editor {
   private unsubscribe?: () => void;
   private refreshQueued = false;
   private persistT = 0;
+  /** Game fog range, restored when the editor closes (the editor sees VIEW_DISTANCE_SCALE times further). */
+  private gameFog: { near: number; far: number } | null = null;
   private ui!: {
     root: HTMLDivElement;
     list: HTMLDivElement;
@@ -144,6 +147,12 @@ export class Editor {
     this.active = true;
     if (!this.hasView) this.copyGameView();
     this.host.zone().resetDynamics();
+    const fog = this.host.scene.fog;
+    if (fog instanceof THREE.Fog) {
+      this.gameFog = { near: fog.near, far: fog.far };
+      fog.near *= VIEW_DISTANCE_SCALE;
+      fog.far *= VIEW_DISTANCE_SCALE;
+    }
     this.ui.root.style.display = '';
     this.gizmo.enabled = true;
     this.reattach();
@@ -159,6 +168,12 @@ export class Editor {
     this.looking = false;
     this.picking = null;
     this.ui.root.style.display = 'none';
+    const fog = this.host.scene.fog;
+    if (fog instanceof THREE.Fog && this.gameFog) {
+      fog.near = this.gameFog.near;
+      fog.far = this.gameFog.far;
+      this.gameFog = null;
+    }
     this.curve.drawing = false;
     this.curve.sync(null);
     this.gizmo.enabled = false;
