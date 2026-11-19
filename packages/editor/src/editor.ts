@@ -141,6 +141,10 @@ export class Editor {
     addEventListener('keydown', this.onKeyDown);
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
+    // Lock lost some other way (Esc, tab switch): stop looking so the next mouse move doesn't turn the view
+    document.addEventListener('pointerlockchange', () => {
+      if (this.looking && document.pointerLockElement !== canvas) this.looking = false;
+    });
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -188,7 +192,7 @@ export class Editor {
   close() {
     if (!this.active) return;
     this.active = false;
-    this.looking = false;
+    this.stopLooking();
     this.picking = null;
     this.ui.root.style.display = 'none';
     this.host.zone().editorView = false;
@@ -610,7 +614,14 @@ export class Editor {
     if (!this.active) return;
     if (e.button === 2) {
       this.looking = true;
-      this.host.renderer.domElement.setPointerCapture(e.pointerId);
+      // FPS-style free look: hide the cursor and get unbounded mouse deltas while RMB is held
+      const canvas = this.host.renderer.domElement;
+      try {
+        const p = canvas.requestPointerLock() as unknown as Promise<void> | undefined;
+        p?.catch?.(() => canvas.setPointerCapture(e.pointerId)); // lock refused: fall back to capture
+      } catch {
+        canvas.setPointerCapture(e.pointerId);
+      }
     } else if (e.button === 0) {
       if (this.curve.penDown(e)) return; // draw mode: place a curve point
       this.down = { x: e.clientX, y: e.clientY };
@@ -628,7 +639,7 @@ export class Editor {
   private onPointerUp = (e: PointerEvent) => {
     if (!this.active) return;
     if (e.button === 2) {
-      this.looking = false;
+      this.stopLooking();
       return;
     }
     if (e.button === 0 && this.curve.penUp()) return;
@@ -639,6 +650,11 @@ export class Editor {
     if (e.target !== this.host.renderer.domElement) return;
     this.clickViewport(e);
   };
+
+  private stopLooking() {
+    this.looking = false;
+    if (document.pointerLockElement === this.host.renderer.domElement) document.exitPointerLock();
+  }
 
   private onWheel = (e: WheelEvent) => {
     if (!this.active) return;

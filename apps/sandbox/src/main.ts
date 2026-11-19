@@ -122,7 +122,7 @@ async function main() {
     }
   });
   addEventListener('mousemove', (e) => {
-    if (document.pointerLockElement === canvas) rig.look(e.movementX, e.movementY);
+    if (document.pointerLockElement === canvas && !editor?.active) rig.look(e.movementX, e.movementY);
   });
 
   function readInput(): Input {
