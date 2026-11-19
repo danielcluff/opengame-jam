@@ -137,26 +137,53 @@ async function main() {
 
   // ---------- rockets (instant for now: ray → explosion + self knockback) ----------
   const blasts: { mesh: THREE.Mesh; life: number }[] = [];
-  function fireRocket() {
-    const dir = camera.getWorldDirection(new THREE.Vector3());
-    const hit = physics.raycast(camera.position, { x: dir.x * 300, y: dir.y * 300, z: dir.z * 300 });
-    if (!hit) return;
+  const rocketTuning = {
+    /** Looking further down than this (degrees) fires straight down from the character: clean rocket jumps. */
+    downAimPitch: -60,
+    muzzleHeight: 1.3,
+    range: 300,
+    radius: 4,
+    knockback: 14,
+    lift: 4,
+  };
+
+  /** Returns the explosion point, or null if nothing was hit. */
+  function fireRocket(): THREE.Vector3 | null {
+    const t = rocketTuning;
+    const muzzle = new THREE.Vector3(player.position.x, player.position.y + t.muzzleHeight, player.position.z);
+    const camDir = camera.getWorldDirection(new THREE.Vector3());
+    let dir: THREE.Vector3;
+    if (rig.pitch <= THREE.MathUtils.degToRad(t.downAimPitch)) {
+      // Looking down: straight down from the character, not toward the (offset) crosshair
+      dir = new THREE.Vector3(0, -1, 0);
+    } else {
+      // Aim at what's under the crosshair, fire from the muzzle. Start the aim ray level with the
+      // character so things between the over-the-shoulder camera and the player are ignored.
+      const skip = Math.max(0, muzzle.clone().sub(camera.position).dot(camDir));
+      const aimFrom = camera.position.clone().addScaledVector(camDir, skip);
+      const aim = physics.raycast(aimFrom, { x: camDir.x * t.range, y: camDir.y * t.range, z: camDir.z * t.range });
+      const target = aim ? new THREE.Vector3(aim.point.x, aim.point.y, aim.point.z) : aimFrom.clone().addScaledVector(camDir, t.range);
+      dir = target.sub(muzzle).normalize();
+    }
+    const hit = physics.raycast(muzzle, { x: dir.x * t.range, y: dir.y * t.range, z: dir.z * t.range });
+    if (!hit) return null;
     const p = new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z);
-    physics.explode(p, 4, 1, 20);
+    physics.explode(p, t.radius, 1, 20);
     const center = new THREE.Vector3(player.position.x, player.position.y + 0.9, player.position.z);
     const away = center.sub(p);
     const d = away.length();
-    if (d < 4) {
-      const k = 1 - d / 4;
-      away.normalize().multiplyScalar(14 * k);
+    if (d < t.radius) {
+      const k = 1 - d / t.radius;
+      away.normalize().multiplyScalar(t.knockback * k);
       player.velocity.x += away.x;
-      player.velocity.y += away.y + 4 * k;
+      player.velocity.y += away.y + t.lift * k;
       player.velocity.z += away.z;
     }
     const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xff8800, transparent: true }));
     m.position.copy(p);
     scene.add(m);
     blasts.push({ mesh: m, life: 0.3 });
+    return p;
   }
 
   // ---------- simulation ----------
@@ -388,6 +415,8 @@ async function main() {
       setScripted: (i: Partial<Input> | null) => (scripted = i),
       runScript,
       screenshot,
+      fireRocket,
+      rocketTuning,
       stats: () => ({ fps, physMs, backend, wasmMs, peakSpeed, ...playerState() }),
     },
   });
