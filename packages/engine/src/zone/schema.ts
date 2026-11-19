@@ -75,13 +75,17 @@ export const CurvePoint = z.object({
 /**
  * Curve ramp: a cross-section swept along a chain of cubic Bézier segments (local space).
  * profile "surf": wedge with its base on the curve, sides at `angle` (> ~46° is surfable).
+ * profile "oneSided": a single sloped slab (only one surfable face), `side` says which side of the
+ *   curve direction it faces; the high edge runs along the curve, `thickness` is the slab depth.
  * profile "flat": strip with its top surface on the curve, `thickness` deep.
  */
 export const CurveRampEntity = z.object({
   ...base,
   type: z.literal('curveRamp'),
   points: z.array(CurvePoint).min(2),
-  profile: z.enum(['surf', 'flat']).default('surf'),
+  profile: z.enum(['surf', 'oneSided', 'flat']).default('surf'),
+  /** oneSided only: which side (relative to the curve direction) the surfable face is on. */
+  side: z.enum(['left', 'right']).default('left'),
   halfWidth: z.number().positive().default(5),
   angle: z.number().gt(0).lt(90).default(60),
   thickness: z.number().positive().default(1),

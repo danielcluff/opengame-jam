@@ -4,6 +4,7 @@
 // Frames: tangent T along the curve, right R = T × worldUp, up U = R × T, then banked by the
 // interpolated `roll`. Profiles are defined in (R, U) with the curve at (0, 0):
 //   surf: base on the curve, wedge rising to a ridge (both sides surfable at `angle`)
+//   oneSided: one sloped slab; its high edge runs along the curve and it slopes down to `side`
 //   flat: top surface on the curve, `thickness` below (paths, skate lanes)
 
 import * as THREE from 'three/webgpu';
@@ -17,7 +18,8 @@ export interface CurvePointDef {
 
 export interface CurveRampParams {
   points: CurvePointDef[];
-  profile: 'surf' | 'flat';
+  profile: 'surf' | 'oneSided' | 'flat';
+  side: 'left' | 'right';
   halfWidth: number;
   angle: number;
   thickness: number;
@@ -154,6 +156,19 @@ function profilePoints(p: CurveRampParams): [number, number][] {
     ];
   }
   const h = hw * Math.tan(THREE.MathUtils.degToRad(p.angle));
+  if (p.profile === 'oneSided') {
+    // Slab: sloped top face (surfable), short end faces, and an underside parallel to the top.
+    const t = p.thickness;
+    const left: [number, number][] = [
+      [-hw, 0],
+      [0, h],
+      [0, h - t],
+      [-hw, -t],
+    ];
+    if (p.side === 'left') return left;
+    // Mirror to the right; reverse the order so faces still wind outward
+    return left.map(([x, y]) => [-x, y] as [number, number]).reverse();
+  }
   return [
     [-hw, 0],
     [0, h],
