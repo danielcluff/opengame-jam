@@ -1,0 +1,13 @@
+{
+  "name": "@game/box3d-wasm",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "./build.sh",
+    "test": "node test/smoke.mjs",
+    "typecheck": "tsc -p ."
+  }
+}

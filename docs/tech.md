@@ -55,8 +55,10 @@ docs/
   COOP/COEP headers on the host. The rules say threaded builds are allowed, but we don't know yet whether OpenGame
   serves those headers. **Test with an early private deploy** before spending time on it. A small number of bodies
   doesn't need threads anyway.
-- An `npm box3d-wasm` package exists (third party). We could look at it, but we'll likely own the build so we control
-  the exports.
+- **Spike result (Nov 18):** done and working. See `packages/box3d-wasm`. 580 KB wasm (235 KB gzip), 8 ms to init,
+  ~0.03 ms per player tick. Static meshes, dynamic boxes, ray/shape casts, explosions and the capsule mover all
+  work in the browser on the WebGPU renderer. Surfing works with the mover: velocity clipped to the ramp plane, as in Quake.
+  Rapier fallback not needed so far.
 - **WebGPU for Box3D: recommend cutting it.** Porting a rigid-body solver to compute shaders is a research project,
   not a jam task. Our scenes are small for the physics engine (one player, ≤200 mobs, debris). GPU budget goes to
   rendering and the visual particle sim instead.

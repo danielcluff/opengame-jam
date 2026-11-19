@@ -5,7 +5,7 @@ as buffer (re-submissions are allowed until close, and each one goes back throug
 
 ## Week 1: Foundations & feel (Wed Nov 18 – Tue Nov 24)
 - [ ] Monorepo: Vite + TS + three r184 WebGPURenderer, resize handling, perf HUD
-- [ ] **Box3D → WASM spike** (day 1–2): build, C shim, TS wrapper, static mesh + shape cast working in the browser
+- [x] **Box3D → WASM spike** (day 1–2): build, C shim, TS wrapper, static mesh + shape cast working in the browser
 - [ ] Physics interface so Rapier could be swapped in if Box3D blocks us
 - [ ] Player controller: Q3 ground/air movement, strafe-jump, **surf**, jump/accel pads, fixed tick + interpolation
 - [ ] Third-person spring-arm camera, crosshair aim ray

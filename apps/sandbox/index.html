@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Box3D Sandbox</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #05060a; overflow: hidden; font: 13px/1.4 ui-monospace, monospace; color: #9ff; }
+      canvas { display: block; width: 100%; height: 100%; }
+      #hud { position: fixed; top: 10px; left: 10px; white-space: pre; pointer-events: none; text-shadow: 0 0 6px #0ff; }
+      #help { position: fixed; bottom: 10px; left: 10px; color: #6aa; pointer-events: none; }
+      #crosshair { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #f0f; box-shadow: 0 0 8px #f0f; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <div id="hud">loading…</div>
+    <div id="crosshair"></div>
+    <div id="help">click to capture mouse · WASD move · space jump (hold to bhop) · LMB rocket (rocket-jump!) · RMB spawn box · R reset · strafe into the steep ramps to surf</div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

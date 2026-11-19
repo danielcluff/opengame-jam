@@ -155,3 +155,7 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Box3D WASM: build dir is ignored; dist is committed so the game builds without emsdk
+packages/box3d-wasm/build/
+!packages/box3d-wasm/dist/

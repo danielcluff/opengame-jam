@@ -7,6 +7,12 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
 - Tech plan: [docs/tech.md](docs/tech.md)
 - Schedule & cut list: [docs/schedule.md](docs/schedule.md)
 
+## Layout & commands
+- `packages/box3d-wasm`: Box3D physics (WASM + TS wrapper). `dist/` is committed. Rebuild with `pnpm build:wasm` (needs emsdk).
+- `apps/sandbox`: movement/physics test bed. `pnpm dev` → http://localhost:5173. `window.__sandbox` exposes
+  physics, player, tuning, and scripted input for automated checks.
+- `pnpm typecheck`, `pnpm test:wasm`
+
 ## Rules for agents
 - **Never deploy or publish to OpenGame without explicit approval from the user** (jam rule).
 - Pin three.js to **r184** (required by the particle-fluids library). Write custom shaders in **TSL**, not GLSL.
