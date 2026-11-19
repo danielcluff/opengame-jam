@@ -9,8 +9,8 @@ export const HEALTH_RULES = {
   armorMax: 200,
   /** Fraction of damage armor absorbs (Q3: 0.66). */
   armorProtection: 2 / 3,
-  /** Damage you take from your own splash is scaled by this (Q3: 0.5). Knockback is not. */
-  selfDamageScale: 0.5,
+  /** Damage you take from your own splash is scaled by this (Q3 uses 0.5). Knockback is not. */
+  selfDamageScale: 0.25,
 };
 
 export class Health {

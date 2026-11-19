@@ -2,7 +2,7 @@
 // and training dummies. Runs in the fixed 120 Hz tick (deterministic, scriptable); render() handles
 // visuals and the HUD once per frame.
 //
-// Damage rules (Q3): armor absorbs 2/3, own splash damage is halved (knockback is not), the direct
+// Damage rules: armor absorbs 2/3 (Q3), own splash damage is scaled to 25% (knockback is not), the direct
 // hit target is excluded from that projectile's splash. No fall or impact damage anywhere.
 
 import * as THREE from 'three/webgpu';
@@ -384,7 +384,7 @@ export class Combat {
   // Damage
 
   /**
-   * Damage the player. `self` = from the player's own weapon: halved (Q3), knockback is applied by
+   * Damage the player. `self` = from the player's own weapon: scaled by selfDamageScale (25%), knockback is applied by
    * the caller at full strength. Returns damage taken (health + armor).
    */
   damagePlayer(amount: number, self: boolean, reason = self ? 'fragged yourself' : 'you died') {
@@ -435,7 +435,7 @@ export class Combat {
     const pd = this.surfaceDistance(point, this.player.position, this.player.capsule);
     if (pd < radius) {
       const pts = amount * (1 - pd / radius);
-      // Q3: push away from the blast, biased upward by 24 units, scaled by the full (unhalved) points
+      // Q3: push away from the blast, biased upward by 24 units, scaled by the full (unscaled) points
       const dir = this.center(PLAYER_TARGET).add(new THREE.Vector3(0, 0.75, 0)).sub(point).normalize();
       const v = this.player.velocity;
       v.x += dir.x * pts * KNOCKBACK_PER_DAMAGE;

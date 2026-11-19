@@ -74,8 +74,8 @@ active at a time (swap with V for now; later inventory/upgrades):
 | **Kernel Panic** | Heavy, single target | 500 | 0.35 s windup, 1.5 s |
 
 **Health (Q3 rules):** 100 standard, 200 max via bonus items (small health, mega health), armor up to 200
-absorbing 2/3 of damage. No health decay. No fall damage, no impact damage. Own splash damage is halved,
-knockback is not (rocket jumps cost ~50 HP without armor). Weapon refire timers are per weapon (switching takes 0.15 s), so combos work. G stows the weapon
+absorbing 2/3 of damage. No health decay. No fall damage, no impact damage. Own splash damage is 25%,
+knockback is full (rocket jumps cost ~25 HP without armor). Weapon refire timers are per weapon (switching takes 0.15 s), so combos work. G stows the weapon
 (camera centers behind the player). Pickups: health (+25 to 100), small health
 (+5 to 200), mega health (+100 to 200), armor shard (+5), armor (+50), heavy armor (+100), weapons, ammo.
 
