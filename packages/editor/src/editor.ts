@@ -1,12 +1,14 @@
 // In-game level editor (dev builds only). Toggle with the backquote key.
 // Edits go through History (undo/redo) into ZoneRuntime, so the game, the editor and the MCP server
 // all see the same live zone. Save writes content/zones/<id>/zone.json via the Vite dev plugin.
-// With streaming, several zones are loaded at once: the editor edits one (host.zone()), clicking an
-// entity in another loaded zone switches to it, and Save writes every loaded zone with unsaved edits.
+// The editor shows the whole world: every zone's boundary (geometry + 10 m gutter) is drawn, zones near
+// the editor camera stream in, and it edits one zone at a time (host.zone()). Clicking an entity in another
+// zone or picking one in the toolbar switches; selecting the zone itself (outliner top row) moves or
+// rotates all of it with the gizmo. Save writes every zone with unsaved edits.
 
 import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
-import { parseEntity, type Entity, type EntityType, type ZoneChange, type ZoneRuntime } from '@game/engine';
+import { parseEntity, parseZone, type Entity, type EntityType, type World, type ZoneChange, type ZoneRuntime } from '@game/engine';
 import { CurveTool } from './curve-tool';
 import { Gizmo } from './gizmo';
 import { SLOPE_LEGEND, SlopeView } from './slope-view';
@@ -14,6 +16,7 @@ import { groupBounds, groupMembers, transformDef, uniqueGroupName, uniqueIdAgain
 import { History } from './history';
 import { button, renderInspector } from './inspector';
 import { css } from './styles';
+import { ZoneBoundaries, type ZoneOutline } from './zone-bounds';
 
 export interface EditorHost {
   renderer: THREE.WebGPURenderer;
@@ -25,6 +28,8 @@ export interface EditorHost {
   zones?(): ZoneRuntime[];
   /** Edit another loaded zone. The host switches and calls attachZone(). */
   setEditZone?(id: string): void;
+  /** The streaming world: zone catalog, loading zones on demand, data of zones that aren't loaded. */
+  world?: World;
   /** The gameplay camera; the editor starts from its view the first time it opens. */
   gameCamera: THREE.PerspectiveCamera;
   /** Leave the editor and play from this spot. */
@@ -53,7 +58,9 @@ const HELP =
   'RMB drag look · RMB+WASD fly, Space up, Shift down (wheel = speed) · LMB select · drag arrows/squares to move, arcs to rotate (Ctrl = no snap) · F focus · ' +
   'N draw curve points · Del delete · ⌘D duplicate · ⌘Z / ⇧⌘Z undo/redo · ⌘S save · P play here · ` close';
 
-const VIEW_DISTANCE_SCALE = 2;
+const VIEW_DISTANCE_SCALE = 4;
+/** selectedGroup value meaning "the whole edited zone". */
+const ZONE_SEL = '\u0000zone';
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -67,6 +74,7 @@ export class Editor {
   private dirtyZones = new Set<string>();
   /** The runtime attachZone() was last called with. */
   attached?: ZoneRuntime;
+  private boundaries = new ZoneBoundaries();
 
   private yaw = 0;
   private pitch = -0.3;
@@ -144,6 +152,8 @@ export class Editor {
     host.scene.add(this.curve.overlay, this.curve.proxy);
     this.selBox.visible = false;
     host.scene.add(this.selBox);
+    this.boundaries.root.visible = false;
+    host.scene.add(this.boundaries.root);
     this.applySnap();
     this.raycaster.params.Line = { threshold: 0.2 };
 
@@ -185,6 +195,7 @@ export class Editor {
     this.history.clear();
     if (reloaded) this.dirtyZones.delete(zone.id);
     if (this.selected && !zone.entities.has(this.selected)) this.selected = null;
+    if (this.selectedGroup && this.selectedGroup !== ZONE_SEL && !groupMembers(zone, this.selectedGroup).length) this.selectedGroup = null;
     this.reattach();
     this.queueRefresh();
   }
@@ -197,6 +208,7 @@ export class Editor {
   open() {
     if (this.active) return;
     this.active = true;
+    void this.refreshCatalog();
     if (!this.hasView) this.copyGameView();
     for (const z of this.allZones()) {
       z.resetDynamics();
@@ -210,6 +222,7 @@ export class Editor {
       fog.far *= VIEW_DISTANCE_SCALE;
     }
     this.ui.root.style.display = '';
+    this.boundaries.root.visible = true;
     this.placeInspector();
     this.gizmo.enabled = true;
     this.reattach();
@@ -225,6 +238,7 @@ export class Editor {
     this.stopLooking();
     this.picking = null;
     this.ui.root.style.display = 'none';
+    this.boundaries.root.visible = false;
     for (const z of this.allZones()) z.editorView = false;
     if (this.slopes.enabled) {
       // back to normal materials while playing; re-applied on open
@@ -272,6 +286,7 @@ export class Editor {
     }
     this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     this.camera.updateMatrixWorld();
+    this.boundaries.update(this.outlines(), this.host.zone().id, this.zoneSelected, this.camera);
     if (this.curve.hasControl && !this.gizmo.dragging) this.curve.placeProxy();
     this.curve.update();
     this.gizmo.update();
@@ -327,9 +342,59 @@ export class Editor {
     this.queueRefresh();
   }
 
+  /** Members of a group in the edited zone, or every entity when the whole zone is selected. */
+  private members(name: string) {
+    const zone = this.host.zone();
+    return name === ZONE_SEL ? [...zone.entities.values()] : groupMembers(zone, name);
+  }
+
+  /** The whole edited zone is selected (moves/rotates as one group). */
+  get zoneSelected() {
+    return this.selectedGroup === ZONE_SEL;
+  }
+
+  /** Select the whole edited zone: the gizmo moves/rotates every entity in it. */
+  selectZone() {
+    this.selectGroup(ZONE_SEL);
+  }
+
+  /**
+   * Edit zone `id` (loading it if it isn't loaded), select all of it and fly the camera to it.
+   * Zone picker in the toolbar and MCP editor_view.
+   */
+  async goToZone(id: string) {
+    const world = this.host.world;
+    if (world) {
+      // Load it if needed, and finish building it if it's still streaming in
+      if (!world.zones.has(id)) this.toast(`Loading ${id}…`);
+      if (!(await world.loadNow(id))) throw new Error(`Zone "${id}" could not be loaded`);
+    }
+    if (this.host.zone().id !== id) {
+      if (!this.host.setEditZone) throw new Error('This host edits a single zone');
+      this.host.setEditZone(id);
+    }
+    this.selectZone();
+    this.frameBox(this.host.zone().bounds());
+    this.updateToolbar();
+  }
+
+  /** Look at a box from above at a fixed angle, keeping the current heading. */
+  private frameBox(box: THREE.Box3) {
+    if (box.isEmpty()) return;
+    const sphere = box.getBoundingSphere(new THREE.Sphere());
+    this.pitch = -0.6;
+    const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ'));
+    const fov = THREE.MathUtils.degToRad(this.camera.fov);
+    const dist = sphere.radius / Math.sin(fov / 2);
+    this.camera.position.copy(sphere.center).addScaledVector(dir, -dist);
+    this.hasView = true;
+    this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+    this.camera.updateMatrixWorld();
+  }
+
   /** Select a whole group (from the outliner). The gizmo then moves/rotates all its members. */
   selectGroup(name: string | null) {
-    if (name && !groupMembers(this.host.zone(), name).length) throw new Error(`No group "${name}"`);
+    if (name && name !== ZONE_SEL && !groupMembers(this.host.zone(), name).length) throw new Error(`No group "${name}"`);
     this.selected = null;
     this.selectedGroup = name;
     this.picking = null;
@@ -342,7 +407,7 @@ export class Editor {
     if (!this.groupDrag) {
       this.groupDrag = {
         pivot: this.groupPivot.clone(),
-        members: groupMembers(zone, this.selectedGroup!).map((m) => ({
+        members: this.members(this.selectedGroup!).map((m) => ({
           id: m.def.id,
           def: m.def,
           pos: m.object.position.clone(),
@@ -358,7 +423,7 @@ export class Editor {
       o.position.copy(m.pos).sub(pivot).applyQuaternion(dq).add(this.groupProxy.position);
       o.quaternion.copy(dq).multiply(m.quat);
     }
-    this.groupBox.box.copy(groupBounds(groupMembers(zone, this.selectedGroup!)));
+    this.groupBox.box.copy(groupBounds(this.members(this.selectedGroup!)));
   }
 
   private commitGroup() {
@@ -472,6 +537,7 @@ export class Editor {
 
   duplicate() {
     const zone = this.host.zone();
+    if (this.zoneSelected) return this.toast('Select entities or a group to duplicate (not the whole zone)', true);
     if (this.selectedGroup) {
       const members = groupMembers(zone, this.selectedGroup);
       const size = groupBounds(members).getSize(new THREE.Vector3());
@@ -501,6 +567,7 @@ export class Editor {
   }
 
   deleteSelected() {
+    if (this.zoneSelected) return this.toast("The whole zone can't be deleted from the editor", true);
     if (this.selectedGroup) {
       const members = groupMembers(this.host.zone(), this.selectedGroup);
       this.history.apply(members.map((m) => ({ kind: 'set' as const, id: m.def.id, before: m.def, after: null })));
@@ -524,11 +591,14 @@ export class Editor {
 
   /** Save the edited zone, plus any other loaded zone with unsaved edits. */
   async save() {
+    // The edited zone, plus every other zone with unsaved edits (loaded or streamed out)
     const edit = this.host.zone();
-    const zones = [edit, ...this.allZones().filter((z) => z !== edit && this.dirtyZones.has(z.id))];
+    const loaded = new Map(this.allZones().map((z) => [z.id, z]));
+    const ids = [edit.id, ...[...this.dirtyZones].filter((id) => id !== edit.id)];
     const saved: string[] = [];
-    for (const z of zones) {
-      const zone = z.toJSON();
+    for (const id of ids) {
+      const zone = loaded.get(id)?.toJSON() ?? this.host.world?.zoneData(id);
+      if (!zone) continue;
       try {
         const res = await fetch(`__editor/zone/${zone.id}`, {
           method: 'POST',
@@ -552,8 +622,50 @@ export class Editor {
     return this.host.zones?.() ?? [this.host.zone()];
   }
 
+  /** Every zone in the world (loaded or not) with its boundary. */
+  private outlines(): ZoneOutline[] {
+    const world = this.host.world;
+    if (!world) return this.allZones().map((z) => ({ id: z.id, name: z.name, box: z.bounds(), loaded: true }));
+    const out: ZoneOutline[] = [];
+    for (const id of world.knownZones()) {
+      const loaded = world.zones.get(id);
+      const box = world.zoneBounds(id);
+      if (!box) continue;
+      out.push({ id, name: loaded?.name ?? world.zoneData(id)?.name ?? id, box, loaded: !!loaded });
+    }
+    return out;
+  }
+
+  /** Zone ids for the picker: every known zone (with a world), else the loaded ones. */
+  private zoneIds() {
+    return this.host.world?.knownZones() ?? this.allZones().map((z) => z.id);
+  }
+
+  /** Fetch the list of zone files (dev endpoint) so zones that aren't loaded show and can be picked. */
+  async refreshCatalog() {
+    const world = this.host.world;
+    if (!world) return;
+    try {
+      const res = await fetch('__editor/zones', { cache: 'no-store' });
+      if (!res.ok || !res.headers.get('content-type')?.includes('json')) return;
+      const zones = [];
+      for (const raw of (await res.json()) as unknown[]) {
+        try {
+          zones.push(parseZone(raw));
+        } catch (e) {
+          console.warn('[editor] skipping invalid zone file', e);
+        }
+      }
+      world.setCatalog(zones);
+      this.updateToolbar();
+    } catch {
+      /* dev endpoint unavailable (production build) */
+    }
+  }
+
   /** The host's set of loaded zones changed: refresh the zone picker. */
   zonesChanged() {
+    if (this.active && this.slopes.enabled) for (const z of this.allZones()) this.slopes.apply(z);
     if (this.ui) this.updateToolbar();
   }
 
@@ -570,7 +682,7 @@ export class Editor {
     const box = inst
       ? new THREE.Box3().setFromObject(inst.object)
       : this.selectedGroup
-        ? groupBounds(groupMembers(this.host.zone(), this.selectedGroup))
+        ? groupBounds(this.members(this.selectedGroup))
         : null;
     if (!box || box.isEmpty()) return;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
@@ -612,11 +724,11 @@ export class Editor {
   // Zone sync
 
   private onZoneChange(c: ZoneChange) {
-    this.dirtyZones.add(this.host.zone().id);
+    if (!(c.kind === 'spawn' && c.initial)) this.dirtyZones.add(this.host.zone().id);
     if (this.slopes.enabled && this.active) this.slopes.apply(this.host.zone());
     if (c.kind === 'rename' && c.from === this.selected) this.selected = c.id;
     if (c.kind === 'remove' && c.id === this.selected) this.selected = null;
-    if (this.selectedGroup && !groupMembers(this.host.zone(), this.selectedGroup).length) this.selectedGroup = null;
+    if (this.selectedGroup && !this.members(this.selectedGroup).length) this.selectedGroup = null;
     if (c.id === this.selected || c.kind === 'remove' || this.selectedGroup) this.reattach();
     this.queueRefresh();
   }
@@ -630,7 +742,7 @@ export class Editor {
     if (this.active && this.selectedGroup) {
       this.selBox.visible = false;
       if (this.groupDrag) return; // mid-drag: keep the proxy where the gizmo put it
-      const box = groupBounds(groupMembers(this.host.zone(), this.selectedGroup));
+      const box = groupBounds(this.members(this.selectedGroup));
       box.getCenter(this.groupPivot);
       this.groupProxy.position.copy(this.groupPivot);
       this.groupProxy.quaternion.identity();
@@ -886,10 +998,13 @@ export class Editor {
     sep();
     const zoneSelect = document.createElement('select');
     zoneSelect.className = 'ed-zone';
-    zoneSelect.title = 'Zone being edited (clicking an entity in another loaded zone also switches)';
+    zoneSelect.title = 'Zone being edited: picking one flies to it and selects all of it (clicking an entity in another zone also switches)';
     zoneSelect.onchange = () => {
-      this.host.setEditZone?.(zoneSelect.value);
       zoneSelect.blur();
+      this.goToZone(zoneSelect.value).catch((e) => {
+        this.toast(String(e instanceof Error ? e.message : e), true);
+        this.updateToolbar();
+      });
     };
     bar.append(zoneSelect);
     const save = add('save', 'Save', 'Save zone file (⌘S). Also saves other loaded zones with unsaved edits.', () => void this.save());
@@ -964,6 +1079,16 @@ export class Editor {
       row.ondblclick = () => (this.select(def.id), this.focusSelected());
       return row;
     };
+    // Top row: the zone itself (select = move/rotate all of it)
+    const zoneRow = document.createElement('div');
+    zoneRow.className = 'ed-item ed-group ed-zone-row' + (this.zoneSelected ? ' sel' : '');
+    zoneRow.innerHTML = `<span class="caret">▣</span><span class="n"></span><span class="c"></span>`;
+    (zoneRow.children[1] as HTMLElement).textContent = `zone ${zone.id}`;
+    (zoneRow.children[2] as HTMLElement).textContent = String(zone.entities.size);
+    zoneRow.title = 'Select the whole zone: the gizmo moves/rotates everything in it';
+    zoneRow.onclick = () => this.selectZone();
+    zoneRow.ondblclick = () => (this.selectZone(), this.focusSelected());
+    frag.append(zoneRow);
     const seen = new Set<string>();
     for (const { def } of zone.entities.values()) {
       if (!def.group) {
@@ -1003,6 +1128,10 @@ export class Editor {
     if (!this.active) return;
     const def: Entity | null = (this.selected && this.host.zone().entities.get(this.selected)?.def) || null;
     const el = this.ui.inspector;
+    if (this.zoneSelected) {
+      this.renderZoneInspector(el);
+      return;
+    }
     if (this.selectedGroup) {
       this.renderGroupInspector(el, this.selectedGroup);
       return;
@@ -1021,6 +1150,57 @@ export class Editor {
       },
     });
     if (def?.type === 'curveRamp') this.curve.renderSection(el);
+  }
+
+  private renderZoneInspector(el: HTMLElement) {
+    el.replaceChildren();
+    const zone = this.host.zone();
+    const mk = (tag: string, cls: string, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+    el.append(mk('div', 'ed-insp-type', `zone · ${zone.entities.size} entities`));
+    const err = mk('div', 'ed-error');
+    const field = (label: string, value: string, onChange?: (v: string) => void, title = '') => {
+      const row = mk('div', 'ed-row');
+      const input = Object.assign(document.createElement('input'), { type: 'text', value, title });
+      if (onChange) {
+        input.onchange = () => {
+          try {
+            err.textContent = '';
+            onChange(input.value);
+          } catch (e) {
+            err.textContent = e instanceof Error ? e.message : String(e);
+          }
+        };
+      } else input.readOnly = true;
+      const f = mk('div', 'ed-field');
+      f.append(input);
+      row.append(mk('div', 'ed-label', label), f);
+      el.append(row);
+    };
+    field('id', zone.id);
+    field('name', zone.name, (v) => zone.setMeta({ name: v.trim() || zone.id }));
+    field(
+      'neighbours',
+      zone.neighbours.join(', '),
+      (v) => zone.setMeta({ neighbours: v.split(/[\s,]+/).filter(Boolean) }),
+      'Zones kept loaded while the player is in this one (comma separated ids)',
+    );
+    const b = zone.bounds();
+    if (!b.isEmpty()) {
+      const size = b.getSize(new THREE.Vector3());
+      const r = (v: THREE.Vector3) => `${r2(v.x)}, ${r2(v.y)}, ${r2(v.z)}`;
+      field('size', `${Math.round(size.x)} × ${Math.round(size.y)} × ${Math.round(size.z)} m`);
+      field('min', r(b.min));
+      field('max', r(b.max));
+    }
+    el.append(
+      mk(
+        'div',
+        'ed-muted',
+        'Move/rotate the whole zone with the gizmo (one undo step). The boundary is the geometry plus a 10 m gutter. ' +
+          'Jump pads in other zones that land here keep their targets: fix those after moving.',
+      ),
+      err,
+    );
   }
 
   private renderGroupInspector(el: HTMLElement, name: string) {
@@ -1066,21 +1246,21 @@ export class Editor {
     b.slopes.classList.toggle('on', this.slopes.enabled);
     b.undo.disabled = !this.history.canUndo;
     b.redo.disabled = !this.history.canRedo;
-    const unsaved = this.dirty || this.allZones().some((z) => this.dirtyZones.has(z.id));
+    const unsaved = this.dirtyZones.size > 0;
     this.ui.save.textContent = unsaved ? 'Save •' : 'Save';
     this.ui.save.classList.toggle('ed-dirty', unsaved);
     const sel = this.ui.zoneSelect;
-    const zones = this.allZones();
+    const ids = this.zoneIds();
+    const loadedIds = new Set(this.allZones().map((z) => z.id));
     const edit = this.host.zone().id;
-    const sig = zones.map((z) => z.id + (this.dirtyZones.has(z.id) ? '*' : '')).join(',') + '|' + edit;
+    const tag = (id: string) => `${id}${this.dirtyZones.has(id) ? ' •' : ''}${loadedIds.has(id) ? '' : ' (not loaded)'}`;
+    const sig = ids.map(tag).join(',') + '|' + edit;
     if (sel.dataset.sig !== sig) {
       sel.dataset.sig = sig;
-      sel.replaceChildren(
-        ...zones.map((z) => Object.assign(document.createElement('option'), { value: z.id, textContent: `${z.id}${this.dirtyZones.has(z.id) ? ' •' : ''}` })),
-      );
+      sel.replaceChildren(...ids.map((id) => Object.assign(document.createElement('option'), { value: id, textContent: `zone: ${tag(id)}` })));
       sel.value = edit;
     }
-    sel.style.display = zones.length > 1 ? '' : 'none';
+    sel.style.display = ids.length > 1 ? '' : 'none';
   }
 
   private toastTimer = 0;

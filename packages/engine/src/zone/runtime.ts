@@ -54,10 +54,13 @@ export function jumpPadVelocity(from: THREE.Vector3, target: THREE.Vector3, apex
 }
 
 export type ZoneChange =
-  | { kind: 'spawn'; id: string }
+  /** `initial`: built from the zone's own data (deferred/streamed construction), not an edit. */
+  | { kind: 'spawn'; id: string; initial?: boolean }
   | { kind: 'remove'; id: string }
   | { kind: 'update'; id: string }
-  | { kind: 'rename'; id: string; from: string };
+  | { kind: 'rename'; id: string; from: string }
+  /** Zone name / neighbours changed (id is the zone id). */
+  | { kind: 'meta'; id: string };
 
 /** Pickup look (shared by level pickups and enemy drops). The spinning part is named 'item'. */
 export function pickupVisual(itemKind: string) {
@@ -88,10 +91,46 @@ export function pickupVisual(itemKind: string) {
   return group;
 }
 
-/** Padding around computed zone bounds (see Zone.bounds): sideways, below, above. */
-const BOUNDS_PAD = { side: 4, below: 10, above: 30 };
-/** Extra reach around entities that aren't built yet (deferred zones). */
+/**
+ * Gutter between a zone's geometry and its boundary (see Zone.bounds), on every side. The boundary is
+ * what the editor draws around a zone and what the streamer uses to decide which zone the player is in.
+ */
+export const ZONE_GUTTER = 10;
+/** Extra reach around entities that aren't built yet (estimates are deliberately generous). */
 const PENDING_PAD = 20;
+
+/**
+ * Rough box around entity definitions without building them: big pieces like a 200 m lane are only
+ * known by their position and size, so each gets a generous box. Over-estimating is safe: the streamer
+ * only finishes building or loads a zone a little early.
+ */
+export function estimateEntityBounds(defs: Iterable<Entity>, out = new THREE.Box3()) {
+  const tmp = new THREE.Box3();
+  for (const def of defs) {
+    if (def.type === 'killPlane') continue;
+    const half =
+      def.type === 'curveRamp'
+        ? Math.max(...def.points.flatMap((pt) => pt.p.map(Math.abs)))
+        : 'size' in def && Array.isArray(def.size)
+          ? Math.max(...def.size) / 2
+          : 'length' in def
+            ? def.length / 2
+            : 0;
+    const r = PENDING_PAD + half;
+    tmp.min.fromArray(def.position).subScalar(r);
+    tmp.max.fromArray(def.position).addScalar(r);
+    out.union(tmp);
+  }
+  return out;
+}
+
+/** Boundary of a zone that isn't loaded: authored bounds, or an estimate from its entities. */
+export function estimateZoneBounds(zone: Zone) {
+  const b = new THREE.Box3();
+  if (zone.bounds) return b.set(new THREE.Vector3(...zone.bounds.min), new THREE.Vector3(...zone.bounds.max));
+  estimateEntityBounds(zone.entities, b);
+  return b.isEmpty() ? b : b.expandByScalar(ZONE_GUTTER - PENDING_PAD / 2);
+}
 
 export interface ZoneRuntimeOptions {
   /**
@@ -147,6 +186,17 @@ export class ZoneRuntime {
     return this.zoneMeta.neighbours;
   }
 
+  /** Change the zone's name or neighbours (editor). */
+  setMeta(patch: { name?: string; neighbours?: string[] }) {
+    if (patch.name !== undefined) this.zoneMeta.name = patch.name;
+    if (patch.neighbours !== undefined) {
+      if (patch.neighbours.includes(this.id)) throw new Error('a zone cannot be its own neighbour');
+      for (const n of patch.neighbours) if (!/^[a-z0-9-]+$/.test(n)) throw new Error(`invalid zone id "${n}"`);
+      this.zoneMeta.neighbours = [...new Set(patch.neighbours)];
+    }
+    this.emit({ kind: 'meta', id: this.id });
+  }
+
   /** Every entity is built (always true unless constructed with `deferred`). */
   get ready() {
     return this.pending.length === 0;
@@ -161,14 +211,14 @@ export class ZoneRuntime {
     do {
       const def = this.pending.shift();
       if (!def) break;
-      this.spawn(def);
+      this.spawn(def, true);
     } while (performance.now() < deadline);
     return this.ready;
   }
 
   /** Build everything that's still pending, now. */
   finish() {
-    while (this.pending.length) this.spawn(this.pending.shift()!);
+    while (this.pending.length) this.spawn(this.pending.shift()!, true);
   }
 
   toJSON(): Zone {
@@ -199,31 +249,9 @@ export class ZoneRuntime {
         }
         b.union(tmp.setFromObject(object));
       }
-      // Not built yet: a generous box around each position (big pieces like a 200 m lane are only known by their center).
-      // Over-estimating is safe: it only makes the streamer finish building the zone a little early.
-      for (const def of this.pending) {
-        if (def.type === 'killPlane') continue;
-        const half =
-          def.type === 'curveRamp'
-            ? Math.max(...def.points.flatMap((pt) => pt.p.map(Math.abs)))
-            : 'size' in def && Array.isArray(def.size)
-              ? Math.max(...def.size) / 2
-              : 'length' in def
-                ? def.length / 2
-                : 0;
-        const r = PENDING_PAD + half;
-        tmp.min.fromArray(def.position).subScalar(r);
-        tmp.max.fromArray(def.position).addScalar(r);
-        b.union(tmp);
-      }
-      if (!b.isEmpty()) {
-        b.min.x -= BOUNDS_PAD.side;
-        b.min.z -= BOUNDS_PAD.side;
-        b.max.x += BOUNDS_PAD.side;
-        b.max.z += BOUNDS_PAD.side;
-        b.min.y -= BOUNDS_PAD.below;
-        b.max.y += BOUNDS_PAD.above;
-      }
+      if (!b.isEmpty()) b.expandByScalar(ZONE_GUTTER);
+      // Not built yet: estimated (generous) boxes
+      estimateEntityBounds(this.pending, b);
     }
     this._bounds = b;
     return b;
@@ -273,7 +301,7 @@ export class ZoneRuntime {
   }
 
   /** Add an entity (validates and fills defaults). Throws on invalid data or duplicate id. */
-  spawn(input: unknown): EntityInstance {
+  spawn(input: unknown, initial = false): EntityInstance {
     const def = parseEntity(input);
     if (this.entities.has(def.id)) throw new Error(`Entity "${def.id}" already exists`);
     const inst = this.build(def);
@@ -281,7 +309,7 @@ export class ZoneRuntime {
     this.entities.set(def.id, inst);
     this.root.add(inst.object);
     if (def.type === 'dynamicBox') this.rebuildReader();
-    this.emit({ kind: 'spawn', id: def.id });
+    this.emit({ kind: 'spawn', id: def.id, initial });
     return inst;
   }
 

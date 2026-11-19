@@ -9,6 +9,8 @@ import { BossSystem, CROUCH_DROP, Combat, EnemySystem, NO_ENEMIES, PadSystem, Pl
 import type { Editor } from '@game/editor';
 
 const TICK = 1 / 120;
+/** While editing, zones whose boundary is within this many meters of the editor camera are loaded. */
+const EDITOR_STREAM_RADIUS = 300;
 const hud = document.getElementById('hud')!;
 const params = new URLSearchParams(location.search);
 const zoneId = params.get('zone') ?? 'movement-test';
@@ -299,7 +301,9 @@ async function main() {
       tick(readInput());
       acc -= TICK;
     }
-    if (!editor?.active) world.update(player.position);
+    // Streaming follows the player, or the editor camera while editing
+    if (editor?.active) world.updateEditor(editor.camera.position, EDITOR_STREAM_RADIUS, [editZoneId]);
+    else world.update(player.position);
     physMs = physMs * 0.9 + (performance.now() - ps) * 0.1;
 
     render();
@@ -396,6 +400,7 @@ async function main() {
       physics,
       zone,
       zones: () => [...world.zones.values()],
+      world,
       setEditZone: (id) => {
         editZoneId = zoneById(id).id;
         editor!.attachZone(zone());
@@ -410,7 +415,6 @@ async function main() {
       onOpenChange: (open) => {
         document.body.classList.toggle('editing', open);
         world.editorView = open;
-        world.setStreaming(!open); // the zones you're editing stay loaded
         if (open) {
           enemies.reset(); // editing a paused world full of mobs isn't useful
           bosses.reset();
@@ -539,8 +543,9 @@ async function main() {
       })
       .on('screenshot', ({ maxWidth, quality }) => screenshot(maxWidth, quality))
       .on('editor.state', () => editor!.state())
-      .on('editor.view', ({ open, position, lookAt, select }) => {
+      .on('editor.view', async ({ open, position, lookAt, select, zone: zid }) => {
         if (open === true) editor!.open();
+        if (zid) await editor!.goToZone(zid);
         if (open === false) editor!.close();
         if (position || lookAt) editor!.setView(position, lookAt);
         if (select !== undefined) editor!.select(select);

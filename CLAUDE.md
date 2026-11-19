@@ -30,9 +30,12 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   Alt-drag breaks a handle's mirror. Geometry/colliders come from `packages/engine/src/zone/curve.ts`.
 - `apps/sandbox`: dev entry point. `pnpm dev` → http://localhost:5173 (`?zone=<id>` = start zone; `?zone=hub` for the
   streaming test chain hub → connector-1 → arena-1). `window.__sandbox` exposes internals (`world`, `zone` = edited zone).
-- Editor + streaming: the editor edits one loaded zone (picker in the toolbar; clicking an entity in another zone
-  switches). Streaming pauses while the editor is open. Save writes every loaded zone with unsaved edits.
-  MCP live entity tools take an optional `zone`; `world_state` / `world_travel` for streaming.
+- Editor + streaming: the editor shows the whole world (every zone's boundary = geometry + 10 m gutter; zones near the
+  editor camera stream in) and edits one zone at a time (toolbar picker, or click an entity in another zone). The
+  outliner's top row selects the whole zone so the gizmo moves/rotates it. Save writes every zone with unsaved edits.
+  MCP live entity tools take an optional `zone`; `world_state` / `world_travel` for streaming; `editor_view {zone}`.
+- Zones share one coordinate space: keep their boundaries from overlapping (movement-test sits at the origin, the
+  hub → connector-1 → arena-1 chain at x ≈ 500).
 - `content/zones/<id>/zone.json`: level data, served at runtime (Vite `publicDir`) and shipped in the build.
   Always write zone files through `serializeZone` (editor save, MCP zone tools do): defaults dropped, stable key order, inline vectors.
 - After changing `packages/editor/src/vite-plugin.ts`, restart the dev server (Node caches config-time imports).

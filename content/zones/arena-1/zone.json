@@ -9,40 +9,40 @@
     {
       "id": "floor",
       "type": "box",
-      "position": [0, -0.5, -410],
+      "position": [500, -0.5, -410],
       "size": [140, 1, 140],
       "color": "#40ff90"
     },
     {
       "id": "spawn",
       "type": "spawn",
-      "position": [0, 0, -348]
+      "position": [500, 0, -348]
     },
     {
       "id": "boss",
       "type": "boss",
-      "position": [0, 0, -420],
+      "position": [500, 0, -420],
       "activation": 70
     },
     {
       "id": "mega",
       "group": "pickups",
       "type": "pickup",
-      "position": [-55, 0, -350],
+      "position": [445, 0, -350],
       "item": "megaHealth"
     },
     {
       "id": "heavy",
       "group": "pickups",
       "type": "pickup",
-      "position": [55, 0, -350],
+      "position": [555, 0, -350],
       "item": "heavyArmor"
     },
     {
       "id": "rail-ammo",
       "group": "pickups",
       "type": "pickup",
-      "position": [-55, 0, -470],
+      "position": [445, 0, -470],
       "item": "ammo",
       "weapon": "rootAccess"
     },
@@ -50,14 +50,14 @@
       "id": "bomb-ammo",
       "group": "pickups",
       "type": "pickup",
-      "position": [55, 0, -470],
+      "position": [555, 0, -470],
       "item": "ammo",
       "weapon": "forkBomb"
     },
     {
       "id": "kill",
       "type": "killPlane",
-      "position": [0, -30, -410],
+      "position": [500, -30, -410],
       "size": [200, 200]
     }
   ]

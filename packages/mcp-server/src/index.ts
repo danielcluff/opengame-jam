@@ -248,12 +248,14 @@ server.registerTool(
     description:
       'Open/close the in-game editor, aim its free camera, and/or select an entity. With no arguments it returns the editor state. ' +
       'While the editor is open the game is paused and `screenshot` captures the editor camera, so use this to look at a build ' +
-      'from any angle: e.g. {"open": true, "position": [0, 30, 40], "lookAt": [0, 0, -40]}. Close it to return to the player view.',
+      'from any angle: e.g. {"open": true, "position": [0, 30, 40], "lookAt": [0, 0, -40]}. Close it to return to the player view. ' +
+      'The editor draws every zone\'s boundary and streams in zones near its camera.',
     inputSchema: {
       open: z.boolean().optional(),
       position: z.tuple([z.number(), z.number(), z.number()]).optional(),
       lookAt: z.tuple([z.number(), z.number(), z.number()]).optional(),
       select: z.string().nullable().optional().describe('Entity id to select, or null to clear'),
+      zone: z.string().optional().describe('Edit this zone (loads it if needed), select all of it and frame it; position/lookAt then override the view'),
     },
   },
   (p) => attempt(async () => text(await bridge.call('editor.view', p))),

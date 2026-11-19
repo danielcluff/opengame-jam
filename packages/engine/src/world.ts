@@ -11,7 +11,7 @@
 
 import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
-import { ZoneRuntime, type EntityInstance, type SurfaceInfo, type ZoneChange } from './zone/runtime';
+import { ZoneRuntime, estimateZoneBounds, type EntityInstance, type SurfaceInfo, type ZoneChange } from './zone/runtime';
 import type { Zone } from './zone/schema';
 
 /** Read access to entities in every loaded zone. */
@@ -69,9 +69,10 @@ export class World implements ZoneSet {
    * (editor, MCP) that weren't saved yet. Zone JSON is small; meshes and bodies are what get freed.
    */
   private cache = new Map<string, Zone>();
+  /** Real bounds of zones that were built and then unloaded (better than an estimate from their data). */
+  private lastBounds = new Map<string, THREE.Box3>();
   private listeners = new Set<(e: WorldEvent) => void>();
   private _editorView = false;
-  private streaming = true;
   private generation = 0;
 
   constructor(private opts: WorldOptions) {}
@@ -133,6 +134,44 @@ export class World implements ZoneSet {
     });
   }
 
+  /**
+   * Zone files that exist (dev: the editor lists content/zones). Adds data for zones not seen yet;
+   * zones already loaded or cached keep their (possibly edited) data.
+   */
+  setCatalog(zones: Zone[]) {
+    for (const z of zones) if (!this.cache.has(z.id) && !this.zones.has(z.id)) this.cache.set(z.id, z);
+  }
+
+  /** Every zone id known: loaded, cached or from the catalog. */
+  knownZones(): string[] {
+    return [...new Set([...this.zones.keys(), ...this.cache.keys()])].sort();
+  }
+
+  /** Current data of a zone, loaded or not (live edits included). */
+  zoneData(id: string): Zone | undefined {
+    return this.zones.get(id)?.toJSON() ?? this.cache.get(id);
+  }
+
+  /** Boundary of any known zone: live if loaded, else the last built bounds, else an estimate from its data. */
+  zoneBounds(id: string): THREE.Box3 | undefined {
+    const z = this.zones.get(id);
+    if (z) return z.bounds();
+    const data = this.cache.get(id);
+    if (!data) return undefined;
+    return this.lastBounds.get(id) ?? estimateZoneBounds(data);
+  }
+
+  /** Load a zone and build it completely (editor jumping to a zone). */
+  async loadNow(id: string) {
+    const z = await this.load(id);
+    if (z && !z.ready) {
+      z.finish();
+      const slot = this.slots.get(id);
+      if (slot) slot.builtMs = performance.now() - slot.started;
+    }
+    return z;
+  }
+
   /** Replace a loaded zone's contents in place (zone file written by a tool). False if it isn't loaded. */
   reload(data: Zone) {
     this.cache.set(data.id, data);
@@ -153,6 +192,7 @@ export class World implements ZoneSet {
     const slot = this.slots.get(id);
     if (!slot) return;
     this.cache.set(id, slot.zone.toJSON());
+    if (slot.zone.ready) this.lastBounds.set(id, slot.zone.bounds().clone());
     slot.off();
     slot.zone.dispose();
     this.slots.delete(id);
@@ -197,15 +237,9 @@ export class World implements ZoneSet {
    */
   update(player: Point) {
     const p = new THREE.Vector3(player.x, player.y, player.z);
-    const now = performance.now();
 
     // Building zones the player is already inside get finished now
-    for (const slot of this.slots.values()) {
-      if (!slot.zone.ready && slot.zone.bounds().containsPoint(p)) {
-        slot.zone.finish();
-        slot.builtMs = performance.now() - slot.started;
-      }
-    }
+    this.finishContaining(p);
 
     // Current zone: stay while inside it; otherwise the smallest loaded zone containing the player
     if (!this.current || !this.current.bounds().containsPoint(p)) {
@@ -228,9 +262,40 @@ export class World implements ZoneSet {
       }
     }
 
-    if (!this.streaming) return;
+    const needed = new Set<string>(this.current ? [this.current.id, ...this.current.neighbours] : []);
+    for (const [id, slot] of this.slots) if (slot.zone.bounds().containsPoint(p)) needed.add(id);
+    this.stream(p, needed);
+  }
 
-    // Build pending zones (one at a time, nearest first)
+  /**
+   * Editor streaming: zones whose boundary is within `radius` of the editor camera are loaded, plus the
+   * player's zone, its neighbours and `keep` (the zone being edited). The player's zone doesn't change.
+   */
+  updateEditor(camera: Point, radius: number, keep: string[] = []) {
+    const p = new THREE.Vector3(camera.x, camera.y, camera.z);
+    const needed = new Set<string>([...keep, ...(this.current ? [this.current.id, ...this.current.neighbours] : [])]);
+    for (const id of this.knownZones()) {
+      const b = this.zoneBounds(id);
+      // Loaded zones stay until a bit further out, so hovering near the edge doesn't load/unload over and over
+      const reach = this.zones.has(id) ? radius * 1.25 : radius;
+      if (b && !b.isEmpty() && b.distanceToPoint(p) <= reach) needed.add(id);
+    }
+    for (const id of needed) if (!this.zones.has(id) && !this.fetching.has(id)) void this.load(id);
+    this.stream(p, needed);
+  }
+
+  private finishContaining(p: THREE.Vector3) {
+    for (const slot of this.slots.values()) {
+      if (!slot.zone.ready && slot.zone.bounds().containsPoint(p)) {
+        slot.zone.finish();
+        slot.builtMs = performance.now() - slot.started;
+      }
+    }
+  }
+
+  /** Build pending zones within the budget (nearest first) and unload zones not in `needed` after the delay. */
+  private stream(p: THREE.Vector3, needed: Set<string>) {
+    const now = performance.now();
     const deadline = now + this.budgetMs;
     const building = [...this.slots.values()].filter((s) => !s.zone.ready);
     building.sort((a, b) => a.zone.bounds().distanceToPoint(p) - b.zone.bounds().distanceToPoint(p));
@@ -239,21 +304,14 @@ export class World implements ZoneSet {
       if (slot.zone.buildStep(deadline)) slot.builtMs = performance.now() - slot.started;
     }
 
-    // Unload zones that aren't current or a neighbour of it
-    const needed = new Set<string>(this.current ? [this.current.id, ...this.current.neighbours] : []);
     for (const [id, slot] of [...this.slots]) {
-      if (needed.has(id) || slot.zone.bounds().containsPoint(p)) {
+      if (needed.has(id)) {
         slot.unneededSince = null;
         continue;
       }
       slot.unneededSince ??= now;
       if (now - slot.unneededSince >= (this.opts.unloadDelay ?? 3) * 1000) this.unload(id);
     }
-  }
-
-  /** Pause loading/unloading (the editor does while it's open, so the zones you see stay put). Zone tracking continues. */
-  setStreaming(on: boolean) {
-    this.streaming = on;
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -308,7 +366,7 @@ export class World implements ZoneSet {
     return {
       current: this.current?.id ?? null,
       checkpoint: this.checkpoint?.id ?? null,
-      streaming: this.streaming,
+      known: this.knownZones(),
       loaded: [...this.slots.values()].map(({ zone, unneededSince, builtMs }) => {
         const b = zone.bounds();
         return {

@@ -2,11 +2,12 @@
 // Validates against the zone schema and writes content/zones/<id>/zone.json in canonical form.
 // Also serves GET zones/<id>/zone.json straight from disk: Vite only knows the public files that
 // existed when it started, so zones created later (editor, MCP) would otherwise 404 until a restart.
+// GET __editor/zones lists every zone file's JSON (the editor shows the whole world, loaded or not).
 //
 // The schema is loaded through Vite's SSR loader rather than imported here: a plain import would be
 // cached by Node for the life of the dev server, so schema changes would need a server restart.
 
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Plugin } from 'vite';
 
@@ -18,6 +19,22 @@ export function editorPlugin(opts: { contentDir: string }): Plugin {
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
+        if (req.method === 'GET' && /\/__editor\/zones(?:\?.*)?$/.test(req.url ?? '')) {
+          const dir = path.join(opts.contentDir, 'zones');
+          const out: unknown[] = [];
+          for (const ent of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
+            if (!ent.isDirectory()) continue;
+            try {
+              out.push(JSON.parse(await readFile(path.join(dir, ent.name, 'zone.json'), 'utf8')));
+            } catch {
+              /* no zone.json, or broken JSON: skip */
+            }
+          }
+          res.setHeader('content-type', 'application/json');
+          res.setHeader('cache-control', 'no-store');
+          res.end(JSON.stringify(out));
+          return;
+        }
         const get = req.method === 'GET' && req.url?.match(/\/zones\/([a-z0-9-]+)\/zone\.json(?:\?.*)?$/);
         if (get) {
           try {

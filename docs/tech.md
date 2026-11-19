@@ -108,14 +108,18 @@ independent (unlike Q3's famous 125 fps quirks).
   refs, spawns, triggers, `neighbours[]`, optional `bounds`) and its GLBs.
 - `World` (`packages/engine/src/world.ts`) keeps the current zone + its neighbours loaded; other zones unload 3 s after
   they stop being needed. The current zone is the one whose bounds contain the player (stay in the current one while
-  inside it; otherwise the smallest containing zone). Bounds default to the geometry's box, padded 4 m sideways, 10 m
-  below and 30 m above (for jump arcs), and ignore jump pad targets and editor-only helpers.
+  inside it; otherwise the smallest containing zone). The boundary defaults to the geometry's box plus a 10 m gutter on
+  every side (`ZONE_GUTTER`), ignoring jump pad targets and editor-only helpers; the editor draws the same box.
 - Loading = fetch + validate, then entities are built over several frames (3 ms budget per frame, nearest zone first).
   If the player gets inside a zone that's still building, the rest is built at once.
 - Game systems read every loaded zone through the `ZoneSet` interface and key per-entity state by
   `EntityInstance.key` (`"<zone>/<id>"`), since ids are only unique within a zone. Enemies from a spawner whose zone
   unloads are removed (an unfinished wave restarts when the zone returns; a cleared one stays cleared).
 - Respawn checkpoint = the last zone entered that has a `spawn` entity.
+- Editor: the whole world is shown. Every zone's boundary is drawn (grid when loaded, outline when not; unloaded
+  zones' boundaries are estimated from their data), and zones within 300 m of the editor camera stream in. The zone
+  list comes from the dev endpoint `__editor/zones`. Selecting a zone (toolbar picker / outliner top row) moves or
+  rotates all of it with the gizmo, which is how zones get placed relative to each other.
 - Unloaded zones' data stays in memory, so unsaved live edits (editor/MCP) survive streaming out and back in.
   GLB meshes are what unloading frees. Worker-side decode comes with the art pipeline.
 - **Connectors are the loading corridors.** Each surf route takes long enough to hide loading the arena at its end.
