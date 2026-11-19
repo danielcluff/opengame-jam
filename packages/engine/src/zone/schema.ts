@@ -80,17 +80,23 @@ export const CurvePoint = z.object({
  * profile "oneSided": a single sloped slab (only one surfable face), `side` says which side of the
  *   curve direction it faces; the high edge runs along the curve, `thickness` is the slab depth.
  * profile "flat": strip with its top surface on the curve, `thickness` deep.
+ * profile "halfpipe": U channel with its floor on the curve: `halfWidth` to each lip, curved
+ *   transitions of radius `depth` (walls are as tall as `depth`), `thickness` shell.
  */
 export const CurveRampEntity = z.object({
   ...base,
   type: z.literal('curveRamp'),
   points: z.array(CurvePoint).min(2),
-  profile: z.enum(['surf', 'oneSided', 'flat']).default('surf'),
+  profile: z.enum(['surf', 'oneSided', 'flat', 'halfpipe']).default('surf'),
   /** oneSided only: which side (relative to the curve direction) the surfable face is on. */
   side: z.enum(['left', 'right']).default('left'),
   halfWidth: z.number().positive().default(5),
   angle: z.number().gt(0).lt(90).default(60),
   thickness: z.number().positive().default(1),
+  /** halfpipe only: wall height and transition radius. */
+  depth: z.number().positive().default(4),
+  /** skate = frictionless (slides keep speed, like skate floors). */
+  surface: z.enum(['default', 'skate']).default('default'),
   /** Samples per meter along the curve. */
   resolution: z.number().positive().max(8).default(1),
   color: Color.default(0xff00ff),

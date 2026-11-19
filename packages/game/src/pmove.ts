@@ -94,6 +94,8 @@ export class Player {
   prevPosition: Vec3 = { ...this.position };
   crouched = false;
   sliding = false;
+  /** Normal of the surface we moved along last tick (ground or skate contact), for parallel transport. */
+  private lastSurfaceNormal: Vec3 | null = null;
   /**
    * Set when the crouch state changed in the air (feet moved by CROUCH_DROP, head stayed put).
    * Cameras should snap their crouch offset instead of easing. Cleared by the reader.
@@ -112,6 +114,7 @@ export class Player {
     this.prevPosition = { ...p };
     this.velocity = { ...v };
     this.sliding = false;
+    this.lastSurfaceNormal = null;
   }
 
   /** Current collision capsule (standing or crouched). */
@@ -168,9 +171,12 @@ export class Player {
       else {
         this.applyFriction(dt);
         accelerate(v, wx, 0, wz, wishSpeed, wishSpeed, t.groundAccel, dt);
+        // Skate surfaces are frictionless and gravity pulls you downhill: halfpipes swing like a pendulum
+        if (this.surfaceFriction(this.groundShape) === 0) addSlopeGravity(v, this.groundNormal!, t.gravity, dt);
       }
-      // Q3 PM_WalkMove: put velocity on the ground plane in both directions (uphill and downhill)
-      // and keep its speed, so slopes and creases neither slow you down nor launch you.
+      // Carry the velocity over a change of surface by rotating it about the seam (along-seam speed
+      // and total speed both kept), then Q3 PM_WalkMove: put it on the ground plane keeping speed.
+      if (this.lastSurfaceNormal) rotateBetween(v, this.lastSurfaceNormal, this.groundNormal!);
       projectKeepSpeed(v, this.groundNormal!);
       // Slide is over once it's down to crouch-walk speed (steering alone holds it right at that speed)
       if (this.sliding && this.horizontalSpeed <= crouchSpeed * 1.05) this.sliding = false;
@@ -179,9 +185,30 @@ export class Player {
       v.y -= t.gravity * dt;
     }
 
+    const speedBefore = Math.hypot(v.x, v.y, v.z);
     const r = this.physics.moveCapsule(this.position, this.capsule, v, dt, this.mask);
     this.position = r.position;
     this.velocity = r.velocity;
+    // Skate surfaces: curved meshes are flat facets, and the mover clips a little speed at every
+    // concave seam. Give small losses back so halfpipes don't bleed speed; big losses (hitting a
+    // wall) stay.
+    const onSkate =
+      (this.state === 'ground' && this.surfaceFriction(this.groundShape) === 0) ||
+      r.planes.some((pl) => pl.shape >= 0 && pl.normal.y > 0.05 && this.surfaceFriction(pl.shape) === 0);
+    // Surface we're moving along now: the ground, or the most upward contact (surf / skate walls)
+    let contact: Vec3 | null = this.state === 'ground' ? this.groundNormal : null;
+    for (const pl of r.planes) if (pl.normal.y > 0.05 && (!contact || pl.normal.y > contact.y)) contact = pl.normal;
+    if (onSkate && !jumped && speedBefore > 1e-3 && contact) {
+      const after = Math.hypot(this.velocity.x, this.velocity.y, this.velocity.z);
+      if (after > 0.7 * speedBefore) {
+        // Lossless over facet seams: take the pre-move velocity and rotate it onto the new surface
+        const nv = { ...v };
+        if (this.lastSurfaceNormal) rotateBetween(nv, this.lastSurfaceNormal, contact);
+        projectKeepSpeed(nv, contact);
+        this.velocity = nv;
+      }
+    }
+    this.lastSurfaceNormal = jumped ? null : contact;
     if (this.state === 'ground' && !jumped) {
       // Grounded: keep the mover's clipping against walls, but drop any kick off the ground plane
       // (mesh creases on curved ramps). Real slope changes are picked up by next tick's ground probe.
@@ -304,11 +331,7 @@ export class Player {
     const v = this.velocity;
     const n = this.groundNormal!;
     // Gravity along the slope: downhill speeds you up, uphill slows you down
-    const g = { x: 0, y: -t.gravity * t.slideSlopeGravity, z: 0 };
-    projectOnPlane(g, n);
-    v.x += g.x * dt;
-    v.y += g.y * dt;
-    v.z += g.z * dt;
+    addSlopeGravity(v, n, t.gravity * t.slideSlopeGravity, dt);
     const speed = Math.hypot(v.x, v.y, v.z);
     if (speed > 1e-6) {
       const drag =
@@ -366,6 +389,42 @@ function kickoff(v: Vec3) {
 
 function dot(a: Vec3, b: Vec3) {
   return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+/**
+ * Rotate v about the seam between two surfaces (axis n0 x n1) by the angle between them: the
+ * discrete version of sliding over a curved surface. Speed and the along-seam component are kept.
+ */
+function rotateBetween(v: Vec3, n0: Vec3, n1: Vec3) {
+  const ax = n0.y * n1.z - n0.z * n1.y;
+  const ay = n0.z * n1.x - n0.x * n1.z;
+  const az = n0.x * n1.y - n0.y * n1.x;
+  const sin = Math.hypot(ax, ay, az);
+  if (sin < 1e-5) return;
+  const cos = n0.x * n1.x + n0.y * n1.y + n0.z * n1.z;
+  const kx = ax / sin,
+    ky = ay / sin,
+    kz = az / sin;
+  // Rodrigues' rotation
+  const d = kx * v.x + ky * v.y + kz * v.z;
+  const cx = ky * v.z - kz * v.y,
+    cy = kz * v.x - kx * v.z,
+    cz = kx * v.y - ky * v.x;
+  const x = v.x * cos + cx * sin + kx * d * (1 - cos);
+  const y = v.y * cos + cy * sin + ky * d * (1 - cos);
+  const z = v.z * cos + cz * sin + kz * d * (1 - cos);
+  v.x = x;
+  v.y = y;
+  v.z = z;
+}
+
+/** Add the part of gravity that runs along the ground plane. */
+function addSlopeGravity(v: Vec3, n: Vec3, gravity: number, dt: number) {
+  const g = { x: 0, y: -gravity, z: 0 };
+  projectOnPlane(g, n);
+  v.x += g.x * dt;
+  v.y += g.y * dt;
+  v.z += g.z * dt;
 }
 
 /** Remove the component of v pointing into the plane (Q3 PM_ClipVelocity, overbounce 1). */

@@ -317,7 +317,7 @@ export class ZoneRuntime {
         const mesh = this.withEdges(new THREE.Mesh(g.render, this.material(color)), color);
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0 });
-        if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: 'default' });
+        if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: def.surface });
         return { def, object: place(mesh), body, shapes: shape >= 0 ? [shape] : [] };
       }
       case 'jumpPad': {

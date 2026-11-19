@@ -6,6 +6,7 @@
 //   surf: base on the curve, wedge rising to a ridge (both sides surfable at `angle`)
 //   oneSided: one sloped slab; its high edge runs along the curve and it slopes down to `side`
 //   flat: top surface on the curve, `thickness` below (paths, skate lanes)
+//   halfpipe: U channel (flat floor on the curve, quarter-circle walls of radius `depth`)
 
 import * as THREE from 'three/webgpu';
 
@@ -18,8 +19,9 @@ export interface CurvePointDef {
 
 export interface CurveRampParams {
   points: CurvePointDef[];
-  profile: 'surf' | 'oneSided' | 'flat';
+  profile: 'surf' | 'oneSided' | 'flat' | 'halfpipe';
   side: 'left' | 'right';
+  depth: number;
   halfWidth: number;
   angle: number;
   thickness: number;
@@ -155,6 +157,30 @@ function profilePoints(p: CurveRampParams): [number, number][] {
       [-hw, -p.thickness],
     ];
   }
+  if (p.profile === 'halfpipe') {
+    // Clockwise loop: outer-left lip -> inner wall down -> floor -> inner wall up -> outer-right
+    // lip -> down the outside -> along the bottom -> back up. Walls are quarter circles.
+    const t = p.thickness;
+    const r = Math.min(p.depth, hw);
+    const d = p.depth;
+    const arc = (cx: number, from: number, to: number) => {
+      const pts: [number, number][] = [];
+      const n = Math.max(6, Math.round(r * 2));
+      for (let i = 0; i <= n; i++) {
+        const a = THREE.MathUtils.degToRad(from + ((to - from) * i) / n);
+        pts.push([cx + Math.cos(a) * r, r + Math.sin(a) * r]);
+      }
+      return pts;
+    };
+    const pts: [number, number][] = [[-hw - t, d]];
+    if (d > r) pts.push([-hw, d]); // straight wall above the transition
+    pts.push(...arc(-hw + r, 180, 270));
+    pts.push(...arc(hw - r, 270, 360));
+    if (d > r) pts.push([hw, d]);
+    pts.push([hw + t, d], [hw + t, -t], [-hw - t, -t]);
+    // drop duplicates (zero-length edges where the arcs meet a flat floor of width 0)
+    return pts.filter((q, i) => i === 0 || Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) > 1e-4);
+  }
   const h = hw * Math.tan(THREE.MathUtils.degToRad(p.angle));
   if (p.profile === 'oneSided') {
     // Slab: sloped top face (surfable), short end faces, and an underside parallel to the top.
@@ -200,37 +226,64 @@ export function buildCurveRamp(p: CurveRampParams) {
       ci.push(a, b, b2, a, b2, a2);
     }
   }
+  // Caps: triangulate the profile (it can be concave, e.g. a halfpipe U) and wind each cap outward.
+  // For our clockwise profiles a triangle with negative 2D cross product faces +T (forward).
+  const capTris = THREE.ShapeUtils.triangulateShape(prof.map(([x, y]) => new THREE.Vector2(x, y)), []);
+  const cross2 = (a: number, b: number, c: number) =>
+    (prof[b][0] - prof[a][0]) * (prof[c][1] - prof[a][1]) - (prof[b][1] - prof[a][1]) * (prof[c][0] - prof[a][0]);
+  const forward = capTris.map(([a, b, c]) => (cross2(a, b, c) < 0 ? [a, b, c] : [a, c, b]));
   const last = (samples.length - 1) * K;
-  for (let k = 1; k < K - 1; k++) {
-    ci.push(0, k + 1, k); // start cap faces backwards
-    ci.push(last, last + k, last + k + 1); // end cap faces forwards
+  for (const [a, b, c] of forward) {
+    ci.push(a, c, b); // start cap faces backwards
+    ci.push(last + a, last + b, last + c); // end cap faces forwards
   }
 
-  // --- render: separate strip per profile face so corners stay sharp ---
-  const rv: number[] = [];
-  const ri: number[] = [];
-  for (let k = 0; k < K; k++) {
-    const base = rv.length / 3;
-    for (const s of samples) {
-      rv.push(...ring(s, prof[k]).toArray(), ...ring(s, prof[(k + 1) % K]).toArray());
-    }
-    for (let r = 0; r < samples.length - 1; r++) {
-      const a = base + r * 2,
-        b = a + 1,
-        a2 = a + 2,
-        b2 = a + 3;
-      ri.push(a, b, b2, a, b2, a2);
+  // --- render: smooth across gentle bends of the profile (halfpipe arcs), sharp at corners ---
+  const sharp = prof.map((_, k) => {
+    const prev = prof[(k - 1 + K) % K],
+      cur = prof[k],
+      next = prof[(k + 1) % K];
+    const a1 = Math.atan2(cur[1] - prev[1], cur[0] - prev[0]);
+    const a2 = Math.atan2(next[1] - cur[1], next[0] - cur[0]);
+    const turn = Math.abs(Math.atan2(Math.sin(a2 - a1), Math.cos(a2 - a1)));
+    return turn > THREE.MathUtils.degToRad(35);
+  });
+  const start = Math.max(0, sharp.indexOf(true));
+  const runs: number[][] = [];
+  let runPts = [start];
+  for (let i = 1; i <= K; i++) {
+    const k = (start + i) % K;
+    runPts.push(k);
+    if (sharp[k] || i === K) {
+      runs.push(runPts);
+      runPts = [k];
     }
   }
-  for (const [ringIndex, flip] of [
+  const rv: number[] = [];
+  const ri: number[] = [];
+  for (const run of runs) {
+    const base = rv.length / 3;
+    const m = run.length;
+    for (const smp of samples) for (const k of run) rv.push(...ring(smp, prof[k]).toArray());
+    for (let r = 0; r < samples.length - 1; r++) {
+      for (let j = 0; j < m - 1; j++) {
+        const a = base + r * m + j,
+          b = a + 1,
+          a2 = a + m,
+          b2 = b + m;
+        ri.push(a, b, b2, a, b2, a2);
+      }
+    }
+  }
+  for (const [ringIndex, back] of [
     [0, true],
     [samples.length - 1, false],
   ] as const) {
     const base = rv.length / 3;
     for (const q of prof) rv.push(...ring(samples[ringIndex], q).toArray());
-    for (let k = 1; k < K - 1; k++) {
-      if (flip) ri.push(base, base + k + 1, base + k);
-      else ri.push(base, base + k, base + k + 1);
+    for (const [a, b, c] of forward) {
+      if (back) ri.push(base + a, base + c, base + b);
+      else ri.push(base + a, base + b, base + c);
     }
   }
   const render = new THREE.BufferGeometry();
