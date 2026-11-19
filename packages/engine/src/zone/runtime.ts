@@ -66,6 +66,7 @@ export class ZoneRuntime {
   private dynamicIds: string[] = [];
   private materials = new Map<number, THREE.Material>();
   private listeners = new Set<(c: ZoneChange) => void>();
+  private _editorView = false;
 
   constructor(
     private scene: THREE.Scene,
@@ -97,6 +98,15 @@ export class ZoneRuntime {
       if (e.def.type === 'spawn') return { position: new THREE.Vector3(...e.def.position), yaw: deg(e.def.rotation[1]) };
     }
     return { position: new THREE.Vector3(0, 1, 0), yaw: 0 };
+  }
+
+  /** Show editor-only helpers (spawn marker, kill planes). The editor turns this on while open. */
+  get editorView() {
+    return this._editorView;
+  }
+  set editorView(on: boolean) {
+    this._editorView = on;
+    for (const { object } of this.entities.values()) if (object.userData.editorOnly) object.visible = on;
   }
 
   /** Subscribe to entity changes (editor outliner, etc.). Returns an unsubscribe function. */
@@ -340,7 +350,29 @@ export class ZoneRuntime {
         const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.6, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff }));
         ring.position.y = 0.02;
         group.add(ring);
-        group.visible = import.meta.env?.DEV ?? false;
+        group.userData.editorOnly = true;
+        group.visible = this._editorView;
+        return { def, object: place(group), shapes: [] };
+      }
+      case 'killPlane': {
+        const color = colorNumber(def.color);
+        const [w, l] = def.size;
+        const group = new THREE.Group();
+        const plane = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2),
+          new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }),
+        );
+        group.add(plane);
+        // Outline + a coarse grid so it reads as a surface from far away
+        const lines: number[] = [];
+        const step = Math.max(w, l) / 20;
+        for (let x = -w / 2; x <= w / 2 + 1e-6; x += step) lines.push(x, 0, -l / 2, x, 0, l / 2);
+        for (let z = -l / 2; z <= l / 2 + 1e-6; z += step) lines.push(-w / 2, 0, z, w / 2, 0, z);
+        const grid = new THREE.BufferGeometry();
+        grid.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
+        group.add(new THREE.LineSegments(grid, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.5, toneMapped: false })));
+        group.userData.editorOnly = true;
+        group.visible = this._editorView;
         return { def, object: place(group), shapes: [] };
       }
       case 'dynamicBox': {

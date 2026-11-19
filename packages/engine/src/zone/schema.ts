@@ -96,6 +96,17 @@ export const CurveRampEntity = z.object({
   color: Color.default(0xff00ff),
 });
 
+/**
+ * Kill plane: a horizontal rectangle (local XZ, `size` = [width, length], centered on position).
+ * A player passing down through it dies and respawns. Editor-only visual; meant for under the map.
+ */
+export const KillPlaneEntity = z.object({
+  ...base,
+  type: z.literal('killPlane'),
+  size: z.tuple([z.number().positive(), z.number().positive()]).default([2000, 2000]),
+  color: Color.default(0xff2040),
+});
+
 export const SpawnEntity = z.object({
   ...base,
   type: z.literal('spawn'),
@@ -117,6 +128,7 @@ export const Entity = z.discriminatedUnion('type', [
   JumpPadEntity,
   AccelZoneEntity,
   SpawnEntity,
+  KillPlaneEntity,
   DynamicBoxEntity,
 ]);
 export type Entity = z.infer<typeof Entity>;

@@ -35,6 +35,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'accelZone', label: 'Accel zone' },
   { type: 'dynamicBox', label: 'Crate' },
   { type: 'spawn', label: 'Spawn' },
+  { type: 'killPlane', label: 'Kill plane' },
 ];
 const HELP =
   'RMB drag look · RMB+WASD fly, Space up, Shift down (wheel = speed) · LMB select · drag arrows/squares to move, arcs to rotate · F focus · ' +
@@ -148,6 +149,7 @@ export class Editor {
   attachZone(zone: ZoneRuntime) {
     this.unsubscribe?.();
     this.unsubscribe = zone.onChange((c) => this.onZoneChange(c));
+    zone.editorView = this.active;
     this.history.clear();
     this.dirty = false;
     if (this.selected && !zone.entities.has(this.selected)) this.selected = null;
@@ -165,6 +167,7 @@ export class Editor {
     this.active = true;
     if (!this.hasView) this.copyGameView();
     this.host.zone().resetDynamics();
+    this.host.zone().editorView = true;
     const fog = this.host.scene.fog;
     if (fog instanceof THREE.Fog) {
       this.gameFog = { near: fog.near, far: fog.far };
@@ -186,6 +189,7 @@ export class Editor {
     this.looking = false;
     this.picking = null;
     this.ui.root.style.display = 'none';
+    this.host.zone().editorView = false;
     const fog = this.host.scene.fog;
     if (fog instanceof THREE.Fog && this.gameFog) {
       fog.near = this.gameFog.near;
@@ -397,6 +401,10 @@ export class Editor {
         break;
       case 'spawn':
         def = { position: at(0.05), rotation: [0, yawDeg, 0] };
+        break;
+      case 'killPlane':
+        // well below where you're looking; size covers the whole area by default
+        def = { position: at(-20) };
         break;
     }
     const entity = parseEntity({ id, type, ...def });

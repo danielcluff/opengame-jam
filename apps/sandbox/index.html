@@ -9,6 +9,11 @@
       canvas { display: block; width: 100%; height: 100%; }
       #hud { position: fixed; top: 10px; left: 10px; white-space: pre; pointer-events: none; text-shadow: 0 0 6px #0ff; }
       #help { position: fixed; bottom: 10px; left: 10px; color: #6aa; pointer-events: none; }
+      #flash { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; opacity: 0;
+        background: radial-gradient(transparent 40%, rgba(255, 0, 60, 0.45)); color: #ff4060; font-size: 28px;
+        letter-spacing: 0.4em; text-transform: uppercase; text-shadow: 0 0 12px #f04; }
+      #flash.show { animation: flash 1.2s ease-out; }
+      @keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
       body.editing #hud, body.editing #help, body.editing #crosshair { display: none; }
       #crosshair { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #f0f; box-shadow: 0 0 8px #f0f; pointer-events: none; }
     </style>
@@ -16,6 +21,7 @@
   <body>
     <div id="hud">loading…</div>
     <div id="crosshair"></div>
+    <div id="flash"></div>
     <div id="help">click to capture mouse · WASD move · space jump (hold to bhop) · LMB rocket (rocket-jump!) · RMB spawn box · R reset · ` editor · strafe into the steep ramps to surf</div>
     <script type="module" src="./src/main.ts"></script>
   </body>

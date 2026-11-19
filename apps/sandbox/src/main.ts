@@ -61,6 +61,17 @@ async function main() {
   const player = new Player(physics, (shape) => (zone.surfaceOf(shape)?.surface === 'skate' ? 0 : 1));
   const pads = new PadSystem(() => zone, () => tuning.gravity);
   const rig = new ThirdPersonCamera(camera, physics);
+  let deaths = 0;
+  const flash = document.getElementById('flash')!;
+  /** Player died (kill plane): respawn with a short flash. */
+  const die = () => {
+    deaths++;
+    respawn();
+    flash.textContent = 'you fell';
+    flash.classList.remove('show');
+    void flash.offsetWidth; // restart the CSS animation
+    flash.classList.add('show');
+  };
   const respawn = () => {
     const s = zone.spawnPoint();
     player.teleport(s.position);
@@ -152,7 +163,7 @@ async function main() {
   let peakSpeed = 0;
   function tick(input: Input) {
     player.tick(input, TICK);
-    pads.tick(player);
+    if (pads.tick(player) === 'killed') die();
     physics.step(TICK, 4);
     peakSpeed = Math.max(peakSpeed, player.horizontalSpeed);
   }
@@ -226,7 +237,7 @@ async function main() {
     hud.textContent =
       `${backend} · ${fps.toFixed(0)} fps · physics+move ${physMs.toFixed(2)} ms/frame · wasm init ${wasmMs.toFixed(0)} ms\n` +
       `zone ${zone.id} · state ${player.state.padEnd(6)} speed ${player.horizontalSpeed.toFixed(1)} m/s (${(player.horizontalSpeed * 32).toFixed(0)} u/s) · peak ${peakSpeed.toFixed(1)}\n` +
-      `entities ${zone.entities.size} · awake bodies ${physics.awakeBodyCount}` +
+      `entities ${zone.entities.size} · awake bodies ${physics.awakeBodyCount} · deaths ${deaths}` +
       (bridge ? ` · mcp ${bridge.connected ? 'connected' : 'offline'}` : '') +
       (editor ? ' · ` editor' : '');
   });
@@ -334,6 +345,7 @@ async function main() {
         return playerState();
       })
       .on('player.respawn', () => (respawn(), playerState()))
+      .on('player.deaths', () => ({ deaths }))
       .on('play.run_script', runScript)
       .on('tuning.get', () => ({ movement: { ...tuning }, camera: { ...cameraTuning } }))
       .on('tuning.set', ({ movement, camera: cam }) => {

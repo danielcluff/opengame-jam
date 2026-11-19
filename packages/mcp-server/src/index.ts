@@ -164,7 +164,7 @@ server.registerTool(
     description:
       'Add an entity to the live zone. Types: box {size, color?, surface?: default|skate}, ramp {length, halfWidth, angle?}, ' +
       'curveRamp {points: [{p, in?, out?, roll?}] (Bézier anchors, handles relative to p, local to position), profile?: surf|flat, halfWidth?, angle?, thickness?, resolution?}, ' +
-      'jumpPad {target, apex?, radius?}, accelZone {size?: [w, h, l] volume centered on position, speed?; boosts along local -Z while overlapped, not solid}, spawn, dynamicBox {size?, density?}. ' +
+      'jumpPad {target, apex?, radius?}, accelZone {size?: [w, h, l] volume centered on position, speed?; boosts along local -Z while overlapped, not solid}, spawn, killPlane {size?: [w, l]} (player dies passing down through it; put it under the map), dynamicBox {size?, density?}. ' +
       'All need id, type, position; rotation optional. Call zone_save to persist.',
     inputSchema: { entity: z.record(z.string(), z.unknown()) },
   },

@@ -17,6 +17,12 @@
       "color": "#07070c"
     },
     {
+      "id": "kill-floor",
+      "name": "Fall-off kill plane",
+      "type": "killPlane",
+      "position": [0, -20, 0]
+    },
+    {
       "id": "ramp-a",
       "name": "Main surf ramp",
       "type": "ramp",
