@@ -4,7 +4,7 @@
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { DevBridge, ZoneRuntime, parseZone } from '@game/engine';
-import { CROUCH_DROP, Combat, EnemySystem, NO_ENEMIES, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { BossSystem, CROUCH_DROP, Combat, EnemySystem, NO_ENEMIES, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 
 const TICK = 1 / 120;
@@ -71,6 +71,7 @@ async function main() {
     respawn();
     combat.respawn();
     enemies.reset(); // fresh waves after a death
+    bosses.reset(); // and a fresh boss fight
     flash.textContent = reason;
     flash.classList.remove('show');
     void flash.offsetWidth; // restart the CSS animation
@@ -104,6 +105,7 @@ async function main() {
   combat.onPlayerDeath = (reason) => die(reason);
   const enemies = new EnemySystem(physics, () => zone, player, combat, scene);
   combat.groundMask = NO_ENEMIES;
+  const bosses = new BossSystem(physics, () => zone, player, combat, enemies, scene);
   let firing = false;
   /** Melee button went down since the last tick (consumed by the next tick). */
   let meleePress = false;
@@ -221,6 +223,7 @@ async function main() {
     player.tick(input, TICK);
     combat.tick(TICK, !!input.fire, !!input.melee);
     enemies.tick(TICK);
+    bosses.tick(TICK);
     meleePress = false;
     rig.centered = combat.stowed;
     rig.setCrouch(player.crouched ? CROUCH_DROP : 0, player.crouchSnap);
@@ -264,6 +267,7 @@ async function main() {
     rig.update(ip, player.horizontalSpeed);
     combat.render(lastFrameDt, camera);
     enemies.render(lastFrameDt);
+    bosses.render(lastFrameDt);
     document.body.classList.toggle('stowed', combat.stowed);
     renderer.render(scene, camera);
   }
@@ -387,6 +391,7 @@ async function main() {
         document.body.classList.toggle('editing', open);
         if (open) {
           enemies.reset(); // editing a paused world full of mobs isn't useful
+          bosses.reset();
           combat.clearDrops();
         }
       },
@@ -415,6 +420,7 @@ async function main() {
         zone = new ZoneRuntime(scene, physics, next, tuning.gravity);
         editor?.attachZone(zone);
         enemies.reset();
+        bosses.reset();
         respawn();
         return { zone: zone.id, entities: zone.entities.size };
       })
@@ -436,6 +442,8 @@ async function main() {
         return enemies.state();
       })
       .on('enemies.clear', () => (enemies.reset(), enemies.state()))
+      .on('boss.state', () => bosses.state())
+      .on('boss.reset', () => (bosses.reset(), bosses.state()))
       .on('combat.give', ({ all, weapon, health, armor }) => {
         if (all) combat.giveAll();
         if (weapon) combat.giveWeapon(weapon);
@@ -497,6 +505,7 @@ async function main() {
       },
       combat,
       enemies,
+      bosses,
       setScripted: (i: Partial<Input> | null) => (scripted = i),
       runScript,
       screenshot,

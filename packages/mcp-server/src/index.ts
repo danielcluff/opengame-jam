@@ -164,7 +164,7 @@ server.registerTool(
     description:
       'Add an entity to the live zone. Types: box {size, color?, surface?: default|skate}, ramp {length, halfWidth, angle?}, ' +
       'curveRamp {points: [{p, in?, out?, roll?}] (Bézier anchors, handles relative to p, local to position), profile?: surf|flat, halfWidth?, angle?, thickness?, resolution?}, ' +
-      'jumpPad {target, apex?, radius?}, accelZone {size?: [w, h, l] volume centered on position, speed?; boosts along local -Z while overlapped, not solid}, spawn, dummy {health?, respawn?} (training target), enemySpawn {enemy: crawler|drone, count?, radius?, activation? (m), respawn? (s, 0 = once)}, pickup {item: health|healthSmall|megaHealth|armorShard|armor|heavyArmor|weapon|ammo, weapon? (for weapon/ammo)}, killPlane {size?: [w, l]} (player dies passing down through it; put it under the map), dynamicBox {size?, density?}. ' +
+      'jumpPad {target, apex?, radius?}, accelZone {size?: [w, h, l] volume centered on position, speed?; boosts along local -Z while overlapped, not solid}, spawn, dummy {health?, respawn?} (training target), boss {boss: garbageCollector, activation? (m)}, enemySpawn {enemy: crawler|drone, count?, radius?, activation? (m), respawn? (s, 0 = once)}, pickup {item: health|healthSmall|megaHealth|armorShard|armor|heavyArmor|weapon|ammo, weapon? (for weapon/ammo)}, killPlane {size?: [w, l]} (player dies passing down through it; put it under the map), dynamicBox {size?, density?}. ' +
       'All need id, type, position; rotation optional. Call zone_save to persist.',
     inputSchema: { entity: z.record(z.string(), z.unknown()) },
   },
@@ -311,6 +311,18 @@ server.registerTool(
     inputSchema: { enemy: z.enum(['crawler', 'drone']).default('crawler'), count: z.number().int().min(1).max(64).default(1), position: xyz.optional(), radius: z.number().min(0).default(3) },
   },
   (p) => attempt(async () => text(await bridge.call('enemies.spawn', p))),
+);
+
+server.registerTool(
+  'boss_state',
+  { description: 'Every boss: phase (dormant/phase1/phase2/defeated), HP, position, part HP (plates, core), arm hits.', inputSchema: {}, annotations: ro },
+  () => attempt(async () => text(await bridge.call('boss.state'))),
+);
+
+server.registerTool(
+  'boss_reset',
+  { description: 'Rebuild every boss from the zone (fresh fight).', inputSchema: {}, annotations: { destructiveHint: true } },
+  () => attempt(async () => text(await bridge.call('boss.reset'))),
 );
 
 server.registerTool(

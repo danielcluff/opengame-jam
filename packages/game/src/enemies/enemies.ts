@@ -427,6 +427,12 @@ export class EnemySystem {
     }
   }
 
+  /** Fire an enemy bolt (bosses use this too). Damage defaults to the drone bolt's. */
+  fireBolt(origin: THREE.Vector3, velocity: THREE.Vector3, color = enemyTuning.drone.color) {
+    this.bolts.push({ origin: origin.clone(), pos: origin.clone(), vel: velocity.clone(), life: 5, mesh: this.combat.vfx.projectile(enemyTuning.drone.projectileRadius * 1.4, color) });
+    this.stats.boltsFired++;
+  }
+
   private canSee(e: Enemy, target: THREE.Vector3) {
     const toPlayer = target.clone().sub(e.pos);
     const len = toPlayer.length();
@@ -552,7 +558,7 @@ export class EnemySystem {
 }
 
 /** Closest points between segments p1-q1 and p2-q2 (Ericson, Real-Time Collision Detection 5.1.9). */
-function closestSegmentSegment(p1: THREE.Vector3, q1: THREE.Vector3, p2: THREE.Vector3, q2: THREE.Vector3, c1: THREE.Vector3, c2: THREE.Vector3) {
+export function closestSegmentSegment(p1: THREE.Vector3, q1: THREE.Vector3, p2: THREE.Vector3, q2: THREE.Vector3, c1: THREE.Vector3, c2: THREE.Vector3) {
   const d1 = q1.clone().sub(p1),
     d2 = q2.clone().sub(p2),
     r = p1.clone().sub(p2);

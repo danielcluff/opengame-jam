@@ -169,6 +169,14 @@ export const EnemySpawnEntity = z.object({
   respawn: z.number().nonnegative().default(20),
 });
 
+/** Boss placement: the boss wakes when the player comes within `activation` meters. */
+export const BossEntity = z.object({
+  ...base,
+  type: z.literal('boss'),
+  boss: z.enum(['garbageCollector']).default('garbageCollector'),
+  activation: z.number().positive().default(45),
+});
+
 /** Dynamic physics box (props, debris tests). */
 export const DynamicBoxEntity = z.object({
   ...base,
@@ -189,6 +197,7 @@ export const Entity = z.discriminatedUnion('type', [
   DummyEntity,
   PickupEntity,
   EnemySpawnEntity,
+  BossEntity,
   DynamicBoxEntity,
 ]);
 export type Entity = z.infer<typeof Entity>;

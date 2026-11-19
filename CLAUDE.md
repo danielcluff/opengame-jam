@@ -16,6 +16,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   Combat runs in the fixed tick; MCP `play_run_script` accepts `fire` and per-step `weapon`.
   Enemies (`enemies/`): Bit Crawlers and Glitch Drones, kinematic spheres on collision category `ENEMY_CATEGORY`
   (player mover/camera use `NO_ENEMIES`). Combat hits anything registered via `combat.addTargets(provider)`.
+  Bosses (`bosses/`): parts model on one kinematic body (plates shield a core; broken plates become debris).
+  Garbage Collector tuning in `gcTuning`. MCP: boss_state, boss_reset.
 - `packages/mcp-server`: MCP server `game` (registered in `.mcp.json`). File tools work without the game running.
   Live tools need `pnpm dev` with the page open (HUD shows "mcp connected"). Live edits persist only after `zone_save`.
 - `packages/editor`: in-game level editor (dev builds only, toggle with the backquote key). Fly camera, gizmos,

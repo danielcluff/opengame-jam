@@ -1,0 +1,520 @@
+// Raid bosses. First one: the Garbage Collector.
+//
+// Parts model: one kinematic Box3D body carries every hittable part (armor plates and a core).
+// Plates are targets while intact; the core blocks shots (no damage) until every plate is gone.
+// Broken plates come off as dynamic debris. The arms are not physics: their damage is a
+// segment-vs-capsule test each tick, so they sweep through level geometry.
+//
+// Phase 1: slow turn, creeps toward the player, two floor-sweeping arms at jumpable height,
+//          spits out crawler waves.
+// Phase 2 (all plates broken): core exposed, faster arms, bolt volleys at the player.
+
+import * as THREE from 'three/webgpu';
+import { BodyType, type Physics } from '@game/box3d-wasm';
+import type { Entity, ZoneRuntime } from '@game/engine';
+import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
+import { closestSegmentSegment, type EnemySystem } from '../enemies/enemies';
+import { capsule, type Player } from '../pmove';
+
+/** Collision category for bosses: weapons hit them and the player collides with them. */
+export const BOSS_CATEGORY = 0x8;
+
+type BossDef = Extract<Entity, { type: 'boss' }>;
+
+export const gcTuning = {
+  name: 'GARBAGE COLLECTOR',
+  plateHp: 200,
+  plates: 6,
+  coreHp: 800,
+  bodyRadius: 3.2,
+  bodyHeight: 2.6,
+  coreRadius: 1.4,
+  coreHeight: 3.4,
+  /** Sweeping arms: length from the center, height band (jump over it), thickness. */
+  armLength: 12,
+  // Low and thin enough that a normal jump clears it with decent timing (feet must be above
+  // ~0.75 m for the ~0.3 s the arm takes to pass); a crouch-jump clears it easily.
+  armHeight: 0.45,
+  armRadius: 0.3,
+  armDamage: 20,
+  armKnockback: 11,
+  turnSpeed: [0.55, 1.1] as [number, number], // rad/s per phase
+  moveSpeed: [2.2, 3.8] as [number, number],
+  /** Keeps this far from the player (center to player). */
+  holdDistance: 7,
+  crawlerWave: { every: 12, count: 6 },
+  volley: { every: 3, bolts: 5, spread: 0.35, speed: 20 },
+  color: 0x44ff88,
+};
+
+interface Part {
+  id: string;
+  kind: 'plate' | 'core';
+  hp: number;
+  max: number;
+  shape: number;
+  /** Local offset from the boss origin (rotates with the boss). */
+  local: THREE.Vector3;
+  localQuat: THREE.Quaternion;
+  radius: number;
+  mesh: THREE.Mesh;
+  flash: number;
+  alive: boolean;
+}
+
+interface Debris {
+  body: number;
+  mesh: THREE.Mesh;
+  life: number;
+}
+
+type Phase = 'dormant' | 'phase1' | 'phase2' | 'defeated';
+
+class GarbageCollector {
+  phase: Phase = 'dormant';
+  pos: THREE.Vector3;
+  yaw = 0;
+  spin = 1;
+  parts: Part[] = [];
+  readonly root = new THREE.Group();
+  private body = -1;
+  private arms: THREE.Mesh[] = [];
+  private armHitT = 0;
+  private waveT = 0;
+  private volleyT = 0;
+  private spinFlipT = 8;
+  private time = 0;
+
+  constructor(
+    readonly def: BossDef,
+    private sys: BossSystem,
+  ) {
+    this.pos = new THREE.Vector3(...def.position);
+    this.build();
+  }
+
+  get id() {
+    return this.def.id;
+  }
+
+  get hp() {
+    return this.parts.reduce((a, p) => a + Math.max(0, p.hp), 0);
+  }
+
+  get maxHp() {
+    return this.parts.reduce((a, p) => a + p.max, 0);
+  }
+
+  get coreExposed() {
+    return this.parts.every((p) => p.kind === 'core' || !p.alive);
+  }
+
+  private build() {
+    const t = gcTuning;
+    const physics = this.sys.physics;
+    this.root.name = `boss:${this.def.id}`;
+    // Hull (visual) + core + plates + arms
+    const hullMat = new THREE.MeshStandardMaterial({ color: 0x14161f, emissive: t.color, emissiveIntensity: 0.12, roughness: 0.5 });
+    const hull = new THREE.Mesh(new THREE.CylinderGeometry(t.bodyRadius * 0.9, t.bodyRadius, t.bodyHeight, 24), hullMat);
+    hull.position.y = t.bodyHeight / 2;
+    this.root.add(hull);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(t.bodyRadius, 0.15, 8, 48).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: t.color, toneMapped: false }));
+    ring.position.y = t.bodyHeight;
+    this.root.add(ring);
+
+    this.body = physics.createBody(BodyType.Kinematic, this.pos);
+    // Hull collider so the player can't walk through (and can stand on it)
+    physics.addCapsule(this.body, { c1: { x: 0, y: t.bodyRadius * 0.5, z: 0 }, c2: { x: 0, y: t.bodyHeight - 0.5, z: 0 }, radius: t.bodyRadius * 0.9 }, { category: BOSS_CATEGORY, density: 0 });
+
+    const coreMesh = new THREE.Mesh(new THREE.SphereGeometry(t.coreRadius, 24, 16), new THREE.MeshBasicMaterial({ color: t.color, toneMapped: false }));
+    const coreLocal = new THREE.Vector3(0, t.coreHeight, 0);
+    coreMesh.position.copy(coreLocal);
+    this.root.add(coreMesh);
+    const coreShape = physics.addSphere(this.body, t.coreRadius, { category: BOSS_CATEGORY, density: 0 }, { x: 0, y: t.coreHeight, z: 0 });
+    this.parts.push({ id: `${this.id}:core`, kind: 'core', hp: t.coreHp, max: t.coreHp, shape: coreShape, local: coreLocal, localQuat: new THREE.Quaternion(), radius: t.coreRadius, mesh: coreMesh, flash: 0, alive: true });
+
+    // Plates: a ring of armor around the core, tilted inward like petals
+    const plateGeo = new THREE.BoxGeometry(1.9, 2.4, 0.35);
+    for (let i = 0; i < t.plates; i++) {
+      const a = (i / t.plates) * Math.PI * 2;
+      const local = new THREE.Vector3(Math.sin(a) * 1.75, t.coreHeight, Math.cos(a) * 1.75);
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.25, a, 0, 'YXZ'));
+      const mesh = new THREE.Mesh(plateGeo, new THREE.MeshStandardMaterial({ color: 0x2a2d3a, emissive: 0x88ffcc, emissiveIntensity: 0.15, roughness: 0.4 }));
+      mesh.position.copy(local);
+      mesh.quaternion.copy(q);
+      mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(plateGeo), new THREE.LineBasicMaterial({ color: t.color, toneMapped: false })));
+      this.root.add(mesh);
+      const shape = physics.addBox(this.body, { x: 0.95, y: 1.2, z: 0.175 }, { category: BOSS_CATEGORY, density: 0 }, { p: { x: local.x, y: local.y, z: local.z }, q: { x: q.x, y: q.y, z: q.z, w: q.w } });
+      this.parts.push({ id: `${this.id}:plate${i + 1}`, kind: 'plate', hp: t.plateHp, max: t.plateHp, shape, local, localQuat: q, radius: 1.3, mesh, flash: 0, alive: true });
+    }
+
+    // Arms (visual; damage is computed geometrically)
+    const armMat = new THREE.MeshBasicMaterial({ color: 0xff3355, toneMapped: false });
+    for (const dir of [1, -1]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(t.armRadius * 2, t.armRadius * 2, t.armLength - t.bodyRadius), armMat);
+      arm.position.set(0, t.armHeight, dir * ((t.armLength + t.bodyRadius) / 2));
+      this.root.add(arm);
+      this.arms.push(arm);
+    }
+    this.sys.scene.add(this.root);
+    this.sync();
+  }
+
+  dispose() {
+    this.root.removeFromParent();
+    if (this.body >= 0) this.sys.physics.destroyBody(this.body);
+    this.body = -1;
+  }
+
+  private quat() {
+    return new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw);
+  }
+
+  partWorld(p: Part) {
+    return p.local.clone().applyQuaternion(this.quat()).add(this.pos);
+  }
+
+  /** Arm segments in world space (from the hull edge to the tip). */
+  private armSegments() {
+    const t = gcTuning;
+    const q = this.quat();
+    return [1, -1].map((dir) => {
+      const a = new THREE.Vector3(0, t.armHeight, dir * t.bodyRadius).applyQuaternion(q).add(this.pos);
+      const b = new THREE.Vector3(0, t.armHeight, dir * t.armLength).applyQuaternion(q).add(this.pos);
+      return [a, b] as const;
+    });
+  }
+
+  private sync() {
+    const q = this.quat();
+    this.root.position.copy(this.pos);
+    this.root.quaternion.copy(q);
+    if (this.body >= 0) this.sys.physics.setTransform(this.body, this.pos, { x: q.x, y: q.y, z: q.z, w: q.w });
+  }
+
+  tick(dt: number) {
+    if (this.phase === 'defeated') return;
+    const t = gcTuning;
+    const player = this.sys.player;
+    const feet = new THREE.Vector3(player.position.x, player.position.y, player.position.z);
+    this.time += dt;
+    this.armHitT = Math.max(0, this.armHitT - dt);
+
+    if (this.phase === 'dormant') {
+      if (feet.distanceTo(this.pos) <= this.def.activation) {
+        this.phase = 'phase1';
+        this.waveT = 3;
+        this.sys.combat.hud.message(t.name);
+        this.sys.combat.sfx.play('heavy');
+      }
+      this.sync();
+      return;
+    }
+    const p2 = this.phase === 'phase2';
+
+    // Turn (sweeping the arms), occasionally reversing
+    this.spinFlipT -= dt;
+    if (this.spinFlipT <= 0) {
+      this.spin = -this.spin as 1 | -1;
+      this.spinFlipT = 6 + Math.random() * 6;
+    }
+    this.yaw += this.spin * t.turnSpeed[p2 ? 1 : 0] * dt;
+
+    // Creep toward the player, holding a little distance
+    const to = feet.clone().sub(this.pos).setY(0);
+    const d = to.length();
+    if (d > t.holdDistance) this.pos.addScaledVector(to.normalize(), Math.min(t.moveSpeed[p2 ? 1 : 0] * dt, d - t.holdDistance));
+    this.sync();
+
+    // Arms: hurt and fling the player on contact (jump or crouch-jump over them)
+    if (this.armHitT <= 0) {
+      const a = new THREE.Vector3(feet.x, feet.y + capsule.c1.y, feet.z);
+      const b = new THREE.Vector3(feet.x, feet.y + player.capsule.c2.y, feet.z);
+      for (const [s0, s1] of this.armSegments()) {
+        const on1 = new THREE.Vector3(),
+          on2 = new THREE.Vector3();
+        closestSegmentSegment(s0, s1, a, b, on1, on2);
+        if (on1.distanceTo(on2) > t.armRadius + capsule.radius) continue;
+        // Knock along the sweep direction, outward and up
+        const radial = on1.clone().sub(this.pos).setY(0).normalize();
+        const sweep = new THREE.Vector3(-radial.z, 0, radial.x).multiplyScalar(this.spin);
+        const push = sweep.multiplyScalar(0.8).add(radial.multiplyScalar(0.5)).normalize().multiplyScalar(t.armKnockback);
+        player.velocity.x += push.x;
+        player.velocity.y = Math.max(player.velocity.y, 6);
+        player.velocity.z += push.z;
+        this.sys.combat.damagePlayer(t.armDamage, false, 'collected by the Garbage Collector', on1);
+        this.sys.stats.armHits++;
+        this.armHitT = 0.6;
+        break;
+      }
+    }
+
+    // Phase 1: crawler waves. Phase 2: bolt volleys.
+    if (!p2) {
+      this.waveT -= dt;
+      if (this.waveT <= 0) {
+        this.waveT = t.crawlerWave.every;
+        const at = this.pos.clone().add(new THREE.Vector3(0, 0, 0));
+        this.sys.enemies.spawn('crawler', at, t.crawlerWave.count, t.bodyRadius + 2);
+        this.sys.stats.crawlersSpawned += t.crawlerWave.count;
+      }
+    } else {
+      this.volleyT -= dt;
+      if (this.volleyT <= 0) {
+        this.volleyT = t.volley.every;
+        const core = this.partWorld(this.parts[0]);
+        const target = new THREE.Vector3(feet.x, feet.y + 0.9, feet.z);
+        const base = target.sub(core).normalize();
+        for (let i = 0; i < t.volley.bolts; i++) {
+          const off = (i - (t.volley.bolts - 1) / 2) * (t.volley.spread / (t.volley.bolts - 1)) * 2;
+          const dir = base.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), off);
+          this.sys.enemies.fireBolt(core.clone().addScaledVector(dir, t.coreRadius + 0.3), dir.multiplyScalar(t.volley.speed), t.color);
+        }
+        this.sys.combat.sfx.play('zap');
+      }
+    }
+  }
+
+  /** Damage a part. Returns dealt/killed for combat, or null if it can't be hurt now. */
+  hurt(partId: string, amount: number) {
+    const part = this.parts.find((p) => p.id === partId);
+    if (!part || !part.alive || this.phase === 'dormant' || this.phase === 'defeated') return null;
+    if (part.kind === 'core' && !this.coreExposed) return null;
+    const dealt = Math.min(amount, part.hp);
+    part.hp -= amount;
+    part.flash = 0.08;
+    if (part.hp > 0) return { dealt, killed: false };
+    part.alive = false;
+    part.hp = 0;
+    if (part.kind === 'plate') this.breakPlate(part);
+    else this.defeat();
+    return { dealt, killed: true };
+  }
+
+  private breakPlate(part: Part) {
+    const physics = this.sys.physics;
+    physics.destroyShape(part.shape);
+    part.mesh.visible = false;
+    // Debris: the plate flies off as a dynamic body
+    const world = this.partWorld(part);
+    const q = this.quat().multiply(part.localQuat);
+    this.sys.spawnDebris(world, q, new THREE.Vector3(1.9, 2.4, 0.35), world.clone().sub(this.pos).setY(0).normalize().multiplyScalar(9).setY(7), 0x88ffcc);
+    this.sys.combat.vfx.burst(world, 2, 0x88ffcc, 0.3);
+    this.sys.combat.sfx.play('explode');
+    if (this.coreExposed && this.phase === 'phase1') {
+      this.phase = 'phase2';
+      this.volleyT = 1.5;
+      this.sys.combat.hud.message('CORE EXPOSED');
+    }
+  }
+
+  private defeat() {
+    this.phase = 'defeated';
+    const core = this.partWorld(this.parts[0]);
+    this.sys.combat.vfx.burst(core, 8, gcTuning.color, 0.8);
+    this.sys.combat.sfx.play('explode');
+    this.sys.combat.hud.message('GARBAGE COLLECTED');
+    // Hull and arms break apart
+    for (const arm of this.arms) {
+      const p = arm.getWorldPosition(new THREE.Vector3());
+      this.sys.spawnDebris(p, arm.getWorldQuaternion(new THREE.Quaternion()), new THREE.Vector3(0.8, 0.8, 8.8), new THREE.Vector3((Math.random() - 0.5) * 6, 8, (Math.random() - 0.5) * 6), 0xff3355);
+    }
+    this.dispose();
+  }
+
+  render(dt: number) {
+    for (const p of this.parts) {
+      p.flash = Math.max(0, p.flash - dt);
+      const mat = p.mesh.material as THREE.MeshStandardMaterial | THREE.MeshBasicMaterial;
+      if (p.kind === 'core') {
+        // Armored core: dim. Exposed: pulsing bright. Flash white on hit.
+        const exposed = this.coreExposed;
+        const pulse = exposed ? 0.75 + 0.25 * Math.sin(this.time * 8) : 0.25;
+        (mat as THREE.MeshBasicMaterial).color.setHex(p.flash > 0 ? 0xffffff : gcTuning.color).multiplyScalar(p.flash > 0 ? 1 : pulse);
+      } else {
+        (mat as THREE.MeshStandardMaterial).emissiveIntensity = p.flash > 0 ? 2 : 0.15 + 0.85 * (1 - p.hp / p.max);
+      }
+    }
+  }
+}
+
+export class BossSystem {
+  readonly bosses = new Map<string, GarbageCollector>();
+  stats = { armHits: 0, crawlersSpawned: 0 };
+  private debris: Debris[] = [];
+  private debrisReader?: ReturnType<Physics['createTransformReader']>;
+  private bar: HTMLDivElement;
+
+  constructor(
+    readonly physics: Physics,
+    readonly zone: () => ZoneRuntime,
+    readonly player: Player,
+    readonly combat: Combat,
+    readonly enemies: EnemySystem,
+    readonly scene: THREE.Scene,
+  ) {
+    combat.addTargets(this.provider());
+    this.bar = this.makeBar();
+  }
+
+  /** Rebuild every boss from the zone (fresh fight). Player death, zone reload, editor. */
+  reset() {
+    for (const b of this.bosses.values()) b.dispose();
+    this.bosses.clear();
+    for (const d of this.debris) {
+      this.physics.destroyBody(d.body);
+      d.mesh.removeFromParent();
+    }
+    this.debris = [];
+    this.rebuildReader();
+  }
+
+  private syncFromZone() {
+    const seen = new Set<string>();
+    for (const { def } of this.zone().entities.values()) {
+      if (def.type !== 'boss') continue;
+      seen.add(def.id);
+      const cur = this.bosses.get(def.id);
+      // New boss, or its definition was edited while dormant: (re)build it
+      if (!cur || (cur.phase === 'dormant' && JSON.stringify(cur.def) !== JSON.stringify(def))) {
+        cur?.dispose();
+        this.bosses.set(def.id, new GarbageCollector(def, this));
+      }
+    }
+    for (const [id, b] of this.bosses) {
+      if (!seen.has(id)) {
+        b.dispose();
+        this.bosses.delete(id);
+      }
+    }
+  }
+
+  tick(dt: number) {
+    this.syncFromZone();
+    for (const b of this.bosses.values()) b.tick(dt);
+    for (let i = this.debris.length - 1; i >= 0; i--) {
+      const d = this.debris[i];
+      d.life -= dt;
+      if (d.life <= 0) {
+        this.physics.destroyBody(d.body);
+        d.mesh.removeFromParent();
+        this.debris.splice(i, 1);
+        this.rebuildReader();
+      }
+    }
+  }
+
+  spawnDebris(pos: THREE.Vector3, q: THREE.Quaternion, size: THREE.Vector3, vel: THREE.Vector3, color: number) {
+    const body = this.physics.createBody(BodyType.Dynamic, pos, { x: q.x, y: q.y, z: q.z, w: q.w });
+    this.physics.addBox(body, { x: size.x / 2, y: size.y / 2, z: size.z / 2 }, { density: 0.5, friction: 0.6 });
+    this.physics.setLinearVelocity(body, vel);
+    this.physics.setAngularVelocity(body, { x: (Math.random() - 0.5) * 6, y: (Math.random() - 0.5) * 6, z: (Math.random() - 0.5) * 6 });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(size.x, size.y, size.z), new THREE.MeshStandardMaterial({ color: 0x2a2d3a, emissive: color, emissiveIntensity: 0.6 }));
+    this.scene.add(mesh);
+    this.debris.push({ body, mesh, life: 10 });
+    this.rebuildReader();
+  }
+
+  private rebuildReader() {
+    this.debrisReader?.dispose();
+    this.debrisReader = this.debris.length ? this.physics.createTransformReader(this.debris.map((d) => d.body)) : undefined;
+  }
+
+  private provider(): TargetProvider {
+    const find = (id: string) => {
+      for (const b of this.bosses.values()) {
+        const p = b.parts.find((x) => x.id === id);
+        if (p) return { b, p };
+      }
+      return null;
+    };
+    return {
+      targets: () => {
+        const out: CombatTarget[] = [];
+        for (const b of this.bosses.values()) {
+          if (b.phase === 'dormant' || b.phase === 'defeated') continue;
+          for (const p of b.parts) {
+            if (!p.alive || (p.kind === 'core' && !b.coreExposed)) continue;
+            out.push({
+              id: p.id,
+              center: () => b.partWorld(p),
+              distance: (q) => Math.max(0, q.distanceTo(b.partWorld(p)) - p.radius),
+              labelPos: () => b.partWorld(p).add(new THREE.Vector3(0, p.radius + 0.6, 0)),
+            });
+          }
+        }
+        return out;
+      },
+      // Armored core (and dormant bosses) return null: shots stop there like hitting a wall
+      shapeOwner: (shape) => {
+        for (const b of this.bosses.values()) {
+          if (b.phase === 'dormant' || b.phase === 'defeated') continue;
+          const p = b.parts.find((x) => x.shape === shape && x.alive);
+          if (p && (p.kind === 'plate' || b.coreExposed)) return p.id;
+        }
+        return null;
+      },
+      hurt: (id, amount) => {
+        const f = find(id);
+        return f ? f.b.hurt(id, amount) : null;
+      },
+    };
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // HUD
+
+  private makeBar() {
+    if (!document.getElementById('boss-bar-style')) {
+      const style = document.createElement('style');
+      style.id = 'boss-bar-style';
+      style.textContent = `
+#boss-bar { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); width: min(560px, 70vw); pointer-events: none; display: none; font: 700 12px ui-monospace, Menlo, monospace; letter-spacing: 0.25em; color: #6f8; text-shadow: 0 0 8px #0f6; text-align: center; z-index: 6; }
+#boss-bar .track { margin-top: 5px; height: 8px; background: rgba(0, 40, 20, 0.7); border: 1px solid #2a6; }
+#boss-bar .fill { height: 100%; background: linear-gradient(90deg, #2f8, #8fc); box-shadow: 0 0 10px #0f8; }
+#boss-bar .plates { display: flex; gap: 4px; justify-content: center; margin-top: 4px; }
+#boss-bar .plate { width: 18px; height: 5px; background: #8fc; box-shadow: 0 0 6px #0f8; }
+#boss-bar .plate.gone { background: #233; box-shadow: none; }
+body.editing #boss-bar { display: none !important; }`;
+      document.head.append(style);
+    }
+    const el = document.createElement('div');
+    el.id = 'boss-bar';
+    el.innerHTML = `<div class="name"></div><div class="track"><div class="fill"></div></div><div class="plates"></div>`;
+    document.body.append(el);
+    return el;
+  }
+
+  render(dt: number) {
+    for (const b of this.bosses.values()) b.render(dt);
+    if (this.debrisReader) {
+      const xf = this.debrisReader.read();
+      this.debris.forEach((d, i) => {
+        d.mesh.position.set(xf[i * 7], xf[i * 7 + 1], xf[i * 7 + 2]);
+        d.mesh.quaternion.set(xf[i * 7 + 3], xf[i * 7 + 4], xf[i * 7 + 5], xf[i * 7 + 6]);
+      });
+    }
+    // Health bar for the first awake boss
+    const active = [...this.bosses.values()].find((b) => b.phase === 'phase1' || b.phase === 'phase2');
+    this.bar.style.display = active ? 'block' : 'none';
+    if (!active) return;
+    (this.bar.querySelector('.name') as HTMLElement).textContent = `${gcTuning.name}${active.phase === 'phase2' ? ' · CORE EXPOSED' : ''}`;
+    (this.bar.querySelector('.fill') as HTMLElement).style.width = `${(active.hp / active.maxHp) * 100}%`;
+    const plates = this.bar.querySelector('.plates') as HTMLElement;
+    const ps = active.parts.filter((p) => p.kind === 'plate');
+    if (plates.children.length !== ps.length) plates.innerHTML = ps.map(() => '<div class="plate"></div>').join('');
+    ps.forEach((p, i) => (plates.children[i] as HTMLElement).classList.toggle('gone', !p.alive));
+  }
+
+  state() {
+    return [...this.bosses.values()].map((b) => ({
+      id: b.id,
+      phase: b.phase,
+      hp: Math.round(b.hp),
+      maxHp: b.maxHp,
+      position: b.pos.toArray().map((n) => +n.toFixed(2)),
+      parts: b.parts.map((p) => ({ id: p.id, kind: p.kind, hp: Math.round(p.hp), alive: p.alive })),
+      stats: { ...this.stats },
+    }));
+  }
+}

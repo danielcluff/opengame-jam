@@ -471,6 +471,12 @@
       "position": [25, 0, 115],
       "enemy": "drone",
       "count": 3
+    },
+    {
+      "id": "boss-gc",
+      "name": "Garbage Collector",
+      "type": "boss",
+      "position": [-120, 0, -120]
     }
   ]
 }

@@ -434,6 +434,18 @@ export class ZoneRuntime {
       }
       case 'pickup':
         return { def, object: place(pickupVisual(def.item)), shapes: [] };
+      case 'boss': {
+        // Editor-only marker: the arm sweep radius and a tall pylon
+        const group = new THREE.Group();
+        const ring = new THREE.Mesh(new THREE.RingGeometry(11.8, 12, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x44ff88, toneMapped: false, transparent: true, opacity: 0.6 }));
+        ring.position.y = 0.05;
+        const pylon = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 6, 8), new THREE.MeshBasicMaterial({ color: 0x44ff88, toneMapped: false }));
+        pylon.position.y = 3;
+        group.add(ring, pylon);
+        group.userData.editorOnly = true;
+        group.visible = this._editorView;
+        return { def, object: place(group), shapes: [] };
+      }
       case 'enemySpawn': {
         // Editor-only marker: a ring the size of the spawn radius and a cone in the enemy's color
         const color = def.enemy === 'drone' ? 0x33ccff : 0xff3355;
