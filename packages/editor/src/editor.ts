@@ -3,9 +3,9 @@
 // all see the same live zone. Save writes content/zones/<id>/zone.json via the Vite dev plugin.
 
 import * as THREE from 'three/webgpu';
-import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import type { Physics } from '@game/box3d-wasm';
 import { parseEntity, type Entity, type EntityType, type ZoneChange, type ZoneRuntime } from '@game/engine';
+import { Gizmo } from './gizmo';
 import { History } from './history';
 import { button, renderInspector } from './inspector';
 import { css } from './styles';
@@ -34,7 +34,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'spawn', label: 'Spawn' },
 ];
 const HELP =
-  'RMB drag look · RMB+WASD/QE fly (shift fast, wheel speed) · LMB select · W move · E rotate · F focus · ' +
+  'RMB drag look · RMB+WASD/QE fly (shift fast, wheel speed) · LMB select · drag arrows/squares to move, arcs to rotate · F focus · ' +
   'Del delete · ⌘D duplicate · ⌘Z / ⇧⌘Z undo/redo · ⌘S save · P play here · ` close';
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
@@ -56,8 +56,7 @@ export class Editor {
   private picking: { id: string; key: string } | null = null;
   private snap = true;
   private space: 'world' | 'local' = 'world';
-  private gizmo: TransformControls;
-  private gizmoHelper: THREE.Object3D;
+  private gizmo: Gizmo;
   private selBox = new THREE.BoxHelper(new THREE.Object3D(), 0x00ffff);
   private raycaster = new THREE.Raycaster();
   private history: History;
@@ -81,16 +80,14 @@ export class Editor {
     this.history = new History(() => host.zone());
     this.history.onChange = () => this.updateToolbar();
 
-    this.gizmo = new TransformControls(this.camera, canvas);
-    this.gizmo.setSize(0.9);
-    this.gizmoHelper = this.gizmo.getHelper();
-    this.gizmoHelper.visible = false;
+    this.gizmo = new Gizmo(this.camera, canvas, {
+      onChange: () => this.selBox.update(),
+      onCommit: () => this.commitGizmo(),
+    });
     this.gizmo.enabled = false;
-    host.scene.add(this.gizmoHelper);
+    host.scene.add(this.gizmo.root);
     this.selBox.visible = false;
     host.scene.add(this.selBox);
-    this.gizmo.addEventListener('objectChange', () => this.selBox.update());
-    this.gizmo.addEventListener('mouseUp', () => this.commitGizmo());
     this.applySnap();
     this.raycaster.params.Line = { threshold: 0.2 };
 
@@ -148,7 +145,6 @@ export class Editor {
     this.ui.root.style.display = 'none';
     this.gizmo.enabled = false;
     this.gizmo.detach();
-    this.gizmoHelper.visible = false;
     this.selBox.visible = false;
     this.host.onOpenChange?.(false);
     this.persist();
@@ -177,6 +173,8 @@ export class Editor {
       }
     }
     this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+    this.camera.updateMatrixWorld();
+    this.gizmo.update();
     if (this.selBox.visible) this.selBox.update();
     this.persistT += dt;
     if (this.persistT > 1) {
@@ -368,12 +366,10 @@ export class Editor {
     const inst = this.selected ? this.host.zone().entities.get(this.selected) : undefined;
     if (!inst || !this.active) {
       this.gizmo.detach();
-      this.gizmoHelper.visible = false;
       this.selBox.visible = false;
       return;
     }
     if (this.gizmo.object !== inst.object) this.gizmo.attach(inst.object);
-    this.gizmoHelper.visible = true;
     this.selBox.setFromObject(inst.object);
     this.selBox.visible = true;
   }
@@ -419,7 +415,7 @@ export class Editor {
     if (e.button !== 0 || !this.down) return;
     const moved = Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y);
     this.down = null;
-    if (moved > 4 || this.gizmo.dragging || this.gizmo.axis !== null) return;
+    if (moved > 4 || this.gizmo.dragging || this.gizmo.hovered !== null) return;
     if (e.target !== this.host.renderer.domElement) return;
     this.clickViewport(e);
   };
@@ -483,9 +479,7 @@ export class Editor {
     } else if (mod && e.code === 'KeyD') {
       e.preventDefault();
       this.duplicate();
-    } else if (e.code === 'KeyW') this.setMode('translate');
-    else if (e.code === 'KeyE') this.setMode('rotate');
-    else if (e.code === 'KeyF') this.focusSelected();
+    } else if (e.code === 'KeyF') this.focusSelected();
     else if (e.code === 'KeyP') this.playHere();
     else if (e.code === 'Delete' || e.code === 'Backspace') this.deleteSelected();
     else if (e.code === 'Escape') {
@@ -496,14 +490,9 @@ export class Editor {
     }
   };
 
-  private setMode(mode: 'translate' | 'rotate') {
-    this.gizmo.setMode(mode);
-    this.updateToolbar();
-  }
-
   private applySnap() {
-    this.gizmo.setTranslationSnap(this.snap ? 0.25 : null);
-    this.gizmo.setRotationSnap(this.snap ? THREE.MathUtils.degToRad(15) : null);
+    this.gizmo.translationSnap = this.snap ? 0.25 : null;
+    this.gizmo.rotationSnap = this.snap ? THREE.MathUtils.degToRad(15) : null;
   }
 
   private copyGameView() {
@@ -550,11 +539,9 @@ export class Editor {
       return b;
     };
     const sep = () => bar.append(Object.assign(document.createElement('div'), { className: 'ed-sep' }));
-    add('translate', 'Move', 'Move gizmo (W)', () => this.setMode('translate'));
-    add('rotate', 'Rotate', 'Rotate gizmo (E)', () => this.setMode('rotate'));
     add('space', 'World', 'Gizmo space: world / local', () => {
       this.space = this.space === 'world' ? 'local' : 'world';
-      this.gizmo.setSpace(this.space);
+      this.gizmo.space = this.space;
       this.updateToolbar();
     });
     add('snap', 'Snap', 'Snap: 0.25 m / 15°', () => {
@@ -647,8 +634,6 @@ export class Editor {
 
   private updateToolbar() {
     const b = this.ui.buttons;
-    b.translate.classList.toggle('on', this.gizmo.mode === 'translate');
-    b.rotate.classList.toggle('on', this.gizmo.mode === 'rotate');
     b.space.textContent = this.space === 'world' ? 'World' : 'Local';
     b.snap.classList.toggle('on', this.snap);
     b.undo.disabled = !this.history.canUndo;
