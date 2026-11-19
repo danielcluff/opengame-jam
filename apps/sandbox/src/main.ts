@@ -273,16 +273,21 @@ async function main() {
     // Third-person spring arm with collision
     const head = new THREE.Vector3(ip.x, ip.y + 1.6, ip.z);
     const back = new THREE.Vector3(0, 0, 1).applyEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
-    const shoulder = new THREE.Vector3(0.6, 0, 0).applyEuler(new THREE.Euler(0, yaw, 0));
+    const right = new THREE.Vector3(1, 0, 0).applyEuler(new THREE.Euler(0, yaw, 0));
     const armLen = 5;
-    const arm = back.clone().multiplyScalar(armLen).add(shoulder);
+    // Frame the character on the right third line (NDC x = +1/3): shift the camera left by the
+    // matching fraction of the frustum half-width at arm distance. Recomputed every frame because
+    // FOV (speed kick) and aspect change. A shortened arm scales both terms, so framing holds.
+    const fov = 75 + Math.min(player.horizontalSpeed, 40) * 0.35;
+    const halfWidth = armLen * Math.tan(THREE.MathUtils.degToRad(fov / 2)) * camera.aspect;
+    const arm = back.clone().multiplyScalar(armLen).addScaledVector(right, -halfWidth / 3);
     const camHit = physics.shapeCast(head, { c1: { x: 0, y: 0, z: 0 }, c2: { x: 0, y: 0, z: 0 }, radius: 0.25 }, arm);
     const f = camHit ? Math.max(camHit.fraction - 0.02, 0) : 1;
     camPos.copy(head).addScaledVector(arm, f);
     camera.position.copy(camPos);
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
     // Speed FOV kick
-    camera.fov = 75 + Math.min(player.horizontalSpeed, 40) * 0.35;
+    camera.fov = fov;
     camera.updateProjectionMatrix();
 
     for (let i = blasts.length - 1; i >= 0; i--) {
@@ -316,6 +321,7 @@ async function main() {
     __sandbox: {
       physics,
       player,
+      camera,
       tuning,
       spawnBox,
       setScripted: (i: Partial<Input> | null) => (scripted = i),
