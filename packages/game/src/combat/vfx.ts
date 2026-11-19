@@ -18,7 +18,7 @@ const discGeo = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2);
 export class Vfx {
   private effects: Effect[] = [];
 
-  constructor(private scene: THREE.Scene) {}
+  constructor(readonly scene: THREE.Scene) {}
 
   private add(obj: THREE.Object3D, mat: Effect['mat'], life: number, grow?: number) {
     this.scene.add(obj);

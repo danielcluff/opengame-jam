@@ -57,6 +57,35 @@ export type ZoneChange =
   | { kind: 'update'; id: string }
   | { kind: 'rename'; id: string; from: string };
 
+/** Pickup look (shared by level pickups and enemy drops). The spinning part is named 'item'. */
+export function pickupVisual(itemKind: string) {
+  const colors: Record<string, number> = {
+    health: 0xffcc33, healthSmall: 0x66ff66, megaHealth: 0x3388ff, armorShard: 0x88ff88,
+    armor: 0xffee44, heavyArmor: 0xff4444, weapon: 0xff66ff, ammo: 0x66ffff,
+  };
+  const color = colors[itemKind] ?? 0xffffff;
+  const mat = new THREE.MeshBasicMaterial({ color, toneMapped: false });
+  const group = new THREE.Group();
+  const item = new THREE.Group();
+  item.name = 'item';
+  item.position.y = 0.8;
+  if (itemKind.startsWith('health') || itemKind === 'megaHealth') {
+    const s = itemKind === 'healthSmall' ? 0.5 : itemKind === 'megaHealth' ? 1.2 : 0.8;
+    item.add(new THREE.Mesh(new THREE.BoxGeometry(0.25 * s, 0.8 * s, 0.25 * s), mat), new THREE.Mesh(new THREE.BoxGeometry(0.8 * s, 0.25 * s, 0.25 * s), mat));
+  } else if (itemKind.toLowerCase().includes('armor')) {
+    const s = itemKind === 'armorShard' ? 0.35 : itemKind === 'heavyArmor' ? 0.75 : 0.6;
+    item.add(new THREE.Mesh(new THREE.OctahedronGeometry(s), mat));
+  } else if (itemKind === 'weapon') {
+    item.add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 1.0, 8).rotateZ(Math.PI / 2), mat));
+  } else {
+    item.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), mat));
+  }
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.65, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, toneMapped: false, transparent: true, opacity: 0.6 }));
+  ring.position.y = 0.03;
+  group.add(item, ring);
+  return group;
+}
+
 export class ZoneRuntime {
   readonly root = new THREE.Group();
   readonly entities = new Map<string, EntityInstance>();
@@ -403,33 +432,8 @@ export class ZoneRuntime {
         const shape = this.physics.addCapsule(phys, { c1: { x: 0, y: 0.4, z: 0 }, c2: { x: 0, y: 1.4, z: 0 }, radius: 0.4 });
         return { def, object: place(group), body: phys, shapes: [shape] };
       }
-      case 'pickup': {
-        const colors: Record<string, number> = {
-          health: 0xffcc33, healthSmall: 0x66ff66, megaHealth: 0x3388ff, armorShard: 0x88ff88,
-          armor: 0xffee44, heavyArmor: 0xff4444, weapon: 0xff66ff, ammo: 0x66ffff,
-        };
-        const color = colorNumber(colors[def.item]);
-        const mat = new THREE.MeshBasicMaterial({ color, toneMapped: false });
-        const group = new THREE.Group();
-        const item = new THREE.Group();
-        item.name = 'item';
-        item.position.y = 0.8;
-        if (def.item.startsWith('health') || def.item === 'megaHealth') {
-          const s = def.item === 'healthSmall' ? 0.5 : def.item === 'megaHealth' ? 1.2 : 0.8;
-          item.add(new THREE.Mesh(new THREE.BoxGeometry(0.25 * s, 0.8 * s, 0.25 * s), mat), new THREE.Mesh(new THREE.BoxGeometry(0.8 * s, 0.25 * s, 0.25 * s), mat));
-        } else if (def.item.toLowerCase().includes('armor')) {
-          const s = def.item === 'armorShard' ? 0.35 : def.item === 'heavyArmor' ? 0.75 : 0.6;
-          item.add(new THREE.Mesh(new THREE.OctahedronGeometry(s), mat));
-        } else if (def.item === 'weapon') {
-          item.add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 1.0, 8).rotateZ(Math.PI / 2), mat));
-        } else {
-          item.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), mat));
-        }
-        const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.65, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, toneMapped: false, transparent: true, opacity: 0.6 }));
-        ring.position.y = 0.03;
-        group.add(item, ring);
-        return { def, object: place(group), shapes: [] };
-      }
+      case 'pickup':
+        return { def, object: place(pickupVisual(def.item)), shapes: [] };
       case 'enemySpawn': {
         // Editor-only marker: a ring the size of the spawn radius and a cone in the enemy's color
         const color = def.enemy === 'drone' ? 0x33ccff : 0xff3355;

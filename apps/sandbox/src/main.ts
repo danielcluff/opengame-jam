@@ -103,6 +103,7 @@ async function main() {
   combat.respawn();
   combat.onPlayerDeath = (reason) => die(reason);
   const enemies = new EnemySystem(physics, () => zone, player, combat, scene);
+  combat.groundMask = NO_ENEMIES;
   let firing = false;
   /** Melee button went down since the last tick (consumed by the next tick). */
   let meleePress = false;
@@ -384,7 +385,10 @@ async function main() {
       },
       onOpenChange: (open) => {
         document.body.classList.toggle('editing', open);
-        if (open) enemies.reset(); // editing a paused world full of mobs isn't useful
+        if (open) {
+          enemies.reset(); // editing a paused world full of mobs isn't useful
+          combat.clearDrops();
+        }
       },
     });
     if (editor.restoreOpen) editor.open();

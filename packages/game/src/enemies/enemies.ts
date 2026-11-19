@@ -28,6 +28,10 @@ export const enemyTuning = {
     explodeRadius: 2.5,
     explodeDamage: 15,
     knockback: 6,
+    /** Telegraph: once armed it slows, flashes and swells, then explodes after this many seconds. */
+    fuse: 0.35,
+    /** Loot rolled on a player kill (first match wins). */
+    drops: [{ item: 'healthSmall', chance: 0.2 }] as Drop[],
     color: 0xff3355,
   },
   drone: {
@@ -43,12 +47,23 @@ export const enemyTuning = {
     projectileSpeed: 18,
     projectileDamage: 10,
     projectileRadius: 0.25,
+    /** Glows this long before each shot. */
+    charge: 0.4,
+    drops: [
+      { item: 'armorShard', chance: 0.3 },
+      { item: 'ammo', chance: 0.35 },
+    ] as Drop[],
     color: 0x33ccff,
   },
   gravity: 25,
 };
 
 type SpawnDef = Extract<Entity, { type: 'enemySpawn' }>;
+type PickupItem = Extract<Entity, { type: 'pickup' }>['item'];
+interface Drop {
+  item: PickupItem;
+  chance: number;
+}
 
 interface Enemy {
   id: string;
@@ -66,9 +81,15 @@ interface Enemy {
   range: number;
   flash: number;
   grounded: boolean;
+  /** Crawler: seconds left on the fuse once armed (-1 = not armed). */
+  fuse: number;
+  /** Drone: seconds left charging the next shot (-1 = not charging). */
+  charging: number;
 }
 
 interface Bolt {
+  /** Where it was fired from (damage direction indicator). */
+  origin: THREE.Vector3;
   pos: THREE.Vector3;
   vel: THREE.Vector3;
   life: number;
@@ -96,7 +117,7 @@ function mulberry32(seed: number) {
 export class EnemySystem {
   readonly enemies = new Map<string, Enemy>();
   /** Counters for tests and tuning. */
-  stats = { spawned: 0, killed: 0, exploded: 0, boltsFired: 0, boltHits: 0, damageToPlayer: 0 };
+  stats = { spawned: 0, killed: 0, exploded: 0, boltsFired: 0, boltHits: 0, damageToPlayer: 0, drops: 0 };
 
   private byShape = new Map<number, string>();
   private spawners = new Map<string, SpawnerState>();
@@ -159,7 +180,7 @@ export class EnemySystem {
         id, kind, hp: t.hp, pos: p, vel: new THREE.Vector3(), body, shape, spawner,
         fireT: this.between(enemyTuning.drone.fireInterval), strafe: this.rng() < 0.5 ? 1 : -1,
         strafeT: this.between([2, 4]), hover: this.between(enemyTuning.drone.hover),
-        range: this.between(enemyTuning.drone.range), flash: 0, grounded: false,
+        range: this.between(enemyTuning.drone.range), flash: 0, grounded: false, fuse: -1, charging: -1,
       };
       this.enemies.set(id, e);
       this.byShape.set(shape, id);
@@ -184,7 +205,19 @@ export class EnemySystem {
 
   private kill(e: Enemy, byPlayer: boolean) {
     this.combat.vfx.burst(e.pos, e.kind === 'crawler' ? 1.2 : 1.6, enemyTuning[e.kind].color, 0.25);
-    if (byPlayer) this.stats.killed++;
+    if (byPlayer) {
+      this.stats.killed++;
+      const roll = this.rng();
+      let acc = 0;
+      for (const d of enemyTuning[e.kind].drops) {
+        acc += d.chance;
+        if (roll < acc) {
+          this.combat.spawnDrop(e.pos.clone(), d.item);
+          this.stats.drops++;
+          break;
+        }
+      }
+    }
     this.remove(e.id);
   }
 
@@ -242,7 +275,19 @@ export class EnemySystem {
   private crawler(e: Enemy, target: THREE.Vector3, dt: number) {
     const t = enemyTuning.crawler;
     const to = target.clone().sub(e.pos);
-    if (to.length() < t.explodeRange) return this.explode(e);
+    if (e.fuse >= 0) {
+      // Armed: skid to a stop while the fuse burns, then go off wherever the player is now
+      e.fuse -= dt;
+      e.vel.multiplyScalar(Math.max(0, 1 - dt * 8));
+      e.pos.addScaledVector(e.vel, dt);
+      if (e.fuse <= 0) this.explode(e);
+      return;
+    }
+    if (to.length() < t.explodeRange) {
+      e.fuse = t.fuse;
+      this.combat.sfx.play('empty'); // short beep
+      return;
+    }
 
     // Seek the player on the ground plane, keep apart from other crawlers
     const desired = new THREE.Vector3(to.x, 0, to.z).normalize().multiplyScalar(t.speed);
@@ -311,7 +356,7 @@ export class EnemySystem {
       this.player.velocity.z += dir.z * t.knockback * k;
       const dmg = t.explodeDamage * k;
       this.stats.damageToPlayer += dmg;
-      this.combat.damagePlayer(dmg, false, 'blown up by a bit crawler');
+      this.combat.damagePlayer(dmg, false, 'blown up by a bit crawler', e.pos.clone());
     }
     this.combat.vfx.burst(e.pos, t.explodeRadius * 0.7, t.color, 0.3);
     this.combat.sfx.play('explode');
@@ -348,10 +393,19 @@ export class EnemySystem {
     e.vel.add(dv);
     e.pos.addScaledVector(e.vel, dt);
 
-    // Shoot when it can see the player
+    // Shoot when it can see the player: glow for `charge` seconds, then fire
     e.fireT -= dt;
-    if (e.fireT <= 0) {
+    if (e.charging < 0 && e.fireT <= 0) {
       e.fireT = this.between(t.fireInterval);
+      if (this.canSee(e, target)) {
+        e.charging = t.charge;
+        this.combat.sfx.play('zap');
+      }
+    }
+    if (e.charging >= 0) {
+      e.charging -= dt;
+      if (e.charging > 0) return;
+      e.charging = -1;
       const toPlayer = target.clone().sub(e.pos);
       const len = toPlayer.length();
       const hit = this.physics.raycast(e.pos, toPlayer, NO_ENEMIES);
@@ -361,15 +415,23 @@ export class EnemySystem {
         const lead = (len / t.projectileSpeed) * 0.5;
         const aim = target.clone().add(new THREE.Vector3(pv.x, 0, pv.z).multiplyScalar(lead)).sub(e.pos).normalize();
         this.bolts.push({
+          origin: e.pos.clone(),
           pos: e.pos.clone().addScaledVector(aim, t.radius + 0.1),
           vel: aim.multiplyScalar(t.projectileSpeed),
           life: 4,
           mesh: this.combat.vfx.projectile(t.projectileRadius, t.color),
         });
         this.stats.boltsFired++;
-        this.combat.sfx.play('zap');
+        this.combat.sfx.play('shoot');
       }
     }
+  }
+
+  private canSee(e: Enemy, target: THREE.Vector3) {
+    const toPlayer = target.clone().sub(e.pos);
+    const len = toPlayer.length();
+    const hit = this.physics.raycast(e.pos, toPlayer, NO_ENEMIES);
+    return !hit || hit.fraction * len > len - 1;
   }
 
   private stepBolts(dt: number) {
@@ -390,7 +452,7 @@ export class EnemySystem {
       if (onBolt.distanceTo(onPlayer) < cap.radius + t.projectileRadius) {
         this.stats.boltHits++;
         this.stats.damageToPlayer += t.projectileDamage;
-        this.combat.damagePlayer(t.projectileDamage, false, 'shot down by a glitch drone');
+        this.combat.damagePlayer(t.projectileDamage, false, 'shot down by a glitch drone', b.origin);
         this.combat.vfx.burst(onBolt, 0.5, t.color, 0.15);
         this.removeBolt(i);
         continue;
@@ -456,9 +518,21 @@ export class EnemySystem {
       this.dummy.position.copy(e.pos);
       if (e.kind === 'drone') this.dummy.rotation.set(0, spin, 0);
       else this.dummy.rotation.set(spin * 0.7, Math.atan2(e.vel.x, e.vel.z), 0); // tumbling roll
+      // Telegraphs: an armed crawler swells and strobes; a charging drone pulses white
+      let scale = 1;
+      let blink = false;
+      if (e.fuse >= 0) {
+        const k = 1 - e.fuse / enemyTuning.crawler.fuse;
+        scale = 1 + k * 0.6;
+        blink = Math.floor(this.time * 20) % 2 === 0;
+      } else if (e.charging >= 0) {
+        scale = 1 + (1 - e.charging / enemyTuning.drone.charge) * 0.35;
+        blink = Math.floor(this.time * 14) % 2 === 0;
+      }
+      this.dummy.scale.setScalar(scale);
       this.dummy.updateMatrix();
       m.setMatrixAt(i, this.dummy.matrix);
-      m.setColorAt(i, e.flash > 0 ? this.white : new THREE.Color(enemyTuning[e.kind].color));
+      m.setColorAt(i, e.flash > 0 || blink ? this.white : new THREE.Color(enemyTuning[e.kind].color));
     }
     for (const kind of ['crawler', 'drone'] as EnemyKind[]) {
       const m = this.meshes[kind];

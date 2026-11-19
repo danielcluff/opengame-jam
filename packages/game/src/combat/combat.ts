@@ -7,7 +7,7 @@
 
 import * as THREE from 'three/webgpu';
 import type { Physics, Hit } from '@game/box3d-wasm';
-import type { Entity, ZoneRuntime } from '@game/engine';
+import { pickupVisual, type Entity, type ZoneRuntime } from '@game/engine';
 import { capsule, type Player } from '../pmove';
 import { Health, HEALTH_RULES } from './health';
 import { CombatHud } from './hud';
@@ -145,6 +145,9 @@ export class Combat {
   private pickupReady = new Map<string, number>();
   private rng = mulberry32(1);
   private providers: TargetProvider[] = [];
+  private drops: { pos: THREE.Vector3; item: PickupDef['item']; weapon?: WeaponId; expires: number; object: THREE.Group }[] = [];
+  /** Collision mask for drop placement rays (the sandbox excludes enemies). */
+  groundMask = 0xffffffff;
 
   constructor(
     private physics: Physics,
@@ -169,6 +172,7 @@ export class Combat {
   /** Fresh life: 100 health, no armor, starting loadout. */
   respawn() {
     this.health.reset();
+    this.clearDrops();
     this.owned = new Set(START_LOADOUT);
     this.ammo = {};
     this.current = 'pingFlood';
@@ -465,12 +469,13 @@ export class Combat {
    * Damage the player. `self` = from the player's own weapon: scaled by selfDamageScale (25%), knockback is applied by
    * the caller at full strength. Returns damage taken (health + armor).
    */
-  damagePlayer(amount: number, self: boolean, reason = self ? 'fragged yourself' : 'you died') {
+  damagePlayer(amount: number, self: boolean, reason = self ? 'fragged yourself' : 'you died', from?: THREE.Vector3) {
     if (amount <= 0 || this.health.dead) return 0;
     const dmg = self ? amount * HEALTH_RULES.selfDamageScale : amount;
     this.health.damage(dmg);
     if (self) this.stats.selfDamage += dmg;
     this.hud.hurtFlash(dmg);
+    if (from && !self) this.hud.damageFrom(from, dmg);
     this.sfx.play('hurt');
     if (this.health.dead) this.onPlayerDeath?.(reason);
     return dmg;
@@ -816,8 +821,49 @@ export class Combat {
     for (const id of this.dummies.keys()) if (!seen.has(id)) this.dummies.delete(id);
   }
 
+  /**
+   * Enemy loot: a temporary pickup that drops to the ground and despawns after `lifetime` s.
+   * 'ammo' with no weapon picks one you own that isn't full (or falls back to small health).
+   */
+  spawnDrop(at: THREE.Vector3, item: PickupDef['item'], weapon?: WeaponId, lifetime = 20) {
+    if (item === 'ammo' && !weapon) {
+      const wanting = WEAPON_ORDER.filter((id) => this.owned.has(id) && WEAPONS[id].ammo && (this.ammo[id] ?? 0) < WEAPONS[id].ammo!.max);
+      if (wanting.length) weapon = wanting[Math.floor(this.rng() * wanting.length)];
+      else item = 'healthSmall';
+    }
+    const hit = this.physics.raycast(at, { x: 0, y: -40, z: 0 }, this.groundMask);
+    const pos = hit ? new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z) : at.clone();
+    const object = pickupVisual(item);
+    object.scale.setScalar(0.8);
+    object.position.copy(pos);
+    this.vfx.scene.add(object);
+    this.drops.push({ pos, item, weapon, expires: this.time + lifetime, object });
+  }
+
+  private removeDrop(i: number) {
+    this.drops[i].object.removeFromParent();
+    this.drops.splice(i, 1);
+  }
+
+  clearDrops() {
+    while (this.drops.length) this.removeDrop(0);
+  }
+
   private touchPickups() {
     const feet = this.player.position;
+    for (let i = this.drops.length - 1; i >= 0; i--) {
+      const d = this.drops[i];
+      if (this.time > d.expires) {
+        this.removeDrop(i);
+        continue;
+      }
+      if (this.surfaceDistance(d.pos.clone().setY(d.pos.y + 0.6), feet, this.player.capsule) > 0.7) continue;
+      const msg = this.applyPickup({ item: d.item, weapon: d.weapon } as PickupDef);
+      if (!msg) continue;
+      this.hud.message(msg);
+      this.sfx.play('pickup');
+      this.removeDrop(i);
+    }
     for (const { def } of this.zone().entities.values()) {
       if (def.type !== 'pickup') continue;
       if ((this.pickupReady.get(def.id) ?? 0) > this.time) continue;
@@ -881,7 +927,17 @@ export class Combat {
         }
       }
     }
+    for (const d of this.drops) {
+      const item = d.object.getObjectByName('item');
+      if (item) {
+        item.rotation.y += dt * 3;
+        item.position.y = 0.6 + Math.sin(this.time * 4) * 0.08;
+      }
+      const left = d.expires - this.time;
+      d.object.visible = left > 3 || Math.floor(left * 6) % 2 === 0; // blink before vanishing
+    }
     this.vfx.update(dt);
+    this.hud.frameIndicators(dt, camera, new THREE.Vector3(this.player.position.x, this.player.position.y, this.player.position.z));
     this.hud.update({
       hp: this.health.hp,
       armor: this.health.armor,

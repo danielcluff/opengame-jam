@@ -29,6 +29,9 @@ const css = `
 @keyframes hm { 0% { opacity: 1; transform: scale(1.3); } 100% { opacity: 0; transform: scale(1); } }
 #combat-hud .dmg { position: absolute; transform: translate(-50%, -50%); font-size: 16px; color: #ff5; text-shadow: 0 0 6px #f80; white-space: nowrap; }
 #combat-hud .msg { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); color: #8f8; text-shadow: 0 0 6px #0f0; transition: opacity 0.4s; }
+#combat-hud .dirs { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+#combat-hud .dir { position: absolute; left: -36px; top: -5px; width: 72px; height: 10px; border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: radial-gradient(ellipse at 50% 100%, rgba(255, 40, 70, 0.95), rgba(255, 40, 70, 0) 70%); transform-origin: 36px 5px; }
 #combat-hud .hurt { position: absolute; inset: 0; background: radial-gradient(transparent 55%, rgba(255, 0, 40, 0.35)); opacity: 0; transition: opacity 0.25s; }
 `;
 
@@ -59,6 +62,8 @@ export class CombatHud {
   private msg: HTMLDivElement;
   private hurt: HTMLDivElement;
   private numbers: DamageNumber[] = [];
+  private dirs: { el: HTMLDivElement; from: THREE.Vector3; life: number; strength: number }[] = [];
+  private dirsRoot!: HTMLDivElement;
   private msgTimer = 0;
   private bar!: HTMLDivElement;
   private barTimer = 0;
@@ -75,6 +80,7 @@ export class CombatHud {
     this.root.id = 'combat-hud';
     this.root.innerHTML = `
       <div class="hurt"></div>
+      <div class="dirs"></div>
       <div class="vitals"><div class="vital hp"><b>100</b><span>HEALTH</span></div><div class="vital armor"><b>0</b><span>ARMOR</span></div></div>
       <div class="bar"></div>
       <div class="weapon"><b>∞</b><span></span><i class="melee"></i></div>
@@ -89,6 +95,7 @@ export class CombatHud {
     this.hitmarker = q('.hitmarker');
     this.msg = q('.msg');
     this.hurt = q('.hurt');
+    this.dirsRoot = q('.dirs');
     const bar = q('.bar');
     this.bar = bar;
     this.weaponBox = q('.weapon');
@@ -132,6 +139,23 @@ export class CombatHud {
     this.hitmarker.classList.add('show');
   }
 
+  /** Show where damage came from (world position). Updates as the camera turns. */
+  damageFrom(from: THREE.Vector3, amount: number) {
+    const near = this.dirs.find((d) => d.from.distanceToSquared(from) < 4);
+    const strength = Math.min(1, 0.35 + amount / 25);
+    if (near) {
+      near.life = 1.2;
+      near.strength = Math.max(near.strength, strength);
+      near.from.copy(from);
+      return;
+    }
+    if (this.dirs.length >= 8) this.dirs.shift()!.el.remove();
+    const el = document.createElement('div');
+    el.className = 'dir';
+    this.dirsRoot.append(el);
+    this.dirs.push({ el, from: from.clone(), life: 1.2, strength });
+  }
+
   hurtFlash(amount: number) {
     this.hurt.style.opacity = String(Math.min(1, amount / 40));
     setTimeout(() => (this.hurt.style.opacity = '0'), 120);
@@ -159,6 +183,26 @@ export class CombatHud {
   }
 
   /** Per rendered frame: move damage numbers, fade messages. */
+  /** Per frame: point damage indicators at their sources relative to where the camera faces. */
+  frameIndicators(dt: number, camera: THREE.Camera, playerPos: THREE.Vector3) {
+    const fwd = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+    const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+    const radius = Math.min(innerWidth, innerHeight) * 0.14;
+    for (let i = this.dirs.length - 1; i >= 0; i--) {
+      const d = this.dirs[i];
+      d.life -= dt;
+      if (d.life <= 0) {
+        d.el.remove();
+        this.dirs.splice(i, 1);
+        continue;
+      }
+      const v = d.from.clone().sub(playerPos).setY(0);
+      const angle = Math.atan2(v.dot(right), v.dot(fwd)); // 0 = ahead, positive = to the right
+      d.el.style.transform = `rotate(${angle}rad) translateY(${-radius}px)`;
+      d.el.style.opacity = String(Math.min(1, d.life / 0.6) * d.strength);
+    }
+  }
+
   frame(dt: number, camera: THREE.Camera) {
     const w = innerWidth,
       h = innerHeight;
