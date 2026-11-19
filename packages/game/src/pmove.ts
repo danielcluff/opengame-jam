@@ -18,12 +18,52 @@ export const tuning = {
   walkableNormalY: 0.7, // ~45.6°
   groundProbe: 0.08,
   stepSnap: 0.35, // stick to the ground walking down slopes/steps
+
+  /** Walk button: max speed as a fraction of run speed. */
+  walkSpeedScale: 0.33,
+  /** Crouched (not sliding): max speed as a fraction of run speed. */
+  crouchSpeedScale: 0.25,
+  /** Pressing crouch on the ground at this speed or faster starts a slide (m/s). */
+  slideMinSpeed: 6,
+  /**
+   * Slide drag (m/s²) = slideDecel * (slideDecelRef / speed)^slideDecelExp, capped at slideDecelMax:
+   * strong when slow, slight when fast. 10 m/s -> 8, 25 -> 2.4, 50 -> 1.0 m/s².
+   */
+  slideDecel: 8,
+  slideDecelRef: 10,
+  slideDecelExp: 1.3,
+  slideDecelMax: 25,
+  /** Fraction of downhill gravity applied while sliding (slides speed up on slopes). */
+  slideSlopeGravity: 1,
+  /**
+   * Jumping out of a slide: horizontal speed becomes max(min(speed, maxSpeed), speed * this).
+   * 50 -> 25, 15 -> 10, 8 -> 8.
+   */
+  slideJumpKeep: 0.5,
 };
 
+/** Standing collision capsule (1.8 m). */
 export const capsule: Capsule = {
   c1: { x: 0, y: 0.4, z: 0 },
   c2: { x: 0, y: 1.4, z: 0 },
   radius: 0.4,
+};
+
+/** Crouched capsule: half height (0.9 m), close to a sphere. */
+export const crouchCapsule: Capsule = {
+  c1: { x: 0, y: 0.4, z: 0 },
+  c2: { x: 0, y: 0.5, z: 0 },
+  radius: 0.4,
+};
+
+/** How much shorter crouching makes you (and how far the feet pull up when crouching in the air). */
+export const CROUCH_DROP = capsule.c2.y - crouchCapsule.c2.y;
+
+/** Slightly shrunk standing capsule for the stand-up headroom test (ignores the floor contact). */
+const headroomCapsule: Capsule = {
+  c1: { x: 0, y: capsule.c1.y + 0.05, z: 0 },
+  c2: { ...capsule.c2 },
+  radius: capsule.radius - 0.03,
 };
 
 export interface Input {
@@ -35,6 +75,10 @@ export interface Input {
   fire?: boolean;
   /** Melee button pressed (used by combat). */
   melee?: boolean;
+  /** Walk button held: 33% speed. */
+  walk?: boolean;
+  /** Crouch held. On the ground at speed it starts a slide; in the air it pulls the legs up. */
+  crouch?: boolean;
 }
 
 export type MoveState = 'ground' | 'air' | 'surf';
@@ -48,6 +92,13 @@ export class Player {
   groundShape = -1;
   /** Position before the last tick, for render interpolation. */
   prevPosition: Vec3 = { ...this.position };
+  crouched = false;
+  sliding = false;
+  /**
+   * Set when the crouch state changed in the air (feet moved by CROUCH_DROP, head stayed put).
+   * Cameras should snap their crouch offset instead of easing. Cleared by the reader.
+   */
+  crouchSnap = false;
 
   constructor(
     private physics: Physics,
@@ -60,6 +111,12 @@ export class Player {
     this.position = { ...p };
     this.prevPosition = { ...p };
     this.velocity = { ...v };
+    this.sliding = false;
+  }
+
+  /** Current collision capsule (standing or crouched). */
+  get capsule() {
+    return this.crouched ? crouchCapsule : capsule;
   }
 
   get horizontalSpeed() {
@@ -81,12 +138,25 @@ export class Player {
       wx /= wl;
       wz /= wl;
     }
-    const wishSpeed = wl > 1e-4 ? t.maxSpeed : 0;
-
     this.categorize();
+    this.updateCrouch(!!input.crouch);
+
+    const crouchSpeed = t.maxSpeed * t.crouchSpeedScale;
+    const maxWish = this.crouched ? crouchSpeed : input.walk ? t.maxSpeed * t.walkSpeedScale : t.maxSpeed;
+    const wishSpeed = wl > 1e-4 ? maxWish : 0;
 
     let jumped = false;
     if (this.state === 'ground' && input.jump) {
+      if (this.sliding) {
+        // Jumping out of a slide costs speed: keep half, but never drop below run speed
+        const h = this.horizontalSpeed;
+        const keep = Math.max(Math.min(h, t.maxSpeed), h * t.slideJumpKeep);
+        if (h > 1e-6) {
+          v.x *= keep / h;
+          v.z *= keep / h;
+        }
+        this.sliding = false;
+      }
       v.y = t.jumpSpeed;
       this.state = 'air';
       this.groundNormal = null;
@@ -94,24 +164,22 @@ export class Player {
     }
 
     if (this.state === 'ground') {
-      this.applyFriction(dt);
-      accelerate(v, wx, 0, wz, wishSpeed, wishSpeed, t.groundAccel, dt);
+      if (this.sliding) this.slideMove(wx, wz, crouchSpeed, dt);
+      else {
+        this.applyFriction(dt);
+        accelerate(v, wx, 0, wz, wishSpeed, wishSpeed, t.groundAccel, dt);
+      }
       // Q3 PM_WalkMove: put velocity on the ground plane in both directions (uphill and downhill)
       // and keep its speed, so slopes and creases neither slow you down nor launch you.
-      const speed = Math.hypot(v.x, v.y, v.z);
-      projectOnPlane(v, this.groundNormal!);
-      const len = Math.hypot(v.x, v.y, v.z);
-      if (len > 1e-6) {
-        v.x *= speed / len;
-        v.y *= speed / len;
-        v.z *= speed / len;
-      }
+      projectKeepSpeed(v, this.groundNormal!);
+      // Slide is over once it's down to crouch-walk speed (steering alone holds it right at that speed)
+      if (this.sliding && this.horizontalSpeed <= crouchSpeed * 1.05) this.sliding = false;
     } else {
       accelerate(v, wx, 0, wz, Math.min(wishSpeed, t.airWishCap), wishSpeed, t.airAccel, dt);
       v.y -= t.gravity * dt;
     }
 
-    const r = this.physics.moveCapsule(this.position, capsule, v, dt, this.mask);
+    const r = this.physics.moveCapsule(this.position, this.capsule, v, dt, this.mask);
     this.position = r.position;
     this.velocity = r.velocity;
     if (this.state === 'ground' && !jumped) {
@@ -138,7 +206,7 @@ export class Player {
   private castDown(depth: number) {
     const lift = 0.1;
     const from = { x: this.position.x, y: this.position.y + lift, z: this.position.z };
-    const hit = this.physics.shapeCast(from, capsule, { x: 0, y: -(depth + lift), z: 0 }, this.mask);
+    const hit = this.physics.shapeCast(from, this.capsule, { x: 0, y: -(depth + lift), z: 0 }, this.mask);
     if (!hit) return null;
     return { normal: hit.normal, distance: hit.fraction * (depth + lift) - lift };
   }
@@ -146,12 +214,13 @@ export class Player {
   /** Ground / air / surf, from a short downward capsule cast. */
   private categorize() {
     const t = tuning;
+    const wasGrounded = this.state === 'ground';
     // Contact planes with the capsule nudged down by the probe distance. Walls (normal.y ≈ 0) and
     // ceilings are ignored; the most upward-facing plane decides ground vs surf.
     const probe = { x: this.position.x, y: this.position.y - t.groundProbe, z: this.position.z };
     let best: Vec3 | null = null;
     this.groundShape = -1;
-    for (const pl of this.physics.capsulePlanes(probe, capsule, this.mask)) {
+    for (const pl of this.physics.capsulePlanes(probe, this.capsule, this.mask)) {
       if (pl.normal.y > 0.05 && (!best || pl.normal.y > best.y)) {
         best = pl.normal;
         this.groundShape = pl.shape;
@@ -182,11 +251,76 @@ export class Player {
     } else if (best.y >= t.walkableNormalY) {
       this.state = 'ground';
       this.groundNormal = best;
-      if (this.velocity.y < 0) this.velocity.y = 0;
+      // Landing: drop the part of the velocity going into the ground (no speed added). While
+      // already grounded, velocity follows the plane (downhill vy is fine and must be kept).
+      if (!wasGrounded) clipInto(this.velocity, best);
     } else {
       this.state = 'surf';
       this.groundNormal = null;
     }
+  }
+
+  /**
+   * Crouch / stand. On the ground the capsule shrinks from the top. In the air the legs pull up
+   * (feet rise by CROUCH_DROP, head stays put: more clearance, more hang time), Half-Life style.
+   * Slides only start from a crouch *press* on the ground, so landing while crouch-hopping
+   * never turns into a slide.
+   */
+  private updateCrouch(want: boolean) {
+    const t = tuning;
+    if (want && !this.crouched) {
+      this.crouched = true;
+      if (this.state === 'ground') {
+        if (this.horizontalSpeed >= t.slideMinSpeed) this.sliding = true;
+      } else {
+        this.position.y += CROUCH_DROP;
+        this.prevPosition.y += CROUCH_DROP;
+        this.crouchSnap = true;
+      }
+    } else if (!want && this.crouched) {
+      if (this.state === 'ground') {
+        if (this.hasHeadroom(this.position.y)) {
+          this.crouched = false;
+          this.sliding = false;
+        }
+      } else if (this.hasHeadroom(this.position.y - CROUCH_DROP)) {
+        // Legs back down in the air (only if there's room below; otherwise stand up after landing)
+        this.position.y -= CROUCH_DROP;
+        this.prevPosition.y -= CROUCH_DROP;
+        this.crouched = false;
+        this.crouchSnap = true;
+      }
+    }
+  }
+
+  private hasHeadroom(feetY: number) {
+    const at = { x: this.position.x, y: feetY, z: this.position.z };
+    return this.physics.overlap(at, headroomCapsule, this.mask).length === 0;
+  }
+
+  /** Crouch slide: no run acceleration, speed-dependent drag, downhill gravity, light steering. */
+  private slideMove(wx: number, wz: number, steerSpeed: number, dt: number) {
+    const t = tuning;
+    const v = this.velocity;
+    const n = this.groundNormal!;
+    // Gravity along the slope: downhill speeds you up, uphill slows you down
+    const g = { x: 0, y: -t.gravity * t.slideSlopeGravity, z: 0 };
+    projectOnPlane(g, n);
+    v.x += g.x * dt;
+    v.y += g.y * dt;
+    v.z += g.z * dt;
+    const speed = Math.hypot(v.x, v.y, v.z);
+    if (speed > 1e-6) {
+      const drag =
+        Math.min(t.slideDecelMax, t.slideDecel * Math.pow(t.slideDecelRef / Math.max(speed, 0.01), t.slideDecelExp)) *
+        this.surfaceFriction(this.groundShape);
+      const scale = Math.max(0, speed - drag * dt) / speed;
+      v.x *= scale;
+      v.y *= scale;
+      v.z *= scale;
+    }
+    // Steering only: can add sideways speed up to crouch speed, can't push the slide faster
+    accelerate(v, wx, 0, wz, steerSpeed, steerSpeed, t.groundAccel, dt);
   }
 
   private applyFriction(dt: number) {
@@ -232,6 +366,28 @@ function kickoff(v: Vec3) {
 
 function dot(a: Vec3, b: Vec3) {
   return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+/** Remove the component of v pointing into the plane (Q3 PM_ClipVelocity, overbounce 1). */
+function clipInto(v: Vec3, n: Vec3) {
+  const d = v.x * n.x + v.y * n.y + v.z * n.z;
+  if (d < 0) {
+    v.x -= d * n.x;
+    v.y -= d * n.y;
+    v.z -= d * n.z;
+  }
+}
+
+/** Put v on the plane, keeping its length. */
+function projectKeepSpeed(v: Vec3, n: Vec3) {
+  const speed = Math.hypot(v.x, v.y, v.z);
+  projectOnPlane(v, n);
+  const len = Math.hypot(v.x, v.y, v.z);
+  if (len > 1e-6) {
+    v.x *= speed / len;
+    v.y *= speed / len;
+    v.z *= speed / len;
+  }
 }
 
 function projectOnPlane(v: Vec3, n: Vec3) {

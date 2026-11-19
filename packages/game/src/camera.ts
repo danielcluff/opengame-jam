@@ -39,6 +39,9 @@ export class ThirdPersonCamera {
   centered = false;
   /** Current horizontal framing (eases toward frameX, or 0 when centered). */
   private frame: number = cameraTuning.frameX;
+  /** How far the pivot is lowered for crouching (eases toward crouchTarget). */
+  private crouchOffset = 0;
+  private crouchTarget = 0;
   private lastUpdate = 0;
   private back = new THREE.Vector3();
   private right = new THREE.Vector3();
@@ -49,6 +52,15 @@ export class ThirdPersonCamera {
     readonly camera: THREE.PerspectiveCamera,
     private physics: Physics,
   ) {}
+
+  /**
+   * Lower the camera by `drop` meters (crouching). `snap`: the feet moved instead of the head
+   * (crouching/standing in the air), so shift the current offset with it and keep the view still.
+   */
+  setCrouch(drop: number, snap = false) {
+    if (snap) this.crouchOffset += drop - this.crouchTarget;
+    this.crouchTarget = drop;
+  }
 
   look(dx: number, dy: number) {
     this.yaw -= dx * cameraTuning.sensitivity;
@@ -69,12 +81,13 @@ export class ThirdPersonCamera {
     this.lastUpdate = now;
     const goal = this.centered ? 0 : t.frameX;
     this.frame += (goal - this.frame) * Math.min(1, dt * t.frameEase);
+    this.crouchOffset += (this.crouchTarget - this.crouchOffset) * Math.min(1, dt * 12);
     // Character at depth d projects to `frame` when shifted by frame * half-width at that depth.
     const s = this.frame * d * tanHalf * cam.aspect;
     this.distance = d;
     this.shoulder = s;
 
-    this.pivot.set(feet.x, feet.y + t.pivotHeight, feet.z);
+    this.pivot.set(feet.x, feet.y + t.pivotHeight - this.crouchOffset, feet.z);
     this.back.set(0, 0, 1).applyEuler(this.euler.set(this.pitch, this.yaw, 0));
     this.right.set(1, 0, 0).applyEuler(this.euler.set(0, this.yaw, 0));
     const arm = this.back.multiplyScalar(d).addScaledVector(this.right, -s);

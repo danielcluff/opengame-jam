@@ -3,7 +3,7 @@
 
 import * as THREE from 'three/webgpu';
 import { eulerQuat, jumpPadVelocity, type ZoneRuntime } from '@game/engine';
-import { capsule, type Player } from './pmove';
+import type { Player } from './pmove';
 
 const tmp = new THREE.Vector3();
 const seg = [new THREE.Vector3(), new THREE.Vector3()];
@@ -59,9 +59,10 @@ export class PadSystem {
         // Capsule vs oriented box: test the capsule's segment ends (and middle) against the box
         // grown by the capsule radius. Close enough for a trigger.
         const [w, h, l] = def.size;
-        const r = capsule.radius;
-        seg[0].set(feet.x, feet.y + capsule.c1.y, feet.z);
-        seg[1].set(feet.x, feet.y + capsule.c2.y, feet.z);
+        const cap = player.capsule;
+        const r = cap.radius;
+        seg[0].set(feet.x, feet.y + cap.c1.y, feet.z);
+        seg[1].set(feet.x, feet.y + cap.c2.y, feet.z);
         let inside = false;
         for (let k = 0; k <= 2 && !inside; k++) {
           tmp.lerpVectors(seg[0], seg[1], k / 2).sub(new THREE.Vector3(...def.position)).applyQuaternion(qInv);

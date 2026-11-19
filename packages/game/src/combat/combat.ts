@@ -281,7 +281,7 @@ export class Combat {
 
   private muzzle() {
     const p = this.player.position;
-    return new THREE.Vector3(p.x, p.y + 1.3, p.z);
+    return new THREE.Vector3(p.x, p.y + this.player.capsule.c2.y - 0.1, p.z); // 1.3 m standing, 0.4 m crouched
   }
 
   /** Muzzle and direction toward whatever is under the crosshair (or straight down for rocket jumps). */
@@ -342,9 +342,9 @@ export class Combat {
   }
 
   /** Distance from a point to a player-sized capsule standing at `feet` (0 inside). */
-  private surfaceDistance(p: THREE.Vector3, feet: { x: number; y: number; z: number }) {
-    const y = THREE.MathUtils.clamp(p.y, feet.y + capsule.c1.y, feet.y + capsule.c2.y);
-    return Math.max(0, Math.hypot(p.x - feet.x, p.y - y, p.z - feet.z) - capsule.radius);
+  private surfaceDistance(p: THREE.Vector3, feet: { x: number; y: number; z: number }, cap = capsule) {
+    const y = THREE.MathUtils.clamp(p.y, feet.y + cap.c1.y, feet.y + cap.c2.y);
+    return Math.max(0, Math.hypot(p.x - feet.x, p.y - y, p.z - feet.z) - cap.radius);
   }
 
   private aliveDummies() {
@@ -358,7 +358,10 @@ export class Combat {
   }
 
   private center(id: string) {
-    if (id === PLAYER_TARGET) return this.muzzle().setY(this.player.position.y + 0.9);
+    if (id === PLAYER_TARGET) {
+      const c = this.player.capsule;
+      return this.muzzle().setY(this.player.position.y + (c.c1.y + c.c2.y) / 2);
+    }
     const p = this.zone().entities.get(id)!.def.position;
     return new THREE.Vector3(p[0], p[1] + 0.9, p[2]);
   }
@@ -429,7 +432,7 @@ export class Combat {
       const d = this.surfaceDistance(point, { x: def.position[0], y: def.position[1], z: def.position[2] });
       if (d < radius) this.damage(id, amount * (1 - d / radius));
     }
-    const pd = this.surfaceDistance(point, this.player.position);
+    const pd = this.surfaceDistance(point, this.player.position, this.player.capsule);
     if (pd < radius) {
       const pts = amount * (1 - pd / radius);
       // Q3: push away from the blast, biased upward by 24 units, scaled by the full (unhalved) points

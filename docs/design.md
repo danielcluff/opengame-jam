@@ -40,6 +40,10 @@ Fixed-tick custom character controller, not a rigid body. See [tech.md](tech.md#
 | Rocket / splash jump | Self-knockback on splash weapons. Key to Q3 feel. |
 | Jump pads | Fixed launch arcs to a target point (Q3 `trigger_push` style). |
 | Accel pads | Add velocity along the pad's direction, capped. |
+| Walk (Alt / Option) | 33% of run speed (3.3 m/s). |
+| Crouch (Shift) | Capsule halves to 0.9 m. Crouch-walk 25% (2.5 m/s). Can't stand up under low ceilings. |
+| Slide | Press crouch on the ground at ≥ 6 m/s. Drag = 8·(10/speed)^1.3 m/s² (strong when slow, ~1 m/s² at 50 m/s), downhill gravity, light steering, ends at crouch speed. Jumping out: speed = max(min(speed, 10), speed × 0.5), e.g. 50 → 25, 15 → 10. |
+| Crouch-jump | Crouching in the air pulls the legs up (feet +0.9 m, head stays): more clearance and hang time (+0.1 s on a flat jump). Landing crouched never starts a slide, so crouch-bhopping works. |
 | Optional: dash / double jump | Only if third-person camera needs extra forgiveness. Decide after playtests. |
 
 Third-person camera: spring arm with collision. Shots are aimed by a camera-center ray, and projectiles leave the

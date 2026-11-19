@@ -253,7 +253,7 @@ server.registerTool(
   {
     description:
       'Deterministic movement test: runs fixed 120 Hz ticks synchronously (independent of frame rate) with scripted input, ' +
-      'and returns samples. input: forward/right in -1..1, jump bool, fire bool, melee bool, yaw radians (camera heading; 0 = -Z); step.weapon switches weapon. ' +
+      'and returns samples. input: forward/right in -1..1, jump bool, fire bool, melee bool, walk bool, crouch bool (slide when pressed on the ground at speed), yaw radians (camera heading; 0 = -Z); step.weapon switches weapon. ' +
       'Example: {"from": {"position": {"x": -2.5, "y": 8, "z": -24}, "velocity": {"x": 0, "y": 0, "z": -12}, "yaw": 0}, ' +
       '"steps": [{"input": {"right": 1}, "seconds": 3}]} surfs the main ramp in movement-test.',
     inputSchema: {
@@ -262,7 +262,7 @@ server.registerTool(
         .array(
           z.object({
             input: z
-              .object({ forward: z.number().optional(), right: z.number().optional(), jump: z.boolean().optional(), yaw: z.number().optional(), fire: z.boolean().optional(), melee: z.boolean().optional() })
+              .object({ forward: z.number().optional(), right: z.number().optional(), jump: z.boolean().optional(), yaw: z.number().optional(), fire: z.boolean().optional(), melee: z.boolean().optional(), walk: z.boolean().optional(), crouch: z.boolean().optional() })
               .optional(),
             seconds: z.number().positive().max(60),
             weapon: WeaponId.optional().describe('Switch to this weapon at the start of the step'),

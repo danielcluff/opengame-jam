@@ -4,7 +4,7 @@
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { DevBridge, ZoneRuntime, parseZone } from '@game/engine';
-import { Combat, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, tuning, type Input, type WeaponId } from '@game/game';
+import { CROUCH_DROP, Combat, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 
 const TICK = 1 / 120;
@@ -103,8 +103,10 @@ async function main() {
   /** Melee button went down since the last tick (consumed by the next tick). */
   let meleePress = false;
 
+  const standGeo = new THREE.CapsuleGeometry(capsule.radius, capsule.c2.y - capsule.c1.y, 6, 12);
+  const crouchGeo = new THREE.CapsuleGeometry(crouchCapsule.radius, crouchCapsule.c2.y - crouchCapsule.c1.y, 6, 12);
   const playerMesh = new THREE.Mesh(
-    new THREE.CapsuleGeometry(capsule.radius, capsule.c2.y - capsule.c1.y, 6, 12),
+    standGeo,
     new THREE.MeshStandardMaterial({ color: 0x222233, emissive: 0x00ffff, emissiveIntensity: 0.6 }),
   );
   scene.add(playerMesh);
@@ -130,6 +132,8 @@ async function main() {
   let scripted: Partial<Input> | null = null;
   addEventListener('keydown', (e) => {
     if (editor?.active) return;
+    // Alt/Option = walk. Stop the browser from treating Alt as a menu shortcut (Windows).
+    if (e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault();
     keys.add(e.code);
     if (e.code === 'KeyR') respawn();
     if (e.code === 'KeyG') combat.setStowed(!combat.stowed);
@@ -138,7 +142,11 @@ async function main() {
     const slot = /^Digit([1-9])$/.exec(e.code);
     if (slot) combat.selectSlot(Number(slot[1]));
   });
-  addEventListener('keyup', (e) => keys.delete(e.code));
+  addEventListener('keyup', (e) => {
+    if (e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault();
+    keys.delete(e.code);
+  });
+  addEventListener('blur', () => keys.clear());
   const canvas = renderer.domElement;
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('mousedown', (e) => {
@@ -194,6 +202,8 @@ async function main() {
       forward: (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0),
       right: (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0),
       jump: keys.has('Space'),
+      walk: keys.has('AltLeft') || keys.has('AltRight'),
+      crouch: keys.has('ShiftLeft') || keys.has('ShiftRight'),
       yaw: rig.yaw,
       fire: firing,
       melee: meleePress,
@@ -207,6 +217,8 @@ async function main() {
     combat.tick(TICK, !!input.fire, !!input.melee);
     meleePress = false;
     rig.centered = combat.stowed;
+    rig.setCrouch(player.crouched ? CROUCH_DROP : 0, player.crouchSnap);
+    player.crouchSnap = false;
     if (pads.tick(player) === 'killed') die('you fell');
     physics.step(TICK, 4);
     peakSpeed = Math.max(peakSpeed, player.horizontalSpeed);
@@ -240,7 +252,9 @@ async function main() {
       y: player.prevPosition.y + (player.position.y - player.prevPosition.y) * a,
       z: player.prevPosition.z + (player.position.z - player.prevPosition.z) * a,
     };
-    playerMesh.position.set(ip.x, ip.y + (capsule.c1.y + capsule.c2.y) / 2, ip.z);
+    const cap = player.capsule;
+    playerMesh.geometry = player.crouched ? crouchGeo : standGeo;
+    playerMesh.position.set(ip.x, ip.y + (cap.c1.y + cap.c2.y) / 2, ip.z);
     rig.update(ip, player.horizontalSpeed);
     combat.render(lastFrameDt, camera);
     document.body.classList.toggle('stowed', combat.stowed);
@@ -274,7 +288,7 @@ async function main() {
     }
     hud.textContent =
       `${backend} · ${fps.toFixed(0)} fps · physics+move ${physMs.toFixed(2)} ms/frame · wasm init ${wasmMs.toFixed(0)} ms\n` +
-      `zone ${zone.id} · state ${player.state.padEnd(6)} speed ${player.horizontalSpeed.toFixed(1)} m/s (${(player.horizontalSpeed * 32).toFixed(0)} u/s) · peak ${peakSpeed.toFixed(1)}\n` +
+      `zone ${zone.id} · state ${(player.state + (player.sliding ? '+slide' : player.crouched ? '+crouch' : '')).padEnd(12)} speed ${player.horizontalSpeed.toFixed(1)} m/s (${(player.horizontalSpeed * 32).toFixed(0)} u/s) · peak ${peakSpeed.toFixed(1)}\n` +
       `entities ${zone.entities.size} · awake bodies ${physics.awakeBodyCount} · deaths ${deaths}` +
       (bridge ? ` · mcp ${bridge.connected ? 'connected' : 'offline'}` : '') +
       (editor ? ' · ` editor' : '');
@@ -285,6 +299,8 @@ async function main() {
     position: { ...player.position },
     velocity: { ...player.velocity },
     state: player.state,
+    crouched: player.crouched,
+    sliding: player.sliding,
     horizontalSpeed: player.horizontalSpeed,
     yaw: rig.yaw,
     pitch: rig.pitch,
@@ -325,7 +341,7 @@ async function main() {
           const s = playerState();
           samples.push({
             t: +(n * TICK).toFixed(3),
-            state: s.state,
+            state: s.state + (s.sliding ? '+slide' : s.crouched ? '+crouch' : ''),
             pos: [s.position.x, s.position.y, s.position.z].map((v) => +v.toFixed(2)),
             speed: +s.horizontalSpeed.toFixed(2),
             vy: +s.velocity.y.toFixed(2),
