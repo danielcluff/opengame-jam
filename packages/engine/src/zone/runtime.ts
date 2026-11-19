@@ -302,21 +302,26 @@ export class ZoneRuntime {
         (group.children[1] as THREE.Line).computeLineDistances();
         return { def, object: place(group), shapes: [] };
       }
-      case 'accelPad': {
+      case 'accelZone': {
         const color = colorNumber(def.color);
-        const [w, l] = def.size;
+        const [w, h, l] = def.size;
         const group = new THREE.Group();
-        const plane = new THREE.Mesh(
-          new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2),
-          new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.35 }),
+        const box = new THREE.BoxGeometry(w, h, l);
+        const volume = new THREE.Mesh(
+          box,
+          new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }),
         );
-        plane.position.y = 0.02;
-        group.add(plane);
-        // chevrons pointing along local -Z
-        for (let i = 0; i < 3; i++) {
-          const z = l / 2 - (l / 3) * (i + 0.5);
-          const pts = [new THREE.Vector3(-w * 0.35, 0.03, z + 0.4), new THREE.Vector3(0, 0.03, z - 0.4), new THREE.Vector3(w * 0.35, 0.03, z + 0.4)];
-          group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color })));
+        volume.add(new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({ color, toneMapped: false })));
+        group.add(volume);
+        // Chevrons on the floor and mid-height planes, pointing along local -Z (the boost direction)
+        const chevronMat = new THREE.LineBasicMaterial({ color, toneMapped: false });
+        const rows = Math.max(2, Math.round(l / 3));
+        for (const y of [-h / 2 + 0.05, 0]) {
+          for (let i = 0; i < rows; i++) {
+            const z = l / 2 - (l / rows) * (i + 0.5);
+            const pts = [new THREE.Vector3(-w * 0.3, y, z + 0.5), new THREE.Vector3(0, y, z - 0.5), new THREE.Vector3(w * 0.3, y, z + 0.5)];
+            group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), chevronMat));
+          }
         }
         return { def, object: place(group), shapes: [] };
       }

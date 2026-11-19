@@ -29,7 +29,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'box', label: 'Box' },
   { type: 'ramp', label: 'Surf ramp' },
   { type: 'jumpPad', label: 'Jump pad' },
-  { type: 'accelPad', label: 'Accel pad' },
+  { type: 'accelZone', label: 'Accel zone' },
   { type: 'dynamicBox', label: 'Crate' },
   { type: 'spawn', label: 'Spawn' },
 ];
@@ -243,8 +243,8 @@ export class Editor {
         def = { position: at(), target: [r2(ahead.x), r2(ahead.y), r2(ahead.z)], apex: 4 };
         break;
       }
-      case 'accelPad':
-        def = { position: at(), rotation: [0, yawDeg, 0], size: [3, 6], speed: 25 };
+      case 'accelZone':
+        def = { position: at(2), rotation: [0, yawDeg, 0], size: [4, 4, 8], speed: 25 };
         break;
       case 'dynamicBox':
         def = { position: at(0.5) };

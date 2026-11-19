@@ -163,7 +163,7 @@ server.registerTool(
   {
     description:
       'Add an entity to the live zone. Types: box {size, color?, surface?: default|skate}, ramp {length, halfWidth, angle?}, ' +
-      'jumpPad {target, apex?, radius?}, accelPad {size?: [w, l], speed?}, spawn, dynamicBox {size?, density?}. ' +
+      'jumpPad {target, apex?, radius?}, accelZone {size?: [w, h, l] volume centered on position, speed?; boosts along local -Z while overlapped, not solid}, spawn, dynamicBox {size?, density?}. ' +
       'All need id, type, position; rotation optional. Call zone_save to persist.',
     inputSchema: { entity: z.record(z.string(), z.unknown()) },
   },

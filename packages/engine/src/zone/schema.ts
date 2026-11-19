@@ -50,11 +50,15 @@ export const JumpPadEntity = z.object({
   color: Color.default(0xffff00),
 });
 
-/** Accel pad: raises speed along the pad's facing (local -Z after rotation) to at least `speed`. */
-export const AccelPadEntity = z.object({
+/**
+ * Accel zone: a volume (centered on `position`, `size` = full extents) you pass through. While the
+ * player overlaps it, their speed along the zone's facing (local -Z after rotation, tilt included)
+ * is raised to at least `speed`. Not solid: place them on surf ramps for boosts.
+ */
+export const AccelZoneEntity = z.object({
   ...base,
-  type: z.literal('accelPad'),
-  size: z.tuple([z.number().positive(), z.number().positive()]).default([3, 6]),
+  type: z.literal('accelZone'),
+  size: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]).default([4, 4, 8]),
   speed: z.number().positive().default(25),
   color: Color.default(0x00ff88),
 });
@@ -77,7 +81,7 @@ export const Entity = z.discriminatedUnion('type', [
   BoxEntity,
   RampEntity,
   JumpPadEntity,
-  AccelPadEntity,
+  AccelZoneEntity,
   SpawnEntity,
   DynamicBoxEntity,
 ]);

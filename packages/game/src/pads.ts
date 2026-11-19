@@ -1,10 +1,11 @@
-// Jump pads and accel pads. Checked against the player's feet each tick.
+// Jump pads (feet on the pad) and accel zones (capsule overlapping the volume). Checked each tick.
 
 import * as THREE from 'three/webgpu';
 import { eulerQuat, jumpPadVelocity, type ZoneRuntime } from '@game/engine';
-import type { Player } from './pmove';
+import { capsule, type Player } from './pmove';
 
 const tmp = new THREE.Vector3();
+const seg = [new THREE.Vector3(), new THREE.Vector3()];
 
 export class PadSystem {
   private touching = new Set<string>();
@@ -19,13 +20,14 @@ export class PadSystem {
     const now = new Set<string>();
 
     for (const { def } of this.zone().entities.values()) {
-      if (def.type !== 'jumpPad' && def.type !== 'accelPad') continue;
+      if (def.type !== 'jumpPad' && def.type !== 'accelZone') continue;
       const q = eulerQuat(def.rotation);
-      // feet in pad-local space
-      tmp.set(feet.x - def.position[0], feet.y - def.position[1], feet.z - def.position[2]).applyQuaternion(q.clone().invert());
-      if (tmp.y < -0.3 || tmp.y > 1.0) continue;
+      const qInv = q.clone().invert();
 
       if (def.type === 'jumpPad') {
+        // feet in pad-local space
+        tmp.set(feet.x - def.position[0], feet.y - def.position[1], feet.z - def.position[2]).applyQuaternion(qInv);
+        if (tmp.y < -0.3 || tmp.y > 1.0) continue;
         if (Math.hypot(tmp.x, tmp.z) > def.radius) continue;
         now.add(def.id);
         if (!this.touching.has(def.id)) {
@@ -38,17 +40,27 @@ export class PadSystem {
           player.velocity = { x: v.x, y: v.y, z: v.z };
         }
       } else {
-        const [w, l] = def.size;
-        if (Math.abs(tmp.x) > w / 2 || Math.abs(tmp.z) > l / 2) continue;
+        // Capsule vs oriented box: test the capsule's segment ends (and middle) against the box
+        // grown by the capsule radius. Close enough for a trigger.
+        const [w, h, l] = def.size;
+        const r = capsule.radius;
+        seg[0].set(feet.x, feet.y + capsule.c1.y, feet.z);
+        seg[1].set(feet.x, feet.y + capsule.c2.y, feet.z);
+        let inside = false;
+        for (let k = 0; k <= 2 && !inside; k++) {
+          tmp.lerpVectors(seg[0], seg[1], k / 2).sub(new THREE.Vector3(...def.position)).applyQuaternion(qInv);
+          inside = Math.abs(tmp.x) <= w / 2 + r && Math.abs(tmp.y) <= h / 2 + r && Math.abs(tmp.z) <= l / 2 + r;
+        }
+        if (!inside) continue;
         now.add(def.id);
-        const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
-        dir.y = 0;
-        dir.normalize();
+        const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(q).normalize();
         const v = player.velocity;
-        const along = v.x * dir.x + v.z * dir.z;
+        const along = v.x * dir.x + v.y * dir.y + v.z * dir.z;
         if (along < def.speed) {
-          v.x += dir.x * (def.speed - along);
-          v.z += dir.z * (def.speed - along);
+          const add = def.speed - along;
+          v.x += dir.x * add;
+          v.y += dir.y * add;
+          v.z += dir.z * add;
         }
       }
     }

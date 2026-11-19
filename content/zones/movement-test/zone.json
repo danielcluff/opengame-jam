@@ -68,12 +68,21 @@
       "target": [30, 24.5, -10]
     },
     {
-      "id": "accel-ramp-a",
-      "name": "Accel pad toward ramp A",
-      "type": "accelPad",
-      "position": [-9, 0, -8],
-      "size": [3, 8],
+      "id": "accel-ground",
+      "name": "Accel zone toward ramp A",
+      "type": "accelZone",
+      "position": [-9, 1.5, -8],
+      "size": [3, 3, 8],
       "speed": 22
+    },
+    {
+      "id": "accel-ramp-a",
+      "name": "Boost on ramp A (left slope)",
+      "type": "accelZone",
+      "position": [-3, 5, -40],
+      "size": [6, 10, 6],
+      "speed": 30,
+      "color": "#00ffaa"
     },
     {
       "id": "skate-rink",
