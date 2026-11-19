@@ -22,6 +22,7 @@ const AXES = { X: new THREE.Vector3(1, 0, 0), Y: new THREE.Vector3(0, 1, 0), Z: 
 const COLORS = { X: 0xff3352, Y: 0x8adb00, Z: 0x2c8fff };
 const HOVER = 0xffff40;
 const SCREEN_SIZE = 0.16; // fraction of the view height the arrows span
+const MAX_DRAG = 2000; // meters: ignore drag points beyond this (grazing angles near the horizon)
 
 type Axis = 'X' | 'Y' | 'Z';
 
@@ -62,9 +63,11 @@ export class Gizmo {
     handle: GizmoHandle;
     startPos: THREE.Vector3;
     startQuat: THREE.Quaternion;
-    startHit: THREE.Vector3; // axis param / plane point / screen angle stored in x
+    startHit: THREE.Vector3; // drag-plane point (move handles) / screen angle in x (rotate handles)
     axis: THREE.Vector3;
+    /** Fixed for the whole drag: measuring against the gizmo (which follows the object) feeds back and jitters. */
     plane: THREE.Plane;
+    center: THREE.Vector3;
     changed: boolean;
   };
 
@@ -225,15 +228,17 @@ export class Gizmo {
     return this.raycaster.ray;
   }
 
-  /** Parameter along the line (p0, dir) closest to the ray. */
-  private axisParam(ray: THREE.Ray, p0: THREE.Vector3, dir: THREE.Vector3) {
-    const w = p0.clone().sub(ray.origin);
-    const b = dir.dot(ray.direction);
-    const d = dir.dot(w);
-    const e = ray.direction.dot(w);
-    const denom = 1 - b * b;
-    if (Math.abs(denom) < 1e-6) return 0;
-    return (b * e - d) / denom;
+  /**
+   * Plane that contains the axis line through `center` and faces the camera as much as possible.
+   * Axis drags intersect the mouse ray with it and project onto the axis. Unlike closest-point-to-
+   * line, this never flips direction past the axis's vanishing point: the ray just stops hitting
+   * the plane, and the object stays where it was.
+   */
+  private axisPlane(axis: THREE.Vector3, center: THREE.Vector3) {
+    const view = center.clone().sub(this.camera.position).normalize();
+    const normal = view.addScaledVector(axis, -view.dot(axis));
+    if (normal.lengthSq() < 1e-8) normal.set(0, 1, 0).addScaledVector(axis, -axis.y); // looking straight down the axis
+    return new THREE.Plane().setFromNormalAndCoplanarPoint(normal.normalize(), center);
   }
 
   private screenAngle(e: PointerEvent) {
@@ -261,7 +266,8 @@ export class Gizmo {
     const startHit = new THREE.Vector3();
     if (handle === 'X' || handle === 'Y' || handle === 'Z') {
       axis = AXES[handle].clone().applyQuaternion(rq);
-      startHit.x = this.axisParam(ray, center, axis);
+      plane = this.axisPlane(axis, center);
+      if (!ray.intersectPlane(plane, startHit)) startHit.copy(center);
     } else if (handle === 'XY' || handle === 'YZ' || handle === 'XZ') {
       const [a, b] = [handle[0] as Axis, handle[1] as Axis];
       const normal = new THREE.Vector3().crossVectors(AXES[a], AXES[b]).applyQuaternion(rq);
@@ -275,7 +281,7 @@ export class Gizmo {
       axis = AXES[handle[1] as Axis].clone().applyQuaternion(rq);
       startHit.x = this.screenAngle(e);
     }
-    this.drag = { handle, startPos, startQuat, startHit, axis, plane, changed: false };
+    this.drag = { handle, startPos, startQuat, startHit, axis, plane, center, changed: false };
     this.dragging = true;
     this.highlight();
   };
@@ -307,14 +313,12 @@ export class Gizmo {
     } else {
       const startWorld = d.startPos.clone().applyMatrix4(o.parent?.matrixWorld ?? new THREE.Matrix4());
       const target = startWorld.clone();
-      if (h === 'X' || h === 'Y' || h === 'Z') {
-        const s = this.axisParam(ray, this.root.position, d.axis) - d.startHit.x;
-        target.addScaledVector(d.axis, s);
-      } else {
-        const p = new THREE.Vector3();
-        if (!ray.intersectPlane(d.plane, p)) return;
-        target.add(p.sub(d.startHit));
-      }
+      const p = new THREE.Vector3();
+      // Past the horizon the ray misses the plane (or hits it absurdly far away): keep the last position
+      if (!ray.intersectPlane(d.plane, p) || p.distanceTo(d.center) > MAX_DRAG) return;
+      const delta = p.sub(d.startHit);
+      if (h === 'X' || h === 'Y' || h === 'Z') target.addScaledVector(d.axis, delta.dot(d.axis));
+      else target.add(delta);
       if (this.translationSnap) {
         const s = this.translationSnap;
         if (this.space === 'world') {
