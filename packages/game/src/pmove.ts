@@ -1,5 +1,4 @@
 // Quake / Source-style player movement on top of the Box3D capsule mover.
-// Spike version: lives in the sandbox until it moves into packages/game.
 //
 // Units are meters. Q3/Source values were converted at ~32 units per meter.
 // Surfing falls out of the rules: a surface with normal.y < walkableNormalY is not ground, so on a
@@ -41,10 +40,17 @@ export class Player {
   velocity: Vec3 = { x: 0, y: 0, z: 0 };
   state: MoveState = 'air';
   groundNormal: Vec3 | null = null;
+  /** Shape handle of the current ground plane (-1 when not grounded). */
+  groundShape = -1;
   /** Position before the last tick, for render interpolation. */
   prevPosition: Vec3 = { ...this.position };
 
-  constructor(private physics: Physics, private mask = 0xffffffff) {}
+  constructor(
+    private physics: Physics,
+    /** Friction multiplier for a ground shape (skate surfaces return 0). */
+    private surfaceFriction: (shape: number) => number = () => 1,
+    private mask = 0xffffffff,
+  ) {}
 
   teleport(p: Vec3, v: Vec3 = { x: 0, y: 0, z: 0 }) {
     this.position = { ...p };
@@ -124,15 +130,21 @@ export class Player {
     if (this.velocity.y > 5.6) {
       this.state = 'air';
       this.groundNormal = null;
+      this.groundShape = -1;
       return;
     }
     // Contact planes with the capsule nudged down by the probe distance. Walls (normal.y ≈ 0) and
     // ceilings are ignored; the most upward-facing plane decides ground vs surf.
     const probe = { x: this.position.x, y: this.position.y - t.groundProbe, z: this.position.z };
     let best: Vec3 | null = null;
+    this.groundShape = -1;
     for (const pl of this.physics.capsulePlanes(probe, capsule, this.mask)) {
-      if (pl.normal.y > 0.05 && (!best || pl.normal.y > best.y)) best = pl.normal;
+      if (pl.normal.y > 0.05 && (!best || pl.normal.y > best.y)) {
+        best = pl.normal;
+        this.groundShape = pl.shape;
+      }
     }
+    if (!best || best.y < t.walkableNormalY) this.groundShape = -1;
     if (!best) {
       this.state = 'air';
       this.groundNormal = null;
@@ -151,7 +163,7 @@ export class Player {
     const speed = Math.hypot(v.x, v.y, v.z);
     if (speed < 1e-3) return;
     const control = Math.max(speed, tuning.stopSpeed);
-    const drop = control * tuning.friction * dt;
+    const drop = control * tuning.friction * this.surfaceFriction(this.groundShape) * dt;
     const scale = Math.max(speed - drop, 0) / speed;
     v.x *= scale;
     v.y *= scale;

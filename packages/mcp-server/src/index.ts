@@ -1,0 +1,273 @@
+#!/usr/bin/env node
+// MCP server for the game: zone files on disk (always available) and the running game (live, dev builds).
+// Run: node packages/mcp-server/src/index.ts  (Node ≥ 23.6 strips TypeScript types natively)
+
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
+import { parseEntity, parseZone, type Zone } from '@game/engine/zone-schema';
+import { GameBridge, log } from './bridge.ts';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const ZONES = path.join(ROOT, 'content/zones');
+const PORT = Number(process.env.GAME_BRIDGE_PORT ?? 5199);
+
+const bridge = new GameBridge(PORT);
+
+const server = new McpServer(
+  { name: 'game', version: '0.1.0' },
+  {
+    instructions: [
+      'Tools for building and testing the game.',
+      'File tools (zones_list, zone_read, zone_validate, zone_write) work on content/zones/<id>/zone.json and need nothing running.',
+      'Live tools (game_status, entity_*, zone_save, screenshot, player_*, play_run_script, tuning_*) drive the running dev build',
+      '(`pnpm dev`, http://localhost:5173). Live entity edits change the running game only; call zone_save to persist them.',
+      'Units are meters, +Y up, rotations are Euler degrees [x, y, z] applied YXZ. Surf ramps need angle > ~46° to be surfable.',
+      'Use zone_read on movement-test to see example entities of every type.',
+      'Never deploy or publish the game: that needs explicit approval from the user.',
+    ].join(' '),
+  },
+);
+
+// ---------- helpers ----------
+
+type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string };
+const text = (v: unknown) => ({ content: [{ type: 'text', text: typeof v === 'string' ? v : JSON.stringify(v, null, 2) }] as Content[] });
+const fail = (e: unknown) => ({
+  isError: true,
+  content: [{ type: 'text', text: e instanceof Error ? e.message : String(e) }] as Content[],
+});
+async function attempt(fn: () => Promise<{ content: Content[] }>) {
+  try {
+    return await fn();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+function zonePath(id: string) {
+  if (!/^[a-z0-9-]+$/.test(id)) throw new Error(`Invalid zone id "${id}" (lowercase letters, digits, dashes)`);
+  return path.join(ZONES, id, 'zone.json');
+}
+
+async function readZone(id: string): Promise<Zone> {
+  const p = zonePath(id);
+  if (!existsSync(p)) throw new Error(`Zone "${id}" not found at ${path.relative(ROOT, p)}`);
+  return parseZone(JSON.parse(await readFile(p, 'utf8')));
+}
+
+/** Validate, then write with stable formatting. Returns the parsed zone. */
+async function writeZone(id: string, data: unknown): Promise<Zone> {
+  const zone = parseZone(data);
+  if (zone.id !== id) throw new Error(`Zone data has id "${zone.id}" but is being written as "${id}"`);
+  const p = zonePath(id);
+  await mkdir(path.dirname(p), { recursive: true });
+  await writeFile(p, JSON.stringify(zone, null, 2) + '\n');
+  return zone;
+}
+
+const xyz = z.object({ x: z.number(), y: z.number(), z: z.number() });
+const ro = { readOnlyHint: true } as const;
+
+// ---------- file tools ----------
+
+server.registerTool(
+  'zones_list',
+  { description: 'List zone files in content/zones with entity counts.', inputSchema: {}, annotations: ro },
+  () =>
+    attempt(async () => {
+      if (!existsSync(ZONES)) return text([]);
+      const ids = (await readdir(ZONES, { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name);
+      const out = [];
+      for (const id of ids) {
+        try {
+          const zone = await readZone(id);
+          out.push({ id, name: zone.name, entities: zone.entities.length, neighbours: zone.neighbours });
+        } catch (e) {
+          out.push({ id, error: (e as Error).message });
+        }
+      }
+      return text(out);
+    }),
+);
+
+server.registerTool(
+  'zone_read',
+  { description: 'Read a zone file (validated, with defaults filled in).', inputSchema: { zone: z.string() }, annotations: ro },
+  ({ zone }) => attempt(async () => text(await readZone(zone))),
+);
+
+server.registerTool(
+  'zone_validate',
+  {
+    description: 'Validate zone JSON (or a zone file on disk) against the schema. Reports every problem.',
+    inputSchema: { zone: z.string().optional().describe('Zone id on disk'), data: z.unknown().optional().describe('Zone JSON to check instead') },
+    annotations: ro,
+  },
+  ({ zone, data }) =>
+    attempt(async () => {
+      const parsed = data !== undefined ? parseZone(data) : await readZone(zone ?? '');
+      return text(`valid: ${parsed.id} (${parsed.entities.length} entities)`);
+    }),
+);
+
+server.registerTool(
+  'zone_write',
+  {
+    description:
+      'Validate and write a whole zone file. If the running game has this zone loaded and reload is true, it reloads it live.',
+    inputSchema: { zone: z.string(), data: z.unknown(), reload: z.boolean().default(true) },
+  },
+  ({ zone, data, reload }) =>
+    attempt(async () => {
+      const parsed = await writeZone(zone, data);
+      let live = 'game not connected';
+      if (reload && bridge.connected) {
+        const status = await bridge.call<{ zone: string }>('status');
+        live = status.zone === zone ? JSON.stringify(await bridge.call('zone.load', { zone: parsed })) : `game has "${status.zone}" loaded, not reloaded`;
+      }
+      return text({ written: path.relative(ROOT, zonePath(zone)), entities: parsed.entities.length, live });
+    }),
+);
+
+// ---------- live tools ----------
+
+server.registerTool(
+  'game_status',
+  { description: 'Is the game connected? Loaded zone, renderer backend, fps, player state.', inputSchema: {}, annotations: ro },
+  () =>
+    attempt(async () => {
+      if (!bridge.connected) return text({ connected: false, reason: bridge.unavailable ?? 'game not running or not connected yet', port: PORT });
+      return text({ connected: true, info: bridge.info, status: await bridge.call('status') });
+    }),
+);
+
+server.registerTool(
+  'entity_list',
+  { description: 'List entities in the live zone (id, type, name, position).', inputSchema: {}, annotations: ro },
+  () => attempt(async () => text(await bridge.call('zone.list_entities'))),
+);
+
+server.registerTool(
+  'entity_get',
+  { description: 'Full definition of one live entity.', inputSchema: { id: z.string() }, annotations: ro },
+  ({ id }) => attempt(async () => text(await bridge.call('zone.get_entity', { id }))),
+);
+
+server.registerTool(
+  'entity_spawn',
+  {
+    description:
+      'Add an entity to the live zone. Types: box {size, color?, surface?: default|skate}, ramp {length, halfWidth, angle?}, ' +
+      'jumpPad {target, apex?, radius?}, accelPad {size?: [w, l], speed?}, spawn, dynamicBox {size?, density?}. ' +
+      'All need id, type, position; rotation optional. Call zone_save to persist.',
+    inputSchema: { entity: z.record(z.string(), z.unknown()) },
+  },
+  ({ entity }) =>
+    attempt(async () => {
+      parseEntity(entity); // fail fast with a readable error
+      return text(await bridge.call('zone.spawn', { entity }));
+    }),
+);
+
+server.registerTool(
+  'entity_update',
+  {
+    description: 'Shallow-merge fields into a live entity and rebuild it (e.g. {"position": [0, 2, 0]}). Type cannot change.',
+    inputSchema: { id: z.string(), patch: z.record(z.string(), z.unknown()) },
+  },
+  ({ id, patch }) => attempt(async () => text(await bridge.call('zone.update', { id, patch }))),
+);
+
+server.registerTool(
+  'entity_delete',
+  { description: 'Remove an entity from the live zone.', inputSchema: { id: z.string() }, annotations: { destructiveHint: true } },
+  ({ id }) => attempt(async () => text(await bridge.call('zone.delete', { id }))),
+);
+
+server.registerTool(
+  'zone_save',
+  { description: 'Write the live zone (with all live edits) back to its zone.json file.', inputSchema: {} },
+  () =>
+    attempt(async () => {
+      const zone = await bridge.call<Zone>('zone.get');
+      const parsed = await writeZone(zone.id, zone);
+      return text({ written: path.relative(ROOT, zonePath(parsed.id)), entities: parsed.entities.length });
+    }),
+);
+
+server.registerTool(
+  'screenshot',
+  {
+    description: 'Capture the game view as a JPEG.',
+    inputSchema: { maxWidth: z.number().int().min(160).max(2560).default(1280), quality: z.number().min(0.1).max(1).default(0.8) },
+    annotations: ro,
+  },
+  ({ maxWidth, quality }) =>
+    attempt(async () => {
+      const shot = await bridge.call<{ dataUrl: string; width: number; height: number }>('screenshot', { maxWidth, quality });
+      const data = shot.dataUrl.replace(/^data:image\/jpeg;base64,/, '');
+      return { content: [{ type: 'image', data, mimeType: 'image/jpeg' }, { type: 'text', text: `${shot.width}×${shot.height}` }] };
+    }),
+);
+
+server.registerTool(
+  'player_state',
+  { description: 'Player position, velocity, movement state (ground/air/surf), speed, camera yaw/pitch.', inputSchema: {}, annotations: ro },
+  () => attempt(async () => text(await bridge.call('player.state'))),
+);
+
+server.registerTool(
+  'player_teleport',
+  {
+    description: 'Move the player (and optionally set velocity and camera yaw/pitch in radians). yaw 0 looks down -Z.',
+    inputSchema: { position: xyz.optional(), velocity: xyz.optional(), yaw: z.number().optional(), pitch: z.number().optional() },
+  },
+  (p) => attempt(async () => text(await bridge.call('player.teleport', p))),
+);
+
+server.registerTool(
+  'play_run_script',
+  {
+    description:
+      'Deterministic movement test: runs fixed 120 Hz ticks synchronously (independent of frame rate) with scripted input, ' +
+      'and returns samples. input: forward/right in -1..1, jump bool, yaw radians (camera heading; 0 = -Z). ' +
+      'Example: {"from": {"position": {"x": -2.5, "y": 8, "z": -24}, "velocity": {"x": 0, "y": 0, "z": -12}, "yaw": 0}, ' +
+      '"steps": [{"input": {"right": 1}, "seconds": 3}]} surfs the main ramp in movement-test.',
+    inputSchema: {
+      from: z.object({ position: xyz.optional(), velocity: xyz.optional(), yaw: z.number().optional() }).optional(),
+      steps: z
+        .array(
+          z.object({
+            input: z.object({ forward: z.number().optional(), right: z.number().optional(), jump: z.boolean().optional(), yaw: z.number().optional() }).optional(),
+            seconds: z.number().positive().max(60),
+          }),
+        )
+        .min(1),
+      sampleEvery: z.number().positive().default(0.25),
+    },
+  },
+  (p) => attempt(async () => text(await bridge.call('play.run_script', p, 30_000))),
+);
+
+server.registerTool(
+  'tuning_get',
+  { description: 'Current movement and camera tuning values.', inputSchema: {}, annotations: ro },
+  () => attempt(async () => text(await bridge.call('tuning.get'))),
+);
+
+server.registerTool(
+  'tuning_set',
+  {
+    description: 'Change movement and/or camera tuning live (not persisted). Keys must exist (see tuning_get).',
+    inputSchema: { movement: z.record(z.string(), z.number()).optional(), camera: z.record(z.string(), z.number()).optional() },
+  },
+  (p) => attempt(async () => text(await bridge.call('tuning.set', p))),
+);
+
+await server.connect(new StdioServerTransport());
+log(`ready (zones: ${path.relative(process.cwd(), ZONES) || ZONES}, bridge port ${PORT})`);

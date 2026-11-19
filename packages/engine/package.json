@@ -1,0 +1,16 @@
+{
+  "name": "@game/engine",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./zone-schema": "./src/zone/schema.ts"
+  },
+  "scripts": { "typecheck": "tsc -p ." },
+  "dependencies": {
+    "@game/box3d-wasm": "workspace:*",
+    "three": "0.184.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": { "@types/three": "0.184.0" }
+}

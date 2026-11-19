@@ -9,7 +9,9 @@
   },
   "dependencies": {
     "@game/box3d-wasm": "workspace:*",
-    "three": "0.184.0"
+    "three": "0.184.0",
+    "@game/engine": "workspace:*",
+    "@game/game": "workspace:*"
   },
   "devDependencies": {
     "@types/three": "0.184.0",

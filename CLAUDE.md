@@ -8,10 +8,19 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
 - Schedule & cut list: [docs/schedule.md](docs/schedule.md)
 
 ## Layout & commands
-- `packages/box3d-wasm`: Box3D physics (WASM + TS wrapper). `dist/` is committed. Rebuild with `pnpm build:wasm` (needs emsdk).
-- `apps/sandbox`: movement/physics test bed. `pnpm dev` → http://localhost:5173. `window.__sandbox` exposes
-  physics, player, tuning, and scripted input for automated checks.
+- `packages/box3d-wasm`: Box3D physics (WASM + TS `Physics` wrapper). `dist/` is committed. Rebuild with `pnpm build:wasm` (needs emsdk).
+- `packages/engine`: zone schema (`zone/schema.ts`, zod, shared with the MCP server), `ZoneRuntime` (builds visuals and
+  colliders from zone JSON, live edits), `DevBridge` (dev-only WebSocket client to the MCP server).
+- `packages/game`: player movement (`pmove.ts`), pads, third-person camera.
+- `packages/mcp-server`: MCP server `game` (registered in `.mcp.json`). File tools work without the game running.
+  Live tools need `pnpm dev` with the page open (HUD shows "mcp connected"). Live edits persist only after `zone_save`.
+- `apps/sandbox`: dev entry point. `pnpm dev` → http://localhost:5173 (`?zone=<id>`). `window.__sandbox` exposes internals.
+- `content/zones/<id>/zone.json`: level data, served at runtime (Vite `publicDir`) and shipped in the build.
 - `pnpm typecheck`, `pnpm test:wasm`
+
+## Testing movement
+Use `play_run_script` (MCP) or `__sandbox.runScript`: fixed 120 Hz ticks run synchronously, so results don't depend
+on frame rate or a hidden tab. Prefer it to wall-clock checks.
 
 ## Rules for agents
 - **Never deploy or publish to OpenGame without explicit approval from the user** (jam rule).

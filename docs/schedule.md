@@ -4,14 +4,14 @@ Entries close **Fri Dec 18, 11:59 pm PT**. Plan to submit a complete build by **
 as buffer (re-submissions are allowed until close, and each one goes back through review).
 
 ## Week 1: Foundations & feel (Wed Nov 18 – Tue Nov 24)
-- [ ] Monorepo: Vite + TS + three r184 WebGPURenderer, resize handling, perf HUD
+- [x] Monorepo: Vite + TS + three r184 WebGPURenderer, resize handling, perf HUD
 - [x] **Box3D → WASM spike** (day 1–2): build, C shim, TS wrapper, static mesh + shape cast working in the browser
-- [ ] Physics interface so Rapier could be swapped in if Box3D blocks us
-- [ ] Player controller: Q3 ground/air movement, strafe-jump, **surf**, jump/accel pads, fixed tick + interpolation
-- [ ] Third-person spring-arm camera, crosshair aim ray
-- [ ] Grey-box movement test map (surf ramps, pads, halfpipe)
-- [ ] `zone.json` schema + loader
-- [ ] MCP server skeleton + WebSocket bridge (`list_entities`, `spawn_prefab`, `screenshot`, `tuning.set`)
+- [~] ~~Physics interface so Rapier could be swapped in~~ (not needed: Box3D works)
+- [x] Player controller: Q3 ground/air movement, strafe-jump, **surf**, jump/accel pads, skate surfaces, fixed tick + interpolation (feel tuning still open)
+- [x] Third-person spring-arm camera (character on right third line), crosshair aim ray
+- [x] Grey-box movement test map (surf ramps, pads, skate floor). Halfpipe still to do
+- [x] `zone.json` schema + loader (live edit support)
+- [x] MCP server + WebSocket bridge: zone file tools, live entity edits, screenshot, scripted movement runs, tuning
 - [ ] Private test deploy to check load path, headers, `og:ready` (needs your approval)
 
 **Milestone:** surfing and strafe-jumping around a grey-box map in the browser feels good.

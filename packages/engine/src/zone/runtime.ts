@@ -1,0 +1,259 @@
+// Builds a zone's visuals and colliders from its JSON, and supports live edits (editor / MCP).
+
+import * as THREE from 'three/webgpu';
+import { BodyType, type Physics } from '@game/box3d-wasm';
+import { colorNumber, parseEntity, parseZone, type Entity, type Zone } from './schema';
+
+export interface EntityInstance {
+  def: Entity;
+  object: THREE.Object3D;
+  body?: number;
+  shapes: number[];
+}
+
+export interface SurfaceInfo {
+  entityId: string;
+  surface: 'default' | 'skate';
+}
+
+const deg = THREE.MathUtils.degToRad;
+
+export function eulerQuat(rot: [number, number, number]) {
+  return new THREE.Quaternion().setFromEuler(new THREE.Euler(deg(rot[0]), deg(rot[1]), deg(rot[2]), 'YXZ'));
+}
+
+/** Triangular prism along Z. Sides rise at `angleDeg` from the ground to an apex ridge. */
+export function rampGeometry(length: number, halfWidth: number, angleDeg: number) {
+  const h = halfWidth * Math.tan(deg(angleDeg));
+  const L = length / 2;
+  const vertices = new Float32Array([
+    -halfWidth, 0, -L, 0, h, -L, halfWidth, 0, -L,
+    -halfWidth, 0, L, 0, h, L, halfWidth, 0, L,
+  ]);
+  // CCW seen from outside
+  const indices = new Int32Array([0, 3, 4, 0, 4, 1, 2, 1, 4, 2, 4, 5, 0, 1, 2, 3, 5, 4, 0, 2, 5, 0, 5, 3]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+  geo.setIndex(new THREE.BufferAttribute(new Uint32Array(indices), 1));
+  const render = geo.toNonIndexed();
+  render.computeVertexNormals();
+  return { render, vertices, indices };
+}
+
+/** Launch velocity that lands on `target`, peaking `apex` m above the higher endpoint. */
+export function jumpPadVelocity(from: THREE.Vector3, target: THREE.Vector3, apex: number, gravity: number) {
+  const top = Math.max(from.y, target.y) + apex;
+  const vy = Math.sqrt(2 * gravity * (top - from.y));
+  const tUp = vy / gravity;
+  const tDown = Math.sqrt((2 * (top - target.y)) / gravity);
+  const t = tUp + tDown;
+  return new THREE.Vector3((target.x - from.x) / t, vy, (target.z - from.z) / t);
+}
+
+export class ZoneRuntime {
+  readonly root = new THREE.Group();
+  readonly entities = new Map<string, EntityInstance>();
+  private zoneMeta: Omit<Zone, 'entities'>;
+  private surfaces = new Map<number, SurfaceInfo>();
+  private reader?: ReturnType<Physics['createTransformReader']>;
+  private dynamicIds: string[] = [];
+  private materials = new Map<number, THREE.Material>();
+
+  constructor(
+    private scene: THREE.Scene,
+    private physics: Physics,
+    zone: Zone,
+    private gravity: number,
+  ) {
+    const { entities, ...meta } = zone;
+    this.zoneMeta = meta;
+    this.root.name = `zone:${zone.id}`;
+    scene.add(this.root);
+    for (const e of entities) this.spawn(e);
+  }
+
+  static fromJSON(scene: THREE.Scene, physics: Physics, data: unknown, gravity: number) {
+    return new ZoneRuntime(scene, physics, parseZone(data), gravity);
+  }
+
+  get id() {
+    return this.zoneMeta.id;
+  }
+
+  toJSON(): Zone {
+    return { ...this.zoneMeta, entities: [...this.entities.values()].map((e) => e.def) };
+  }
+
+  spawnPoint(): { position: THREE.Vector3; yaw: number } {
+    for (const e of this.entities.values()) {
+      if (e.def.type === 'spawn') return { position: new THREE.Vector3(...e.def.position), yaw: deg(e.def.rotation[1]) };
+    }
+    return { position: new THREE.Vector3(0, 1, 0), yaw: 0 };
+  }
+
+  surfaceOf(shape: number): SurfaceInfo | undefined {
+    return this.surfaces.get(shape);
+  }
+
+  /** Add an entity (validates and fills defaults). Throws on invalid data or duplicate id. */
+  spawn(input: unknown): EntityInstance {
+    const def = parseEntity(input);
+    if (this.entities.has(def.id)) throw new Error(`Entity "${def.id}" already exists`);
+    const inst = this.build(def);
+    this.entities.set(def.id, inst);
+    this.root.add(inst.object);
+    if (def.type === 'dynamicBox') this.rebuildReader();
+    return inst;
+  }
+
+  remove(id: string) {
+    const inst = this.entities.get(id);
+    if (!inst) throw new Error(`No entity "${id}"`);
+    if (inst.body !== undefined) this.physics.destroyBody(inst.body);
+    for (const s of inst.shapes) this.surfaces.delete(s);
+    inst.object.removeFromParent();
+    inst.object.traverse((o) => {
+      if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments || o instanceof THREE.Line) o.geometry.dispose();
+    });
+    this.entities.delete(id);
+    if (inst.def.type === 'dynamicBox') this.rebuildReader();
+  }
+
+  /** Shallow-merge a patch into an entity and rebuild it. Type cannot change. */
+  update(id: string, patch: Record<string, unknown>): Entity {
+    const inst = this.entities.get(id);
+    if (!inst) throw new Error(`No entity "${id}"`);
+    const next = parseEntity({ ...inst.def, ...patch, id, type: inst.def.type });
+    this.remove(id);
+    this.spawn(next);
+    return next;
+  }
+
+  /** Copy dynamic body transforms to their meshes. Call once per rendered frame. */
+  syncDynamics() {
+    if (!this.reader) return;
+    const xf = this.reader.read();
+    this.dynamicIds.forEach((id, i) => {
+      const o = this.entities.get(id)!.object;
+      o.position.set(xf[i * 7], xf[i * 7 + 1], xf[i * 7 + 2]);
+      o.quaternion.set(xf[i * 7 + 3], xf[i * 7 + 4], xf[i * 7 + 5], xf[i * 7 + 6]);
+    });
+  }
+
+  dispose() {
+    for (const id of [...this.entities.keys()]) this.remove(id);
+    this.reader?.dispose();
+    this.root.removeFromParent();
+  }
+
+  // ---------------------------------------------------------------------------------------------
+
+  private rebuildReader() {
+    this.reader?.dispose();
+    this.dynamicIds = [...this.entities.values()].filter((e) => e.def.type === 'dynamicBox').map((e) => e.def.id);
+    this.reader = this.dynamicIds.length
+      ? this.physics.createTransformReader(this.dynamicIds.map((id) => this.entities.get(id)!.body!))
+      : undefined;
+  }
+
+  private material(color: number) {
+    let m = this.materials.get(color);
+    if (!m) {
+      m = new THREE.MeshStandardMaterial({ color: 0x101018, emissive: color, emissiveIntensity: 0.25, roughness: 0.6 });
+      this.materials.set(color, m);
+    }
+    return m;
+  }
+
+  private withEdges(mesh: THREE.Mesh, color: number) {
+    mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 20), new THREE.LineBasicMaterial({ color })));
+    return mesh;
+  }
+
+  private build(def: Entity): EntityInstance {
+    const p = new THREE.Vector3(...def.position);
+    const q = eulerQuat(def.rotation);
+    const pq = { p: { x: p.x, y: p.y, z: p.z }, q: { x: q.x, y: q.y, z: q.z, w: q.w } };
+    const place = (o: THREE.Object3D) => {
+      o.position.copy(p);
+      o.quaternion.copy(q);
+      o.name = def.id;
+      o.userData.entityId = def.id;
+      return o;
+    };
+
+    switch (def.type) {
+      case 'box': {
+        const color = colorNumber(def.color);
+        const mesh = this.withEdges(new THREE.Mesh(new THREE.BoxGeometry(...def.size), this.material(color)), color);
+        const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
+        const shape = this.physics.addBox(
+          body,
+          { x: def.size[0] / 2, y: def.size[1] / 2, z: def.size[2] / 2 },
+          { friction: def.surface === 'skate' ? 0 : 0.6 },
+        );
+        this.surfaces.set(shape, { entityId: def.id, surface: def.surface });
+        return { def, object: place(mesh), body, shapes: [shape] };
+      }
+      case 'ramp': {
+        const color = colorNumber(def.color);
+        const g = rampGeometry(def.length, def.halfWidth, def.angle);
+        const mesh = this.withEdges(new THREE.Mesh(g.render, this.material(color)), color);
+        const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
+        const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0 });
+        this.surfaces.set(shape, { entityId: def.id, surface: 'default' });
+        return { def, object: place(mesh), body, shapes: [shape] };
+      }
+      case 'jumpPad': {
+        const color = colorNumber(def.color);
+        const group = new THREE.Group();
+        group.add(new THREE.Mesh(new THREE.CylinderGeometry(def.radius, def.radius, 0.2, 32), new THREE.MeshBasicMaterial({ color })));
+        // Trajectory preview (world space → local, since the group is placed at the pad)
+        const v = jumpPadVelocity(p, new THREE.Vector3(...def.target), def.apex, this.gravity);
+        const pts: THREE.Vector3[] = [];
+        const tEnd = (2 * v.y) / this.gravity + 2;
+        for (let t = 0; t <= tEnd; t += 0.05) {
+          const w = new THREE.Vector3(p.x + v.x * t, p.y + v.y * t - 0.5 * this.gravity * t * t, p.z + v.z * t);
+          if (t > 0.2 && w.y < def.target[1] - 0.5) break;
+          pts.push(w.sub(p).applyQuaternion(q.clone().invert()));
+        }
+        group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color, dashSize: 0.5, gapSize: 0.4 })));
+        (group.children[1] as THREE.Line).computeLineDistances();
+        return { def, object: place(group), shapes: [] };
+      }
+      case 'accelPad': {
+        const color = colorNumber(def.color);
+        const [w, l] = def.size;
+        const group = new THREE.Group();
+        const plane = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2),
+          new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.35 }),
+        );
+        plane.position.y = 0.02;
+        group.add(plane);
+        // chevrons pointing along local -Z
+        for (let i = 0; i < 3; i++) {
+          const z = l / 2 - (l / 3) * (i + 0.5);
+          const pts = [new THREE.Vector3(-w * 0.35, 0.03, z + 0.4), new THREE.Vector3(0, 0.03, z - 0.4), new THREE.Vector3(w * 0.35, 0.03, z + 0.4)];
+          group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color })));
+        }
+        return { def, object: place(group), shapes: [] };
+      }
+      case 'spawn': {
+        const group = new THREE.Group();
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.6, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        ring.position.y = 0.02;
+        group.add(ring);
+        group.visible = import.meta.env?.DEV ?? false;
+        return { def, object: place(group), shapes: [] };
+      }
+      case 'dynamicBox': {
+        const color = colorNumber(def.color);
+        const mesh = this.withEdges(new THREE.Mesh(new THREE.BoxGeometry(...def.size), this.material(color)), color);
+        const body = this.physics.createBody(BodyType.Dynamic, pq.p, pq.q);
+        const shape = this.physics.addBox(body, { x: def.size[0] / 2, y: def.size[1] / 2, z: def.size[2] / 2 }, { density: def.density });
+        return { def, object: place(mesh), body, shapes: [shape] };
+      }
+    }
+  }
+}
