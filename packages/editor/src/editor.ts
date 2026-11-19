@@ -5,6 +5,7 @@
 import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
 import { parseEntity, type Entity, type EntityType, type ZoneChange, type ZoneRuntime } from '@game/engine';
+import { CurveTool } from './curve-tool';
 import { Gizmo } from './gizmo';
 import { History } from './history';
 import { button, renderInspector } from './inspector';
@@ -28,6 +29,7 @@ const SESSION_KEY = 'game-editor';
 const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'box', label: 'Box' },
   { type: 'ramp', label: 'Surf ramp' },
+  { type: 'curveRamp', label: 'Curve ramp' },
   { type: 'jumpPad', label: 'Jump pad' },
   { type: 'accelZone', label: 'Accel zone' },
   { type: 'dynamicBox', label: 'Crate' },
@@ -35,7 +37,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
 ];
 const HELP =
   'RMB drag look · RMB+WASD/QE fly (shift fast, wheel speed) · LMB select · drag arrows/squares to move, arcs to rotate · F focus · ' +
-  'Del delete · ⌘D duplicate · ⌘Z / ⇧⌘Z undo/redo · ⌘S save · P play here · ` close';
+  'N draw curve points · Del delete · ⌘D duplicate · ⌘Z / ⇧⌘Z undo/redo · ⌘S save · P play here · ` close';
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -57,6 +59,7 @@ export class Editor {
   private snap = true;
   private space: 'world' | 'local' = 'world';
   private gizmo: Gizmo;
+  private curve: CurveTool;
   private selBox = new THREE.BoxHelper(new THREE.Object3D(), 0x00ffff);
   private raycaster = new THREE.Raycaster();
   private history: History;
@@ -81,11 +84,24 @@ export class Editor {
     this.history.onChange = () => this.updateToolbar();
 
     this.gizmo = new Gizmo(this.camera, canvas, {
-      onChange: () => this.selBox.update(),
-      onCommit: () => this.commitGizmo(),
+      onChange: () => (this.gizmo.object === this.curve.proxy ? this.curve.dragControl() : this.selBox.update()),
+      onCommit: () => (this.gizmo.object === this.curve.proxy ? this.curve.commitDrag() : this.commitGizmo()),
     });
     this.gizmo.enabled = false;
     host.scene.add(this.gizmo.root);
+    this.curve = new CurveTool({
+      zone: () => host.zone(),
+      history: this.history,
+      camera: this.camera,
+      dom: canvas,
+      keys: this.keys,
+      toast: (m, e) => this.toast(m, e),
+      controlChanged: () => {
+        this.reattach();
+        this.queueRefresh();
+      },
+    });
+    host.scene.add(this.curve.overlay, this.curve.proxy);
     this.selBox.visible = false;
     host.scene.add(this.selBox);
     this.applySnap();
@@ -143,6 +159,8 @@ export class Editor {
     this.looking = false;
     this.picking = null;
     this.ui.root.style.display = 'none';
+    this.curve.drawing = false;
+    this.curve.sync(null);
     this.gizmo.enabled = false;
     this.gizmo.detach();
     this.selBox.visible = false;
@@ -174,6 +192,8 @@ export class Editor {
     }
     this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     this.camera.updateMatrixWorld();
+    if (this.curve.hasControl && !this.gizmo.dragging) this.curve.placeProxy();
+    this.curve.update();
     this.gizmo.update();
     if (this.selBox.visible) this.selBox.update();
     this.persistT += dt;
@@ -213,6 +233,11 @@ export class Editor {
 
   select(id: string | null) {
     if (id && !this.host.zone().entities.has(id)) throw new Error(`No entity "${id}"`);
+    if (id !== null && id === this.selected && this.curve.hasControl) {
+      // Clicking the curve ramp itself while editing a point goes back to editing the whole ramp
+      this.curve.selectControl(null);
+      return;
+    }
     this.selected = id;
     this.picking = null;
     this.reattach();
@@ -237,6 +262,18 @@ export class Editor {
         break;
       case 'ramp':
         def = { length: 30, halfWidth: 5, angle: 60, position: at(), rotation: [0, yawDeg, 0] };
+        break;
+      case 'curveRamp':
+        // A drop, a turn and a rise: a starting shape to edit
+        def = {
+          position: at(),
+          rotation: [0, yawDeg, 0],
+          points: [
+            { p: [0, 14, 0], out: [0, -2, -12] },
+            { p: [6, 4, -40], in: [-4, 0, 12], out: [4, 0, -12] },
+            { p: [30, 12, -70], in: [-12, -2, 4] },
+          ],
+        };
         break;
       case 'jumpPad': {
         const ahead = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).multiplyScalar(15).add(p);
@@ -363,12 +400,23 @@ export class Editor {
 
   /** Re-bind gizmo and selection box to the current object for the selected id (objects are rebuilt on edit). */
   private reattach() {
+    this.curve.sync(this.active ? this.selected : null);
     const inst = this.selected ? this.host.zone().entities.get(this.selected) : undefined;
     if (!inst || !this.active) {
       this.gizmo.detach();
       this.selBox.visible = false;
       return;
     }
+    if (this.curve.hasControl) {
+      // Editing one curve control: the gizmo moves it (no rotation)
+      this.curve.placeProxy();
+      if (this.gizmo.object !== this.curve.proxy) this.gizmo.attach(this.curve.proxy);
+      this.gizmo.showRotate = false;
+      this.selBox.setFromObject(inst.object);
+      this.selBox.visible = true;
+      return;
+    }
+    this.gizmo.showRotate = true;
     if (this.gizmo.object !== inst.object) this.gizmo.attach(inst.object);
     this.selBox.setFromObject(inst.object);
     this.selBox.visible = true;
@@ -396,12 +444,15 @@ export class Editor {
       this.looking = true;
       this.host.renderer.domElement.setPointerCapture(e.pointerId);
     } else if (e.button === 0) {
+      if (this.curve.penDown(e)) return; // draw mode: place a curve point
       this.down = { x: e.clientX, y: e.clientY };
     }
   };
 
   private onPointerMove = (e: PointerEvent) => {
-    if (!this.active || !this.looking) return;
+    if (!this.active) return;
+    if (this.curve.penMove(e)) return;
+    if (!this.looking) return;
     this.yaw -= e.movementX * 0.003;
     this.pitch = THREE.MathUtils.clamp(this.pitch - e.movementY * 0.003, -1.55, 1.55);
   };
@@ -412,6 +463,7 @@ export class Editor {
       this.looking = false;
       return;
     }
+    if (e.button === 0 && this.curve.penUp()) return;
     if (e.button !== 0 || !this.down) return;
     const moved = Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y);
     this.down = null;
@@ -443,6 +495,7 @@ export class Editor {
       if (hit) this.finishPick(new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z));
       return;
     }
+    if (this.curve.pick(this.raycaster)) return; // curve anchor/handle of the selected curve ramp
     const hits = this.raycaster.intersectObjects(this.host.zone().root.children, true);
     for (const h of hits) {
       let o: THREE.Object3D | null = h.object;
@@ -469,6 +522,11 @@ export class Editor {
     if (typing) return;
     this.keys.add(e.code);
     if (this.looking) return; // WASD/QE fly while RMB is held
+    if (!mod && this.curve.onKey(e)) {
+      e.preventDefault();
+      this.queueRefresh();
+      return;
+    }
     if (mod && e.code === 'KeyZ') {
       e.preventDefault();
       if (e.shiftKey) this.redo();
@@ -617,7 +675,8 @@ export class Editor {
   private refreshInspector() {
     if (!this.active) return;
     const def: Entity | null = (this.selected && this.host.zone().entities.get(this.selected)?.def) || null;
-    renderInspector(this.ui.inspector, def, {
+    const el = this.ui.inspector;
+    renderInspector(el, def, {
       patch: (id, patch) => this.history.update(id, patch),
       rename: (from, to) => {
         if (!to) throw new Error('id cannot be empty');
@@ -630,6 +689,7 @@ export class Editor {
         this.toast(`Click in the viewport to set ${key} (Esc cancels)`);
       },
     });
+    if (def?.type === 'curveRamp') this.curve.renderSection(el);
   }
 
   private updateToolbar() {

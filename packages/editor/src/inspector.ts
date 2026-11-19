@@ -62,6 +62,7 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
 
   for (const [key, prop] of Object.entries(schema.properties ?? {})) {
     if (key === 'type') continue;
+    if (prop.type === 'array' && !prop.prefixItems) continue; // lists of objects get custom UIs (e.g. curve points)
     const value = (def as Record<string, unknown>)[key];
     const row = div('ed-row', '');
     row.append(div('ed-label', LABELS[key] ?? key));

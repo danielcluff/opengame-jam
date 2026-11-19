@@ -34,6 +34,17 @@ export class History {
     return after;
   }
 
+  /**
+   * Record a change that was already applied live (e.g. while dragging a curve handle), so it
+   * becomes one undo step from `before` to `after`.
+   */
+  record(id: string, before: Entity, after: Entity) {
+    if (JSON.stringify(before) === JSON.stringify(after)) return;
+    this.undoStack.push([{ kind: 'set', id, before, after }]);
+    this.redoStack = [];
+    this.onChange?.();
+  }
+
   undo() {
     const group = this.undoStack.pop();
     if (!group) return false;

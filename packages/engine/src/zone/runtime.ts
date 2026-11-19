@@ -2,6 +2,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
+import { buildCurveRamp } from './curve';
 import { colorNumber, parseEntity, parseZone, type Entity, type Zone } from './schema';
 
 export interface EntityInstance {
@@ -283,6 +284,15 @@ export class ZoneRuntime {
         const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0 });
         this.surfaces.set(shape, { entityId: def.id, surface: 'default' });
         return { def, object: place(mesh), body, shapes: [shape] };
+      }
+      case 'curveRamp': {
+        const color = colorNumber(def.color);
+        const g = buildCurveRamp(def);
+        const mesh = this.withEdges(new THREE.Mesh(g.render, this.material(color)), color);
+        const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
+        const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0 });
+        if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: 'default' });
+        return { def, object: place(mesh), body, shapes: shape >= 0 ? [shape] : [] };
       }
       case 'jumpPad': {
         const color = colorNumber(def.color);

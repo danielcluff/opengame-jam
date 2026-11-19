@@ -63,6 +63,33 @@ export const AccelZoneEntity = z.object({
   color: Color.default(0x00ff88),
 });
 
+/** Bézier anchor for curve ramps. `in`/`out` are handle offsets from `p`; zero handles = straight. */
+export const CurvePoint = z.object({
+  p: Vec3,
+  in: Vec3.default([0, 0, 0]),
+  out: Vec3.default([0, 0, 0]),
+  /** Bank angle in degrees around the curve direction (positive = right side down). */
+  roll: z.number().default(0),
+});
+
+/**
+ * Curve ramp: a cross-section swept along a chain of cubic Bézier segments (local space).
+ * profile "surf": wedge with its base on the curve, sides at `angle` (> ~46° is surfable).
+ * profile "flat": strip with its top surface on the curve, `thickness` deep.
+ */
+export const CurveRampEntity = z.object({
+  ...base,
+  type: z.literal('curveRamp'),
+  points: z.array(CurvePoint).min(2),
+  profile: z.enum(['surf', 'flat']).default('surf'),
+  halfWidth: z.number().positive().default(5),
+  angle: z.number().gt(0).lt(90).default(60),
+  thickness: z.number().positive().default(1),
+  /** Samples per meter along the curve. */
+  resolution: z.number().positive().max(8).default(1),
+  color: Color.default(0xff00ff),
+});
+
 export const SpawnEntity = z.object({
   ...base,
   type: z.literal('spawn'),
@@ -80,6 +107,7 @@ export const DynamicBoxEntity = z.object({
 export const Entity = z.discriminatedUnion('type', [
   BoxEntity,
   RampEntity,
+  CurveRampEntity,
   JumpPadEntity,
   AccelZoneEntity,
   SpawnEntity,
@@ -137,6 +165,14 @@ const defaultsByType: Record<string, Record<string, unknown>> = (() => {
   return out;
 })();
 
+function compactPoint(pt: { p: Vec3; in: Vec3; out: Vec3; roll: number }) {
+  const o: Record<string, unknown> = { p: pt.p };
+  if (pt.in.some((n) => n !== 0)) o.in = pt.in;
+  if (pt.out.some((n) => n !== 0)) o.out = pt.out;
+  if (pt.roll !== 0) o.roll = pt.roll;
+  return o;
+}
+
 export function serializeZone(zone: Zone): string {
   const entities = zone.entities.map((e) => {
     const rec = e as Record<string, unknown>;
@@ -144,9 +180,10 @@ export function serializeZone(zone: Zone): string {
     const keys = [...FIRST_KEYS, ...Object.keys(rec).filter((k) => !FIRST_KEYS.includes(k))];
     const out: Record<string, unknown> = {};
     for (const k of keys) {
-      const v = rec[k];
+      let v = rec[k];
       if (v === undefined) continue;
       if (k in defaults && JSON.stringify(defaults[k]) === JSON.stringify(v)) continue;
+      if (k === 'points' && Array.isArray(v)) v = v.map(compactPoint);
       out[k] = v;
     }
     return out;
@@ -156,8 +193,16 @@ export function serializeZone(zone: Zone): string {
     null,
     2,
   );
-  // Collapse arrays of plain numbers onto one line: [0, 0.05, 15]
-  return json.replace(/\[\n\s+(-?[\d.eE+-]+(?:,\n\s+-?[\d.eE+-]+)*)\n\s+\]/g, (_, inner: string) => `[${inner.split(/,\n\s+/).join(', ')}]`) + '\n';
+  return (
+    json
+      // Arrays of plain numbers on one line: [0, 0.05, 15]
+      .replace(/\[\n\s+(-?[\d.eE+-]+(?:,\n\s+-?[\d.eE+-]+)*)\n\s+\]/g, (_, inner: string) => `[${inner.split(/,\n\s+/).join(', ')}]`)
+      // Curve points on one line: { "p": [..], "out": [..] }
+      .replace(
+        /\{\n\s+("p": \[[^\]\n]*\](?:,\n\s+"(?:in|out|roll)": (?:\[[^\]\n]*\]|-?[\d.eE+-]+))*)\n\s+\}/g,
+        (_, inner: string) => `{ ${inner.split(/,\n\s+/).join(', ')} }`,
+      ) + '\n'
+  );
 }
 
 export function colorNumber(c: z.infer<typeof Color>): number {

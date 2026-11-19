@@ -17,6 +17,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
 - `packages/editor`: in-game level editor (dev builds only, toggle with the backquote key). Fly camera, gizmos,
   outliner, schema-driven inspector, palette, undo/redo, save (⌘S) via a Vite dev endpoint, "Play here" (P).
   MCP `editor_view` opens it and aims its camera, so `screenshot` can show a build from any angle.
+  Curve ramps (`curveRamp`): select one, click anchors/handles to edit, N = draw mode (click to add, drag for handles),
+  Alt-drag breaks a handle's mirror. Geometry/colliders come from `packages/engine/src/zone/curve.ts`.
 - `apps/sandbox`: dev entry point. `pnpm dev` → http://localhost:5173 (`?zone=<id>`). `window.__sandbox` exposes internals.
 - `content/zones/<id>/zone.json`: level data, served at runtime (Vite `publicDir`) and shipped in the build.
   Always write zone files through `serializeZone` (editor save, MCP zone tools do): defaults dropped, stable key order, inline vectors.
