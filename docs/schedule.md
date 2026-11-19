@@ -9,7 +9,7 @@ as buffer (re-submissions are allowed until close, and each one goes back throug
 - [~] ~~Physics interface so Rapier could be swapped in~~ (not needed: Box3D works)
 - [x] Player controller: Q3 ground/air movement, strafe-jump, **surf**, jump/accel pads, skate surfaces, fixed tick + interpolation (feel tuning still open)
 - [x] Third-person spring-arm camera (character on right third line), crosshair aim ray
-- [x] Grey-box movement test map (surf ramps, pads, skate floor). Halfpipe still to do
+- [x] Grey-box movement test map (surf ramps, pads, skate floor, skate halfpipe)
 - [x] `zone.json` schema + loader (live edit support)
 - [x] MCP server + WebSocket bridge: zone file tools, live entity edits, screenshot, scripted movement runs, tuning
 - [ ] Private test deploy to check load path, headers, `og:ready` (needs your approval)
@@ -20,7 +20,7 @@ as buffer (re-submissions are allowed until close, and each one goes back throug
 - [ ] Weapons framework + Pinger, Packet Burst, Fork Bomb (rocket jump), Root Access
 - [ ] Damage/parts model, hit feedback (hit markers, damage numbers, sounds)
 - [ ] Bit Crawlers (swarm path) + Glitch Drones
-- [x] Editor v1: gizmos, palette, outliner, inspector, undo/redo, save to disk, play-in-editor (surf-angle debug view still to do)
+- [x] Editor v1: gizmos, palette, outliner, inspector, undo/redo, save to disk, play-in-editor, surf-angle (Slopes) view
 - [ ] Zone streaming: hub ↔ connector ↔ arena
 - [ ] **Boss 1 prototype** (Garbage Collector): armor plates → weak point, 2 phases
 - [ ] Toon shader + neon world material v1, bloom

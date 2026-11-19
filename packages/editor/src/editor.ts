@@ -7,6 +7,7 @@ import type { Physics } from '@game/box3d-wasm';
 import { parseEntity, type Entity, type EntityType, type ZoneChange, type ZoneRuntime } from '@game/engine';
 import { CurveTool } from './curve-tool';
 import { Gizmo } from './gizmo';
+import { SLOPE_LEGEND, SlopeView } from './slope-view';
 import { groupBounds, groupMembers, transformDef, uniqueGroupName, uniqueIdAgainst } from './groups';
 import { History } from './history';
 import { button, renderInspector } from './inspector';
@@ -67,6 +68,7 @@ export class Editor {
   private space: 'world' | 'local' = 'world';
   private gizmo: Gizmo;
   private curve: CurveTool;
+  private slopes = new SlopeView();
   private groupProxy = new THREE.Object3D();
   private groupBox = new THREE.Box3Helper(new THREE.Box3(), 0x00ffff);
   private groupDrag: { pivot: THREE.Vector3; members: { id: string; def: Entity; pos: THREE.Vector3; quat: THREE.Quaternion }[] } | null = null;
@@ -157,6 +159,7 @@ export class Editor {
     this.unsubscribe?.();
     this.unsubscribe = zone.onChange((c) => this.onZoneChange(c));
     zone.editorView = this.active;
+    if (this.active) this.slopes.apply(zone);
     this.history.clear();
     this.dirty = false;
     if (this.selected && !zone.entities.has(this.selected)) this.selected = null;
@@ -175,6 +178,7 @@ export class Editor {
     if (!this.hasView) this.copyGameView();
     this.host.zone().resetDynamics();
     this.host.zone().editorView = true;
+    this.slopes.apply(this.host.zone());
     const fog = this.host.scene.fog;
     if (fog instanceof THREE.Fog) {
       this.gameFog = { near: fog.near, far: fog.far };
@@ -198,6 +202,12 @@ export class Editor {
     this.picking = null;
     this.ui.root.style.display = 'none';
     this.host.zone().editorView = false;
+    if (this.slopes.enabled) {
+      // back to normal materials while playing; re-applied on open
+      this.slopes.enabled = false;
+      this.slopes.apply(this.host.zone());
+      this.slopes.enabled = true;
+    }
     const fog = this.host.scene.fog;
     if (fog instanceof THREE.Fog && this.gameFog) {
       fog.near = this.gameFog.near;
@@ -554,6 +564,7 @@ export class Editor {
 
   private onZoneChange(c: ZoneChange) {
     this.dirty = true;
+    if (this.slopes.enabled && this.active) this.slopes.apply(this.host.zone());
     if (c.kind === 'rename' && c.from === this.selected) this.selected = c.id;
     if (c.kind === 'remove' && c.id === this.selected) this.selected = null;
     if (this.selectedGroup && !groupMembers(this.host.zone(), this.selectedGroup).length) this.selectedGroup = null;
@@ -804,6 +815,13 @@ export class Editor {
       this.applySnap();
       this.updateToolbar();
     });
+    add('slopes', 'Slopes', SLOPE_LEGEND, () => {
+      this.slopes.enabled = !this.slopes.enabled;
+      this.slopes.apply(this.host.zone());
+      this.updateToolbar();
+      this.persist();
+      if (this.slopes.enabled) this.toast(SLOPE_LEGEND);
+    });
     sep();
     add('undo', 'Undo', 'Undo (⌘Z)', () => this.undo());
     add('redo', 'Redo', 'Redo (⇧⌘Z)', () => this.redo());
@@ -979,6 +997,7 @@ export class Editor {
     const b = this.ui.buttons;
     b.space.textContent = this.space === 'world' ? 'World' : 'Local';
     b.snap.classList.toggle('on', this.snap);
+    b.slopes.classList.toggle('on', this.slopes.enabled);
     b.undo.disabled = !this.history.canUndo;
     b.redo.disabled = !this.history.canRedo;
     this.ui.save.textContent = this.dirty ? 'Save •' : 'Save';
@@ -1011,6 +1030,7 @@ export class Editor {
           selected: this.selected,
           selectedGroup: this.selectedGroup,
           expandedGroups: [...this.expandedGroups],
+          slopeView: this.slopes.enabled,
           hasView: this.hasView,
         }),
       );
@@ -1032,6 +1052,7 @@ export class Editor {
       this.selected = s.selected ?? null;
       this.selectedGroup = s.selectedGroup ?? null;
       this.expandedGroups = new Set(s.expandedGroups ?? []);
+      this.slopes.enabled = Boolean(s.slopeView);
       return Boolean(s.open);
     } catch {
       return false;
