@@ -114,6 +114,48 @@ export function parseEntity(data: unknown): Entity {
   return r.data;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Canonical file format: default values dropped, stable key order, number arrays on one line.
+// Every writer (editor save, MCP zone tools) goes through this so diffs stay small.
+
+const FIRST_KEYS = ['id', 'name', 'type', 'position', 'rotation'];
+
+const defaultsByType: Record<string, Record<string, unknown>> = (() => {
+  const js = z.toJSONSchema(Entity, { io: 'input' }) as {
+    oneOf?: { properties: Record<string, { const?: unknown; default?: unknown }> }[];
+  };
+  const out: Record<string, Record<string, unknown>> = {};
+  for (const s of js.oneOf ?? []) {
+    const d: Record<string, unknown> = {};
+    for (const [k, p] of Object.entries(s.properties)) if (p.default !== undefined) d[k] = p.default;
+    out[String(s.properties.type.const)] = d;
+  }
+  return out;
+})();
+
+export function serializeZone(zone: Zone): string {
+  const entities = zone.entities.map((e) => {
+    const rec = e as Record<string, unknown>;
+    const defaults = defaultsByType[e.type] ?? {};
+    const keys = [...FIRST_KEYS, ...Object.keys(rec).filter((k) => !FIRST_KEYS.includes(k))];
+    const out: Record<string, unknown> = {};
+    for (const k of keys) {
+      const v = rec[k];
+      if (v === undefined) continue;
+      if (k in defaults && JSON.stringify(defaults[k]) === JSON.stringify(v)) continue;
+      out[k] = v;
+    }
+    return out;
+  });
+  const json = JSON.stringify(
+    { version: zone.version, id: zone.id, name: zone.name, neighbours: zone.neighbours, entities },
+    null,
+    2,
+  );
+  // Collapse arrays of plain numbers onto one line: [0, 0.05, 15]
+  return json.replace(/\[\n\s+(-?[\d.eE+-]+(?:,\n\s+-?[\d.eE+-]+)*)\n\s+\]/g, (_, inner: string) => `[${inner.split(/,\n\s+/).join(', ')}]`) + '\n';
+}
+
 export function colorNumber(c: z.infer<typeof Color>): number {
   return typeof c === 'number' ? c : parseInt(c.slice(1), 16);
 }

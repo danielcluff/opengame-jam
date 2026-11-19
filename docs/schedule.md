@@ -20,7 +20,7 @@ as buffer (re-submissions are allowed until close, and each one goes back throug
 - [ ] Weapons framework + Pinger, Packet Burst, Fork Bomb (rocket jump), Root Access
 - [ ] Damage/parts model, hit feedback (hit markers, damage numbers, sounds)
 - [ ] Bit Crawlers (swarm path) + Glitch Drones
-- [ ] Editor v1: gizmos, prefab palette, save to disk, play-in-editor, surf-angle debug view
+- [x] Editor v1: gizmos, palette, outliner, inspector, undo/redo, save to disk, play-in-editor (surf-angle debug view still to do)
 - [ ] Zone streaming: hub ↔ connector ↔ arena
 - [ ] **Boss 1 prototype** (Garbage Collector): armor plates → weak point, 2 phases
 - [ ] Toon shader + neon world material v1, bloom

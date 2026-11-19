@@ -50,6 +50,12 @@ export function jumpPadVelocity(from: THREE.Vector3, target: THREE.Vector3, apex
   return new THREE.Vector3((target.x - from.x) / t, vy, (target.z - from.z) / t);
 }
 
+export type ZoneChange =
+  | { kind: 'spawn'; id: string }
+  | { kind: 'remove'; id: string }
+  | { kind: 'update'; id: string }
+  | { kind: 'rename'; id: string; from: string };
+
 export class ZoneRuntime {
   readonly root = new THREE.Group();
   readonly entities = new Map<string, EntityInstance>();
@@ -58,6 +64,7 @@ export class ZoneRuntime {
   private reader?: ReturnType<Physics['createTransformReader']>;
   private dynamicIds: string[] = [];
   private materials = new Map<number, THREE.Material>();
+  private listeners = new Set<(c: ZoneChange) => void>();
 
   constructor(
     private scene: THREE.Scene,
@@ -91,6 +98,23 @@ export class ZoneRuntime {
     return { position: new THREE.Vector3(0, 1, 0), yaw: 0 };
   }
 
+  /** Subscribe to entity changes (editor outliner, etc.). Returns an unsubscribe function. */
+  onChange(fn: (c: ZoneChange) => void) {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  private emit(c: ZoneChange) {
+    for (const fn of this.listeners) fn(c);
+  }
+
+  /** An id not used yet: base, base-2, base-3, ... */
+  uniqueId(base: string) {
+    if (!this.entities.has(base)) return base;
+    const stem = base.replace(/-\d+$/, '');
+    for (let i = 2; ; i++) if (!this.entities.has(`${stem}-${i}`)) return `${stem}-${i}`;
+  }
+
   surfaceOf(shape: number): SurfaceInfo | undefined {
     return this.surfaces.get(shape);
   }
@@ -103,20 +127,17 @@ export class ZoneRuntime {
     this.entities.set(def.id, inst);
     this.root.add(inst.object);
     if (def.type === 'dynamicBox') this.rebuildReader();
+    this.emit({ kind: 'spawn', id: def.id });
     return inst;
   }
 
   remove(id: string) {
     const inst = this.entities.get(id);
     if (!inst) throw new Error(`No entity "${id}"`);
-    if (inst.body !== undefined) this.physics.destroyBody(inst.body);
-    for (const s of inst.shapes) this.surfaces.delete(s);
-    inst.object.removeFromParent();
-    inst.object.traverse((o) => {
-      if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments || o instanceof THREE.Line) o.geometry.dispose();
-    });
+    this.destroyInstance(inst);
     this.entities.delete(id);
     if (inst.def.type === 'dynamicBox') this.rebuildReader();
+    this.emit({ kind: 'remove', id });
   }
 
   /** Shallow-merge a patch into an entity and rebuild it. Type cannot change. */
@@ -124,9 +145,68 @@ export class ZoneRuntime {
     const inst = this.entities.get(id);
     if (!inst) throw new Error(`No entity "${id}"`);
     const next = parseEntity({ ...inst.def, ...patch, id, type: inst.def.type });
-    this.remove(id);
-    this.spawn(next);
+    this.swap(id, next);
+    this.emit({ kind: 'update', id });
     return next;
+  }
+
+  /** Set an entity's full definition: creates, replaces or (def = null) removes it. Used by undo/redo. */
+  replace(id: string, def: Entity | null) {
+    if (def === null) {
+      if (this.entities.has(id)) this.remove(id);
+      return;
+    }
+    const parsed = parseEntity(def);
+    if (!this.entities.has(id)) {
+      this.spawn(parsed);
+      return;
+    }
+    this.swap(id, parsed);
+    this.emit({ kind: 'update', id });
+  }
+
+  rename(from: string, to: string): Entity {
+    const inst = this.entities.get(from);
+    if (!inst) throw new Error(`No entity "${from}"`);
+    if (from === to) return inst.def;
+    if (this.entities.has(to)) throw new Error(`Entity "${to}" already exists`);
+    const next = parseEntity({ ...inst.def, id: to });
+    // Rebuild the map so the renamed entity keeps its position in the order
+    const entries = [...this.entities.entries()];
+    this.destroyInstance(inst);
+    const built = this.build(next);
+    this.root.add(built.object);
+    this.entities.clear();
+    for (const [k, v] of entries) this.entities.set(k === from ? to : k, k === from ? built : v);
+    if (next.type === 'dynamicBox') this.rebuildReader();
+    this.emit({ kind: 'rename', id: to, from });
+    return next;
+  }
+
+  /** Put dynamic bodies back at their authored transforms (e.g. when returning to the editor). */
+  resetDynamics() {
+    for (const inst of [...this.entities.values()]) {
+      if (inst.def.type === 'dynamicBox') this.swap(inst.def.id, inst.def);
+    }
+  }
+
+  private destroyInstance(inst: EntityInstance) {
+    if (inst.body !== undefined) this.physics.destroyBody(inst.body);
+    for (const s of inst.shapes) this.surfaces.delete(s);
+    inst.object.removeFromParent();
+    inst.object.traverse((o) => {
+      if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments || o instanceof THREE.Line) o.geometry.dispose();
+    });
+  }
+
+  /** Rebuild an existing entity from a new definition, keeping its place in the entity order. */
+  private swap(id: string, def: Entity) {
+    const old = this.entities.get(id)!;
+    this.destroyInstance(old);
+    const inst = this.build(def);
+    this.entities.set(id, inst); // existing key: Map keeps its position
+    this.root.add(inst.object);
+    if (def.type === 'dynamicBox' || old.def.type === 'dynamicBox') this.rebuildReader();
   }
 
   /** Copy dynamic body transforms to their meshes. Call once per rendered frame. */
@@ -214,7 +294,8 @@ export class ZoneRuntime {
         const tEnd = (2 * v.y) / this.gravity + 2;
         for (let t = 0; t <= tEnd; t += 0.05) {
           const w = new THREE.Vector3(p.x + v.x * t, p.y + v.y * t - 0.5 * this.gravity * t * t, p.z + v.z * t);
-          if (t > 0.2 && w.y < def.target[1] - 0.5) break;
+          const falling = v.y - this.gravity * t < 0;
+          if (falling && w.y < def.target[1] - 0.5) break;
           pts.push(w.sub(p).applyQuaternion(q.clone().invert()));
         }
         group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color, dashSize: 0.5, gapSize: 0.4 })));

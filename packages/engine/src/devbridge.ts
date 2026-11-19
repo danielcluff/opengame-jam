@@ -73,7 +73,8 @@ export class DevBridge {
 
   private scheduleReconnect() {
     if (this.stopped) return;
-    const delay = Math.min(1000 * 2 ** this.retry++, 5000);
+    // Browsers log every failed attempt as a console error, so back off to 10 s while the MCP server is down.
+    const delay = Math.min(1000 * 2 ** this.retry++, 10_000);
     setTimeout(() => this.connect(), delay);
   }
 }

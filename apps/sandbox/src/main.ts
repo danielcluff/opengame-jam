@@ -5,6 +5,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { DevBridge, ZoneRuntime, parseZone } from '@game/engine';
 import { PadSystem, Player, ThirdPersonCamera, cameraTuning, capsule, tuning, type Input } from '@game/game';
+import type { Editor } from '@game/editor';
 
 const TICK = 1 / 120;
 const hud = document.getElementById('hud')!;
@@ -18,6 +19,10 @@ async function fetchZone(id: string) {
 }
 
 async function main() {
+  // Dev tooling, created at the end of main(); declared first because the render loop reads them.
+  let editor: Editor | undefined;
+  let bridge: DevBridge | undefined;
+
   // ---------- renderer / scene ----------
   const renderer = new THREE.WebGPURenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -88,6 +93,7 @@ async function main() {
   const keys = new Set<string>();
   let scripted: Partial<Input> | null = null;
   addEventListener('keydown', (e) => {
+    if (editor?.active) return;
     keys.add(e.code);
     if (e.code === 'KeyR') respawn();
   });
@@ -95,6 +101,7 @@ async function main() {
   const canvas = renderer.domElement;
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('mousedown', (e) => {
+    if (editor?.active) return;
     if (document.pointerLockElement !== canvas) return void canvas.requestPointerLock();
     if (e.button === 0) fireRocket();
     if (e.button === 2) {
@@ -159,6 +166,10 @@ async function main() {
     physMs = 0;
 
   function render() {
+    if (editor?.active) {
+      renderer.render(scene, editor.camera);
+      return;
+    }
     zone.syncDynamics();
     if (thrownReader) {
       const xf = thrownReader.read();
@@ -184,6 +195,10 @@ async function main() {
     last = now;
     acc += frameDt;
     const ps = performance.now();
+    if (editor?.active) {
+      acc = 0; // simulation paused while editing
+      editor.update(frameDt);
+    }
     while (acc >= TICK) {
       tick(readInput());
       acc -= TICK;
@@ -212,7 +227,8 @@ async function main() {
       `${backend} · ${fps.toFixed(0)} fps · physics+move ${physMs.toFixed(2)} ms/frame · wasm init ${wasmMs.toFixed(0)} ms\n` +
       `zone ${zone.id} · state ${player.state.padEnd(6)} speed ${player.horizontalSpeed.toFixed(1)} m/s (${(player.horizontalSpeed * 32).toFixed(0)} u/s) · peak ${peakSpeed.toFixed(1)}\n` +
       `entities ${zone.entities.size} · awake bodies ${physics.awakeBodyCount}` +
-      (bridge ? ` · mcp ${bridge.connected ? 'connected' : 'offline'}` : '');
+      (bridge ? ` · mcp ${bridge.connected ? 'connected' : 'offline'}` : '') +
+      (editor ? ' · ` editor' : '');
   });
 
   // ---------- dev tooling ----------
@@ -267,10 +283,28 @@ async function main() {
     return { dataUrl: out.toDataURL('image/jpeg', quality), width: out.width, height: out.height };
   }
 
-  let bridge: DevBridge | undefined;
+  if (import.meta.env.DEV) {
+    const { Editor } = await import('@game/editor');
+    editor = new Editor({
+      renderer,
+      scene,
+      physics,
+      zone: () => zone,
+      gameCamera: camera,
+      play: (position, yaw) => {
+        player.teleport(position);
+        rig.yaw = yaw;
+        rig.pitch = 0;
+        keys.clear();
+      },
+      onOpenChange: (open) => document.body.classList.toggle('editing', open),
+    });
+    if (editor.restoreOpen) editor.open();
+  }
+
   if (import.meta.env.DEV) {
     bridge = new DevBridge({ app: 'sandbox', zone: zone.id, backend })
-      .on('status', () => ({ zone: zone.id, entities: zone.entities.size, backend, fps, physMs, player: playerState() }))
+      .on('status', () => ({ zone: zone.id, entities: zone.entities.size, backend, fps, physMs, player: playerState(), editor: editor?.state() }))
       .on('zone.get', () => zone.toJSON())
       .on('zone.list_entities', () =>
         [...zone.entities.values()].map(({ def }) => ({ id: def.id, type: def.type, name: def.name, position: def.position })),
@@ -287,6 +321,7 @@ async function main() {
         const next = parseZone(data);
         zone.dispose();
         zone = new ZoneRuntime(scene, physics, next, tuning.gravity);
+        editor?.attachZone(zone);
         respawn();
         return { zone: zone.id, entities: zone.entities.size };
       })
@@ -314,6 +349,14 @@ async function main() {
         return { movement: { ...tuning }, camera: { ...cameraTuning } };
       })
       .on('screenshot', ({ maxWidth, quality }) => screenshot(maxWidth, quality))
+      .on('editor.state', () => editor!.state())
+      .on('editor.view', ({ open, position, lookAt, select }) => {
+        if (open === true) editor!.open();
+        if (open === false) editor!.close();
+        if (position || lookAt) editor!.setView(position, lookAt);
+        if (select !== undefined) editor!.select(select);
+        return editor!.state();
+      })
       .start();
   }
 
@@ -326,6 +369,9 @@ async function main() {
       tuning,
       get zone() {
         return zone;
+      },
+      get editor() {
+        return editor;
       },
       setScripted: (i: Partial<Input> | null) => (scripted = i),
       runScript,

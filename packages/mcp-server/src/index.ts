@@ -9,7 +9,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { parseEntity, parseZone, type Zone } from '@game/engine/zone-schema';
+import { parseEntity, parseZone, serializeZone, type Zone } from '@game/engine/zone-schema';
 import { GameBridge, log } from './bridge.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -66,7 +66,7 @@ async function writeZone(id: string, data: unknown): Promise<Zone> {
   if (zone.id !== id) throw new Error(`Zone data has id "${zone.id}" but is being written as "${id}"`);
   const p = zonePath(id);
   await mkdir(path.dirname(p), { recursive: true });
-  await writeFile(p, JSON.stringify(zone, null, 2) + '\n');
+  await writeFile(p, serializeZone(zone));
   return zone;
 }
 
@@ -213,6 +213,23 @@ server.registerTool(
       const data = shot.dataUrl.replace(/^data:image\/jpeg;base64,/, '');
       return { content: [{ type: 'image', data, mimeType: 'image/jpeg' }, { type: 'text', text: `${shot.width}×${shot.height}` }] };
     }),
+);
+
+server.registerTool(
+  'editor_view',
+  {
+    description:
+      'Open/close the in-game editor, aim its free camera, and/or select an entity. With no arguments it returns the editor state. ' +
+      'While the editor is open the game is paused and `screenshot` captures the editor camera, so use this to look at a build ' +
+      'from any angle: e.g. {"open": true, "position": [0, 30, 40], "lookAt": [0, 0, -40]}. Close it to return to the player view.',
+    inputSchema: {
+      open: z.boolean().optional(),
+      position: z.tuple([z.number(), z.number(), z.number()]).optional(),
+      lookAt: z.tuple([z.number(), z.number(), z.number()]).optional(),
+      select: z.string().nullable().optional().describe('Entity id to select, or null to clear'),
+    },
+  },
+  (p) => attempt(async () => text(await bridge.call('editor.view', p))),
 );
 
 server.registerTool(
