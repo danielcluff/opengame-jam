@@ -100,6 +100,8 @@ async function main() {
   combat.respawn();
   combat.onPlayerDeath = (reason) => die(reason);
   let firing = false;
+  /** Melee button went down since the last tick (consumed by the next tick). */
+  let meleePress = false;
 
   const playerMesh = new THREE.Mesh(
     new THREE.CapsuleGeometry(capsule.radius, capsule.c2.y - capsule.c1.y, 6, 12),
@@ -130,7 +132,9 @@ async function main() {
     if (editor?.active) return;
     keys.add(e.code);
     if (e.code === 'KeyR') respawn();
-    if (e.code === 'KeyH') combat.setStowed(!combat.stowed);
+    if (e.code === 'KeyG') combat.setStowed(!combat.stowed);
+    if (e.code === 'KeyF' && !e.repeat) meleePress = true;
+    if (e.code === 'KeyV') combat.cycleMelee();
     const slot = /^Digit([1-9])$/.exec(e.code);
     if (slot) combat.selectSlot(Number(slot[1]));
   });
@@ -157,7 +161,7 @@ async function main() {
   // Weapon scroll: trackpads send dozens of small wheel events per swipe (plus momentum). Accumulate
   // until a notch-sized delta, then step once and ignore the wheel for a moment.
   const WHEEL_STEP = 40; // pixels of delta per weapon step
-  const WHEEL_COOLDOWN = 160; // ms between steps
+  const WHEEL_COOLDOWN = 50; // ms between steps
   let wheelAcc = 0;
   let wheelLast = 0;
   canvas.addEventListener(
@@ -192,6 +196,7 @@ async function main() {
       jump: keys.has('Space'),
       yaw: rig.yaw,
       fire: firing,
+      melee: meleePress,
     };
   }
 
@@ -199,7 +204,8 @@ async function main() {
   let peakSpeed = 0;
   function tick(input: Input) {
     player.tick(input, TICK);
-    combat.tick(TICK, !!input.fire);
+    combat.tick(TICK, !!input.fire, !!input.melee);
+    meleePress = false;
     rig.centered = combat.stowed;
     if (pads.tick(player) === 'killed') die('you fell');
     physics.step(TICK, 4);
@@ -289,6 +295,7 @@ async function main() {
     armor: Math.round(combat.health.armor * 10) / 10,
     weapon: combat.current,
     stowed: combat.stowed,
+    melee: combat.melee,
     weaponName: WEAPONS[combat.current].name,
     owned: [...combat.owned],
     ammo: { ...combat.ammo },
@@ -401,6 +408,10 @@ async function main() {
       })
       .on('combat.stow', ({ stowed }) => {
         combat.setStowed(stowed ?? !combat.stowed);
+        return combatState();
+      })
+      .on('combat.melee', ({ melee }) => {
+        if (melee) combat.setMelee(melee);
         return combatState();
       })
       .on('combat.select', ({ weapon }) => {

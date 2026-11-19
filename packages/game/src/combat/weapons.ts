@@ -25,13 +25,6 @@ interface Base {
   color: number;
 }
 
-export interface MeleeDef extends Base {
-  kind: 'melee';
-  damage: number;
-  range: number;
-  /** Half-angle of the hit cone in degrees. */
-  cone: number;
-}
 export interface HitscanDef extends Base {
   kind: 'hitscan';
   damage: number;
@@ -78,13 +71,15 @@ export interface BfgDef extends Base {
   damage: number;
   splashRadius: number;
   life: number;
-  /** Railgun shot through the core detonates the orb with this radius multiplier. */
+  /** Railgun shot through the core detonates the orb with this radius multiplier... */
   comboScale: number;
+  /** ...and this damage multiplier. */
+  comboDamageScale: number;
   /** Radius of the core the rail has to hit (a bit larger than the visual for fairness). */
   coreRadius: number;
 }
 
-export type WeaponDef = MeleeDef | HitscanDef | ProjectileDef | FlameDef | BeamDef | BfgDef;
+export type WeaponDef = HitscanDef | ProjectileDef | FlameDef | BeamDef | BfgDef;
 
 /** Rockets fire straight down when looking further down than this (degrees). */
 export const ROCKET_DOWN_AIM = -60;
@@ -93,56 +88,91 @@ export const ROCKET_DOWN_AIM = -60;
 export const KNOCKBACK_PER_DAMAGE = 5 / 32;
 
 export const WEAPONS: Record<WeaponId, WeaponDef> = {
-  killSwitch: {
-    id: 'killSwitch', slot: 1, name: 'Kill Switch', blurb: 'Melee. 100 damage up close.',
-    kind: 'melee', cooldown: 0.5, ammo: null, color: 0xff3355,
-    damage: 100, range: 2.2, cone: 40,
-  },
   pingFlood: {
-    id: 'pingFlood', slot: 2, name: 'Ping Flood', blurb: 'Rapid hitscan. Never runs out.',
+    id: 'pingFlood', slot: 1, name: 'Ping Flood', blurb: 'Rapid hitscan. Never runs out.',
     kind: 'hitscan', cooldown: 0.1, ammo: null, color: 0xffee66,
     damage: 7, range: 250, spread: 0.02, pierce: false,
   },
   bruteForce: {
-    id: 'bruteForce', slot: 3, name: 'Brute Force', blurb: 'Nailgun: a spray of 15 nails.',
+    id: 'bruteForce', slot: 2, name: 'Brute Force', blurb: 'Nailgun: a spray of 15 nails.',
     kind: 'projectile', cooldown: 1.0, ammo: { start: 10, max: 40, pickup: 10 }, color: 0xffaa55,
     pellets: 15, spread: 0.11, speed: 60, damage: 15, splashDamage: 0, splashRadius: 0, life: 2, size: 0.06, straightDown: false,
   },
   firewall: {
-    id: 'firewall', slot: 4, name: 'Firewall', blurb: 'Flamethrower. Burning ground denies areas.',
+    id: 'firewall', slot: 3, name: 'Firewall', blurb: 'Flamethrower. Burning ground denies areas.',
     kind: 'flame', cooldown: 0.05, ammo: { start: 100, max: 300, pickup: 50 }, color: 0xff6622,
     speed: 18, life: 0.55, radius: [0.25, 1.6], damage: 5,
     patch: { radius: 1.8, dps: 25, duration: 3, max: 24 },
   },
   forkBomb: {
-    id: 'forkBomb', slot: 5, name: 'Fork Bomb', blurb: 'Rocket launcher. Rocket jumps.',
+    id: 'forkBomb', slot: 4, name: 'Fork Bomb', blurb: 'Rocket launcher. Rocket jumps.',
     kind: 'projectile', cooldown: 0.8, ammo: { start: 10, max: 50, pickup: 5 }, color: 0xff8800,
     pellets: 1, spread: 0, speed: 28, damage: 100, splashDamage: 100, splashRadius: 3.75, life: 8, size: 0.15, straightDown: true,
   },
   botnet: {
-    id: 'botnet', slot: 6, name: 'Botnet', blurb: 'Beam that chains between nearby targets.',
+    id: 'botnet', slot: 5, name: 'Botnet', blurb: 'Beam that chains between nearby targets.',
     kind: 'beam', cooldown: 0.05, ammo: { start: 100, max: 200, pickup: 60 }, color: 0x66ccff,
     range: 24, damage: 8, chain: { jumps: 3, range: 6, falloff: 0.6 },
   },
   rootAccess: {
-    id: 'rootAccess', slot: 7, name: 'Root Access', blurb: 'Railgun. Pierces everything in line.',
+    id: 'rootAccess', slot: 6, name: 'Root Access', blurb: 'Railgun. Pierces everything in line.',
     kind: 'hitscan', cooldown: 1.5, ammo: { start: 10, max: 50, pickup: 5 }, color: 0x33ff99,
     damage: 100, range: 500, spread: 0, pierce: true,
   },
   bufferOverflow: {
-    id: 'bufferOverflow', slot: 8, name: 'Buffer Overflow', blurb: 'Plasma bolts with a little splash.',
+    id: 'bufferOverflow', slot: 7, name: 'Buffer Overflow', blurb: 'Plasma bolts with a little splash.',
     kind: 'projectile', cooldown: 0.1, ammo: { start: 50, max: 200, pickup: 30 }, color: 0x8866ff,
     pellets: 1, spread: 0, speed: 60, damage: 20, splashDamage: 15, splashRadius: 0.8, life: 4, size: 0.12, straightDown: false,
   },
   zeroDay: {
-    id: 'zeroDay', slot: 9, name: 'Zero Day', blurb: 'Slow orb. Rail its core for a 4x blast.',
+    id: 'zeroDay', slot: 8, name: 'Zero Day', blurb: 'Slow orb. Rail its core for a 4x blast.',
     kind: 'bfg', cooldown: 2.0, ammo: { start: 5, max: 15, pickup: 3 }, color: 0x44ff44,
     speed: 14, size: 0.6, damage: 200, splashRadius: 4.5, life: 10,
-    comboScale: 4, coreRadius: 0.9,
+    comboScale: 4, comboDamageScale: 2, coreRadius: 0.9,
   },
 };
 
 export const WEAPON_ORDER = (Object.values(WEAPONS) as WeaponDef[]).sort((a, b) => a.slot - b.slot).map((w) => w.id);
 
 /** What you respawn with. */
-export const START_LOADOUT: WeaponId[] = ['killSwitch', 'pingFlood'];
+export const START_LOADOUT: WeaponId[] = ['pingFlood'];
+
+// ---------------------------------------------------------------------------------------------
+// Melee: its own button (F), not a gun slot. One melee weapon is active at a time; the others
+// are swapped in (later: inventory / upgrades).
+
+export const MELEE_IDS = ['killSwitch', 'wiper', 'kernelPanic'] as const;
+export type MeleeId = (typeof MELEE_IDS)[number];
+
+export interface MeleeDef {
+  id: MeleeId;
+  name: string;
+  blurb: string;
+  /** single: the nearest target in front. aoe: everything within `range` around you. */
+  mode: 'single' | 'aoe';
+  damage: number;
+  /** Reach in meters (aoe: radius around the player). */
+  range: number;
+  /** Half-angle of the hit cone in degrees (single only). */
+  cone: number;
+  /** Seconds between attacks. */
+  cooldown: number;
+  /** Delay before the hit lands (heavy attacks telegraph). */
+  windup: number;
+  color: number;
+}
+
+export const MELEES: Record<MeleeId, MeleeDef> = {
+  killSwitch: {
+    id: 'killSwitch', name: 'Kill Switch', blurb: 'Balanced: single target, 200 damage.',
+    mode: 'single', damage: 200, range: 2.2, cone: 40, cooldown: 0.6, windup: 0, color: 0xff3355,
+  },
+  wiper: {
+    id: 'wiper', name: 'Wiper', blurb: 'Sweep: 50 damage to everything around you.',
+    mode: 'aoe', damage: 50, range: 4, cone: 180, cooldown: 0.7, windup: 0, color: 0x33ddff,
+  },
+  kernelPanic: {
+    id: 'kernelPanic', name: 'Kernel Panic', blurb: 'Heavy: slow, single target, 500 damage.',
+    mode: 'single', damage: 500, range: 2.4, cone: 35, cooldown: 1.5, windup: 0.35, color: 0xffaa00,
+  },
+};

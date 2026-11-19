@@ -33,6 +33,8 @@ export interface Input {
   yaw: number; // radians, camera yaw
   /** Primary fire held (used by combat, ignored by movement). */
   fire?: boolean;
+  /** Melee button pressed (used by combat). */
+  melee?: boolean;
 }
 
 export type MoveState = 'ground' | 'air' | 'surf';

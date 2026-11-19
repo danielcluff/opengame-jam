@@ -15,6 +15,8 @@ import { Sfx } from './sfx';
 import { Vfx } from './vfx';
 import {
   KNOCKBACK_PER_DAMAGE,
+  MELEE_IDS,
+  MELEES,
   ROCKET_DOWN_AIM,
   START_LOADOUT,
   WEAPON_ORDER,
@@ -24,6 +26,7 @@ import {
   type FlameDef,
   type HitscanDef,
   type MeleeDef,
+  type MeleeId,
   type ProjectileDef,
   type WeaponDef,
   type WeaponId,
@@ -107,6 +110,12 @@ export class Combat {
   private switchT = 0;
   /** Weapon holstered: can't fire, camera centers behind the player. */
   stowed = false;
+  /** Active melee weapon (the melee button uses this). */
+  melee: MeleeId = 'killSwitch';
+  private meleeCooldown = 0;
+  private windup: { t: number; def: MeleeDef } | null = null;
+  /** Guns can't fire for a moment after a melee swing. */
+  private gunLock = 0;
   private hitSoundT = 0;
   private projectiles: Projectile[] = [];
   private flames: Flame[] = [];
@@ -137,6 +146,9 @@ export class Combat {
     this.current = 'pingFlood';
     this.stowed = false;
     this.cooldowns = {};
+    this.meleeCooldown = 0;
+    this.windup = null;
+    this.gunLock = 0;
     if (this.devAllWeapons) this.giveAll();
   }
 
@@ -203,7 +215,8 @@ export class Combat {
   // ---------------------------------------------------------------------------------------------
   // Tick
 
-  tick(dt: number, firing: boolean) {
+  /** `meleePressed`: the melee button went down this tick (or is held, for scripted input). */
+  tick(dt: number, firing: boolean, meleePressed = false) {
     this.time += dt;
     for (const id in this.cooldowns) {
       const k = id as WeaponId;
@@ -214,7 +227,19 @@ export class Combat {
     this.syncDummies();
     this.touchPickups();
 
-    if (firing && !this.stowed && (this.cooldowns[this.current] ?? 0) <= 0 && this.switchT <= 0) this.fire();
+    this.meleeCooldown = Math.max(0, this.meleeCooldown - dt);
+    this.gunLock = Math.max(0, this.gunLock - dt);
+    if (this.windup) {
+      this.windup.t -= dt;
+      if (this.windup.t <= 0) {
+        const def = this.windup.def;
+        this.windup = null;
+        this.strike(def);
+      }
+    } else if (meleePressed && this.meleeCooldown <= 0) {
+      this.startMelee();
+    }
+    if (firing && !this.stowed && !this.windup && this.gunLock <= 0 && (this.cooldowns[this.current] ?? 0) <= 0 && this.switchT <= 0) this.fire();
 
     this.stepProjectiles(dt);
     this.stepFlames(dt);
@@ -232,9 +257,6 @@ export class Combat {
     this.cooldowns[this.current] = w.cooldown;
     this.stats.shots++;
     switch (w.kind) {
-      case 'melee':
-        this.melee(w);
-        break;
       case 'hitscan':
         this.hitscan(w);
         break;
@@ -268,12 +290,23 @@ export class Combat {
     if (w.kind === 'projectile' && w.straightDown && this.aimSource.pitch() <= THREE.MathUtils.degToRad(ROCKET_DOWN_AIM)) {
       return { muzzle, dir: new THREE.Vector3(0, -1, 0) };
     }
+    return this.aimRay();
+  }
+
+  /** Muzzle and direction toward what's under the crosshair. */
+  private aimRay() {
+    const muzzle = this.muzzle();
     const { origin, dir: camDir } = this.aimSource.ray();
     // Start the aim ray level with the player: ignore things between the shoulder camera and the player
     const skip = Math.max(0, muzzle.clone().sub(origin).dot(camDir));
     const from = origin.clone().addScaledVector(camDir, skip);
     const hit = this.cast(from, camDir, 500);
-    const target = hit ? v3(hit.point) : from.clone().addScaledVector(camDir, 500);
+    let target = hit ? v3(hit.point) : from.clone().addScaledVector(camDir, 500);
+    // Zero Day cores aren't physics shapes, so the crosshair ray goes straight through them. If it
+    // passes through one, aim at it: otherwise the shot (which leaves the shoulder, not the camera)
+    // crosses the orb off-center because of parallax, and only hits when aiming at its left side.
+    const orb = this.orbOnRay(from, camDir, target.distanceTo(from));
+    if (orb) target = orb.p.pos.clone();
     const dir = target.sub(muzzle).normalize();
     if (dir.dot(camDir) < 0.2) dir.copy(camDir); // target behind/beside the muzzle: shoot where the camera looks
     return { muzzle, dir };
@@ -415,24 +448,51 @@ export class Combat {
   // ---------------------------------------------------------------------------------------------
   // Weapons
 
-  private melee(w: MeleeDef) {
-    const chest = this.player.position;
-    const from = new THREE.Vector3(chest.x, chest.y + 1.0, chest.z);
-    const { dir } = this.aim(w);
-    const cone = Math.cos(THREE.MathUtils.degToRad(w.cone));
-    let best: { id: string; d: number } | null = null;
-    for (const { id, def } of this.aliveDummies()) {
-      const feet = { x: def.position[0], y: def.position[1], z: def.position[2] };
-      const d = this.surfaceDistance(from, feet);
-      if (d > w.range) continue;
-      const to = this.center(id).sub(from).normalize();
-      if (d > 0.3 && to.dot(dir) < cone) continue;
-      if (!best || d < best.d) best = { id, d };
-    }
-    const tip = from.clone().addScaledVector(dir, w.range);
-    this.vfx.line(from.clone().add(new THREE.Vector3(0, 0.3, 0)), tip, w.color, 0.12);
+  /** Swap the active melee weapon (later: inventory / upgrades decide what's available). */
+  setMelee(id: MeleeId) {
+    this.melee = id;
+    this.windup = null;
+    this.hud.message(`Melee: ${MELEES[id].name}`);
+  }
+
+  cycleMelee() {
+    this.setMelee(MELEE_IDS[(MELEE_IDS.indexOf(this.melee) + 1) % MELEE_IDS.length]);
+  }
+
+  private startMelee() {
+    const def = MELEES[this.melee];
+    this.meleeCooldown = def.cooldown;
+    this.gunLock = Math.min(def.cooldown, 0.35) + def.windup;
+    if (def.windup > 0) {
+      this.windup = { t: def.windup, def }; // heavy swing: the hit lands after the windup
+      this.sfx.play('zap');
+    } else this.strike(def);
+  }
+
+  private strike(def: MeleeDef) {
+    const p = this.player.position;
+    const from = new THREE.Vector3(p.x, p.y + 1.0, p.z);
     this.sfx.play('melee');
-    if (best) this.damage(best.id, w.damage);
+    if (def.mode === 'aoe') {
+      // Sweep: everything within range around the player
+      for (const { id, def: d } of this.aliveDummies()) {
+        if (this.surfaceDistance(from, { x: d.position[0], y: d.position[1], z: d.position[2] }) <= def.range) this.damage(id, def.damage);
+      }
+      this.vfx.burst(from, def.range, def.color, 0.25);
+      return;
+    }
+    const { dir } = this.aimRay();
+    const cone = Math.cos(THREE.MathUtils.degToRad(def.cone));
+    let best: { id: string; d: number } | null = null;
+    for (const { id, def: d } of this.aliveDummies()) {
+      const dist = this.surfaceDistance(from, { x: d.position[0], y: d.position[1], z: d.position[2] });
+      if (dist > def.range) continue;
+      const to = this.center(id).sub(from).normalize();
+      if (dist > 0.3 && to.dot(dir) < cone) continue;
+      if (!best || dist < best.d) best = { id, d: dist };
+    }
+    this.vfx.line(from.clone().add(new THREE.Vector3(0, 0.3, 0)), from.clone().addScaledVector(dir, def.range), def.color, 0.15);
+    if (best) this.damage(best.id, def.damage);
   }
 
   private spread(dir: THREE.Vector3, amount: number) {
@@ -499,7 +559,7 @@ export class Combat {
   private detonateBfg(p: Projectile, at: THREE.Vector3, combo: boolean) {
     const w = p.def as BfgDef;
     const radius = w.splashRadius * (combo ? w.comboScale : 1);
-    this.splash(at, w.damage, radius, w.color);
+    this.splash(at, w.damage * (combo ? w.comboDamageScale : 1), radius, w.color);
     if (combo) {
       this.vfx.burst(at, radius, 0xffffff, 0.5);
       this.hud.message('ZERO DAY COMBO');
@@ -745,7 +805,15 @@ export class Combat {
       }
     }
     this.vfx.update(dt);
-    this.hud.update({ hp: this.health.hp, armor: this.health.armor, current: this.current, owned: this.owned, ammo: this.ammo, stowed: this.stowed });
+    this.hud.update({
+      hp: this.health.hp,
+      armor: this.health.armor,
+      current: this.current,
+      owned: this.owned,
+      ammo: this.ammo,
+      stowed: this.stowed,
+      melee: MELEES[this.melee].name,
+    });
     this.hud.frame(dt, camera);
   }
 

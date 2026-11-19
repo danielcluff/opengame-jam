@@ -114,7 +114,6 @@ export const SpawnEntity = z.object({
 
 /** Weapon ids (shared by pickups here and the weapon definitions in packages/game). */
 export const WEAPON_IDS = [
-  'killSwitch',
   'pingFlood',
   'bruteForce',
   'firewall',

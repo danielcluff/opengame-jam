@@ -253,7 +253,7 @@ server.registerTool(
   {
     description:
       'Deterministic movement test: runs fixed 120 Hz ticks synchronously (independent of frame rate) with scripted input, ' +
-      'and returns samples. input: forward/right in -1..1, jump bool, fire bool, yaw radians (camera heading; 0 = -Z); step.weapon switches weapon. ' +
+      'and returns samples. input: forward/right in -1..1, jump bool, fire bool, melee bool, yaw radians (camera heading; 0 = -Z); step.weapon switches weapon. ' +
       'Example: {"from": {"position": {"x": -2.5, "y": 8, "z": -24}, "velocity": {"x": 0, "y": 0, "z": -12}, "yaw": 0}, ' +
       '"steps": [{"input": {"right": 1}, "seconds": 3}]} surfs the main ramp in movement-test.',
     inputSchema: {
@@ -262,7 +262,7 @@ server.registerTool(
         .array(
           z.object({
             input: z
-              .object({ forward: z.number().optional(), right: z.number().optional(), jump: z.boolean().optional(), yaw: z.number().optional(), fire: z.boolean().optional() })
+              .object({ forward: z.number().optional(), right: z.number().optional(), jump: z.boolean().optional(), yaw: z.number().optional(), fire: z.boolean().optional(), melee: z.boolean().optional() })
               .optional(),
             seconds: z.number().positive().max(60),
             weapon: WeaponId.optional().describe('Switch to this weapon at the start of the step'),
@@ -285,7 +285,7 @@ server.registerTool(
   'combat_give',
   {
     description:
-      'Give weapons/ammo or set health/armor (testing). Weapons: killSwitch (melee), pingFlood (MG, infinite), bruteForce (nailgun), ' +
+      'Give weapons/ammo or set health/armor (testing). Weapons: pingFlood (MG, infinite), bruteForce (nailgun), ' +
       'firewall (flamethrower), forkBomb (rockets), botnet (chain beam), rootAccess (rail), bufferOverflow (plasma), zeroDay (BFG).',
     inputSchema: { all: z.boolean().optional(), weapon: WeaponId.optional(), health: z.number().optional(), armor: z.number().optional() },
   },
@@ -296,6 +296,15 @@ server.registerTool(
   'combat_stow',
   { description: 'Holster (stowed: true) or draw (false) the weapon; omit to toggle. Stowed = no firing, camera centered behind the player.', inputSchema: { stowed: z.boolean().optional() } },
   (p) => attempt(async () => text(await bridge.call('combat.stow', p))),
+);
+
+server.registerTool(
+  'combat_melee',
+  {
+    description: 'Set the active melee weapon (melee button F / play_run_script input.melee): killSwitch (200, single), wiper (50 to all within 4 m), kernelPanic (500, slow, single).',
+    inputSchema: { melee: z.enum(['killSwitch', 'wiper', 'kernelPanic']) },
+  },
+  (p) => attempt(async () => text(await bridge.call('combat.melee', p))),
 );
 
 server.registerTool(

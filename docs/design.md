@@ -51,19 +51,27 @@ Hacking-term names. Definitions and tuning live in `packages/game/src/combat/wea
 
 | Slot | Name | Role | Notes |
 |---|---|---|---|
-| 1 | **Kill Switch** | Melee | 100 damage up close |
-| 2 | **Ping Flood** | Machine gun (start weapon) | Hitscan, 7 dmg / 0.1 s, **unlimited ammo**: you always have a ranged option |
-| 3 | **Brute Force** | Nailgun (replaces shotgun; Q3 Team Arena / UT flak style) | 15 nails × 15 dmg |
-| 4 | **Firewall** | Flamethrower (replaces grenade launcher) | Growing flames, burning floor patches for area denial, good vs swarms |
-| 5 | **Fork Bomb** | Rocket launcher | 100 direct + 100 splash (3.75 m). Looking down past -60° fires straight down for clean rocket jumps |
-| 6 | **Botnet** | Lightning-gun beam | 8 dmg / 0.05 s, chains to 3 nearby targets |
-| 7 | **Root Access** | Railgun | 100 dmg, pierces every target in line |
-| 8 | **Buffer Overflow** | Plasma | Fast bolts, small splash (plasma climbing) |
-| 9 | **Zero Day** | BFG | Slow orb, 200 dmg / 4.5 m blast. **Combo:** hit its core with Root Access and it detonates at 4× radius (18 m) |
+| 1 | **Ping Flood** | Machine gun (start weapon) | Hitscan, 7 dmg / 0.1 s, **unlimited ammo**: you always have a ranged option |
+| 2 | **Brute Force** | Nailgun (replaces shotgun; Q3 Team Arena / UT flak style) | 15 nails × 15 dmg |
+| 3 | **Firewall** | Flamethrower (replaces grenade launcher) | Growing flames, burning floor patches for area denial, good vs swarms |
+| 4 | **Fork Bomb** | Rocket launcher | 100 direct + 100 splash (3.75 m). Looking down past -60° fires straight down for clean rocket jumps |
+| 5 | **Botnet** | Lightning-gun beam | 8 dmg / 0.05 s, chains to 3 nearby targets |
+| 6 | **Root Access** | Railgun | 100 dmg, pierces every target in line |
+| 7 | **Buffer Overflow** | Plasma | Fast bolts, small splash (plasma climbing) |
+| 8 | **Zero Day** | BFG | Slow orb, 200 dmg / 4.5 m blast. **Combo:** hit its core with Root Access: 4× radius (18 m), 2× damage (400) |
+
+**Melee** is its own button (F), usable any time (even stowed), not a gun slot. One melee weapon is
+active at a time (swap with V for now; later inventory/upgrades):
+
+| Name | Style | Damage | Notes |
+|---|---|---|---|
+| **Kill Switch** | Balanced, single target | 200 | 0.6 s |
+| **Wiper** | Sweep, area | 50 to everything within 4 m | 0.7 s |
+| **Kernel Panic** | Heavy, single target | 500 | 0.35 s windup, 1.5 s |
 
 **Health (Q3 rules):** 100 standard, 200 max via bonus items (small health, mega health), armor up to 200
 absorbing 2/3 of damage. No health decay. No fall damage, no impact damage. Own splash damage is halved,
-knockback is not (rocket jumps cost ~50 HP without armor). Weapon refire timers are per weapon (switching takes 0.15 s), so combos work. H stows the weapon
+knockback is not (rocket jumps cost ~50 HP without armor). Weapon refire timers are per weapon (switching takes 0.15 s), so combos work. G stows the weapon
 (camera centers behind the player). Pickups: health (+25 to 100), small health
 (+5 to 200), mega health (+100 to 200), armor shard (+5), armor (+50), heavy armor (+100), weapons, ammo.
 
