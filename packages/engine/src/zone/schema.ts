@@ -155,6 +155,20 @@ export const PickupEntity = z.object({
   respawn: z.number().nonnegative().optional(),
 });
 
+/**
+ * Enemy spawner: when the player comes within `activation` meters, spawns `count` enemies within
+ * `radius`. Once the wave is cleared it can trigger again after `respawn` seconds (0 = once).
+ */
+export const EnemySpawnEntity = z.object({
+  ...base,
+  type: z.literal('enemySpawn'),
+  enemy: z.enum(['crawler', 'drone']).default('crawler'),
+  count: z.number().int().min(1).max(64).default(6),
+  radius: z.number().nonnegative().default(6),
+  activation: z.number().positive().default(35),
+  respawn: z.number().nonnegative().default(20),
+});
+
 /** Dynamic physics box (props, debris tests). */
 export const DynamicBoxEntity = z.object({
   ...base,
@@ -174,6 +188,7 @@ export const Entity = z.discriminatedUnion('type', [
   KillPlaneEntity,
   DummyEntity,
   PickupEntity,
+  EnemySpawnEntity,
   DynamicBoxEntity,
 ]);
 export type Entity = z.infer<typeof Entity>;

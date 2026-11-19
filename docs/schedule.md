@@ -17,9 +17,9 @@ as buffer (re-submissions are allowed until close, and each one goes back throug
 **Milestone:** surfing and strafe-jumping around a grey-box map in the browser feels good.
 
 ## Week 2: Combat & vertical slice (Wed Nov 25 – Tue Dec 1)
-- [ ] Weapons framework + Pinger, Packet Burst, Fork Bomb (rocket jump), Root Access
-- [ ] Damage/parts model, hit feedback (hit markers, damage numbers, sounds)
-- [ ] Bit Crawlers (swarm path) + Glitch Drones
+- [x] Weapons framework: 8 guns + melee button with 3 melee weapons (see design.md)
+- [x] Health/armor (Q3 rules), hit feedback (hit markers, damage numbers, sounds). Boss parts model still to do
+- [x] Bit Crawlers (swarm) + Glitch Drones, enemy spawners
 - [x] Editor v1: gizmos, palette, outliner, inspector, undo/redo, save to disk, play-in-editor, surf-angle (Slopes) view
 - [ ] Zone streaming: hub ↔ connector ↔ arena
 - [ ] **Boss 1 prototype** (Garbage Collector): armor plates → weak point, 2 phases

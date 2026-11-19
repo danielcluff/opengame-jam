@@ -39,6 +39,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'killPlane', label: 'Kill plane' },
   { type: 'dummy', label: 'Dummy' },
   { type: 'pickup', label: 'Pickup' },
+  { type: 'enemySpawn', label: 'Enemy spawn' },
 ];
 const HELP =
   'RMB drag look · RMB+WASD fly, Space up, Shift down (wheel = speed) · LMB select · drag arrows/squares to move, arcs to rotate (Ctrl = no snap) · F focus · ' +
@@ -426,6 +427,9 @@ export class Editor {
       case 'pickup':
         // change `item` (and `weapon` for weapon/ammo pickups) in the inspector
         def = { position: at(0.02), item: 'health' };
+        break;
+      case 'enemySpawn':
+        def = { position: at(0.02), enemy: 'crawler', count: 8, radius: 6 };
         break;
       case 'killPlane':
         // well below where you're looking; size covers the whole area by default

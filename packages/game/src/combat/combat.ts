@@ -37,6 +37,27 @@ type PickupDef = Extract<Entity, { type: 'pickup' }>;
 
 export const PLAYER_TARGET = '@player';
 
+/** Something weapons can hit (dummy, enemy, boss part). */
+export interface CombatTarget {
+  id: string;
+  /** Aim / chain / knockback center. */
+  center(): THREE.Vector3;
+  /** Distance from a point to the target's surface (0 inside). */
+  distance(p: THREE.Vector3): number;
+  /** Where damage numbers appear. */
+  labelPos(): THREE.Vector3;
+}
+
+/** A group of targets combat can see and damage. Dummies are one; enemies register another. */
+export interface TargetProvider {
+  /** Living targets. */
+  targets(): CombatTarget[];
+  /** For a physics shape: the living target id, 'dead' (shots pass through), or null (not ours). */
+  shapeOwner(shape: number): string | 'dead' | null;
+  /** Apply damage. Returns damage dealt and whether it killed, or null if not ours / already dead. */
+  hurt(id: string, amount: number): { dealt: number; killed: boolean } | null;
+}
+
 export interface AimSource {
   /** Camera position and forward direction for the player's current position. */
   ray(): { origin: THREE.Vector3; dir: THREE.Vector3 };
@@ -123,6 +144,7 @@ export class Combat {
   private dummies = new Map<string, DummyState>();
   private pickupReady = new Map<string, number>();
   private rng = mulberry32(1);
+  private providers: TargetProvider[] = [];
 
   constructor(
     private physics: Physics,
@@ -132,7 +154,13 @@ export class Combat {
     scene: THREE.Scene,
   ) {
     this.vfx = new Vfx(scene);
+    this.providers.push(this.dummyProvider());
     this.respawn();
+  }
+
+  /** Register more hittable things (enemies, boss parts). */
+  addTargets(provider: TargetProvider) {
+    this.providers.push(provider);
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -322,11 +350,9 @@ export class Combat {
     for (let i = 0; i < 16 && remaining > 0; i++) {
       const hit = this.physics.raycast(o, { x: dir.x * remaining, y: dir.y * remaining, z: dir.z * remaining });
       if (!hit) return null;
-      const owner = this.zone().entityOfShape(hit.shape);
-      const st = owner ? this.dummies.get(owner) : undefined;
-      const target = st && st.deadUntil === 0 ? owner! : null;
-      const passDead = st && st.deadUntil > 0;
-      const decision = passDead ? 'continue' : visit ? visit(hit, target) : 'stop';
+      const owner = this.shapeOwner(hit.shape);
+      const target = owner && owner !== 'dead' ? owner : null;
+      const decision = owner === 'dead' ? 'continue' : visit ? visit(hit, target) : 'stop';
       if (decision === 'stop') return hit;
       const step = hit.fraction * remaining + 0.02;
       o.addScaledVector(dir, step);
@@ -335,10 +361,17 @@ export class Combat {
     return null;
   }
 
+  private shapeOwner(shape: number): string | 'dead' | null {
+    for (const p of this.providers) {
+      const o = p.shapeOwner(shape);
+      if (o) return o;
+    }
+    return null;
+  }
+
   private targetOfHit(hit: Hit): string | null {
-    const owner = this.zone().entityOfShape(hit.shape);
-    const st = owner ? this.dummies.get(owner) : undefined;
-    return st && st.deadUntil === 0 ? owner! : null;
+    const o = this.shapeOwner(hit.shape);
+    return o && o !== 'dead' ? o : null;
   }
 
   /** Distance from a point to a player-sized capsule standing at `feet` (0 inside). */
@@ -347,14 +380,19 @@ export class Combat {
     return Math.max(0, Math.hypot(p.x - feet.x, p.y - y, p.z - feet.z) - cap.radius);
   }
 
-  private aliveDummies() {
-    const out: { id: string; def: DummyDef; st: DummyState }[] = [];
-    for (const { def } of this.zone().entities.values()) {
-      if (def.type !== 'dummy') continue;
-      const st = this.dummies.get(def.id);
-      if (st && st.deadUntil === 0) out.push({ id: def.id, def, st });
-    }
+  /** Every living target from every provider. */
+  private targets() {
+    const out: CombatTarget[] = [];
+    for (const p of this.providers) out.push(...p.targets());
     return out;
+  }
+
+  private findTarget(id: string) {
+    for (const p of this.providers) {
+      const t = p.targets().find((x) => x.id === id);
+      if (t) return t;
+    }
+    return undefined;
   }
 
   private center(id: string) {
@@ -362,15 +400,55 @@ export class Combat {
       const c = this.player.capsule;
       return this.muzzle().setY(this.player.position.y + (c.c1.y + c.c2.y) / 2);
     }
-    const p = this.zone().entities.get(id)!.def.position;
-    return new THREE.Vector3(p[0], p[1] + 0.9, p[2]);
+    return this.findTarget(id)?.center() ?? new THREE.Vector3();
   }
 
   private hasLineOfSight(a: THREE.Vector3, b: THREE.Vector3, targetId: string) {
     const d = b.clone().sub(a);
     const len = d.length();
     const hit = this.physics.raycast(a, d);
-    return !hit || hit.fraction * len >= len - 0.05 || this.zone().entityOfShape(hit.shape) === targetId;
+    return !hit || hit.fraction * len >= len - 0.05 || this.shapeOwner(hit.shape) === targetId;
+  }
+
+  /** Training dummies as a target provider. */
+  private dummyProvider(): TargetProvider {
+    const zone = this.zone;
+    const feetOf = (def: DummyDef) => ({ x: def.position[0], y: def.position[1], z: def.position[2] });
+    return {
+      targets: () => {
+        const out: CombatTarget[] = [];
+        for (const { def } of zone().entities.values()) {
+          if (def.type !== 'dummy') continue;
+          const st = this.dummies.get(def.id);
+          if (!st || st.deadUntil > 0) continue;
+          const feet = feetOf(def);
+          out.push({
+            id: def.id,
+            center: () => new THREE.Vector3(feet.x, feet.y + 0.9, feet.z),
+            distance: (p) => this.surfaceDistance(p, feet),
+            labelPos: () => new THREE.Vector3(feet.x, feet.y + 2.2, feet.z),
+          });
+        }
+        return out;
+      },
+      shapeOwner: (shape) => {
+        const owner = zone().entityOfShape(shape);
+        const st = owner ? this.dummies.get(owner) : undefined;
+        if (!st) return null;
+        return st.deadUntil > 0 ? 'dead' : owner!;
+      },
+      hurt: (id, amount) => {
+        const st = this.dummies.get(id);
+        if (!st || st.deadUntil > 0) return null;
+        const dealt = Math.min(amount, st.hp);
+        st.hp -= amount;
+        st.flash = 0.1;
+        if (st.hp > 0) return { dealt, killed: false };
+        const def = zone().entities.get(id)!.def as DummyDef;
+        st.deadUntil = this.time + Math.max(def.respawn, 0.01);
+        return { dealt, killed: true };
+      },
+    };
   }
 
   private pushBody(hit: Hit, dir: THREE.Vector3, impulse: number) {
@@ -402,16 +480,15 @@ export class Combat {
   damage(id: string, amount: number) {
     if (amount <= 0) return 0;
     if (id === PLAYER_TARGET) return this.damagePlayer(amount, false);
-    const st = this.dummies.get(id);
-    if (!st || st.deadUntil > 0) return 0;
-    const dealt = Math.min(amount, st.hp);
-    st.hp -= amount;
-    st.flash = 0.1;
+    const target = this.findTarget(id);
+    if (!target) return 0;
+    let r: { dealt: number; killed: boolean } | null = null;
+    for (const p of this.providers) if ((r = p.hurt(id, amount))) break;
+    if (!r) return 0;
+    const dealt = r.dealt;
     this.stats.damageDealt += dealt;
-    this.hud.damageNumber(this.center(id).add(new THREE.Vector3(0, 1.3, 0)), amount);
-    if (st.hp <= 0) {
-      const def = this.zone().entities.get(id)!.def as DummyDef;
-      st.deadUntil = this.time + Math.max(def.respawn, 0.01);
+    this.hud.damageNumber(target.labelPos(), amount);
+    if (r.killed) {
       this.stats.kills++;
       this.hud.hit(true);
       this.sfx.play('kill');
@@ -427,10 +504,10 @@ export class Combat {
 
   /** Radius damage with linear falloff and Q3 knockback on the player. */
   private splash(point: THREE.Vector3, amount: number, radius: number, color: number, exclude?: string) {
-    for (const { id, def } of this.aliveDummies()) {
-      if (id === exclude) continue;
-      const d = this.surfaceDistance(point, { x: def.position[0], y: def.position[1], z: def.position[2] });
-      if (d < radius) this.damage(id, amount * (1 - d / radius));
+    for (const t of this.targets()) {
+      if (t.id === exclude) continue;
+      const d = t.distance(point);
+      if (d < radius) this.damage(t.id, amount * (1 - d / radius));
     }
     const pd = this.surfaceDistance(point, this.player.position, this.player.capsule);
     if (pd < radius) {
@@ -478,21 +555,19 @@ export class Combat {
     this.sfx.play('melee');
     if (def.mode === 'aoe') {
       // Sweep: everything within range around the player
-      for (const { id, def: d } of this.aliveDummies()) {
-        if (this.surfaceDistance(from, { x: d.position[0], y: d.position[1], z: d.position[2] }) <= def.range) this.damage(id, def.damage);
-      }
+      for (const t of this.targets()) if (t.distance(from) <= def.range) this.damage(t.id, def.damage);
       this.vfx.burst(from, def.range, def.color, 0.25);
       return;
     }
     const { dir } = this.aimRay();
     const cone = Math.cos(THREE.MathUtils.degToRad(def.cone));
     let best: { id: string; d: number } | null = null;
-    for (const { id, def: d } of this.aliveDummies()) {
-      const dist = this.surfaceDistance(from, { x: d.position[0], y: d.position[1], z: d.position[2] });
+    for (const t of this.targets()) {
+      const dist = t.distance(from);
       if (dist > def.range) continue;
-      const to = this.center(id).sub(from).normalize();
+      const to = t.center().sub(from).normalize();
       if (dist > 0.3 && to.dot(dir) < cone) continue;
-      if (!best || dist < best.d) best = { id, d: dist };
+      if (!best || dist < best.d) best = { id: t.id, d: dist };
     }
     this.vfx.line(from.clone().add(new THREE.Vector3(0, 0.3, 0)), from.clone().addScaledVector(dir, def.range), def.color, 0.15);
     if (best) this.damage(best.id, def.damage);
@@ -639,11 +714,11 @@ export class Combat {
       const len = step.length();
       const hit = len > 0 ? this.physics.raycast(f.pos, step) : null;
       // Burn every target the growing flame touches (once per flame per target)
-      for (const { id, def } of this.aliveDummies()) {
-        if (f.hit.has(id)) continue;
-        if (this.surfaceDistance(f.pos, { x: def.position[0], y: def.position[1], z: def.position[2] }) < radius) {
-          f.hit.add(id);
-          this.damage(id, w.damage);
+      for (const t of this.targets()) {
+        if (f.hit.has(t.id)) continue;
+        if (t.distance(f.pos) < radius) {
+          f.hit.add(t.id);
+          this.damage(t.id, w.damage);
         }
       }
       if (hit && !this.targetOfHit(hit)) {
@@ -677,11 +752,9 @@ export class Combat {
     for (let i = this.patches.length - 1; i >= 0; i--) {
       const p = this.patches[i];
       p.life -= dt;
-      for (const { id, def } of this.aliveDummies()) {
-        const feet = { x: def.position[0], y: def.position[1], z: def.position[2] };
-        if (Math.hypot(feet.x - p.pos.x, feet.z - p.pos.z) < w.patch.radius && Math.abs(feet.y - p.pos.y) < 1.5) {
-          this.damage(id, w.patch.dps * dt);
-        }
+      // Burns anything standing in it (a target whose surface comes within the patch radius)
+      for (const t of this.targets()) {
+        if (t.distance(p.pos) < w.patch.radius - 0.4) this.damage(t.id, w.patch.dps * dt);
       }
       const m = p.mesh.material as THREE.MeshBasicMaterial;
       m.opacity = Math.min(1, p.life) * (0.35 + 0.15 * Math.sin(this.time * 20 + i));
@@ -707,10 +780,11 @@ export class Combat {
     for (let j = 0; j < w.chain.jumps; j++) {
       const a = this.center(from);
       let next: { id: string; d: number } | null = null;
-      for (const { id } of this.aliveDummies()) {
-        if (visited.has(id)) continue;
-        const d = this.center(id).distanceTo(a);
-        if (d <= w.chain.range && (!next || d < next.d) && this.hasLineOfSight(a, this.center(id), id)) next = { id, d };
+      for (const t of this.targets()) {
+        if (visited.has(t.id)) continue;
+        const c = t.center();
+        const d = c.distanceTo(a);
+        if (d <= w.chain.range && (!next || d < next.d) && this.hasLineOfSight(a, c, t.id)) next = { id: t.id, d };
       }
       if (!next) break;
       dmg *= w.chain.falloff;

@@ -4,7 +4,7 @@
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { DevBridge, ZoneRuntime, parseZone } from '@game/engine';
-import { CROUCH_DROP, Combat, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { CROUCH_DROP, Combat, EnemySystem, NO_ENEMIES, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 
 const TICK = 1 / 120;
@@ -58,9 +58,11 @@ async function main() {
   let zone = new ZoneRuntime(scene, physics, await fetchZone(zoneId), tuning.gravity);
 
   // ---------- player ----------
-  const player = new Player(physics, (shape) => (zone.surfaceOf(shape)?.surface === 'skate' ? 0 : 1));
+  // The player's mover and the camera ignore enemies (they're for weapons to hit, not to stand on)
+  const player = new Player(physics, (shape) => (zone.surfaceOf(shape)?.surface === 'skate' ? 0 : 1), NO_ENEMIES);
   const pads = new PadSystem(() => zone, () => tuning.gravity);
   const rig = new ThirdPersonCamera(camera, physics);
+  rig.mask = NO_ENEMIES;
   let deaths = 0;
   const flash = document.getElementById('flash')!;
   /** Player died (kill plane, own rockets, ...): respawn with a fresh loadout and a short flash. */
@@ -68,6 +70,7 @@ async function main() {
     deaths++;
     respawn();
     combat.respawn();
+    enemies.reset(); // fresh waves after a death
     flash.textContent = reason;
     flash.classList.remove('show');
     void flash.offsetWidth; // restart the CSS animation
@@ -99,6 +102,7 @@ async function main() {
   combat.devAllWeapons = params.get('loadout') !== 'start';
   combat.respawn();
   combat.onPlayerDeath = (reason) => die(reason);
+  const enemies = new EnemySystem(physics, () => zone, player, combat, scene);
   let firing = false;
   /** Melee button went down since the last tick (consumed by the next tick). */
   let meleePress = false;
@@ -215,6 +219,7 @@ async function main() {
   function tick(input: Input) {
     player.tick(input, TICK);
     combat.tick(TICK, !!input.fire, !!input.melee);
+    enemies.tick(TICK);
     meleePress = false;
     rig.centered = combat.stowed;
     rig.setCrouch(player.crouched ? CROUCH_DROP : 0, player.crouchSnap);
@@ -257,6 +262,7 @@ async function main() {
     playerMesh.position.set(ip.x, ip.y + (cap.c1.y + cap.c2.y) / 2, ip.z);
     rig.update(ip, player.horizontalSpeed);
     combat.render(lastFrameDt, camera);
+    enemies.render(lastFrameDt);
     document.body.classList.toggle('stowed', combat.stowed);
     renderer.render(scene, camera);
   }
@@ -376,7 +382,10 @@ async function main() {
         rig.pitch = 0;
         keys.clear();
       },
-      onOpenChange: (open) => document.body.classList.toggle('editing', open),
+      onOpenChange: (open) => {
+        document.body.classList.toggle('editing', open);
+        if (open) enemies.reset(); // editing a paused world full of mobs isn't useful
+      },
     });
     if (editor.restoreOpen) editor.open();
   }
@@ -401,6 +410,7 @@ async function main() {
         zone.dispose();
         zone = new ZoneRuntime(scene, physics, next, tuning.gravity);
         editor?.attachZone(zone);
+        enemies.reset();
         respawn();
         return { zone: zone.id, entities: zone.entities.size };
       })
@@ -415,6 +425,13 @@ async function main() {
       .on('player.respawn', () => (respawn(), playerState()))
       .on('player.deaths', () => ({ deaths }))
       .on('combat.state', () => combatState())
+      .on('enemies.state', () => enemies.state())
+      .on('enemies.spawn', ({ enemy, count, position, radius }) => {
+        const at = position ? new THREE.Vector3(position.x, position.y, position.z) : new THREE.Vector3(player.position.x, player.position.y, player.position.z - 15);
+        enemies.spawn(enemy ?? 'crawler', at, count ?? 1, radius ?? 3);
+        return enemies.state();
+      })
+      .on('enemies.clear', () => (enemies.reset(), enemies.state()))
       .on('combat.give', ({ all, weapon, health, armor }) => {
         if (all) combat.giveAll();
         if (weapon) combat.giveWeapon(weapon);
@@ -475,6 +492,7 @@ async function main() {
         return editor;
       },
       combat,
+      enemies,
       setScripted: (i: Partial<Input> | null) => (scripted = i),
       runScript,
       screenshot,

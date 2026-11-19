@@ -453,6 +453,24 @@
       "thickness": 0.5,
       "surface": "skate",
       "color": "#3366ff"
+    },
+    {
+      "id": "spawn-crawlers",
+      "name": "Crawler wave",
+      "group": "enemies",
+      "type": "enemySpawn",
+      "position": [0, 0, 110],
+      "count": 12,
+      "radius": 8
+    },
+    {
+      "id": "spawn-drones",
+      "name": "Drone wave",
+      "group": "enemies",
+      "type": "enemySpawn",
+      "position": [25, 0, 115],
+      "enemy": "drone",
+      "count": 3
     }
   ]
 }

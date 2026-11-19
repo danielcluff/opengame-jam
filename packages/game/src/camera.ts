@@ -35,6 +35,8 @@ export class ThirdPersonCamera {
   distance = 0;
   /** Solved shoulder offset to the left of the pivot (m). */
   shoulder = 0;
+  /** Collision mask for the spring-arm probe (exclude enemies so they don't shove the camera). */
+  mask = 0xffffffff;
   /** Weapon stowed: frame the character in the screen center, camera directly behind. */
   centered = false;
   /** Current horizontal framing (eases toward frameX, or 0 when centered). */
@@ -93,7 +95,7 @@ export class ThirdPersonCamera {
     const arm = this.back.multiplyScalar(d).addScaledVector(this.right, -s);
 
     // Spring arm: pull in toward the pivot if the camera would end up inside geometry.
-    const hit = this.physics.shapeCast(this.pivot, { c1: ORIGIN, c2: ORIGIN, radius: t.probeRadius }, arm);
+    const hit = this.physics.shapeCast(this.pivot, { c1: ORIGIN, c2: ORIGIN, radius: t.probeRadius }, arm, this.mask);
     const f = hit ? Math.max(hit.fraction - 0.02, 0) : 1;
     cam.position.copy(this.pivot).addScaledVector(arm, f);
     cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');

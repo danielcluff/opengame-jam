@@ -430,6 +430,20 @@ export class ZoneRuntime {
         group.add(item, ring);
         return { def, object: place(group), shapes: [] };
       }
+      case 'enemySpawn': {
+        // Editor-only marker: a ring the size of the spawn radius and a cone in the enemy's color
+        const color = def.enemy === 'drone' ? 0x33ccff : 0xff3355;
+        const group = new THREE.Group();
+        const r = Math.max(def.radius, 0.5);
+        const ring = new THREE.Mesh(new THREE.RingGeometry(r - 0.08, r, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, toneMapped: false, transparent: true, opacity: 0.7 }));
+        ring.position.y = 0.05;
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.2, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color, toneMapped: false }));
+        cone.position.y = 1.2;
+        group.add(ring, cone);
+        group.userData.editorOnly = true;
+        group.visible = this._editorView;
+        return { def, object: place(group), shapes: [] };
+      }
       case 'dynamicBox': {
         const color = colorNumber(def.color);
         const mesh = this.withEdges(new THREE.Mesh(new THREE.BoxGeometry(...def.size), this.material(color)), color);
