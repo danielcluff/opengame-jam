@@ -14,6 +14,8 @@ export const Color = z.union([z.number().int(), z.string().regex(/^#[0-9a-fA-F]{
 const base = {
   id: z.string().min(1),
   name: z.string().optional(),
+  /** Editor group (outliner folder). Selecting the group moves/rotates/deletes all its members. */
+  group: z.string().min(1).optional(),
   position: Vec3,
   rotation: Vec3.default([0, 0, 0]),
 };
@@ -154,7 +156,7 @@ export function parseEntity(data: unknown): Entity {
 // Canonical file format: default values dropped, stable key order, number arrays on one line.
 // Every writer (editor save, MCP zone tools) goes through this so diffs stay small.
 
-const FIRST_KEYS = ['id', 'name', 'type', 'position', 'rotation'];
+const FIRST_KEYS = ['id', 'name', 'group', 'type', 'position', 'rotation'];
 
 const defaultsByType: Record<string, Record<string, unknown>> = (() => {
   const js = z.toJSONSchema(Entity, { io: 'input' }) as {

@@ -7,6 +7,7 @@ import type { Physics } from '@game/box3d-wasm';
 import { parseEntity, type Entity, type EntityType, type ZoneChange, type ZoneRuntime } from '@game/engine';
 import { CurveTool } from './curve-tool';
 import { Gizmo } from './gizmo';
+import { groupBounds, groupMembers, transformDef, uniqueGroupName, uniqueIdAgainst } from './groups';
 import { History } from './history';
 import { button, renderInspector } from './inspector';
 import { css } from './styles';
@@ -47,6 +48,8 @@ export class Editor {
   readonly camera = new THREE.PerspectiveCamera(70, 1, 0.05, 2000);
   active = false;
   selected: string | null = null;
+  /** Outliner group selected instead of a single entity. */
+  selectedGroup: string | null = null;
   dirty = false;
 
   private yaw = 0;
@@ -61,6 +64,10 @@ export class Editor {
   private space: 'world' | 'local' = 'world';
   private gizmo: Gizmo;
   private curve: CurveTool;
+  private groupProxy = new THREE.Object3D();
+  private groupBox = new THREE.Box3Helper(new THREE.Box3(), 0x00ffff);
+  private groupDrag: { pivot: THREE.Vector3; members: { id: string; def: Entity; pos: THREE.Vector3; quat: THREE.Quaternion }[] } | null = null;
+  private expandedGroups = new Set<string>();
   private selBox = new THREE.BoxHelper(new THREE.Object3D(), 0x00ffff);
   private raycaster = new THREE.Raycaster();
   private history: History;
@@ -87,11 +94,22 @@ export class Editor {
     this.history.onChange = () => this.updateToolbar();
 
     this.gizmo = new Gizmo(this.camera, canvas, {
-      onChange: () => (this.gizmo.object === this.curve.proxy ? this.curve.dragControl() : this.selBox.update()),
-      onCommit: () => (this.gizmo.object === this.curve.proxy ? this.curve.commitDrag() : this.commitGizmo()),
+      onChange: () => {
+        if (this.gizmo.object === this.curve.proxy) this.curve.dragControl();
+        else if (this.gizmo.object === this.groupProxy) this.dragGroup();
+        else this.selBox.update();
+      },
+      onCommit: () => {
+        if (this.gizmo.object === this.curve.proxy) this.curve.commitDrag();
+        else if (this.gizmo.object === this.groupProxy) this.commitGroup();
+        else this.commitGizmo();
+      },
     });
     this.gizmo.enabled = false;
     host.scene.add(this.gizmo.root);
+    this.groupProxy.name = 'group-pivot';
+    this.groupBox.visible = false;
+    host.scene.add(this.groupProxy, this.groupBox);
     this.curve = new CurveTool({
       zone: () => host.zone(),
       history: this.history,
@@ -255,9 +273,84 @@ export class Editor {
       return;
     }
     this.selected = id;
+    this.selectedGroup = null;
     this.picking = null;
     this.reattach();
     this.queueRefresh();
+  }
+
+  /** Select a whole group (from the outliner). The gizmo then moves/rotates all its members. */
+  selectGroup(name: string | null) {
+    if (name && !groupMembers(this.host.zone(), name).length) throw new Error(`No group "${name}"`);
+    this.selected = null;
+    this.selectedGroup = name;
+    this.picking = null;
+    this.reattach();
+    this.queueRefresh();
+  }
+
+  private dragGroup() {
+    const zone = this.host.zone();
+    if (!this.groupDrag) {
+      this.groupDrag = {
+        pivot: this.groupPivot.clone(),
+        members: groupMembers(zone, this.selectedGroup!).map((m) => ({
+          id: m.def.id,
+          def: m.def,
+          pos: m.object.position.clone(),
+          quat: m.object.quaternion.clone(),
+        })),
+      };
+    }
+    const { pivot, members } = this.groupDrag;
+    const dq = this.groupProxy.quaternion;
+    for (const m of members) {
+      const o = zone.entities.get(m.id)?.object;
+      if (!o) continue;
+      o.position.copy(m.pos).sub(pivot).applyQuaternion(dq).add(this.groupProxy.position);
+      o.quaternion.copy(dq).multiply(m.quat);
+    }
+    this.groupBox.box.copy(groupBounds(groupMembers(zone, this.selectedGroup!)));
+  }
+
+  private commitGroup() {
+    const drag = this.groupDrag;
+    this.groupDrag = null;
+    if (!drag) return;
+    const dq = this.groupProxy.quaternion.clone();
+    const p1 = this.groupProxy.position.clone();
+    this.groupProxy.quaternion.identity();
+    try {
+      this.history.apply(drag.members.map((m) => ({ kind: 'set' as const, id: m.id, before: m.def, after: transformDef(m.def, drag.pivot, p1, dq) })));
+    } catch (e) {
+      this.toast(String(e), true);
+    }
+    this.reattach();
+  }
+
+  private renameGroup(from: string, to: string) {
+    to = to.trim();
+    if (!to) throw new Error('group name cannot be empty');
+    if (to === from) return;
+    const changes = groupMembers(this.host.zone(), from).map((m) => ({
+      kind: 'set' as const,
+      id: m.def.id,
+      before: m.def,
+      after: parseEntity({ ...m.def, group: to }),
+    }));
+    this.history.apply(changes);
+    if (this.expandedGroups.delete(from)) this.expandedGroups.add(to);
+    this.selectGroup(to);
+  }
+
+  private ungroup(name: string) {
+    const changes = groupMembers(this.host.zone(), name).map((m) => {
+      const { group: _drop, ...rest } = m.def;
+      return { kind: 'set' as const, id: m.def.id, before: m.def, after: parseEntity(rest) };
+    });
+    this.history.apply(changes);
+    this.selectGroup(null);
+    this.toast(`Ungrouped ${changes.length} entities`);
   }
 
   spawn(type: EntityType) {
@@ -314,6 +407,24 @@ export class Editor {
 
   duplicate() {
     const zone = this.host.zone();
+    if (this.selectedGroup) {
+      const members = groupMembers(zone, this.selectedGroup);
+      const size = groupBounds(members).getSize(new THREE.Vector3());
+      const offset = new THREE.Vector3(1, 0, 0).applyEuler(new THREE.Euler(0, this.yaw, 0)).multiplyScalar(Math.max(size.x, size.z) + 2);
+      const group = uniqueGroupName(zone, this.selectedGroup);
+      const reserved = new Set<string>();
+      const zero = new THREE.Vector3();
+      const changes = members.map((m) => {
+        const id = uniqueIdAgainst(zone, m.def.id, reserved);
+        const moved = transformDef({ ...m.def, group }, zero, offset, new THREE.Quaternion());
+        return { kind: 'set' as const, id, before: null, after: parseEntity({ ...moved, id }) };
+      });
+      this.history.apply(changes);
+      this.expandedGroups.add(group);
+      this.selectGroup(group);
+      this.toast(`Duplicated group as ${group}`);
+      return;
+    }
     const src = this.selected && zone.entities.get(this.selected)?.def;
     if (!src) return;
     const id = zone.uniqueId(src.id);
@@ -325,6 +436,13 @@ export class Editor {
   }
 
   deleteSelected() {
+    if (this.selectedGroup) {
+      const members = groupMembers(this.host.zone(), this.selectedGroup);
+      this.history.apply(members.map((m) => ({ kind: 'set' as const, id: m.def.id, before: m.def, after: null })));
+      this.toast(`Deleted group ${this.selectedGroup} (${members.length})`);
+      this.selectGroup(null);
+      return;
+    }
     const def = this.selected && this.host.zone().entities.get(this.selected)?.def;
     if (!def) return;
     this.history.apply([{ kind: 'set', id: def.id, before: def, after: null }]);
@@ -367,8 +485,13 @@ export class Editor {
 
   focusSelected() {
     const inst = this.selected && this.host.zone().entities.get(this.selected);
-    if (!inst) return;
-    const sphere = new THREE.Box3().setFromObject(inst.object).getBoundingSphere(new THREE.Sphere());
+    const box = inst
+      ? new THREE.Box3().setFromObject(inst.object)
+      : this.selectedGroup
+        ? groupBounds(groupMembers(this.host.zone(), this.selectedGroup))
+        : null;
+    if (!box || box.isEmpty()) return;
+    const sphere = box.getBoundingSphere(new THREE.Sphere());
     const dir = this.camera.getWorldDirection(new THREE.Vector3());
     this.camera.position.copy(sphere.center).addScaledVector(dir, -Math.max(sphere.radius * 2.2, 4));
   }
@@ -410,13 +533,32 @@ export class Editor {
     this.dirty = true;
     if (c.kind === 'rename' && c.from === this.selected) this.selected = c.id;
     if (c.kind === 'remove' && c.id === this.selected) this.selected = null;
-    if (c.id === this.selected || c.kind === 'remove') this.reattach();
+    if (this.selectedGroup && !groupMembers(this.host.zone(), this.selectedGroup).length) this.selectedGroup = null;
+    if (c.id === this.selected || c.kind === 'remove' || this.selectedGroup) this.reattach();
     this.queueRefresh();
   }
+
+  /** Where the group gizmo sits: center of the members' bounds. Updated whenever the group is re-attached. */
+  private groupPivot = new THREE.Vector3();
 
   /** Re-bind gizmo and selection box to the current object for the selected id (objects are rebuilt on edit). */
   private reattach() {
     this.curve.sync(this.active ? this.selected : null);
+    if (this.active && this.selectedGroup) {
+      this.selBox.visible = false;
+      if (this.groupDrag) return; // mid-drag: keep the proxy where the gizmo put it
+      const box = groupBounds(groupMembers(this.host.zone(), this.selectedGroup));
+      box.getCenter(this.groupPivot);
+      this.groupProxy.position.copy(this.groupPivot);
+      this.groupProxy.quaternion.identity();
+      this.groupProxy.updateMatrixWorld();
+      this.groupBox.box.copy(box);
+      this.groupBox.visible = true;
+      this.gizmo.showRotate = true;
+      if (this.gizmo.object !== this.groupProxy) this.gizmo.attach(this.groupProxy);
+      return;
+    }
+    this.groupBox.visible = false;
     const inst = this.selected ? this.host.zone().entities.get(this.selected) : undefined;
     if (!inst || !this.active) {
       this.gizmo.detach();
@@ -676,17 +818,51 @@ export class Editor {
     if (!this.active) return;
     const q = this.ui.filter.value.toLowerCase();
     const frag = document.createDocumentFragment();
-    for (const { def } of this.host.zone().entities.values()) {
+    const zone = this.host.zone();
+    const matches = (def: Entity) => {
       const label = def.name ? `${def.id} · ${def.name}` : def.id;
-      if (q && !label.toLowerCase().includes(q) && !def.type.toLowerCase().includes(q)) continue;
+      return !q || label.toLowerCase().includes(q) || def.type.toLowerCase().includes(q) || !!def.group?.toLowerCase().includes(q);
+    };
+    const entityRow = (def: Entity, child: boolean) => {
       const row = document.createElement('div');
-      row.className = 'ed-item' + (def.id === this.selected ? ' sel' : '');
+      row.className = 'ed-item' + (child ? ' ed-child' : '') + (def.id === this.selected ? ' sel' : '');
       row.innerHTML = `<span class="t"></span><span class="n"></span>`;
       (row.firstChild as HTMLElement).textContent = def.type;
-      (row.lastChild as HTMLElement).textContent = label;
+      (row.lastChild as HTMLElement).textContent = def.name ? `${def.id} · ${def.name}` : def.id;
       row.onclick = () => this.select(def.id);
       row.ondblclick = () => (this.select(def.id), this.focusSelected());
-      frag.append(row);
+      return row;
+    };
+    const seen = new Set<string>();
+    for (const { def } of zone.entities.values()) {
+      if (!def.group) {
+        if (matches(def)) frag.append(entityRow(def, false));
+        continue;
+      }
+      if (seen.has(def.group)) continue; // members are listed under the group's first appearance
+      seen.add(def.group);
+      const name = def.group;
+      const members = groupMembers(zone, name).map((m) => m.def);
+      const shown = members.filter(matches);
+      if (!shown.length) continue;
+      const open = this.expandedGroups.has(name) || !!q;
+      const head = document.createElement('div');
+      head.className = 'ed-item ed-group' + (name === this.selectedGroup ? ' sel' : '');
+      head.innerHTML = `<span class="caret"></span><span class="n"></span><span class="c"></span>`;
+      (head.children[0] as HTMLElement).textContent = open ? '▾' : '▸';
+      (head.children[1] as HTMLElement).textContent = name;
+      (head.children[2] as HTMLElement).textContent = String(members.length);
+      (head.children[0] as HTMLElement).onclick = (e) => {
+        e.stopPropagation();
+        if (open) this.expandedGroups.delete(name);
+        else this.expandedGroups.add(name);
+        this.refreshList();
+        this.persist();
+      };
+      head.onclick = () => this.selectGroup(name);
+      head.ondblclick = () => (this.selectGroup(name), this.focusSelected());
+      frag.append(head);
+      if (open) for (const m of shown) frag.append(entityRow(m, true));
     }
     this.ui.list.replaceChildren(frag);
     this.ui.list.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
@@ -696,6 +872,10 @@ export class Editor {
     if (!this.active) return;
     const def: Entity | null = (this.selected && this.host.zone().entities.get(this.selected)?.def) || null;
     const el = this.ui.inspector;
+    if (this.selectedGroup) {
+      this.renderGroupInspector(el, this.selectedGroup);
+      return;
+    }
     renderInspector(el, def, {
       patch: (id, patch) => this.history.update(id, patch),
       rename: (from, to) => {
@@ -710,6 +890,42 @@ export class Editor {
       },
     });
     if (def?.type === 'curveRamp') this.curve.renderSection(el);
+  }
+
+  private renderGroupInspector(el: HTMLElement, name: string) {
+    el.replaceChildren();
+    const members = groupMembers(this.host.zone(), name);
+    const mk = (tag: string, cls: string, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+    el.append(mk('div', 'ed-insp-type', `group · ${members.length} entities`));
+    const err = mk('div', 'ed-error');
+    const row = mk('div', 'ed-row');
+    const input = Object.assign(document.createElement('input'), { type: 'text', value: name });
+    input.onchange = () => {
+      try {
+        err.textContent = '';
+        this.renameGroup(name, input.value);
+      } catch (e) {
+        err.textContent = e instanceof Error ? e.message : String(e);
+      }
+    };
+    const field = mk('div', 'ed-field');
+    field.append(input);
+    row.append(mk('div', 'ed-label', 'name'), field);
+    el.append(row);
+    const ops = mk('div', 'ed-field');
+    const b = (text: string, title: string, fn: () => void) => {
+      const btn = button(text, title);
+      btn.onclick = fn;
+      ops.append(btn);
+    };
+    b('Duplicate', 'Copy the whole group next to it (⌘D)', () => this.duplicate());
+    b('Ungroup', 'Remove the group, keep the entities', () => this.ungroup(name));
+    b('Delete', 'Delete every entity in the group (Del)', () => this.deleteSelected());
+    el.append(ops);
+    el.append(
+      mk('div', 'ed-muted', 'Move/rotate the whole group with the gizmo. Put an entity in a group by typing a name in its "group" field.'),
+      err,
+    );
   }
 
   private updateToolbar() {
@@ -740,7 +956,16 @@ export class Editor {
       const p = this.camera.position;
       sessionStorage.setItem(
         SESSION_KEY,
-        JSON.stringify({ open: this.active, pos: [p.x, p.y, p.z], yaw: this.yaw, pitch: this.pitch, selected: this.selected, hasView: this.hasView }),
+        JSON.stringify({
+          open: this.active,
+          pos: [p.x, p.y, p.z],
+          yaw: this.yaw,
+          pitch: this.pitch,
+          selected: this.selected,
+          selectedGroup: this.selectedGroup,
+          expandedGroups: [...this.expandedGroups],
+          hasView: this.hasView,
+        }),
       );
     } catch {
       /* storage unavailable */
@@ -758,6 +983,8 @@ export class Editor {
         this.hasView = true;
       }
       this.selected = s.selected ?? null;
+      this.selectedGroup = s.selectedGroup ?? null;
+      this.expandedGroups = new Set(s.expandedGroups ?? []);
       return Boolean(s.open);
     } catch {
       return false;

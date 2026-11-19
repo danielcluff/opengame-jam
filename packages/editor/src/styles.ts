@@ -14,6 +14,11 @@ export const css = `
 .ed-item:hover { background: #12202c; }
 .ed-item.sel { background: #0b3a48; color: #fff; }
 .ed-item .t { color: #6aa; flex: none; width: 64px; overflow: hidden; text-overflow: ellipsis; }
+.ed-item.ed-child { padding-left: 20px; }
+.ed-item.ed-group { color: #ff9; }
+.ed-item.ed-group .caret { flex: none; width: 14px; color: #0ff; cursor: pointer; text-align: center; }
+.ed-item.ed-group .n { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.ed-item.ed-group .c { flex: none; color: #6aa; }
 .ed-root button { background: #0e1824; color: #bff; border: 1px solid #1d3a4a; padding: 3px 8px; font: inherit; cursor: pointer; border-radius: 2px; }
 .ed-root button:hover { border-color: #0ff; }
 .ed-root button.on { background: #0b3a48; border-color: #0ff; color: #fff; }
