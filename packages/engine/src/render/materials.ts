@@ -42,10 +42,13 @@ function gridLines(c: N, px: number): N {
   return line.mul(fade);
 }
 
-/** World-space grid with `spacing` meters per cell, projected along whichever axis the surface faces most. */
-function worldGrid(spacing: number, px: number): N {
-  const p: N = positionWorld.div(spacing);
-  const n: N = abs(normalWorld);
+/**
+ * Grid with `spacing` meters per cell, projected along whichever axis the surface faces most. World space for
+ * static geometry (lines continue across pieces); object space for things that move, so the pattern stays put on them.
+ */
+function surfaceGrid(spacing: number, px: number, local: boolean): N {
+  const p: N = (local ? positionLocal : positionWorld).div(spacing);
+  const n: N = abs(local ? normalLocal : normalWorld);
   const w: N = pow(n, vec3(8, 8, 8) as N);
   const sum: N = w.x.add(w.y).add(w.z);
   return gridLines(p.zy, px).mul(w.x).add(gridLines(p.xz, px).mul(w.y)).add(gridLines(p.xy, px).mul(w.z)).div(sum);
@@ -69,6 +72,10 @@ export const neonLook = {
 export interface NeonSurfaceOptions {
   /** Frictionless surface: glossy, with a moving pulse. */
   skate?: boolean;
+  /** Grid in the object's own space (props that move: crates, thrown boxes). Default: world space. */
+  local?: boolean;
+  /** Minor and major grid spacing in meters. Default [2, 10]. */
+  grid?: [number, number];
 }
 
 /** Level geometry material. `tint` is the entity's color. */
@@ -78,9 +85,11 @@ export function neonSurface(tint: number, opts: NeonSurfaceOptions = {}) {
   m.colorNode = mix(vec3(0.018, 0.02, 0.032), c, 0.04);
   m.roughness = opts.skate ? 0.3 : 0.5;
   m.metalness = opts.skate ? 0.4 : 0.25;
-  let glow: N = worldGrid(2, 1)
+  const [minor, major] = opts.grid ?? [2, 10];
+  const local = !!opts.local;
+  let glow: N = surfaceGrid(minor, 1, local)
     .mul(neonLook.minorGrid)
-    .add(worldGrid(10, 1.5).mul(neonLook.majorGrid))
+    .add(surfaceGrid(major, 1.5, local).mul(neonLook.majorGrid))
     // Rim on walls and slopes only: floors seen at a grazing angle would otherwise glow all over
     .add(fresnel().mul(float(1).sub(abs(normalWorld.y))).mul(neonLook.rim))
     .add(neonLook.base);
@@ -92,6 +101,22 @@ export function neonSurface(tint: number, opts: NeonSurfaceOptions = {}) {
   m.emissiveNode = c.mul(glow);
   return m;
 }
+
+const shared = new Map<string, THREE.Material>();
+
+/** neonSurface shared by everything with the same color and options (one shader instead of one per object). */
+export function sharedNeonSurface(tint: number, opts: NeonSurfaceOptions = {}) {
+  const key = `${tint}:${!!opts.skate}:${!!opts.local}:${opts.grid?.join(',') ?? ''}`;
+  let m = shared.get(key);
+  if (!m) {
+    m = neonSurface(tint, opts);
+    shared.set(key, m);
+  }
+  return m;
+}
+
+/** Look for crates and other loose boxes: object-space grid (it moves with them), quarter-meter cells, a cross through the middle. */
+export const PROP_SURFACE: NeonSurfaceOptions = { local: true, grid: [0.25, 1] };
 
 /** Key light direction for toon shading (world space, toward the light). */
 export const toonLight = uniform(new THREE.Vector3(0.45, 0.8, 0.35).normalize());

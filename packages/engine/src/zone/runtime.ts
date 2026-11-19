@@ -3,7 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
 import { buildCurveRamp } from './curve';
-import { neonSurface, outlineMesh, toonMaterial } from '../render/materials';
+import { PROP_SURFACE, outlineMesh, sharedNeonSurface, toonMaterial } from '../render/materials';
 import { colorNumber, parseEntity, parseZone, type Entity, type Zone } from './schema';
 
 export interface EntityInstance {
@@ -140,8 +140,6 @@ export interface ZoneRuntimeOptions {
    */
   deferred?: boolean;
 }
-
-const sharedMaterials = new Map<string, THREE.Material>();
 
 export class ZoneRuntime {
   readonly root = new THREE.Group();
@@ -432,14 +430,7 @@ export class ZoneRuntime {
   }
 
   private material(color: number, skate = false) {
-    // Shared across zones: one shader per (color, surface) instead of one per zone
-    const key = `${color}:${skate}`;
-    let m = sharedMaterials.get(key);
-    if (!m) {
-      m = neonSurface(color, { skate });
-      sharedMaterials.set(key, m);
-    }
-    return m;
+    return sharedNeonSurface(color, { skate });
   }
 
   private withEdges(mesh: THREE.Mesh, color: number) {
@@ -609,7 +600,8 @@ export class ZoneRuntime {
       }
       case 'dynamicBox': {
         const color = colorNumber(def.color);
-        const mesh = this.withEdges(new THREE.Mesh(new THREE.BoxGeometry(...def.size), this.material(color)), color);
+        // Object-space grid: the pattern moves with the crate instead of sliding over it
+        const mesh = this.withEdges(new THREE.Mesh(new THREE.BoxGeometry(...def.size), sharedNeonSurface(color, PROP_SURFACE)), color);
         const body = this.physics.createBody(BodyType.Dynamic, pq.p, pq.q);
         const shape = this.physics.addBox(body, { x: def.size[0] / 2, y: def.size[1] / 2, z: def.size[2] / 2 }, { density: def.density });
         return { def, object: place(mesh), body, shapes: [shape] };

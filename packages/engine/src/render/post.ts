@@ -33,6 +33,10 @@ export class PostFx {
     this.scenePass = pass(scene, camera);
     const color = this.scenePass.getTextureNode('output');
     this.bloomNode = bloom(color, postTuning.bloomStrength, postTuning.bloomRadius, postTuning.bloomThreshold);
+    // Passes default to rendering once per animation frame. Screenshots (MCP) render between frames, so
+    // re-render on every render() call instead; the game loop renders once per frame anyway.
+    (this.scenePass as { updateBeforeType: string }).updateBeforeType = 'render';
+    (this.bloomNode as unknown as { updateBeforeType: string }).updateBeforeType = 'render';
     this.pipeline = new THREE.RenderPipeline(renderer);
     this.pipeline.outputNode = color.add(this.bloomNode);
   }

@@ -4,7 +4,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { DevBridge, PostFx, World, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
+import { DevBridge, PROP_SURFACE, PostFx, World, neonLook, sharedNeonSurface, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
 import { BossSystem, CROUCH_DROP, Combat, EnemySystem, NO_ENEMIES, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 
@@ -138,12 +138,16 @@ async function main() {
   // Runtime-only boxes (RMB), not part of the zone file
   const thrown: { body: number; mesh: THREE.Mesh }[] = [];
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-  const boxMat = new THREE.MeshStandardMaterial({ color: 0x101018, emissive: 0xff8800, emissiveIntensity: 0.4 });
+  // Same look as zone crates (object-space neon grid + glowing edges), in orange
+  const boxMat = sharedNeonSurface(0xff8800, PROP_SURFACE);
+  const boxEdges = new THREE.EdgesGeometry(boxGeo);
+  const boxEdgeMat = new THREE.LineBasicMaterial({ color: 0xff8800 });
   function throwBox(p: Vec3, v: Vec3) {
     const body = physics.createBody(BodyType.Dynamic, p);
     physics.addBox(body, { x: 0.5, y: 0.5, z: 0.5 });
     physics.setLinearVelocity(body, v);
     const mesh = new THREE.Mesh(boxGeo, boxMat);
+    mesh.add(new THREE.LineSegments(boxEdges, boxEdgeMat));
     scene.add(mesh);
     thrown.push({ body, mesh });
     thrownReader?.dispose();
@@ -592,6 +596,7 @@ async function main() {
       postTuning,
       neonLook,
       setScripted: (i: Partial<Input> | null) => (scripted = i),
+      throwBox,
       runScript,
       screenshot,
       stats: () => ({ fps, physMs, backend, wasmMs, peakSpeed, ...playerState() }),
