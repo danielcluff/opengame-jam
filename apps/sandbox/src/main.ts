@@ -5,7 +5,7 @@
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { DevBridge, PROP_SURFACE, PostFx, World, neonLook, sharedNeonSurface, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
-import { BossSystem, CROUCH_DROP, Combat, EnemySystem, NO_ENEMIES, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { BossSystem, CROUCH_DROP, PropSystem, Combat, EnemySystem, NO_ENEMIES, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 
 const TICK = 1 / 120;
@@ -89,6 +89,7 @@ async function main() {
     combat.respawn();
     enemies.reset(); // fresh waves after a death
     bosses.reset(); // and a fresh boss fight
+    props.reset(); // broken crates come back, spawned boxes go
     flash.textContent = reason;
     flash.classList.remove('show');
     void flash.offsetWidth; // restart the CSS animation
@@ -135,25 +136,10 @@ async function main() {
   playerMesh.add(playerOutline);
   scene.add(playerMesh);
 
-  // Runtime-only boxes (RMB), not part of the zone file
-  const thrown: { body: number; mesh: THREE.Mesh }[] = [];
-  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-  // Same look as zone crates (object-space neon grid + glowing edges), in orange
-  const boxMat = sharedNeonSurface(0xff8800, PROP_SURFACE);
-  const boxEdges = new THREE.EdgesGeometry(boxGeo);
-  const boxEdgeMat = new THREE.LineBasicMaterial({ color: 0xff8800 });
-  function throwBox(p: Vec3, v: Vec3) {
-    const body = physics.createBody(BodyType.Dynamic, p);
-    physics.addBox(body, { x: 0.5, y: 0.5, z: 0.5 });
-    physics.setLinearVelocity(body, v);
-    const mesh = new THREE.Mesh(boxGeo, boxMat);
-    mesh.add(new THREE.LineSegments(boxEdges, boxEdgeMat));
-    scene.add(mesh);
-    thrown.push({ body, mesh });
-    thrownReader?.dispose();
-    thrownReader = physics.createTransformReader(thrown.map((t) => t.body));
-  }
-  let thrownReader: ReturnType<Physics['createTransformReader']> | undefined;
+  // Crates and RMB boxes: mass, health, pushing, buoyancy
+  const props = new PropSystem(physics, world, player, combat, scene, () => tuning.gravity);
+  const throwBox = (p: Vec3, v: Vec3) => props.spawnBox(p, v);
+  player.waterLevel = (p) => world.waterAt(p);
 
   // ---------- input ----------
   const keys = new Set<string>();
@@ -225,7 +211,7 @@ async function main() {
   });
 
   function readInput(): Input {
-    if (scripted) return { forward: 0, right: 0, jump: false, yaw: rig.yaw, ...scripted };
+    if (scripted) return { forward: 0, right: 0, jump: false, yaw: rig.yaw, pitch: rig.pitch, ...scripted };
     return {
       forward: (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0),
       right: (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0),
@@ -233,6 +219,7 @@ async function main() {
       walk: keys.has('AltLeft') || keys.has('AltRight'),
       crouch: keys.has('ShiftLeft') || keys.has('ShiftRight'),
       yaw: rig.yaw,
+      pitch: rig.pitch,
       fire: firing,
       melee: meleePress,
     };
@@ -242,6 +229,7 @@ async function main() {
   let peakSpeed = 0;
   function tick(input: Input) {
     player.tick(input, TICK);
+    props.tick(TICK);
     combat.tick(TICK, !!input.fire, !!input.melee);
     enemies.tick(TICK);
     bosses.tick(TICK);
@@ -269,13 +257,7 @@ async function main() {
       return;
     }
     world.syncDynamics();
-    if (thrownReader) {
-      const xf = thrownReader.read();
-      thrown.forEach((t, i) => {
-        t.mesh.position.set(xf[i * 7], xf[i * 7 + 1], xf[i * 7 + 2]);
-        t.mesh.quaternion.set(xf[i * 7 + 3], xf[i * 7 + 4], xf[i * 7 + 5], xf[i * 7 + 6]);
-      });
-    }
+    props.render();
     const a = acc / TICK;
     const ip = {
       x: player.prevPosition.x + (player.position.x - player.prevPosition.x) * a,
@@ -290,6 +272,7 @@ async function main() {
     enemies.render(lastFrameDt);
     bosses.render(lastFrameDt);
     document.body.classList.toggle('stowed', combat.stowed);
+    document.body.classList.toggle('underwater', world.waterAt(camera.position) !== null);
     post.render(camera);
   }
 
@@ -371,7 +354,7 @@ async function main() {
       if (step.weapon) combat.select(step.weapon);
       const ticks = Math.round(step.seconds / TICK);
       for (let i = 0; i < ticks; i++) {
-        tick({ forward: 0, right: 0, jump: false, yaw: rig.yaw, ...step.input });
+        tick({ forward: 0, right: 0, jump: false, yaw: rig.yaw, pitch: rig.pitch, ...step.input });
         world.update(player.position); // zone tracking (loads that need a fetch finish after the script)
         if (++n % every === 0) {
           const s = playerState();
@@ -592,6 +575,7 @@ async function main() {
       combat,
       enemies,
       bosses,
+      props,
       post,
       postTuning,
       neonLook,

@@ -4,6 +4,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
 import { buildCurveRamp } from './curve';
 import { PROP_SURFACE, outlineMesh, sharedNeonSurface, toonMaterial } from '../render/materials';
+import { fillWater, waterGeometry, waterMaterial, waterSurfaceAt, type WaterFill } from './water';
 import { colorNumber, parseEntity, parseZone, type Entity, type Zone } from './schema';
 
 export interface EntityInstance {
@@ -13,7 +14,14 @@ export interface EntityInstance {
   object: THREE.Object3D;
   body?: number;
   shapes: number[];
+  /** Water entities: the filled area (computed after the zone's geometry is built, see refreshWater). */
+  water?: WaterFill;
+  /** Crates destroyed by damage: body gone, hidden until restored (restoreBroken / resetDynamics). */
+  broken?: boolean;
 }
+
+/** Collision category of dynamic props (crates). Water fills and other static-only queries ignore them. */
+export const PROP_CATEGORY = 0x10;
 
 export interface SurfaceInfo {
   entityId: string;
@@ -154,6 +162,8 @@ export class ZoneRuntime {
   /** Entities not built yet (deferred construction). */
   private pending: Entity[] = [];
   private _bounds?: THREE.Box3;
+  /** Geometry changed since water was last filled. */
+  private waterDirty = true;
 
   constructor(
     scene: THREE.Scene,
@@ -270,7 +280,7 @@ export class ZoneRuntime {
   }
   set editorView(on: boolean) {
     this._editorView = on;
-    for (const { object } of this.entities.values()) if (object.userData.editorOnly) object.visible = on;
+    for (const { object } of this.entities.values()) object.traverse((o) => o.userData.editorOnly && (o.visible = on));
   }
 
   /** Subscribe to entity changes (editor outliner, etc.). Returns an unsubscribe function. */
@@ -281,6 +291,7 @@ export class ZoneRuntime {
 
   private emit(c: ZoneChange) {
     this._bounds = undefined;
+    this.waterDirty = true;
     for (const fn of this.listeners) fn(c);
   }
 
@@ -366,6 +377,63 @@ export class ZoneRuntime {
     return next;
   }
 
+  /**
+   * (Re)fill water entities if the zone changed since the last fill. Call once per frame: fills need
+   * the zone's geometry built first, and edits (moving a wall) change where the water goes.
+   */
+  refreshWater() {
+    if (!this.waterDirty || !this.ready) return;
+    this.waterDirty = false;
+    for (const inst of this.entities.values()) {
+      if (inst.def.type !== 'water') continue;
+      const fill = fillWater(this.physics, inst.def);
+      inst.water = fill;
+      const old = inst.object.getObjectByName('surface') as THREE.Mesh | undefined;
+      if (old) {
+        old.geometry.dispose();
+        (old.material as THREE.Material).dispose();
+        old.removeFromParent();
+      }
+      const mesh = new THREE.Mesh(waterGeometry(fill), waterMaterial(fill.leaks ? 0xff3050 : colorNumber(inst.def.color)));
+      mesh.name = 'surface';
+      // The geometry is in world space; the group sits at the source point
+      mesh.position.set(-inst.def.position[0], -inst.def.position[1], -inst.def.position[2]);
+      mesh.renderOrder = 2;
+      inst.object.add(mesh);
+    }
+  }
+
+  /** Water surface height at a point inside any of this zone's water, else null. */
+  waterAt(x: number, y: number, z: number, above = 0): number | null {
+    for (const inst of this.entities.values()) {
+      if (!inst.water) continue;
+      const s = waterSurfaceAt(inst.water, x, y, z, above);
+      if (s !== null) return s;
+    }
+    return null;
+  }
+
+  /** Destroy a crate: its body goes, it's hidden, and it stays in the zone data (restoreBroken brings it back). */
+  breakEntity(id: string) {
+    const inst = this.entities.get(id);
+    if (!inst || inst.broken || inst.def.type !== 'dynamicBox') return;
+    if (inst.body !== undefined) this.physics.destroyBody(inst.body);
+    for (const s of inst.shapes) {
+      this.surfaces.delete(s);
+      this.shapeOwners.delete(s);
+    }
+    inst.body = undefined;
+    inst.shapes = [];
+    inst.broken = true;
+    inst.object.visible = false;
+    this.rebuildReader();
+  }
+
+  /** Rebuild broken crates at their authored transforms. */
+  restoreBroken() {
+    for (const inst of [...this.entities.values()]) if (inst.broken) this.swap(inst.def.id, inst.def);
+  }
+
   /** Put dynamic bodies back at their authored transforms (e.g. when returning to the editor). */
   resetDynamics() {
     for (const inst of [...this.entities.values()]) {
@@ -423,7 +491,7 @@ export class ZoneRuntime {
 
   private rebuildReader() {
     this.reader?.dispose();
-    this.dynamicIds = [...this.entities.values()].filter((e) => e.def.type === 'dynamicBox').map((e) => e.def.id);
+    this.dynamicIds = [...this.entities.values()].filter((e) => e.def.type === 'dynamicBox' && e.body !== undefined).map((e) => e.def.id);
     this.reader = this.dynamicIds.length
       ? this.physics.createTransformReader(this.dynamicIds.map((id) => this.entities.get(id)!.body!))
       : undefined;
@@ -598,12 +666,28 @@ export class ZoneRuntime {
         group.visible = this._editorView;
         return { def, object: place(group), shapes: [] };
       }
+      case 'water': {
+        // The surface mesh is added by refreshWater(); here just the editor marker at the source
+        const color = colorNumber(def.color);
+        const group = new THREE.Group();
+        const marker = new THREE.Group();
+        marker.userData.editorOnly = true;
+        marker.visible = this._editorView;
+        marker.add(
+          new THREE.Mesh(new THREE.OctahedronGeometry(0.5), new THREE.MeshBasicMaterial({ color, toneMapped: false })),
+          new THREE.Mesh(new THREE.RingGeometry(0.9, 1.0, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, toneMapped: false, side: THREE.DoubleSide })),
+        );
+        group.add(marker);
+        place(group);
+        group.quaternion.identity(); // water ignores rotation (the surface is flat)
+        return { def, object: group, shapes: [] };
+      }
       case 'dynamicBox': {
         const color = colorNumber(def.color);
         // Object-space grid: the pattern moves with the crate instead of sliding over it
         const mesh = this.withEdges(new THREE.Mesh(new THREE.BoxGeometry(...def.size), sharedNeonSurface(color, PROP_SURFACE)), color);
         const body = this.physics.createBody(BodyType.Dynamic, pq.p, pq.q);
-        const shape = this.physics.addBox(body, { x: def.size[0] / 2, y: def.size[1] / 2, z: def.size[2] / 2 }, { density: def.density });
+        const shape = this.physics.addBox(body, { x: def.size[0] / 2, y: def.size[1] / 2, z: def.size[2] / 2 }, { density: def.density, category: PROP_CATEGORY });
         return { def, object: place(mesh), body, shapes: [shape] };
       }
     }

@@ -6,7 +6,7 @@
 // hit target is excluded from that projectile's splash. No fall or impact damage anywhere.
 
 import * as THREE from 'three/webgpu';
-import type { Physics, Hit } from '@game/box3d-wasm';
+import { BodyType, type Physics, type Hit } from '@game/box3d-wasm';
 import { pickupVisual, type Entity, type ZoneSet } from '@game/engine';
 import { capsule, type Player } from '../pmove';
 import { Health, HEALTH_RULES } from './health';
@@ -46,6 +46,8 @@ export interface CombatTarget {
   distance(p: THREE.Vector3): number;
   /** Where damage numbers appear. */
   labelPos(): THREE.Vector3;
+  /** Props: take damage without damage numbers, hit markers, sounds or stats. */
+  quiet?: boolean;
 }
 
 /** A group of targets combat can see and damage. Dummies are one; enemies register another. */
@@ -456,10 +458,10 @@ export class Combat {
   }
 
   private pushBody(hit: Hit, dir: THREE.Vector3, impulse: number) {
-    const owner = this.world.entityOfShape(hit.shape);
-    const def = owner ? this.world.get(owner)?.def : undefined;
-    // Only dynamic bodies: zone crates and runtime boxes (which have no zone owner)
-    if (hit.body >= 0 && (!owner || def?.type === 'dynamicBox')) this.physics.applyImpulse(hit.body, { x: dir.x * impulse, y: dir.y * impulse, z: dir.z * impulse });
+    // Only dynamic bodies (crates, spawned boxes, debris): enemies and bosses are kinematic
+    if (hit.body >= 0 && this.physics.getBodyType(hit.body) === BodyType.Dynamic) {
+      this.physics.applyImpulse(hit.body, { x: dir.x * impulse, y: dir.y * impulse, z: dir.z * impulse });
+    }
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -491,6 +493,7 @@ export class Combat {
     for (const p of this.providers) if ((r = p.hurt(id, amount))) break;
     if (!r) return 0;
     const dealt = r.dealt;
+    if (target.quiet) return dealt;
     this.stats.damageDealt += dealt;
     this.hud.damageNumber(target.labelPos(), amount);
     if (r.killed) {
@@ -607,11 +610,10 @@ export class Combat {
     if (w.pierce) for (const id of pierced) this.damage(id, w.damage);
     if (hit) {
       const target = this.targetOfHit(hit);
+      // Push first: props are targets too, and a hit that breaks one destroys its body
+      this.pushBody(hit, dir, w.damage * 0.05);
       if (target) this.damage(target, w.damage);
-      else {
-        this.vfx.burst(end, 0.25, w.color, 0.15);
-        this.pushBody(hit, dir, w.damage * 0.05);
-      }
+      else this.vfx.burst(end, 0.25, w.color, 0.15);
     }
     this.vfx.line(muzzle, end, w.color, w.pierce ? 0.7 : 0.06, w.pierce ? 1 : 0.6);
     this.sfx.play(w.pierce ? 'heavy' : 'shoot');
@@ -681,8 +683,8 @@ export class Combat {
           this.detonateBfg(p, at, false);
           continue;
         } else {
+          if (hit) this.pushBody(hit, dir, p.def.damage * 0.03); // before damage: breaking a prop destroys its body
           if (direct) this.damage(direct, p.def.damage);
-          else if (hit) this.pushBody(hit, dir, p.def.damage * 0.03);
           if (p.def.splashRadius > 0) this.splash(at, p.def.splashDamage, p.def.splashRadius, p.def.color, direct ?? undefined);
           else if (hit) this.vfx.burst(at, 0.2, p.def.color, 0.12);
         }

@@ -53,6 +53,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'pickup', label: 'Pickup' },
   { type: 'enemySpawn', label: 'Enemy spawn' },
   { type: 'boss', label: 'Boss' },
+  { type: 'water', label: 'Water' },
 ];
 const HELP =
   'RMB drag look · RMB+WASD fly, Space up, Shift down (wheel = speed) · LMB select · drag arrows/squares to move, arcs to rotate (Ctrl = no snap) · F focus · ' +
@@ -556,6 +557,10 @@ export class Editor {
       case 'killPlane':
         // well below where you're looking; size covers the whole area by default
         def = { position: at(-20) };
+        break;
+      case 'water':
+        // The source point: the surface sits at its height. Place it inside a basin, below the rim.
+        def = { position: at(1) };
         break;
     }
     const entity = parseEntity({ id, type, ...def });

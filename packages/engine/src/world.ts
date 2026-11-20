@@ -300,6 +300,7 @@ export class World implements ZoneSet {
 
   /** Build pending zones within the budget (nearest first) and unload zones not in `needed` after the delay. */
   private stream(p: THREE.Vector3, needed: Set<string>) {
+    for (const z of this.zones.values()) z.refreshWater();
     const now = performance.now();
     const deadline = now + this.budgetMs;
     const building = [...this.slots.values()].filter((s) => !s.zone.ready);
@@ -346,6 +347,26 @@ export class World implements ZoneSet {
       if (s) return s;
     }
     return undefined;
+  }
+
+  /** Break a crate by entity key (see ZoneRuntime.breakEntity). */
+  breakEntity(key: string) {
+    const slash = key.indexOf('/');
+    this.zones.get(key.slice(0, slash))?.breakEntity(key.slice(slash + 1));
+  }
+
+  /** Bring back every broken crate in the loaded zones. */
+  restoreBroken() {
+    for (const z of this.zones.values()) z.restoreBroken();
+  }
+
+  /** Water surface height if the point is inside water in any loaded zone (up to `above` m over the surface), else null. */
+  waterAt(p: Point, above = 0): number | null {
+    for (const z of this.zones.values()) {
+      const s = z.waterAt(p.x, p.y, p.z, above);
+      if (s !== null) return s;
+    }
+    return null;
   }
 
   /** Respawn point: the checkpoint zone's spawn, else the current zone's (or its origin). */

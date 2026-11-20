@@ -4,7 +4,7 @@
 // Surfing falls out of the rules: a surface with normal.y < walkableNormalY is not ground, so on a
 // steep ramp the player stays in air-move and the mover clips velocity along the ramp plane.
 
-import type { Capsule, Physics, Vec3 } from '@game/box3d-wasm';
+import type { Capsule, MoverPlane, Physics, Vec3 } from '@game/box3d-wasm';
 
 export const tuning = {
   gravity: 25, // 800 u/s²
@@ -40,6 +40,20 @@ export const tuning = {
    * 50 -> 25, 15 -> 10, 8 -> 8.
    */
   slideJumpKeep: 0.5,
+
+  /** Speed cap anywhere in water deeper than wadeDepth (walk/crouch modifiers don't apply). */
+  swimSpeed: 5,
+  swimAccel: 5,
+  /** Water drag: fraction of speed lost per second (Q3 waterfriction). */
+  waterFriction: 1.5,
+  /** Sinking speed with no input (m/s). */
+  sinkSpeed: 1.2,
+  /** Water this deep at the feet (m) = swimming. Chest height. */
+  swimDepth: 1.0,
+  /** Water this deep slows walking to swimSpeed. */
+  wadeDepth: 0.4,
+  /** Holding jump near the surface pops you up this fast, to climb out onto a ledge. */
+  waterJumpSpeed: 7,
 };
 
 /** Standing collision capsule (1.8 m). */
@@ -71,6 +85,8 @@ export interface Input {
   right: number; // -1..1
   jump: boolean;
   yaw: number; // radians, camera yaw
+  /** Camera pitch in radians (up positive). Swimming moves along the view, so looking up swims up. */
+  pitch?: number;
   /** Primary fire held (used by combat, ignored by movement). */
   fire?: boolean;
   /** Melee button pressed (used by combat). */
@@ -81,7 +97,7 @@ export interface Input {
   crouch?: boolean;
 }
 
-export type MoveState = 'ground' | 'air' | 'surf';
+export type MoveState = 'ground' | 'air' | 'surf' | 'swim';
 
 export class Player {
   position: Vec3 = { x: 0, y: 2, z: 0 };
@@ -101,6 +117,14 @@ export class Player {
    * Cameras should snap their crouch offset instead of easing. Cleared by the reader.
    */
   crouchSnap = false;
+  /** Water surface height at a point if it's in water, else null (set by the game from the World). */
+  waterLevel: ((p: Vec3) => number | null) | null = null;
+  /** How deep the feet are under water (0 = dry). */
+  waterDepth = 0;
+  /** Contact planes from the last move (props use them to get pushed). */
+  touches: MoverPlane[] = [];
+  /** Velocity the player is trying to move at (input), for pushing props. */
+  wishVelocity: Vec3 = { x: 0, y: 0, z: 0 };
 
   constructor(
     private physics: Physics,
@@ -141,12 +165,20 @@ export class Player {
       wx /= wl;
       wz /= wl;
     }
+    const surface = this.waterLevel?.(this.position) ?? null;
+    this.waterDepth = surface === null ? 0 : Math.max(0, surface - this.position.y);
+    if (this.waterDepth >= t.swimDepth) {
+      this.swimMove(input, dt);
+      return;
+    }
     this.categorize();
     this.updateCrouch(!!input.crouch);
 
     const crouchSpeed = t.maxSpeed * t.crouchSpeedScale;
-    const maxWish = this.crouched ? crouchSpeed : input.walk ? t.maxSpeed * t.walkSpeedScale : t.maxSpeed;
+    let maxWish = this.crouched ? crouchSpeed : input.walk ? t.maxSpeed * t.walkSpeedScale : t.maxSpeed;
+    if (this.waterDepth >= t.wadeDepth) maxWish = t.swimSpeed; // wading: one speed, no walk/crouch modifiers
     const wishSpeed = wl > 1e-4 ? maxWish : 0;
+    this.wishVelocity = { x: wx * wishSpeed, y: 0, z: wz * wishSpeed };
 
     let jumped = false;
     if (this.state === 'ground' && input.jump) {
@@ -189,6 +221,7 @@ export class Player {
     const r = this.physics.moveCapsule(this.position, this.capsule, v, dt, this.mask);
     this.position = r.position;
     this.velocity = r.velocity;
+    this.touches = r.planes;
     // Skate surfaces: curved meshes are flat facets, and the mover clips a little speed at every
     // concave seam. Give small losses back so halfpipes don't bleed speed; big losses (hitting a
     // wall) stay.
@@ -223,6 +256,66 @@ export class Player {
         this.position.y -= hit.distance;
       }
     }
+  }
+
+  /**
+   * Swimming (Quake-style): the view direction steers in 3D (look up + forward swims up), jump swims
+   * straight up, no input sinks slowly. Water drag, no gravity, one speed cap. Holding jump near the
+   * surface pops you up so you can climb out onto a ledge.
+   */
+  private swimMove(input: Input, dt: number) {
+    const t = tuning;
+    const v = this.velocity;
+    this.state = 'swim';
+    this.groundNormal = null;
+    this.groundShape = -1;
+    this.sliding = false;
+    this.lastSurfaceNormal = null;
+    if (this.crouched && this.hasHeadroom(this.position.y)) this.crouched = false; // swim standing
+
+    const sy = Math.sin(input.yaw),
+      cy = Math.cos(input.yaw);
+    const pitch = input.pitch ?? 0;
+    const sp = Math.sin(pitch),
+      cp = Math.cos(pitch);
+    // Forward follows the view (pitch included); strafe stays level; jump adds straight up
+    let wx = -sy * cp * input.forward + cy * input.right;
+    let wy = sp * input.forward + (input.jump ? 1 : 0);
+    let wz = -cy * cp * input.forward - sy * input.right;
+    let len = Math.hypot(wx, wy, wz);
+    let speed = t.swimSpeed;
+    if (len < 1e-4) {
+      // No input: sink slowly
+      wx = wz = 0;
+      wy = -1;
+      len = 1;
+      speed = t.sinkSpeed;
+    }
+    wx /= len;
+    wy /= len;
+    wz /= len;
+    this.wishVelocity = { x: wx * speed, y: wy * speed, z: wz * speed };
+
+    const cur = Math.hypot(v.x, v.y, v.z);
+    if (cur > 1e-4) {
+      const scale = Math.max(0, cur - cur * t.waterFriction * dt) / cur;
+      v.x *= scale;
+      v.y *= scale;
+      v.z *= scale;
+    }
+    accelerate(v, wx, wy, wz, speed, speed, t.swimAccel, dt);
+    // Q3 water jump: near the surface, swimming up into a wall or ledge pops you up so you can climb out
+    // (only against a wall, so holding jump in open water doesn't bounce you out)
+    const hl = Math.hypot(wx, wz);
+    const intoWall =
+      hl > 0.1 &&
+      this.touches.some((pl) => Math.abs(pl.normal.y) < 0.3 && (pl.normal.x * wx + pl.normal.z * wz) / hl < -0.5);
+    if ((input.jump || wy > 0.2) && intoWall && this.waterDepth < t.swimDepth + 0.6 && v.y < t.waterJumpSpeed) v.y = t.waterJumpSpeed;
+
+    const r = this.physics.moveCapsule(this.position, this.capsule, v, dt, this.mask);
+    this.position = r.position;
+    this.velocity = r.velocity;
+    this.touches = r.planes;
   }
 
   /**

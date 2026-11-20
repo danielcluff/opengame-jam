@@ -177,13 +177,31 @@ export const BossEntity = z.object({
   activation: z.number().positive().default(45),
 });
 
-/** Dynamic physics box (props, debris tests). */
+/**
+ * Dynamic physics box (crates, props). Mass = size volume × density (water is density 1: lighter boxes
+ * float). Health comes from the mass too (a 1 m crate at density 1 has 400 HP); enough damage breaks it.
+ */
 export const DynamicBoxEntity = z.object({
   ...base,
   type: z.literal('dynamicBox'),
   size: Vec3.default([1, 1, 1]),
   density: z.number().positive().default(1),
   color: Color.default(0xff3366),
+});
+
+/**
+ * Water. `position` is the source: the water surface is at its height, and the water spreads out from
+ * it in every direction until it meets geometry (walls, the rim of a basin), filling down to the floor.
+ * If it reaches `maxRadius` or spills over an edge with no floor below, the basin leaks (drawn red).
+ */
+export const WaterEntity = z.object({
+  ...base,
+  type: z.literal('water'),
+  /** How far the water may spread from the source (m). */
+  maxRadius: z.number().positive().max(300).default(60),
+  /** Fill grid cell size (m). Smaller follows curved shores more closely but costs more. */
+  cell: z.number().min(0.25).max(4).default(1),
+  color: Color.default(0x1a6cff),
 });
 
 export const Entity = z.discriminatedUnion('type', [
@@ -199,6 +217,7 @@ export const Entity = z.discriminatedUnion('type', [
   EnemySpawnEntity,
   BossEntity,
   DynamicBoxEntity,
+  WaterEntity,
 ]);
 export type Entity = z.infer<typeof Entity>;
 export type EntityInput = z.input<typeof Entity>;

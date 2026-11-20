@@ -268,6 +268,37 @@ EXPORT void bx_body_apply_impulse( int h, float x, float y, float z )
 	b3Body_ApplyLinearImpulseToCenter( g_bodies[h], (b3Vec3){ x, y, z }, true );
 }
 
+// scratch[0..2]
+EXPORT void bx_body_get_angular_velocity( int h )
+{
+	b3Vec3 v = b3Body_GetAngularVelocity( g_bodies[h] );
+	g_scratch.f[0] = v.x;
+	g_scratch.f[1] = v.y;
+	g_scratch.f[2] = v.z;
+}
+
+// Force (N) at a world point, applied over the next step. Off-center points add torque (buoyancy uprighting).
+EXPORT void bx_body_apply_force_at( int h, float fx, float fy, float fz, float px, float py, float pz )
+{
+	b3Body_ApplyForce( g_bodies[h], (b3Vec3){ fx, fy, fz }, (b3Pos){ px, py, pz }, true );
+}
+
+EXPORT float bx_body_get_mass( int h )
+{
+	return b3Body_GetMass( g_bodies[h] );
+}
+
+EXPORT void bx_body_set_damping( int h, float linear, float angular )
+{
+	b3Body_SetLinearDamping( g_bodies[h], linear );
+	b3Body_SetAngularDamping( g_bodies[h], angular );
+}
+
+EXPORT int bx_body_get_type( int h )
+{
+	return (int)b3Body_GetType( g_bodies[h] );
+}
+
 EXPORT int bx_body_is_awake( int h )
 {
 	return b3Body_IsAwake( g_bodies[h] ) ? 1 : 0;

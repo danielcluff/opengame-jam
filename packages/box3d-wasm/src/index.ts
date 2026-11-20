@@ -141,6 +141,31 @@ export class Physics {
     this.m._bx_body_apply_impulse(body, impulse.x, impulse.y, impulse.z);
   }
 
+  getAngularVelocity(body: number): Vec3 {
+    this.m._bx_body_get_angular_velocity(body);
+    const f = this.f32,
+      s = this.scratch;
+    return { x: f[s], y: f[s + 1], z: f[s + 2] };
+  }
+
+  /** Force (N) at a world point for the next step; off-center points add torque. Wakes the body. */
+  applyForceAt(body: number, force: Vec3, point: Vec3) {
+    this.m._bx_body_apply_force_at(body, force.x, force.y, force.z, point.x, point.y, point.z);
+  }
+
+  /** Mass in kg (shape density × volume). */
+  getMass(body: number) {
+    return this.m._bx_body_get_mass(body);
+  }
+
+  setDamping(body: number, linear: number, angular: number) {
+    this.m._bx_body_set_damping(body, linear, angular);
+  }
+
+  getBodyType(body: number): BodyType {
+    return this.m._bx_body_get_type(body);
+  }
+
   isAwake(body: number) {
     return this.m._bx_body_is_awake(body) !== 0;
   }

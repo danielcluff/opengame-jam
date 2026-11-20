@@ -17,6 +17,9 @@
       body.stowed #crosshair,
       body.editing #combat-hud,
       body.editing #hud, body.editing #help, body.editing #crosshair { display: none; }
+      body.underwater::after { content: ''; position: fixed; inset: 0; pointer-events: none;
+        background: radial-gradient(rgba(10, 60, 160, 0.28), rgba(4, 20, 70, 0.6)); }
+      body.editing.underwater::after { display: none; }
       #crosshair { position: fixed; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; border-radius: 50%; background: #f0f; box-shadow: 0 0 8px #f0f; pointer-events: none; }
     </style>
   </head>

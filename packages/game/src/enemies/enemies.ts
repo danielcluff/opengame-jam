@@ -12,8 +12,10 @@ import { capsule, type Player } from '../pmove';
 
 /** Collision category bit for enemies (exclude it from the player mover / camera masks). */
 export const ENEMY_CATEGORY = 0x4;
-/** Query mask for things that should ignore enemies. */
-export const NO_ENEMIES = (0xffffffff ^ ENEMY_CATEGORY) >>> 0;
+/** Collision category of broken-prop debris (see props.ts). */
+export const DEBRIS_CATEGORY = 0x20;
+/** Query mask for the player's mover, the camera and drops: ignores enemies and debris. */
+export const NO_ENEMIES = (0xffffffff ^ ENEMY_CATEGORY ^ DEBRIS_CATEGORY) >>> 0;
 
 export type EnemyKind = 'crawler' | 'drone';
 
