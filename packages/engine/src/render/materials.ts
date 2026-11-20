@@ -10,7 +10,6 @@ import {
   abs,
   attribute,
   cameraPosition,
-  color,
   dot,
   float,
   fract,
@@ -28,6 +27,33 @@ import {
   uniform,
   vec3,
 } from 'three/tsl';
+
+/**
+ * A color input as a uniform, not a constant: constants are compiled into the shader, so every distinct
+ * color would be its own shader (compile hitch when a new color first appears). Uniforms share one.
+ */
+function tintNode(hex: number): N {
+  return uniform(new THREE.Color(hex));
+}
+
+const WHITE = new THREE.Color(1, 1, 1);
+
+/**
+ * Per-object color: read from `object.userData.tint` (a THREE.Color) each time the object is drawn. Lets one
+ * material serve every color, so a zone with new colors builds no new materials (shader generation per new
+ * material is a few ms of CPU on the frame it first appears). Set it with setTint().
+ */
+function objectTint(): N {
+  // (typings say the callback returns void; UniformNode assigns its return value)
+  const u: N = uniform(new THREE.Color(1, 1, 1));
+  return u.onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.tint as THREE.Color | undefined) ?? WHITE);
+}
+
+/** Color for meshes using sharedNeonSurface / sharedWaterMaterial. */
+export function setTint(object: THREE.Object3D, hex: number) {
+  object.userData.tint = new THREE.Color(hex);
+  return object;
+}
 
 // three's TSL typings can't follow swizzles through vector math well (and some chains hit TS's union-size
 // limit), so node values inside these helpers are loosely typed.
@@ -86,9 +112,9 @@ export const SKATE_PULSE = { spacing: 14, speed: 8.4 };
  * Level geometry material. `tint` is the entity's color. Skate surfaces need a `flow` vertex attribute
  * (distance along the surface in meters; see boxFlow / buildCurveRamp).
  */
-export function neonSurface(tint: number, opts: NeonSurfaceOptions = {}) {
+export function neonSurface(tint: number | null, opts: NeonSurfaceOptions = {}) {
   const m = new THREE.MeshStandardNodeMaterial();
-  const c = color(tint);
+  const c = tint === null ? objectTint() : tintNode(tint);
   m.colorNode = mix(vec3(0.018, 0.02, 0.032), c, 0.04);
   m.roughness = opts.skate ? 0.3 : 0.5;
   m.metalness = opts.skate ? 0.4 : 0.25;
@@ -114,14 +140,36 @@ export function neonSurface(tint: number, opts: NeonSurfaceOptions = {}) {
 const shared = new Map<string, THREE.Material>();
 
 /** neonSurface shared by everything with the same color and options (one shader instead of one per object). */
-export function sharedNeonSurface(tint: number, opts: NeonSurfaceOptions = {}) {
-  const key = `${tint}:${!!opts.skate}:${!!opts.local}:${opts.grid?.join(',') ?? ''}`;
+/**
+ * One neon material per variant (skate / local / grid), shared by every mesh using it. The color comes from
+ * each mesh's `userData.tint`: call setTint(mesh, hex).
+ */
+export function sharedNeonSurface(opts: NeonSurfaceOptions = {}) {
+  const key = `${!!opts.skate}:${!!opts.local}:${opts.grid?.join(',') ?? ''}`;
   let m = shared.get(key);
   if (!m) {
-    m = neonSurface(tint, opts);
+    m = neonSurface(null, opts);
+    m.userData.shared = true;
     shared.set(key, m);
   }
   return m;
+}
+
+let sharedEdges: THREE.LineBasicNodeMaterial | null = null;
+
+/** The one material for glowing edge lines: color per object from `userData.tint` (setTint). */
+export function sharedEdgeMaterial() {
+  if (!sharedEdges) {
+    sharedEdges = new THREE.LineBasicNodeMaterial();
+    sharedEdges.colorNode = objectTint();
+    sharedEdges.userData.shared = true;
+  }
+  return sharedEdges;
+}
+
+/** Edge lines for a mesh (shared material, tinted). */
+export function edgeLines(geometry: THREE.BufferGeometry, hex: number, thresholdAngle = 20) {
+  return setTint(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, thresholdAngle), sharedEdgeMaterial()), hex) as THREE.LineSegments;
 }
 
 /** Look for crates and other loose boxes: object-space grid (it moves with them), quarter-meter cells, a cross through the middle. */
@@ -141,33 +189,44 @@ export interface ToonOptions {
   glow?: number;
 }
 
-export type ToonMaterial = THREE.MeshBasicNodeMaterial & { userData: { flash: { value: number } } };
+export type ToonMaterial = THREE.MeshBasicNodeMaterial;
 
-/** Cel-shaded character material. Set `material.userData.flash.value` (0..1) for hit flashes. */
+/**
+ * Cel-shaded character material. Hit flash per object: set `mesh.userData.flash` (0..1), so meshes can share
+ * one material (no new shader generation per character when a zone streams in).
+ */
 export function toonMaterial(o: ToonOptions): ToonMaterial {
   const m = new THREE.MeshBasicNodeMaterial() as ToonMaterial;
-  const base: N = color(o.color);
-  const shade: N = o.shade !== undefined ? color(o.shade) : base.mul(vec3(0.32, 0.3, 0.5));
+  const base: N = tintNode(o.color);
+  // Shade defaults to the base darkened toward blue-violet (same shader either way: always a uniform)
+  const shade: N = tintNode(o.shade ?? new THREE.Color(o.color).multiply(new THREE.Color(0.32, 0.3, 0.5)).getHex());
   const ndl = dot(normalWorld, toonLight);
   const lit = smoothstep(-0.02, 0.04, ndl);
   const highlight = smoothstep(0.82, 0.86, ndl).mul(0.18);
   const view = cameraPosition.sub(positionWorld).normalize();
-  const rimF = smoothstep(0.62, 0.68, float(1).sub(max(dot(normalWorld, view), 0))).mul(o.rimStrength ?? 0.8);
-  const flash: N = uniform(0);
-  m.userData.flash = flash;
+  const rimF = smoothstep(0.62, 0.68, float(1).sub(max(dot(normalWorld, view), 0))).mul(uniform(o.rimStrength ?? 0.8)); // uniforms, not constants: one shader for every toon
+  const flash: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.flash as number | undefined) ?? 0);
   m.colorNode = mix(shade, base, lit)
     .add(base.mul(highlight))
-    .add(color(o.rim ?? 0xffffff).mul(rimF).mul(lit.mul(0.6).add(0.4)))
-    .mul(1 + (o.glow ?? 0))
+    .add(tintNode(o.rim ?? 0xffffff).mul(rimF).mul(lit.mul(0.6).add(0.4)))
+    .mul(uniform(1 + (o.glow ?? 0)))
     .add(vec3(flash, flash, flash).mul(2.5));
   return m;
 }
 
+const outlineMats = new Map<string, THREE.MeshBasicNodeMaterial>();
+
 /** Inverted-hull outline: a back-face copy of `geometry` pushed out along its normals. Add it as a child of the mesh. */
 export function outlineMesh(geometry: THREE.BufferGeometry, thickness = 0.03, tint = 0x07040f) {
-  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide });
-  m.colorNode = color(tint);
-  m.positionNode = positionLocal.add(normalLocal.mul(thickness));
+  // Shared per (thickness, tint): no new material per character
+  const key = `${thickness}:${tint}`;
+  let m = outlineMats.get(key);
+  if (!m) {
+    m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide });
+    m.colorNode = tintNode(tint);
+    m.positionNode = positionLocal.add(normalLocal.mul(uniform(thickness)));
+    outlineMats.set(key, m);
+  }
   const mesh = new THREE.Mesh(geometry, m);
   mesh.name = 'outline';
   mesh.raycast = () => {};

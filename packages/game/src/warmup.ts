@@ -1,0 +1,125 @@
+// Shader warm-up (loading). WebGPU builds a render pipeline the first time a material/geometry combination is
+// drawn, which costs a frame hitch the first time a weapon fires or an enemy appears. During loading we put one
+// of everything the game can draw in front of the camera, made by the same code the game uses (so materials and
+// geometry layouts match exactly), render it through the real post pipeline behind the loading screen, then
+// remove it.
+//
+// Material colors are uniforms (see render/materials.ts), so one instance per material type covers every color.
+// When adding a new kind of visual (new effect, enemy, material), add it here too.
+
+import * as THREE from 'three/webgpu';
+import {
+  PROP_SURFACE,
+  buildCurveRamp,
+  edgeLines,
+  outlineMesh,
+  pickupVisual,
+  rampGeometry,
+  sharedNeonSurface,
+  sharedWaterMaterial,
+  toonMaterial,
+} from '@game/engine';
+import type { BossSystem } from './bosses/bosses';
+import type { Combat } from './combat/combat';
+import type { EnemySystem } from './enemies/enemies';
+import type { PropSystem } from './props';
+
+export interface WarmupSystems {
+  scene: THREE.Scene;
+  camera: THREE.Camera;
+  combat: Combat;
+  enemies: EnemySystem;
+  bosses: BossSystem;
+  props: PropSystem;
+}
+
+const PICKUP_KINDS = ['health', 'healthSmall', 'megaHealth', 'armorShard', 'armor', 'heavyArmor', 'weapon', 'ammo'];
+
+/** Build the warm-up set in front of the camera. Returns a cleanup function that removes all of it. */
+export function buildWarmup(s: WarmupSystems): () => void {
+  const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(s.camera.quaternion);
+  const at = s.camera.position.clone().addScaledVector(fwd, 12);
+  const group = new THREE.Group();
+  group.name = 'warmup';
+  const own: THREE.BufferGeometry[] = [];
+  const add = (o: THREE.Object3D) => {
+    o.position.copy(at);
+    group.add(o);
+    return o;
+  };
+  const geo = <T extends THREE.BufferGeometry>(g: T) => (own.push(g), g);
+
+  // Combat effects (each kind: different blend/depth/topology state)
+  const vfx = s.combat.vfx;
+  vfx.line(at.clone().addScaledVector(fwd, -1), at, 0xffffff, 1);
+  vfx.burst(at, 1, 0xffffff, 1);
+  const transient = [vfx.projectile(0.3, 0xffffff), vfx.flame(0.5, 0xffffff), vfx.patch(at, new THREE.Vector3(0, 1, 0), 1, 0xffffff)];
+  for (const m of transient) m.position.copy(at);
+
+  // Pickups and drops
+  for (const kind of PICKUP_KINDS) add(pickupVisual(kind));
+
+  // Enemies (instanced meshes are only drawn with at least one instance) and the boss
+  s.enemies.spawn('crawler', at, 1);
+  s.enemies.spawn('drone', at, 1);
+  const removeBoss = s.bosses.warmup(at.clone().addScaledVector(fwd, 30));
+
+  // Props (prop surface + edges) via the real spawner
+  s.props.spawnBox(at, { x: 0, y: 0, z: 0 });
+
+  // Level surfaces: world grid, skate (needs the `flow` attribute), edges, dashed pad arcs, water
+  const box = geo(new THREE.BoxGeometry(1, 1, 1));
+  const flowBox = geo(new THREE.BoxGeometry(1, 1, 1));
+  flowBox.setAttribute('flow', new THREE.BufferAttribute(new Float32Array(flowBox.getAttribute('position').count), 1));
+  const world = add(new THREE.Mesh(box, sharedNeonSurface()));
+  world.add(edgeLines(box, 0xffffff));
+  add(new THREE.Line(geo(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)])), new THREE.LineBasicMaterial({ color: 0xffffff }))); // plain lines (pad chevrons, boss)
+  add(new THREE.Mesh(flowBox, sharedNeonSurface({ skate: true })));
+  add(new THREE.Mesh(box, sharedNeonSurface(PROP_SURFACE)));
+  const dashed = new THREE.Line(geo(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 1, 0)])), new THREE.LineDashedMaterial({ color: 0xffffff }));
+  dashed.computeLineDistances();
+  add(dashed);
+  add(new THREE.Mesh(geo(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)), sharedWaterMaterial()));
+  // Vertex layouts of the level's custom geometry (a pipeline depends on the attributes too): curve ramps
+  // (position, normal, flow), straight ramps (non-indexed position, normal), water (position, normal)
+  const curve = buildCurveRamp({
+    points: [{ p: [0, 0, 0], in: [0, 0, 0], out: [0, 0, 0], roll: 0 }, { p: [0, 0, -2], in: [0, 0, 0], out: [0, 0, 0], roll: 0 }],
+    profile: 'flat', side: 'left', depth: 1, halfWidth: 1, angle: 45, thickness: 0.2, resolution: 1,
+  });
+  geo(curve.render);
+  add(new THREE.Mesh(curve.render, sharedNeonSurface()));
+  add(new THREE.Mesh(curve.render, sharedNeonSurface({ skate: true })));
+  add(new THREE.Mesh(geo(rampGeometry(2, 1, 50).render), sharedNeonSurface()));
+  const waterGeo = geo(new THREE.BufferGeometry());
+  waterGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 1, 1, 0, 0], 3));
+  waterGeo.computeVertexNormals();
+  add(new THREE.Mesh(waterGeo, sharedWaterMaterial()));
+
+  // Translucent double-sided volumes (accel zones) with plain edge lines
+  const vol = add(new THREE.Mesh(box, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));
+  vol.add(new THREE.LineSegments(geo(new THREE.EdgesGeometry(box)), new THREE.LineBasicMaterial({ toneMapped: false })));
+
+  // Characters: toon + inverted-hull outline; hp bar planes
+  const capsule = geo(new THREE.CapsuleGeometry(0.4, 1, 6, 12));
+  const toon = add(new THREE.Mesh(capsule, toonMaterial({ color: 0xffffff })));
+  toon.add(outlineMesh(capsule));
+  add(new THREE.Mesh(geo(new THREE.PlaneGeometry(1, 0.08)), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false })));
+
+  group.traverse((o) => (o.frustumCulled = false));
+  s.scene.add(group);
+
+  return () => {
+    // Remove, never dispose: disposing the last user of a pipeline releases it (that would undo the warm-up).
+    // Keeping the objects referenced keeps their render objects, and so the pipelines, alive.
+    group.removeFromParent();
+    retained.push(group, ...own);
+    vfx.update(1e3); // the line and burst end and go back to their pools
+    for (const m of transient) vfx.remove(m); // back to their pools
+    s.enemies.reset();
+    removeBoss();
+    s.props.reset();
+  };
+}
+
+/** Warm-up objects kept alive for the session (a few KB). */
+const retained: unknown[] = [];

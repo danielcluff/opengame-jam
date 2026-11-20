@@ -4,12 +4,13 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { DevBridge, PROP_SURFACE, PostFx, World, neonLook, sharedNeonSurface, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
-import { BossSystem, CROUCH_DROP, PropSystem, Combat, EnemySystem, NO_ENEMIES, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { DevBridge, PostFx, World, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
+import { BossSystem, CROUCH_DROP, PropSystem, buildWarmup, Combat, EnemySystem, NO_ENEMIES, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 
 const TICK = 1 / 120;
 const hud = document.getElementById('hud')!;
+const loadingStep = (text: string) => (document.getElementById('loading-step')!.textContent = text);
 const params = new URLSearchParams(location.search);
 const zoneId = params.get('zone') ?? 'movement-test';
 
@@ -26,6 +27,7 @@ async function main() {
   let bridge: DevBridge | undefined;
 
   // ---------- renderer / scene ----------
+  loadingStep('starting the renderer');
   const renderer = new THREE.WebGPURenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
@@ -59,11 +61,13 @@ async function main() {
   });
 
   // ---------- physics + zone ----------
+  loadingStep('loading physics');
   const t0 = performance.now();
   const physics = await Physics.create({ x: 0, y: -tuning.gravity, z: 0 });
   const wasmMs = performance.now() - t0;
 
   const world = new World({ scene, physics, gravity: tuning.gravity, fetchZone });
+  loadingStep('building the level');
   await world.start(zoneId);
   loadTimes.zoneBuilt = performance.now();
   /** Zone the editor and the live MCP entity tools work on: follows the player's zone unless the editor picked another. */
@@ -334,6 +338,37 @@ async function main() {
       drawCalls: info.drawCalls ?? info.calls, triangles: info.triangles,
     };
   }
+
+  // ---------- shader warm-up (loading screen) ----------
+  // Compile every pipeline the game can need now, so the first shot / enemy / zone doesn't hitch (see warmup.ts).
+  loadingStep('compiling shaders');
+  await new Promise((r) => setTimeout(r, 0)); // let the loading text paint
+  {
+    rig.update(player.position, 0);
+    camera.updateMatrixWorld();
+    const zeroSize = renderer.domElement.width === 0; // hidden tab: nothing renders at 0×0
+    if (zeroSize) renderer.setSize(640, 360, false);
+    const cleanup = buildWarmup({ scene, camera, combat, enemies, bosses, props });
+    world.syncDynamics();
+    // Draw everything loaded, not just what's in view (helpers, the rest of the level, neighbour zones)
+    const culled: THREE.Object3D[] = [];
+    scene.traverse((o) => {
+      if (o.frustumCulled) {
+        culled.push(o);
+        o.frustumCulled = false;
+      }
+    });
+    post.render(camera);
+    cleanup();
+    post.render(camera);
+    for (const o of culled) o.frustumCulled = true;
+    post.render(camera); // and the level as the player first sees it
+    const device = (renderer.backend as { device?: GPUDevice }).device;
+    if (device) await device.queue.onSubmittedWorkDone();
+    if (zeroSize) renderer.setSize(innerWidth, innerHeight, false);
+  }
+  loadTimes.warmedUp = performance.now();
+  document.getElementById('loading')!.classList.add('done');
 
   renderer.setAnimationLoop(() => {
     const now = performance.now();
@@ -656,5 +691,6 @@ async function main() {
 
 main().catch((e) => {
   hud.textContent = 'error: ' + (e?.stack ?? e);
+  loadingStep('error: ' + (e?.message ?? e)); // the loading screen is still up
   console.error(e);
 });

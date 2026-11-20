@@ -11,7 +11,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
-import type { Entity, ZoneSet } from '@game/engine';
+import { parseEntity, type Entity, type ZoneSet } from '@game/engine';
 import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
 import { closestSegmentSegment, type EnemySystem } from '../enemies/enemies';
 import { capsule, type Player } from '../pmove';
@@ -369,6 +369,14 @@ export class BossSystem {
   ) {
     combat.addTargets(this.provider());
     this.bar = this.makeBar();
+  }
+
+  /** A dormant boss at `at` for shader warm-up (loading). Returns a function that removes it. */
+  warmup(at: THREE.Vector3) {
+    const def = parseEntity({ id: 'warmup', type: 'boss', position: [at.x, at.y, at.z] }) as BossDef;
+    const gc = new GarbageCollector('@warmup', def, this);
+    gc.root.traverse((o) => (o.frustumCulled = false));
+    return () => gc.dispose();
   }
 
   /** Rebuild every boss from the zone (fresh fight). Player death, zone reload, editor. */

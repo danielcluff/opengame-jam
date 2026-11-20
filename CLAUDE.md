@@ -18,6 +18,12 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   both the game and editor cameras; `?post=0` turns it off. TSL materials: `neonSurface` (level geometry: dark base,
   world-space glowing grid, skate pulse), `toonMaterial` + `outlineMesh` (characters; `userData.flash` for hits).
   Live tuning: MCP `tuning_set { post: {...}, look: {...} }`.
+- Shader warm-up (`packages/game/src/warmup.ts`): during the loading screen one of every visual is rendered through
+  the real post pipeline (whole scene, culling off), so nothing compiles mid-game. Rules that keep it working:
+  material colors are uniforms (never `color()` constants); level/prop meshes share one material per variant and
+  take their color from `setTint(mesh, hex)`; per-character hit flash is `mesh.userData.flash`; don't create a new
+  material per entity (cache per color); never dispose materials/geometry of pooled or shared things (disposing the
+  last user releases the pipeline). New kinds of visuals (material, blend mode, vertex layout) go into warmup.ts.
 - `packages/game`: player movement (`pmove.ts`), pads, third-person camera, combat (`combat/`: Q3-style health/armor,
   9 weapons in `weapons.ts`, projectiles/splash/knockback, pickups, training dummies, placeholder VFX/HUD/SFX).
   Combat runs in the fixed tick; MCP `play_run_script` accepts `fire` and per-step `weapon`.

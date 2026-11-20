@@ -12,7 +12,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
-import { PROP_CATEGORY, PROP_SURFACE, sharedNeonSurface, type World } from '@game/engine';
+import { PROP_CATEGORY, PROP_SURFACE, setTint, sharedEdgeMaterial, sharedNeonSurface, type World } from '@game/engine';
 import type { CombatTarget, Combat, TargetProvider } from './combat/combat';
 import type { Player } from './pmove';
 import { DEBRIS_CATEGORY } from './enemies/enemies';
@@ -61,7 +61,16 @@ interface Debris {
   life: number;
 }
 
+// Box and edge geometry shared per size and never disposed: disposing the last user of a render pipeline
+// releases it, and the next box would compile it again (hitch).
+const boxCache = new Map<string, THREE.BoxGeometry>();
 const edgeCache = new Map<string, THREE.EdgesGeometry>();
+function boxFor(x: number, y: number, z: number) {
+  const key = `${x},${y},${z}`;
+  let g = boxCache.get(key);
+  if (!g) boxCache.set(key, (g = new THREE.BoxGeometry(x, y, z)));
+  return g;
+}
 function edgesFor(geo: THREE.BoxGeometry, key: string) {
   let e = edgeCache.get(key);
   if (!e) edgeCache.set(key, (e = new THREE.EdgesGeometry(geo)));
@@ -100,9 +109,9 @@ export class PropSystem {
     const body = this.physics.createBody(BodyType.Dynamic, { x: p.x, y: p.y, z: p.z });
     const shape = this.physics.addBox(body, { x: size / 2, y: size / 2, z: size / 2 }, { density, category: PROP_CATEGORY });
     this.physics.setLinearVelocity(body, { x: v.x, y: v.y, z: v.z });
-    const geo = new THREE.BoxGeometry(size, size, size);
-    const mesh = new THREE.Mesh(geo, sharedNeonSurface(color, PROP_SURFACE));
-    mesh.add(new THREE.LineSegments(edgesFor(geo, `${size}`), new THREE.LineBasicMaterial({ color })));
+    const geo = boxFor(size, size, size);
+    const mesh = setTint(new THREE.Mesh(geo, sharedNeonSurface(PROP_SURFACE)), color) as THREE.Mesh;
+    mesh.add(setTint(new THREE.LineSegments(edgesFor(geo, `${size}`), sharedEdgeMaterial()), color));
     mesh.position.set(p.x, p.y, p.z);
     this.scene.add(mesh);
     const mass = this.physics.getMass(body);
@@ -134,10 +143,7 @@ export class PropSystem {
     this.props.delete(p.id);
     this.byShape.delete(p.shape);
     if (destroyBody) this.physics.destroyBody(p.body);
-    if (p.mesh) {
-      p.mesh.removeFromParent();
-      p.mesh.geometry.dispose();
-    }
+    p.mesh?.removeFromParent(); // geometry is shared per size (boxFor)
     this.readerIds = [];
   }
 
@@ -290,10 +296,10 @@ export class PropSystem {
     this.combat.sfx.play('explode');
     // Debris: 8 pieces (one per octant), flung outward
     const piece = p.size.clone().multiplyScalar(0.45);
-    const geo = new THREE.BoxGeometry(piece.x, piece.y, piece.z);
-    const mat = sharedNeonSurface(p.color, PROP_SURFACE);
+    const geo = boxFor(piece.x, piece.y, piece.z);
+    const mat = sharedNeonSurface(PROP_SURFACE);
     const edges = edgesFor(geo, `${piece.x},${piece.y},${piece.z}`);
-    const edgeMat = new THREE.LineBasicMaterial({ color: p.color });
+    const edgeMat = sharedEdgeMaterial();
     const local = new THREE.Vector3();
     for (const sx of [-1, 1])
       for (const sy of [-1, 1])
@@ -305,8 +311,8 @@ export class PropSystem {
           const out = local.clone().normalize().multiplyScalar(4 + Math.random() * 3);
           this.physics.setLinearVelocity(body, { x: vel.x + out.x, y: vel.y + out.y + 3, z: vel.z + out.z });
           this.physics.setAngularVelocity(body, { x: (Math.random() - 0.5) * 10, y: (Math.random() - 0.5) * 10, z: (Math.random() - 0.5) * 10 });
-          const mesh = new THREE.Mesh(geo, mat);
-          mesh.add(new THREE.LineSegments(edges, edgeMat));
+          const mesh = setTint(new THREE.Mesh(geo, mat), p.color) as THREE.Mesh;
+          mesh.add(setTint(new THREE.LineSegments(edges, edgeMat), p.color));
           mesh.position.copy(at);
           this.scene.add(mesh);
           this.debris.push({ body, mesh, life: propTuning.debrisLife * (0.8 + Math.random() * 0.4) });

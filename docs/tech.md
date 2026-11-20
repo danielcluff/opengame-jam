@@ -213,7 +213,8 @@ Concept art (fal.ai, hand-drawn or both) → front/side/back turnaround sheet
 - Bloom ~1.7 ms; simulation 0.4–1 ms median (p95 ≤ 3.4 ms with 69 enemies).
 - Download: 1.6 MB, 8 files (JS 299 KB + wasm 240 KB gzipped). Ready ~0.8 s after navigation on localhost
   (renderer 0.07 s, zone 0.28 s, first frame ~0.47 s of shader compilation).
-- First use of each weapon's effects compiles shaders: one 19–36 ms frame. Fix later by warming materials at load.
+- Shader warm-up at load (warmup.ts, Nov 20): no pipelines compile after loading; weapon first use ≤ 7 ms, first
+  frame in a newly loaded zone 5–15 ms (was 19–36 ms and up to 112 ms). Ready ~0.4 s after navigation on localhost.
 - JS heap ~28 MB after sustained combat.
 - Not measured yet: a weaker GPU (integrated laptop graphics), the real network load from OpenGame's host.
 

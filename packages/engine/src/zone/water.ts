@@ -7,7 +7,7 @@
 
 import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
-import { abs, color, float, fract, fwidth, max, min, positionWorld, smoothstep, time, vec2 } from 'three/tsl';
+import { abs, float, fract, fwidth, max, min, positionWorld, smoothstep, time, uniform, vec2 } from 'three/tsl';
 import type { Entity } from './schema';
 
 type WaterDef = Extract<Entity, { type: 'water' }>;
@@ -169,10 +169,20 @@ export function waterGeometry(f: WaterFill) {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
-/** Translucent water: dark tint with slowly drifting glowing ripple lines (TSL). */
-export function waterMaterial(tint: number) {
+let sharedWater: THREE.MeshBasicNodeMaterial | null = null;
+
+/** The one water material: color per mesh from `userData.tint` (setTint), so new water builds no new material. */
+export function sharedWaterMaterial() {
+  return (sharedWater ??= waterMaterial(null));
+}
+
+/** Translucent water: dark tint with slowly drifting glowing ripple lines (TSL). `null` tint = per-object (userData.tint). */
+export function waterMaterial(tint: number | null) {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false });
-  const c: N = color(tint);
+  const c: N =
+    tint === null
+      ? (uniform(new THREE.Color(1, 1, 1)) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.tint as THREE.Color | undefined) ?? new THREE.Color(1, 1, 1))
+      : uniform(new THREE.Color(tint));
   // Two drifting line sets at different scales and directions read as a moving surface
   const lines = (scale: number, speed: [number, number]): N => {
     const p: N = vec2(positionWorld.x, positionWorld.z).div(scale).add(vec2(time.mul(speed[0]), time.mul(speed[1])));

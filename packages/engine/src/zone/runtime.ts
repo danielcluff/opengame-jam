@@ -3,8 +3,8 @@
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
 import { buildCurveRamp } from './curve';
-import { PROP_SURFACE, outlineMesh, sharedNeonSurface, toonMaterial } from '../render/materials';
-import { fillWater, waterGeometry, waterMaterial, waterSurfaceAt, type WaterFill } from './water';
+import { PROP_SURFACE, edgeLines, outlineMesh, setTint, sharedNeonSurface, toonMaterial } from '../render/materials';
+import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
 import { colorNumber, parseEntity, parseZone, type Entity, type Zone } from './schema';
 
 export interface EntityInstance {
@@ -101,6 +101,15 @@ export type ZoneChange =
   /** Zone name / neighbours changed (id is the zone id). */
   | { kind: 'meta'; id: string };
 
+// Materials for gameplay visuals, shared per color: a new material instance costs shader generation on the frame
+// it's first drawn (a hitch when a zone streams in), and these come from a small palette.
+const matCache = new Map<string, THREE.Material>();
+function cachedMat<T extends THREE.Material>(key: string, make: () => T): T {
+  let m = matCache.get(key) as T | undefined;
+  if (!m) matCache.set(key, (m = make()));
+  return m;
+}
+
 /** Pickup look (shared by level pickups and enemy drops). The spinning part is named 'item'. */
 export function pickupVisual(itemKind: string) {
   const colors: Record<string, number> = {
@@ -108,7 +117,7 @@ export function pickupVisual(itemKind: string) {
     armor: 0xffee44, heavyArmor: 0xff4444, weapon: 0xff66ff, ammo: 0x66ffff,
   };
   const color = colors[itemKind] ?? 0xffffff;
-  const mat = new THREE.MeshBasicMaterial({ color, toneMapped: false });
+  const mat = cachedMat(`pickup:${color}`, () => new THREE.MeshBasicMaterial({ color, toneMapped: false }));
   const group = new THREE.Group();
   const item = new THREE.Group();
   item.name = 'item';
@@ -124,7 +133,7 @@ export function pickupVisual(itemKind: string) {
   } else {
     item.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), mat));
   }
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.65, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, toneMapped: false, transparent: true, opacity: 0.6 }));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.65, 32).rotateX(-Math.PI / 2), cachedMat(`pickupRing:${color}`, () => new THREE.MeshBasicMaterial({ color, toneMapped: false, transparent: true, opacity: 0.6 })));
   ring.position.y = 0.03;
   group.add(item, ring);
   return group;
@@ -424,7 +433,7 @@ export class ZoneRuntime {
         (old.material as THREE.Material).dispose();
         old.removeFromParent();
       }
-      const mesh = new THREE.Mesh(waterGeometry(fill), waterMaterial(fill.leaks ? 0xff3050 : colorNumber(inst.def.color)));
+      const mesh = setTint(new THREE.Mesh(waterGeometry(fill), sharedWaterMaterial()), fill.leaks ? 0xff3050 : colorNumber(inst.def.color)) as THREE.Mesh;
       mesh.name = 'surface';
       // The geometry is in world space; the group sits at the source point
       mesh.position.set(-inst.def.position[0], -inst.def.position[1], -inst.def.position[2]);
@@ -528,11 +537,13 @@ export class ZoneRuntime {
   }
 
   private material(color: number, skate = false) {
-    return sharedNeonSurface(color, { skate });
+    return sharedNeonSurface({ skate }); // color: setTint in withEdges
   }
 
+  /** Neon mesh color (shared materials read it per object) plus glowing edges in the same color. */
   private withEdges(mesh: THREE.Mesh, color: number) {
-    mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 20), new THREE.LineBasicMaterial({ color })));
+    setTint(mesh, color);
+    mesh.add(edgeLines(mesh.geometry, color));
     return mesh;
   }
 
@@ -588,7 +599,7 @@ export class ZoneRuntime {
       case 'jumpPad': {
         const color = colorNumber(def.color);
         const group = new THREE.Group();
-        group.add(new THREE.Mesh(new THREE.CylinderGeometry(def.radius, def.radius, 0.2, 32), new THREE.MeshBasicMaterial({ color })));
+        group.add(new THREE.Mesh(new THREE.CylinderGeometry(def.radius, def.radius, 0.2, 32), cachedMat(`pad:${color}`, () => new THREE.MeshBasicMaterial({ color }))));
         // Trajectory preview (world space → local, since the group is placed at the pad)
         const v = jumpPadLaunch(def, p, this.gravity);
         const pts: THREE.Vector3[] = [];
@@ -601,7 +612,7 @@ export class ZoneRuntime {
           if (falling && w.y < endY) break;
           pts.push(w.sub(p).applyQuaternion(q.clone().invert()));
         }
-        group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color, dashSize: 0.5, gapSize: 0.4 })));
+        group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), cachedMat(`padArc:${color}`, () => new THREE.LineDashedMaterial({ color, dashSize: 0.5, gapSize: 0.4 }))));
         (group.children[1] as THREE.Line).computeLineDistances();
         return { def, object: place(group), shapes: [] };
       }
@@ -612,12 +623,12 @@ export class ZoneRuntime {
         const box = new THREE.BoxGeometry(w, h, l);
         const volume = new THREE.Mesh(
           box,
-          new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }),
+          cachedMat(`accel:${color}`, () => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })),
         );
-        volume.add(new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({ color, toneMapped: false })));
+        volume.add(new THREE.LineSegments(new THREE.EdgesGeometry(box), cachedMat(`accelLine:${color}`, () => new THREE.LineBasicMaterial({ color, toneMapped: false }))));
         group.add(volume);
         // Chevrons on the floor and mid-height planes, pointing along local -Z (the boost direction)
-        const chevronMat = new THREE.LineBasicMaterial({ color, toneMapped: false });
+        const chevronMat = cachedMat(`accelLine:${color}`, () => new THREE.LineBasicMaterial({ color, toneMapped: false }));
         const rows = Math.max(2, Math.round(l / 3));
         for (const y of [-h / 2 + 0.05, 0]) {
           for (let i = 0; i < rows; i++) {
@@ -662,7 +673,8 @@ export class ZoneRuntime {
         const color = colorNumber(def.color);
         const group = new THREE.Group();
         const geo = new THREE.CapsuleGeometry(0.4, 1.0, 6, 12);
-        const body = new THREE.Mesh(geo, toonMaterial({ color, rim: 0xfff0d0, rimStrength: 0.6 }));
+        // Shared per color; the hit flash is per object (userData.flash)
+        const body = new THREE.Mesh(geo, cachedMat(`dummy:${color}`, () => toonMaterial({ color, rim: 0xfff0d0, rimStrength: 0.6 })));
         body.position.y = 0.9;
         body.name = 'body';
         body.add(outlineMesh(geo, 0.035));
@@ -719,7 +731,7 @@ export class ZoneRuntime {
       case 'dynamicBox': {
         const color = colorNumber(def.color);
         // Object-space grid: the pattern moves with the crate instead of sliding over it
-        const mesh = this.withEdges(new THREE.Mesh(new THREE.BoxGeometry(...def.size), sharedNeonSurface(color, PROP_SURFACE)), color);
+        const mesh = this.withEdges(new THREE.Mesh(new THREE.BoxGeometry(...def.size), sharedNeonSurface(PROP_SURFACE)), color);
         const body = this.physics.createBody(BodyType.Dynamic, pq.p, pq.q);
         const shape = this.physics.addBox(body, { x: def.size[0] / 2, y: def.size[1] / 2, z: def.size[2] / 2 }, { density: def.density, category: PROP_CATEGORY });
         return { def, object: place(mesh), body, shapes: [shape] };
