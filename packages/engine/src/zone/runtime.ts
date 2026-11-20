@@ -712,6 +712,19 @@ export class ZoneRuntime {
         group.visible = this._editorView;
         return { def, object: place(group), shapes: [] };
       }
+      case 'dialogueTrigger': {
+        // Editor-only: the trigger volume (violet = conversation, gold = bark)
+        const color = def.mode === 'bark' ? 0xffc040 : 0xb070ff;
+        const [w, h, l] = def.size;
+        const box = new THREE.BoxGeometry(w, h, l);
+        const group = new THREE.Group();
+        const volume = new THREE.Mesh(box, cachedMat(`dlg:${color}`, () => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));
+        volume.add(new THREE.LineSegments(new THREE.EdgesGeometry(box), cachedMat(`dlgLine:${color}`, () => new THREE.LineBasicMaterial({ color, toneMapped: false }))));
+        group.add(volume);
+        group.userData.editorOnly = true;
+        group.visible = this._editorView;
+        return { def, object: place(group), shapes: [] };
+      }
       case 'water': {
         // The surface mesh is added by refreshWater(); here just the editor marker at the source
         const color = colorNumber(def.color);

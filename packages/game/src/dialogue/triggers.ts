@@ -1,0 +1,101 @@
+// Dialogue triggers (zone entities) and game-event barks.
+
+import * as THREE from 'three/webgpu';
+import { eulerQuat, type ZoneSet } from '@game/engine';
+import type { BossSystem } from '../bosses/bosses';
+import type { Combat } from '../combat/combat';
+import type { Player } from '../pmove';
+import type { Dialogue } from './dialogue';
+
+const tmp = new THREE.Vector3();
+
+/** Fires `dialogueTrigger` entities when the player walks into them. */
+export class DialogueTriggers {
+  private inside = new Set<string>();
+  /** Triggers that fired (once-only ones don't fire again this session). */
+  readonly fired = new Set<string>();
+  private warned = new Set<string>();
+
+  constructor(
+    private world: ZoneSet,
+    private player: Player,
+    private dialogue: Dialogue,
+  ) {}
+
+  tick() {
+    const p = this.player.position;
+    const c = this.player.capsule;
+    const now = new Set<string>();
+    for (const { key, def } of this.world.entities()) {
+      if (def.type !== 'dialogueTrigger') continue;
+      // Capsule center in trigger space, against the box grown by the capsule's half height
+      tmp.set(p.x - def.position[0], p.y + (c.c1.y + c.c2.y) / 2 - def.position[1], p.z - def.position[2]).applyQuaternion(eulerQuat(def.rotation).invert());
+      const [w, h, l] = def.size;
+      const r = c.radius;
+      if (Math.abs(tmp.x) > w / 2 + r || Math.abs(tmp.y) > h / 2 + 0.9 || Math.abs(tmp.z) > l / 2 + r) continue;
+      now.add(key);
+      if (this.inside.has(key)) continue;
+      if (def.once && this.fired.has(key)) continue;
+      if (!this.dialogue.has(def.knot)) {
+        if (!this.warned.has(key)) console.warn(`[dialogue] trigger ${key}: no knot "${def.knot}" in the story`);
+        this.warned.add(key);
+        continue;
+      }
+      const ok = def.mode === 'bark' ? this.dialogue.barkKnot(def.knot, key) !== null : this.dialogue.start(def.knot);
+      if (ok) this.fired.add(key);
+      else continue; // couldn't play now (conversation running, bark cooldown): try again while inside
+    }
+    this.inside = now;
+  }
+
+  /** Forget which triggers fired (dev / tools). */
+  reset() {
+    this.fired.clear();
+    this.inside.clear();
+  }
+}
+
+/**
+ * Game events → barks (`bark_<event>` knots): kill, low_health, surf, boss_wake, respawn and enter_<zone>
+ * (zone id with - as _). The Dialogue applies cooldowns; missing knots are skipped.
+ */
+export class BarkEvents {
+  private kills = 0;
+  private lowHealth = false;
+  private surfing = false;
+  private bossPhases = new Map<string, string>();
+
+  constructor(
+    private dialogue: Dialogue,
+    private player: Player,
+    private combat: Combat,
+    private bosses: BossSystem,
+  ) {}
+
+  tick() {
+    const d = this.dialogue;
+    if (this.combat.stats.kills > this.kills) d.bark('kill');
+    this.kills = this.combat.stats.kills;
+    const low = this.combat.health.hp > 0 && this.combat.health.hp < 30;
+    if (low && !this.lowHealth) d.bark('low_health');
+    this.lowHealth = low;
+    const surf = this.player.surfMode;
+    if (surf && !this.surfing) d.bark('surf');
+    this.surfing = surf;
+    for (const b of this.bosses.bosses.values()) {
+      const was = this.bossPhases.get(b.id);
+      if (was === 'dormant' && b.phase !== 'dormant') d.bark('boss_wake');
+      this.bossPhases.set(b.id, b.phase);
+    }
+  }
+
+  /** The player respawned after dying. */
+  respawned() {
+    this.dialogue.bark('respawn');
+  }
+
+  /** The player entered a zone. */
+  enteredZone(id: string) {
+    this.dialogue.bark(`enter_${id.replace(/-/g, '_')}`);
+  }
+}

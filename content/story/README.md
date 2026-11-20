@@ -1,0 +1,34 @@
+# Story (Ink)
+
+Dialogue is written in [Ink](https://github.com/inkle/ink/blob/master/Documentation/WritingWithInk.md).
+`main.ink` is the entry point (it `INCLUDE`s the other files). The game compiles it at build time; in dev, saving
+a `.ink` file reloads the page, and compile errors show in Vite's overlay. MCP `story_check` compiles it and lists
+knots, variables and errors without the game running.
+
+## Conventions
+
+```ink
+=== hub_intro ===                               // a conversation: a dialogueTrigger (or code) starts this knot
+Companion: Line text.                           // "Name: text" sets the speaker; no name = narration
+* [Who are you?] Who are you, really?           // [wheel label] + the full line the player says
+    Companion: An answer.
+* [Get me out. #wheel:br] Get me out of here.   // #wheel:<slot> in the brackets: tr r br tl l bl
+    ~ trust -= 1                                // flags are Ink VARs (declared in main.ink)
+- Companion: Lines after the choices rejoin here.
+-> END
+```
+
+- **Speakers:** `Companion` and `You` have fixed colors; other names get their own. The text after a choice's
+  `[label]` is shown as the player (`You`) speaking.
+- **Wheel:** 2–6 choices. Without `#wheel:` tags they fill top-right, right, bottom-right, then the left side.
+  Keys 1–6 pick in the order written.
+- **Conversations pause the game.** End them with `-> END` (or `-> DONE`).
+- **Barks** are one-line knots named `bark_<event>`, played during gameplay without pausing (`barks.ink`).
+  Events: `kill`, `low_health`, `surf`, `boss_wake`, `respawn`, `enter_<zone id, - as _>`. Use `{~a|b}`
+  shuffles so repeats vary, and `{first|{~later|lines}}` for a one-time first line. Cooldowns: 25 s per event,
+  5 s between any barks (`dialogueTuning`).
+- **Variables the game sets:** `completedArenas`. The game can read any VAR (MCP `dialogue_state`).
+- **Triggers:** a `dialogueTrigger` zone entity starts its `knot` when the player walks in (`mode`: conversation
+  or bark; `once` by default). Add one in the editor palette ("Dialogue").
+
+All current writing is placeholder.

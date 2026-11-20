@@ -31,6 +31,11 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   (player mover/camera use `NO_ENEMIES`). Combat hits anything registered via `combat.addTargets(provider)`.
   Bosses (`bosses/`): parts model on one kinematic body (plates shield a core; broken plates become debris).
   Garbage Collector tuning in `gcTuning`. MCP: boss_state, boss_reset.
+- Dialogue (`packages/game/src/dialogue/`): Ink stories in `content/story/` (conventions: its README.md), compiled at
+  build time by `packages/editor/src/ink-plugin.ts` (`import story from '….ink'`). `Dialogue` runs conversations
+  (pause the game, wheel UI) and barks (`bark_<event>`, own Ink flow, no pause); `dialogueTrigger` entities start
+  knots; `BarkEvents` turns game events into barks. MCP: story_check, dialogue_state/start/step/bark/set. `?story=off`
+  disables triggers.
 - `packages/mcp-server`: MCP server `game` (registered in `.mcp.json`). File tools work without the game running.
   Live tools need `pnpm dev` with the page open (HUD shows "mcp connected"). Live edits persist only after `zone_save`.
 - `packages/editor`: in-game level editor (dev builds only, toggle with the backquote key). Fly camera, gizmos,

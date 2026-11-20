@@ -2,12 +2,19 @@
   "name": "@game/game",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc -p ." },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
   "dependencies": {
     "@game/box3d-wasm": "workspace:*",
     "@game/engine": "workspace:*",
+    "inkjs": "2.4.0",
     "three": "0.184.0"
   },
-  "devDependencies": { "@types/three": "0.184.0" }
+  "devDependencies": {
+    "@types/three": "0.184.0"
+  }
 }

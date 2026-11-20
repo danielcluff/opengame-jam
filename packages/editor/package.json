@@ -4,14 +4,21 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./vite-plugin": "./src/vite-plugin.ts"
+    "./vite-plugin": "./src/vite-plugin.ts",
+    "./ink-plugin": "./src/ink-plugin.ts"
   },
-  "scripts": { "typecheck": "tsc -p ." },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
   "dependencies": {
     "@game/box3d-wasm": "workspace:*",
     "@game/engine": "workspace:*",
     "three": "0.184.0",
     "zod": "^4.6.7"
   },
-  "devDependencies": { "@types/three": "0.184.0", "@types/node": "^26.6.6" }
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/three": "0.184.0",
+    "inkjs": "2.4.0"
+  }
 }

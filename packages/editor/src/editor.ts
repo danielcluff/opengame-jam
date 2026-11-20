@@ -54,6 +54,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'enemySpawn', label: 'Enemy spawn' },
   { type: 'boss', label: 'Boss' },
   { type: 'water', label: 'Water' },
+  { type: 'dialogueTrigger', label: 'Dialogue' },
 ];
 const HELP =
   'RMB drag look · RMB+WASD fly, Space up, Shift down (wheel = speed) · LMB select · drag arrows/squares to move, arcs to rotate (Ctrl = no snap) · F focus · ' +
@@ -607,6 +608,10 @@ export class Editor {
       case 'water':
         // The source point: the surface sits at its height. Place it inside a basin, below the rim.
         def = { position: at(1) };
+        break;
+      case 'dialogueTrigger':
+        // Set `knot` to an Ink knot in content/story (conversation, or bark with mode = bark)
+        def = { position: at(2), rotation: [0, yawDeg, 0], knot: 'hub_intro' };
         break;
     }
     const entity = parseEntity({ id, type, ...def });

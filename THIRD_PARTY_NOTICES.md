@@ -1,0 +1,13 @@
+# Third-party notices
+
+Code and assets shipped in the game build. Every entry must be licensed for browser distribution.
+Dev-only tools (Vite, TypeScript, the MCP SDK, the Ink compiler used at build time) don't ship and aren't listed.
+
+| Component | Version | License | Copyright | Used for |
+|---|---|---|---|---|
+| [three.js](https://github.com/mrdoob/three.js) | 0.184.0 | MIT | © 2010-2026 three.js authors | Rendering (WebGPU), TSL shaders, post-processing |
+| [Box3D](https://github.com/erincatto/box3d) | git submodule | MIT | © 2026 Erin Catto | Physics (compiled to WebAssembly) |
+| [inkjs](https://github.com/y-lohse/inkjs) | 2.4.0 | MIT | © 2017 inkle Ltd. | Dialogue runtime (Ink stories) |
+| [zod](https://github.com/colinhacks/zod) | 4.6.7 | MIT | © 2025 Colin McDonnell | Zone file validation |
+
+The full license texts are in each package (`node_modules/<package>/LICENSE`, `packages/box3d-wasm/box3d/LICENSE`).

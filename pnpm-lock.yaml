@@ -66,12 +66,18 @@ importers:
       '@types/three':
         specifier: 0.184.0
         version: 0.184.0
+      inkjs:
+        specifier: 2.4.0
+        version: 2.4.0
 
   packages/engine:
     dependencies:
       '@game/box3d-wasm':
         specifier: workspace:*
         version: link:../box3d-wasm
+      inkjs:
+        specifier: 2.4.0
+        version: 2.4.0
       three:
         specifier: 0.184.0
         version: 0.184.0
@@ -91,6 +97,9 @@ importers:
       '@game/engine':
         specifier: workspace:*
         version: link:../engine
+      inkjs:
+        specifier: 2.4.0
+        version: 2.4.0
       three:
         specifier: 0.184.0
         version: 0.184.0
@@ -107,6 +116,9 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(zod@4.6.7)
+      inkjs:
+        specifier: 2.4.0
+        version: 2.4.0
       ws:
         specifier: ^8.23.0
         version: 8.23.0
@@ -602,6 +614,10 @@ packages:
 
   inherits@2.0.4:
     resolution: {integrity: sha512-k/vGaX4/Yla3WzyMCvTQOXYeIHvqOKtnqBduzTHpzpQZzAskKMhZ2K+EnBiSM9zGSoIFeMpXKxa4dYeZIQqewQ==}
+
+  inkjs@2.4.0:
+    resolution: {integrity: sha512-EoPCYESIbMtfI8SqEDZCJwn+A5is0QozMLw250iic1ReJCgZpRKIezWj0VqgRUzAx0f3MmEbsUjY/ILe2815JQ==}
+    hasBin: true
 
   ip-address@10.7.6:
     resolution: {integrity: sha512-00LYkM6byILa9eQIx6qoaXCM40xTLd56AZ4vyaPW3YTyb49VZYPo5xsiAq4tuQ54GH4R7gVdYScJ1B7B77PuTg==}
@@ -1364,6 +1380,8 @@ snapshots:
       safer-buffer: 2.1.2
 
   inherits@2.0.4: {}
+
+  inkjs@2.4.0: {}
 
   ip-address@10.7.6: {}
 

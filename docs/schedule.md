@@ -31,7 +31,7 @@ as buffer (re-submissions are allowed until close, and each one goes back throug
 ## Week 3: Content & story (Wed Dec 2 – Tue Dec 8)
 - [ ] Connectors 2 & 3, arenas 2 & 3 (grey-box → first art pass)
 - [ ] Bosses 2 & 3
-- [ ] Dialogue system: inkjs + dialogue wheel UI + companion bark system
+- [x] Dialogue system: inkjs + dialogue wheel UI + companion bark system (placeholder writing)
 - [ ] Story outline locked, opening + per-arena conversations written
 - [ ] Final player + companion models. Mocap session for the full player shot list, retarget + cleanup
 - [ ] Hub progression / unlocks, save state (localStorage)

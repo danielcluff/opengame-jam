@@ -107,6 +107,14 @@
       "position": [485, 0, -8],
       "mode": "angled",
       "pitch": 30
+    },
+    {
+      "id": "intro-talk",
+      "name": "Companion intro",
+      "type": "dialogueTrigger",
+      "position": [500, 2, 18],
+      "knot": "hub_intro",
+      "size": [8, 4, 8]
     }
   ]
 }

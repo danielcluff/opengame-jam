@@ -221,6 +221,20 @@ export const WaterEntity = z.object({
   color: Color.default(0x1a6cff),
 });
 
+/**
+ * Dialogue trigger: a box (centered on position, `size` = full extents, rotated). When the player walks in,
+ * it starts the Ink knot `knot` as a conversation (pauses the game) or plays it as a bark (one line, no pause).
+ * `once` triggers fire a single time per session.
+ */
+export const DialogueTriggerEntity = z.object({
+  ...base,
+  type: z.literal('dialogueTrigger'),
+  knot: z.string().regex(/^[A-Za-z_][\w.]*$/, 'an Ink knot name (letters, digits, _; stitch with .)'),
+  mode: z.enum(['conversation', 'bark']).default('conversation'),
+  size: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]).default([6, 4, 6]),
+  once: z.boolean().default(true),
+});
+
 export const Entity = z.discriminatedUnion('type', [
   BoxEntity,
   RampEntity,
@@ -235,6 +249,7 @@ export const Entity = z.discriminatedUnion('type', [
   BossEntity,
   DynamicBoxEntity,
   WaterEntity,
+  DialogueTriggerEntity,
 ]);
 export type Entity = z.infer<typeof Entity>;
 export type EntityInput = z.input<typeof Entity>;

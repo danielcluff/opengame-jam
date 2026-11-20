@@ -2,7 +2,9 @@
   "name": "@game/mcp-server",
   "private": true,
   "type": "module",
-  "bin": { "game-mcp": "./src/index.ts" },
+  "bin": {
+    "game-mcp": "./src/index.ts"
+  },
   "scripts": {
     "start": "node src/index.ts",
     "typecheck": "tsc -p ."
@@ -10,6 +12,7 @@
   "dependencies": {
     "@game/engine": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "inkjs": "2.4.0",
     "ws": "^8.23.0",
     "zod": "^4.6.7"
   },

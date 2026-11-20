@@ -5,11 +5,13 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { WeaponId, parseEntity, parseZone, serializeZone, type Zone } from '@game/engine/zone-schema';
+import { compileInk } from '@game/engine/ink-compile';
+import { Story } from 'inkjs/full';
 import { GameBridge, log } from './bridge.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -31,6 +33,8 @@ const server = new McpServer(
       'world_travel starts over in another zone.',
       'Units are meters, +Y up, rotations are Euler degrees [x, y, z] applied YXZ. Surf ramps need angle > ~46° to be surfable.',
       'Use zone_read on movement-test to see example entities of every type.',
+      'Dialogue is Ink (content/story/*.ink): story_check compiles it; dialogue_* tools drive conversations and barks in the running game;',
+      'dialogueTrigger entities start a knot when the player walks in.',
       'Never deploy or publish the game: that needs explicit approval from the user.',
     ].join(' '),
   },
@@ -134,6 +138,30 @@ server.registerTool(
         live = r.loaded ? JSON.stringify(r) : 'zone not loaded in the game; it reads the new file when it streams in';
       }
       return text({ written: path.relative(ROOT, zonePath(zone)), entities: parsed.entities.length, live });
+    }),
+);
+
+// ---------- story (Ink) ----------
+
+const STORY = path.join(ROOT, 'content', 'story', 'main.ink');
+
+server.registerTool(
+  'story_check',
+  {
+    description:
+      'Compile the Ink story (content/story/main.ink + INCLUDEs) and report errors and warnings with line numbers, ' +
+      'plus its knots and variables. Needs nothing running. Conventions: content/story/README.md.',
+    inputSchema: {},
+    annotations: ro,
+  },
+  () =>
+    attempt(async () => {
+      const r = compileInk(STORY, (f) => readFileSync(f, 'utf8'), path.join);
+      if (!r.json) return text({ ok: false, errors: r.errors, warnings: r.warnings });
+      const story = new Story(r.json);
+      const knots = [...(story.mainContentContainer.namedContent?.keys() ?? [])].filter((k) => !k.startsWith('global'));
+      const vars = Object.fromEntries([...(story.variablesState as unknown as { _globalVariables: Map<string, unknown> })._globalVariables.keys()].map((k) => [k, (story.variablesState as unknown as { $(n: string): unknown }).$(k)]));
+      return text({ ok: true, warnings: r.warnings, files: r.files.map((f) => path.relative(ROOT, f)), knots, vars });
     }),
 );
 
@@ -259,6 +287,46 @@ server.registerTool(
     },
   },
   (p) => attempt(async () => text(await bridge.call('editor.view', p))),
+);
+
+server.registerTool(
+  'dialogue_state',
+  { description: 'Running conversation (knot, current line, choices), story variables, bark/conversation counts, fired triggers.', inputSchema: {}, annotations: ro },
+  () => attempt(async () => text(await bridge.call('dialogue.state'))),
+);
+
+server.registerTool(
+  'dialogue_start',
+  {
+    description: 'Start an Ink knot as a conversation (pauses the game, shows the dialogue panel). The live game uses the story compiled at page load; reload after editing .ink files.',
+    inputSchema: { knot: z.string() },
+  },
+  ({ knot }) => attempt(async () => text(await bridge.call('dialogue.start', { knot }))),
+);
+
+server.registerTool(
+  'dialogue_step',
+  {
+    description: 'Drive the running conversation: `choose` a choice index (from dialogue_state current.choices[].index), or continue past the line. `end` closes it.',
+    inputSchema: { choose: z.number().int().min(0).optional(), end: z.boolean().optional() },
+  },
+  ({ choose, end }) =>
+    attempt(async () => text(await bridge.call(end ? 'dialogue.end' : choose !== undefined ? 'dialogue.choose' : 'dialogue.advance', { index: choose }))),
+);
+
+server.registerTool(
+  'dialogue_bark',
+  {
+    description: 'Play a bark now (ignores cooldowns): `event` plays knot bark_<event>, or give a `knot` directly.',
+    inputSchema: { event: z.string().optional(), knot: z.string().optional() },
+  },
+  ({ event, knot }) => attempt(async () => text(await bridge.call('dialogue.bark', { event, knot, force: true }))),
+);
+
+server.registerTool(
+  'dialogue_set',
+  { description: 'Set an Ink story variable (VAR) in the running game, e.g. completedArenas or trust.', inputSchema: { name: z.string(), value: z.union([z.number(), z.string(), z.boolean()]) } },
+  ({ name, value }) => attempt(async () => text(await bridge.call('dialogue.set', { name, value }))),
 );
 
 server.registerTool(

@@ -5,7 +5,8 @@
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { DevBridge, PostFx, World, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
-import { BossSystem, CROUCH_DROP, PropSystem, buildWarmup, Combat, EnemySystem, NO_ENEMIES, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import storyJson from '../../../content/story/main.ink';
+import { BarkEvents, BossSystem, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, buildWarmup, Combat, EnemySystem, NO_ENEMIES, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 
 const TICK = 1 / 120;
@@ -96,6 +97,7 @@ async function main() {
     enemies.reset(); // fresh waves after a death
     bosses.reset(); // and a fresh boss fight
     props.reset(); // broken crates come back, spawned boxes go
+    barks.respawned();
     flash.textContent = reason;
     flash.classList.remove('show');
     void flash.offsetWidth; // restart the CSS animation
@@ -151,7 +153,7 @@ async function main() {
   const keys = new Set<string>();
   let scripted: Partial<Input> | null = null;
   addEventListener('keydown', (e) => {
-    if (editor?.active) return;
+    if (editor?.active || dialogue.active) return; // conversations own the keyboard (DialogueUI)
     // Alt/Option = walk. Stop the browser from treating Alt as a menu shortcut (Windows).
     if (e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault();
     keys.add(e.code);
@@ -170,7 +172,7 @@ async function main() {
   const canvas = renderer.domElement;
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('mousedown', (e) => {
-    if (editor?.active) return;
+    if (editor?.active || dialogue.active) return; // conversations take mouse clicks on their own UI
     combat.sfx.unlock();
     if (document.pointerLockElement !== canvas) return void canvas.requestPointerLock();
     if (e.button === 0) {
@@ -239,6 +241,9 @@ async function main() {
     combat.tick(TICK, !!input.fire, !!input.melee);
     enemies.tick(TICK);
     bosses.tick(TICK);
+    dialogue.tick(TICK);
+    if (storyOn) triggers.tick();
+    barks.tick();
     meleePress = false;
     rig.centered = combat.stowed;
     rig.setCrouch(player.crouched ? CROUCH_DROP : 0, player.crouchSnap);
@@ -339,6 +344,27 @@ async function main() {
     };
   }
 
+  // ---------- dialogue (Ink story, content/story) ----------
+  const dialogueUI = new DialogueUI();
+  const dialogue = new Dialogue(storyJson, dialogueUI);
+  dialogueUI.onAdvance = () => dialogue.advance();
+  dialogueUI.onChoose = (i) => dialogue.choose(i);
+  dialogue.onActiveChange = (on) => {
+    document.body.classList.toggle('talking', on);
+    if (on) {
+      keys.clear();
+      firing = false;
+      if (document.pointerLockElement) document.exitPointerLock(); // free the mouse for the wheel
+    }
+  };
+  /** ?story=off: dialogue triggers don't fire (the hub intro gets in the way of testing). */
+  const storyOn = params.get('story') !== 'off';
+  const triggers = new DialogueTriggers(world, player, dialogue);
+  const barks = new BarkEvents(dialogue, player, combat, bosses);
+  world.on((e) => {
+    if (e.kind === 'entered' && e.from) barks.enteredZone(e.zone.id);
+  });
+
   // ---------- shader warm-up (loading screen) ----------
   // Compile every pipeline the game can need now, so the first shot / enemy / zone doesn't hitch (see warmup.ts).
   loadingStep('compiling shaders');
@@ -377,6 +403,8 @@ async function main() {
     last = now;
     acc += frameDt;
     const ps = performance.now();
+    dialogueUI.update(frameDt); // typewriter and bark timing (real time, also while paused)
+    if (dialogue.active) acc = 0; // conversations pause the game
     if (editor?.active) {
       acc = 0; // simulation paused while editing
       editor.update(frameDt);
@@ -569,6 +597,21 @@ async function main() {
         return { zone: next.id, loaded: true, entities: world.zones.get(next.id)!.entities.size };
       })
       .on('world.state', () => world.state())
+      .on('dialogue.state', () => ({ ...dialogue.state(), firedTriggers: [...triggers.fired] }))
+      .on('dialogue.start', ({ knot }) => {
+        if (!dialogue.has(knot)) throw new Error(`No knot "${knot}" in the story`);
+        if (!dialogue.start(knot)) throw new Error(`A conversation is already running (${dialogue.active})`);
+        return dialogue.state();
+      })
+      .on('dialogue.advance', () => (dialogue.advance(), dialogue.state()))
+      .on('dialogue.choose', ({ index }) => {
+        if (!dialogue.choose(index)) throw new Error(`No choice ${index}. Current: ${JSON.stringify(dialogue.current?.choices ?? null)}`);
+        return dialogue.state();
+      })
+      .on('dialogue.end', () => (dialogue.end(), dialogue.state()))
+      .on('dialogue.bark', ({ event, knot, force }) => ({ line: knot ? dialogue.barkKnot(knot, knot, force ?? true) : dialogue.bark(event, force ?? true) }))
+      .on('dialogue.set', ({ name, value }) => (dialogue.set(name, value), dialogue.state()))
+      .on('dialogue.reset_triggers', () => (triggers.reset(), { ok: true }))
       .on('world.travel', async ({ zone: id, position }) => {
         // Start over in another zone (unloads everything else), at its spawn or `position`
         await world.start(id);
@@ -676,6 +719,8 @@ async function main() {
       enemies,
       bosses,
       props,
+      dialogue,
+      triggers,
       post,
       postTuning,
       neonLook,
