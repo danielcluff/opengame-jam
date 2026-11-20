@@ -17,14 +17,15 @@ export const tuning = {
   airAccel: 10,
   /**
    * Air acceleration in surf mode (CS surf servers: 100–150): strong strafe control that keeps speed
-   * through turns. Surf mode starts when you touch a surfable slope and lasts while you keep your speed
-   * (see surfKeepSpeed), so surf -> bhop -> surf sections flow without losing control.
+   * through turns. Surf mode starts when you touch a surfable slope. On ramps and in the air it never
+   * changes, whatever your speed. It ends when you touch the ground slower than surfKeepSpeed, or after
+   * surfTimeout seconds without touching a ramp, so surf -> bhop -> surf sections keep their control.
    */
   surfAirAccel: 100,
-  /** Surf mode stays on while horizontal speed is at least this (m/s). */
+  /** Touching the ground slower than this (horizontal m/s) ends surf mode. */
   surfKeepSpeed: 20,
-  /** Seconds below surfKeepSpeed before surf mode starts to end (landings and turns dip briefly). */
-  surfKeepGrace: 0.3,
+  /** Seconds without touching a surf ramp before surf mode ends anyway. */
+  surfTimeout: 5,
   /** Seconds to ease from surf air control back to the regular value. */
   surfBlendOut: 0.5,
   airWishCap: 0.94, // 30 u/s, Source air speed cap: what makes surf and air-strafe work
@@ -140,8 +141,10 @@ export class Player {
   wishVelocity: Vec3 = { x: 0, y: 0, z: 0 };
   /** Surf air control: 1 = surfAirAccel, 0 = airAccel (eases out when surf mode ends). */
   surfBlend = 0;
-  /** Seconds spent below surfKeepSpeed while in surf mode. */
-  private slowFor = 0;
+  /** Seconds since the last surf ramp contact. */
+  private sinceSurf = Infinity;
+  /** Surf mode is ending (easing back to airAccel). */
+  private surfEnding = false;
 
   /** In surf mode (high air control). */
   get surfMode() {
@@ -162,7 +165,8 @@ export class Player {
 
   teleport(p: Vec3, v: Vec3 = { x: 0, y: 0, z: 0 }) {
     this.surfBlend = 0;
-    this.slowFor = 0;
+    this.surfEnding = false;
+    this.sinceSurf = Infinity;
     this.position = { ...p };
     this.prevPosition = { ...p };
     this.velocity = { ...v };
@@ -289,25 +293,30 @@ export class Player {
   }
 
   /**
-   * Surf mode: on as soon as we're on a surfable slope; stays on while horizontal speed holds at
-   * surfKeepSpeed or more (landing, bhops and pads in between keep it); after surfKeepGrace seconds slower,
-   * it eases out over surfBlendOut.
+   * Surf mode: on (fully) whenever we touch a surfable slope. On ramps and in the air nothing changes it.
+   * It starts to end (easing out over surfBlendOut) when we touch the ground slower than surfKeepSpeed,
+   * or surfTimeout seconds after the last ramp contact. Touching a ramp again brings it straight back.
    */
   private updateSurfMode(dt: number) {
     const t = tuning;
     if (this.state === 'surf') {
       this.surfBlend = 1;
-      this.slowFor = 0;
+      this.sinceSurf = 0;
+      this.surfEnding = false;
       return;
     }
+    this.sinceSurf += dt;
     if (this.surfBlend <= 0) return;
-    if (this.horizontalSpeed >= t.surfKeepSpeed) {
-      this.slowFor = 0;
-      this.surfBlend = 1;
-      return;
+    if (!this.surfEnding) {
+      const slowLanding = this.state === 'ground' && this.horizontalSpeed < t.surfKeepSpeed;
+      if (slowLanding || this.sinceSurf >= t.surfTimeout) this.surfEnding = true;
     }
-    this.slowFor += dt;
-    if (this.slowFor >= t.surfKeepGrace) this.surfBlend = Math.max(0, this.surfBlend - dt / Math.max(t.surfBlendOut, 1e-3));
+    if (this.surfEnding) this.surfBlend = Math.max(0, this.surfBlend - dt / Math.max(t.surfBlendOut, 1e-3));
+  }
+
+  /** Seconds since the last surf ramp contact (Infinity if never). */
+  get timeSinceSurf() {
+    return this.sinceSurf;
   }
 
   /**
@@ -320,6 +329,7 @@ export class Player {
     const v = this.velocity;
     this.state = 'swim';
     this.surfBlend = 0; // water kills the run
+    this.surfEnding = false;
     this.groundNormal = null;
     this.groundShape = -1;
     this.sliding = false;
