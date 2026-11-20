@@ -306,6 +306,7 @@ async function main() {
     }
     hud.textContent =
       `${backend} · ${fps.toFixed(0)} fps · physics+move ${physMs.toFixed(2)} ms/frame · wasm init ${wasmMs.toFixed(0)} ms\n` +
+      `air accel ${player.airAccelNow.toFixed(0)}${player.surfMode ? ' (surf)' : ''} · ` +
       `zone ${world.current?.id ?? '-'} [${[...world.zones.values()].map((z) => z.id + (z.ready ? '' : '…')).join(' ')}] · state ${(player.state + (player.sliding ? '+slide' : player.crouched ? '+crouch' : '')).padEnd(12)} speed ${player.horizontalSpeed.toFixed(1)} m/s (${(player.horizontalSpeed * 32).toFixed(0)} u/s) · peak ${peakSpeed.toFixed(1)}\n` +
       `entities ${[...world.zones.values()].reduce((n, z) => n + z.entities.size, 0)} · awake bodies ${physics.awakeBodyCount} · deaths ${deaths}` +
       (bridge ? ` · mcp ${bridge.connected ? 'connected' : 'offline'}` : '') +
@@ -320,6 +321,8 @@ async function main() {
     crouched: player.crouched,
     sliding: player.sliding,
     horizontalSpeed: player.horizontalSpeed,
+    surfBlend: player.surfBlend,
+    airAccel: player.airAccelNow,
     yaw: rig.yaw,
     pitch: rig.pitch,
   });
@@ -361,6 +364,7 @@ async function main() {
           samples.push({
             t: +(n * TICK).toFixed(3),
             zone: world.current?.id,
+            air: +s.airAccel.toFixed(0),
             state: s.state + (s.sliding ? '+slide' : s.crouched ? '+crouch' : ''),
             pos: [s.position.x, s.position.y, s.position.z].map((v) => +v.toFixed(2)),
             speed: +s.horizontalSpeed.toFixed(2),

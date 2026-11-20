@@ -13,7 +13,20 @@ export const tuning = {
   friction: 6,
   stopSpeed: 3.1, // 100 u/s
   jumpSpeed: 8.4, // 270 u/s
-  airAccel: 100, // Source surf servers use 100–150
+  /** Air acceleration for regular movement: walking, bhopping, pads, rocket jumps (CS default sv_airaccelerate 10). */
+  airAccel: 10,
+  /**
+   * Air acceleration in surf mode (CS surf servers: 100–150): strong strafe control that keeps speed
+   * through turns. Surf mode starts when you touch a surfable slope and lasts while you keep your speed
+   * (see surfKeepSpeed), so surf -> bhop -> surf sections flow without losing control.
+   */
+  surfAirAccel: 100,
+  /** Surf mode stays on while horizontal speed is at least this (m/s). */
+  surfKeepSpeed: 20,
+  /** Seconds below surfKeepSpeed before surf mode starts to end (landings and turns dip briefly). */
+  surfKeepGrace: 0.3,
+  /** Seconds to ease from surf air control back to the regular value. */
+  surfBlendOut: 0.5,
   airWishCap: 0.94, // 30 u/s, Source air speed cap: what makes surf and air-strafe work
   walkableNormalY: 0.7, // ~45.6°
   groundProbe: 0.08,
@@ -125,6 +138,20 @@ export class Player {
   touches: MoverPlane[] = [];
   /** Velocity the player is trying to move at (input), for pushing props. */
   wishVelocity: Vec3 = { x: 0, y: 0, z: 0 };
+  /** Surf air control: 1 = surfAirAccel, 0 = airAccel (eases out when surf mode ends). */
+  surfBlend = 0;
+  /** Seconds spent below surfKeepSpeed while in surf mode. */
+  private slowFor = 0;
+
+  /** In surf mode (high air control). */
+  get surfMode() {
+    return this.surfBlend > 0;
+  }
+
+  /** Air acceleration right now (between airAccel and surfAirAccel). */
+  get airAccelNow() {
+    return tuning.airAccel + (tuning.surfAirAccel - tuning.airAccel) * this.surfBlend;
+  }
 
   constructor(
     private physics: Physics,
@@ -134,6 +161,8 @@ export class Player {
   ) {}
 
   teleport(p: Vec3, v: Vec3 = { x: 0, y: 0, z: 0 }) {
+    this.surfBlend = 0;
+    this.slowFor = 0;
     this.position = { ...p };
     this.prevPosition = { ...p };
     this.velocity = { ...v };
@@ -173,6 +202,7 @@ export class Player {
     }
     this.categorize();
     this.updateCrouch(!!input.crouch);
+    this.updateSurfMode(dt);
 
     const crouchSpeed = t.maxSpeed * t.crouchSpeedScale;
     let maxWish = this.crouched ? crouchSpeed : input.walk ? t.maxSpeed * t.walkSpeedScale : t.maxSpeed;
@@ -213,7 +243,7 @@ export class Player {
       // Slide is over once it's down to crouch-walk speed (steering alone holds it right at that speed)
       if (this.sliding && this.horizontalSpeed <= crouchSpeed * 1.05) this.sliding = false;
     } else {
-      accelerate(v, wx, 0, wz, Math.min(wishSpeed, t.airWishCap), wishSpeed, t.airAccel, dt);
+      accelerate(v, wx, 0, wz, Math.min(wishSpeed, t.airWishCap), wishSpeed, this.airAccelNow, dt);
       v.y -= t.gravity * dt;
     }
 
@@ -259,6 +289,28 @@ export class Player {
   }
 
   /**
+   * Surf mode: on as soon as we're on a surfable slope; stays on while horizontal speed holds at
+   * surfKeepSpeed or more (landing, bhops and pads in between keep it); after surfKeepGrace seconds slower,
+   * it eases out over surfBlendOut.
+   */
+  private updateSurfMode(dt: number) {
+    const t = tuning;
+    if (this.state === 'surf') {
+      this.surfBlend = 1;
+      this.slowFor = 0;
+      return;
+    }
+    if (this.surfBlend <= 0) return;
+    if (this.horizontalSpeed >= t.surfKeepSpeed) {
+      this.slowFor = 0;
+      this.surfBlend = 1;
+      return;
+    }
+    this.slowFor += dt;
+    if (this.slowFor >= t.surfKeepGrace) this.surfBlend = Math.max(0, this.surfBlend - dt / Math.max(t.surfBlendOut, 1e-3));
+  }
+
+  /**
    * Swimming (Quake-style): the view direction steers in 3D (look up + forward swims up), jump swims
    * straight up, no input sinks slowly. Water drag, no gravity, one speed cap. Holding jump near the
    * surface pops you up so you can climb out onto a ledge.
@@ -267,6 +319,7 @@ export class Player {
     const t = tuning;
     const v = this.velocity;
     this.state = 'swim';
+    this.surfBlend = 0; // water kills the run
     this.groundNormal = null;
     this.groundShape = -1;
     this.sliding = false;

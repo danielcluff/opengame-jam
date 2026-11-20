@@ -36,6 +36,7 @@ Fixed-tick custom character controller, not a rigid body. See [tech.md](tech.md#
 | Ground accel + friction | Q3-style values as a starting point, tuned for third person. |
 | Air strafe / strafe-jump | Q3 `PM_AirMove` accel. Bunny-hopping keeps speed. |
 | Surfing | Ramps steeper than the walkable limit (~45°) count as "air". Strafing into the ramp's normal holds you on and gravity speeds you up. Surf routes are the connector levels. |
+| Surf air control | Regular air accel is CS's 10; touching a surf ramp switches to surf air accel (100) for strong strafe control. It stays on while horizontal speed is ≥ 20 m/s (surf → bhop → surf chains keep it) and eases back to 10 after 0.3 s slower. Tuning: `airAccel`, `surfAirAccel`, `surfKeepSpeed`, `surfKeepGrace`, `surfBlendOut`. |
 | Skating | Low-friction surfaces in arenas (rails/halfpipes made of data streams). Same physics with different surface params. |
 | Rocket / splash jump | Self-knockback on splash weapons. Key to Q3 feel. |
 | Jump pads | Fixed launch arcs to a target point (Q3 `trigger_push` style). |
