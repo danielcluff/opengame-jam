@@ -40,15 +40,26 @@ export const RampEntity = z.object({
 });
 
 /**
- * Jump pad: launches the player to land on `target` (world space), peaking `apex` meters above
- * the higher of the pad and the target (Q3 trigger_push style).
+ * Jump pad. Modes:
+ *   target: launches the player to land on `target` (world space), peaking `apex` meters above the
+ *     higher of the pad and the target (Q3 trigger_push style).
+ *   angled: launches at `speed` m/s, `pitch` degrees above horizontal, toward the pad's facing
+ *     (its yaw; local -Z).
+ *   vertical: straight up at `speed` m/s (horizontal speed is cancelled).
  */
 export const JumpPadEntity = z.object({
   ...base,
   type: z.literal('jumpPad'),
+  mode: z.enum(['target', 'angled', 'vertical']).default('target'),
   radius: z.number().positive().default(1.5),
-  target: Vec3,
+  /** target mode: landing point (world space). */
+  target: Vec3.default([0, 0, 0]),
+  /** target mode: arc height above the higher end (m). */
   apex: z.number().positive().default(4),
+  /** angled / vertical: launch speed (m/s). */
+  speed: z.number().positive().max(200).default(20),
+  /** angled: degrees above horizontal. */
+  pitch: z.number().min(0).max(90).default(45),
   color: Color.default(0xffff00),
 });
 
@@ -99,6 +110,8 @@ export const CurveRampEntity = z.object({
   surface: z.enum(['default', 'skate']).default('default'),
   /** Samples per meter along the curve. */
   resolution: z.number().positive().max(8).default(1),
+  /** Closed loop: the last point joins back to the first (no end caps). Needs 3+ points. */
+  closed: z.boolean().default(false),
   color: Color.default(0xff00ff),
 });
 

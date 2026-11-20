@@ -57,7 +57,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
 ];
 const HELP =
   'RMB drag look · RMB+WASD fly, Space up, Shift down (wheel = speed) · LMB select · drag arrows/squares to move, arcs to rotate (Ctrl = no snap) · F focus · ' +
-  'N draw curve points · Del delete · ⌘D duplicate · ⌘Z / ⇧⌘Z undo/redo · ⌘S save · P play here · ` close';
+  'N draw curve points · End snap to ground · Del delete · ⌘D duplicate · ⌘Z / ⇧⌘Z undo/redo · ⌘S save · P play here · ` close';
 
 const VIEW_DISTANCE_SCALE = 4;
 const DEFAULT_LOAD_RANGE = 250;
@@ -420,6 +420,52 @@ export class Editor {
     this.hasView = true;
     this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     this.camera.updateMatrixWorld();
+  }
+
+  /**
+   * Drop the selection (entity or group) straight down until its lowest point rests on the surface below.
+   * Rays go down from a 5×5 grid over the selection's footprint, starting just under its lowest point
+   * (so it never hits itself); the shortest drop wins. Helpers (pad arcs, markers) don't count.
+   */
+  snapToGround() {
+    const zone = this.host.zone();
+    const inst = this.selected ? zone.entities.get(this.selected) : undefined;
+    const members = this.selectedGroup ? this.members(this.selectedGroup) : inst ? [inst] : [];
+    if (!members.length) return this.toast('Select an entity or group to snap', true);
+    const box = new THREE.Box3();
+    const tmp = new THREE.Box3();
+    for (const m of members) {
+      m.object.updateMatrixWorld(true);
+      m.object.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh || (o as THREE.Sprite).isSprite) return;
+        for (let a: THREE.Object3D | null = o; a; a = a.parent) if (a.userData.editorOnly) return;
+        if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+        box.union(tmp.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld));
+      });
+      if (box.isEmpty()) box.expandByPoint(new THREE.Vector3(...m.def.position)); // markers: their position
+    }
+    const startY = box.min.y - 0.02;
+    let drop = Infinity;
+    for (let i = 0; i <= 4; i++)
+      for (let j = 0; j <= 4; j++) {
+        const x = THREE.MathUtils.lerp(box.min.x, box.max.x, i / 4);
+        const z = THREE.MathUtils.lerp(box.min.z, box.max.z, j / 4);
+        const hit = this.host.physics.raycast({ x, y: startY, z }, { x: 0, y: -1000, z: 0 });
+        if (hit) drop = Math.min(drop, startY - hit.point.y + 0.02);
+      }
+    if (!Number.isFinite(drop)) return this.toast('Nothing below to snap to', true);
+    if (Math.abs(drop) < 1e-3) return this.toast('Already on the ground');
+    const zero = new THREE.Vector3();
+    const delta = new THREE.Vector3(0, -drop, 0);
+    try {
+      this.history.apply(
+        members.map((m) => ({ kind: 'set' as const, id: m.def.id, before: m.def, after: transformDef(m.def, zero, delta, new THREE.Quaternion()) })),
+      );
+      this.toast(`Snapped down ${r2(drop)} m`);
+    } catch (e) {
+      this.toast(String(e), true);
+    }
   }
 
   /** Select a whole group (from the outliner). The gizmo then moves/rotates all its members. */
@@ -951,6 +997,7 @@ export class Editor {
       this.duplicate();
     } else if (e.code === 'KeyF') this.focusSelected();
     else if (e.code === 'KeyP') this.playHere();
+    else if (e.code === 'End') this.snapToGround();
     else if (e.code === 'Delete' || e.code === 'Backspace') this.deleteSelected();
     else if (e.code === 'Escape') {
       if (this.picking) {
@@ -1058,6 +1105,7 @@ export class Editor {
     };
     bar.append(zoneSelect);
     const save = add('save', 'Save', 'Save zone file (⌘S). Also saves other loaded zones with unsaved edits.', () => void this.save());
+    add('ground', 'Snap ↓', 'Snap to ground: drop the selection onto the surface below (End)', () => this.snapToGround());
     add('play', 'Play here', 'Play from the camera position (P)', () => this.playHere());
     add('close', 'Close', 'Close editor (`)', () => this.close());
 

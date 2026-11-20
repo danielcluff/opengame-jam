@@ -7,6 +7,9 @@
 //   oneSided: one sloped slab; its high edge runs along the curve and it slopes down to `side`
 //   flat: top surface on the curve, `thickness` below (paths, skate lanes)
 //   halfpipe: U channel (flat floor on the curve, quarter-circle walls of radius `depth`)
+//
+// Closed loops: one more segment runs from the last anchor back to the first, the swept rings join
+// around the seam (shared vertices, so normals are smooth there) and there are no end caps.
 
 import * as THREE from 'three/webgpu';
 
@@ -26,6 +29,8 @@ export interface CurveRampParams {
   angle: number;
   thickness: number;
   resolution: number;
+  /** Join the last anchor back to the first (no end caps). */
+  closed?: boolean;
 }
 
 export interface CurveSample {
@@ -37,10 +42,15 @@ export interface CurveSample {
 
 const v3 = (a: [number, number, number]) => new THREE.Vector3(a[0], a[1], a[2]);
 
-/** Control points of segment i: anchor, out handle, next in handle, next anchor (local space). */
+/** Number of Bézier segments: one per pair of anchors, plus the closing one for loops. */
+export function segmentCount(points: CurvePointDef[], closed = false) {
+  return closed && points.length > 2 ? points.length : points.length - 1;
+}
+
+/** Control points of segment i: anchor, out handle, next in handle, next anchor (local space). Wraps for loops. */
 export function segmentControls(points: CurvePointDef[], i: number) {
   const a = points[i],
-    b = points[i + 1];
+    b = points[(i + 1) % points.length];
   const p0 = v3(a.p);
   const p3 = v3(b.p);
   return [p0, p0.clone().add(v3(a.out)), p3.clone().add(v3(b.in)), p3] as const;
@@ -67,8 +77,12 @@ function bezierTangent(c: readonly THREE.Vector3[], t: number, out = new THREE.V
   return out;
 }
 
-/** Split segment i at t (de Casteljau). Returns the new point list; the curve shape is unchanged. */
+/**
+ * Split segment i at t (de Casteljau). Returns the new point list; the curve shape is unchanged.
+ * Splitting a loop's closing segment (i = last anchor) adds the new point at the end.
+ */
 export function splitSegment(points: CurvePointDef[], i: number, t = 0.5): CurvePointDef[] {
+  const j = (i + 1) % points.length;
   const [p0, p1, p2, p3] = segmentControls(points, i);
   const lerp = (a: THREE.Vector3, b: THREE.Vector3) => a.clone().lerp(b, t);
   const a = lerp(p0, p1),
@@ -80,24 +94,26 @@ export function splitSegment(points: CurvePointDef[], i: number, t = 0.5): Curve
   const arr = (v: THREE.Vector3) => [r3(v.x), r3(v.y), r3(v.z)] as [number, number, number];
   const next = points.map((p) => structuredClone(p));
   next[i].out = arr(a.clone().sub(p0));
-  next[i + 1].in = arr(c.clone().sub(p3));
+  next[j].in = arr(c.clone().sub(p3));
   const mid: CurvePointDef = {
     p: arr(m),
     in: arr(d.clone().sub(m)),
     out: arr(e.clone().sub(m)),
-    roll: r3(points[i].roll + (points[i + 1].roll - points[i].roll) * t),
+    roll: r3(points[i].roll + (points[j].roll - points[i].roll) * t),
   };
   next.splice(i + 1, 0, mid);
   return next;
 }
 
-/** Catmull-Rom style automatic handles for anchor i (smooth through its neighbours). */
-export function smoothHandles(points: CurvePointDef[], i: number): CurvePointDef {
+/** Catmull-Rom style automatic handles for anchor i (smooth through its neighbours; loops wrap around). */
+export function smoothHandles(points: CurvePointDef[], i: number, closed = false): CurvePointDef {
+  const n = points.length;
+  const loop = closed && n > 2;
   const p = v3(points[i].p);
-  const prev = v3(points[Math.max(0, i - 1)].p);
-  const next = v3(points[Math.min(points.length - 1, i + 1)].p);
+  const prev = v3(points[loop ? (i - 1 + n) % n : Math.max(0, i - 1)].p);
+  const next = v3(points[loop ? (i + 1) % n : Math.min(n - 1, i + 1)].p);
   const dir = next.clone().sub(prev).multiplyScalar(1 / 6);
-  if (i === 0 || i === points.length - 1) dir.multiplyScalar(2); // end points only have one neighbour
+  if (!loop && (i === 0 || i === n - 1)) dir.multiplyScalar(2); // open ends only have one neighbour
   const arr = (v: THREE.Vector3) => [r3(v.x), r3(v.y), r3(v.z)] as [number, number, number];
   return { ...points[i], in: arr(dir.clone().negate()), out: arr(dir) };
 }
@@ -105,16 +121,21 @@ export function smoothHandles(points: CurvePointDef[], i: number): CurvePointDef
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
 /** Sample the whole curve with frames. `resolution` = samples per meter (approx). */
-export function sampleCurve(points: CurvePointDef[], resolution: number): CurveSample[] {
+export function sampleCurve(points: CurvePointDef[], resolution: number, closed = false): CurveSample[] {
   const samples: CurveSample[] = [];
   const worldUp = new THREE.Vector3(0, 1, 0);
   let prevRight = new THREE.Vector3(1, 0, 0);
+  const segs = segmentCount(points, closed);
+  const loop = segs === points.length;
 
-  for (let i = 0; i < points.length - 1; i++) {
+  for (let i = 0; i < segs; i++) {
+    const j = (i + 1) % points.length;
     const c = segmentControls(points, i);
     const approxLen = (c[0].distanceTo(c[1]) + c[1].distanceTo(c[2]) + c[2].distanceTo(c[3]) + c[0].distanceTo(c[3])) / 2;
     const n = Math.max(4, Math.ceil(approxLen * resolution));
-    for (let k = i === 0 ? 0 : 1; k <= n; k++) {
+    // A loop's last sample would repeat the first one: stop short, the mesh wraps around instead
+    const kEnd = loop && i === segs - 1 ? n - 1 : n;
+    for (let k = i === 0 ? 0 : 1; k <= kEnd; k++) {
       const t = k / n;
       const pos = bezier(c, t);
       const last = samples[samples.length - 1];
@@ -134,7 +155,7 @@ export function sampleCurve(points: CurvePointDef[], resolution: number): CurveS
 
       // Bank: smoothstep the roll between anchors
       const s = t * t * (3 - 2 * t);
-      const roll = THREE.MathUtils.degToRad(points[i].roll + (points[i + 1].roll - points[i].roll) * s);
+      const roll = THREE.MathUtils.degToRad(points[i].roll + (points[j].roll - points[i].roll) * s);
       if (roll !== 0) {
         right.applyAxisAngle(tangent, roll);
         up.applyAxisAngle(tangent, roll);
@@ -207,7 +228,11 @@ function profilePoints(p: CurveRampParams): [number, number][] {
  * collision mesh (welded, CCW outward) in the entity's local space.
  */
 export function buildCurveRamp(p: CurveRampParams) {
-  const samples = sampleCurve(p.points, p.resolution);
+  const loop = segmentCount(p.points, p.closed) === p.points.length;
+  const samples = sampleCurve(p.points, p.resolution, p.closed);
+  const S = samples.length;
+  /** Ring pairs to join: consecutive, plus last → first for loops. */
+  const joins = loop ? S : S - 1;
   const prof = profilePoints(p);
   const K = prof.length;
   const ring = (s: CurveSample, [x, y]: [number, number]) =>
@@ -217,12 +242,13 @@ export function buildCurveRamp(p: CurveRampParams) {
   const cv: number[] = [];
   const ci: number[] = [];
   for (const s of samples) for (const q of prof) cv.push(...ring(s, q).toArray());
-  for (let r = 0; r < samples.length - 1; r++) {
+  for (let r = 0; r < joins; r++) {
+    const r2 = (r + 1) % S;
     for (let k = 0; k < K; k++) {
       const a = r * K + k,
         b = r * K + ((k + 1) % K);
-      const a2 = a + K,
-        b2 = b + K;
+      const a2 = r2 * K + k,
+        b2 = r2 * K + ((k + 1) % K);
       ci.push(a, b, b2, a, b2, a2);
     }
   }
@@ -233,9 +259,11 @@ export function buildCurveRamp(p: CurveRampParams) {
     (prof[b][0] - prof[a][0]) * (prof[c][1] - prof[a][1]) - (prof[b][1] - prof[a][1]) * (prof[c][0] - prof[a][0]);
   const forward = capTris.map(([a, b, c]) => (cross2(a, b, c) < 0 ? [a, b, c] : [a, c, b]));
   const last = (samples.length - 1) * K;
-  for (const [a, b, c] of forward) {
-    ci.push(a, c, b); // start cap faces backwards
-    ci.push(last + a, last + b, last + c); // end cap faces forwards
+  if (!loop) {
+    for (const [a, b, c] of forward) {
+      ci.push(a, c, b); // start cap faces backwards
+      ci.push(last + a, last + b, last + c); // end cap faces forwards
+    }
   }
 
   // --- render: smooth across gentle bends of the profile (halfpipe arcs), sharp at corners ---
@@ -265,17 +293,18 @@ export function buildCurveRamp(p: CurveRampParams) {
     const base = rv.length / 3;
     const m = run.length;
     for (const smp of samples) for (const k of run) rv.push(...ring(smp, prof[k]).toArray());
-    for (let r = 0; r < samples.length - 1; r++) {
+    for (let r = 0; r < joins; r++) {
+      const r2 = (r + 1) % S;
       for (let j = 0; j < m - 1; j++) {
         const a = base + r * m + j,
           b = a + 1,
-          a2 = a + m,
-          b2 = b + m;
+          a2 = base + r2 * m + j,
+          b2 = a2 + 1;
         ri.push(a, b, b2, a, b2, a2);
       }
     }
   }
-  for (const [ringIndex, back] of [
+  for (const [ringIndex, back] of loop ? [] : [
     [0, true],
     [samples.length - 1, false],
   ] as const) {

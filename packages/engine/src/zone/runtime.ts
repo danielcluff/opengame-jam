@@ -52,6 +52,20 @@ export function rampGeometry(length: number, halfWidth: number, angleDeg: number
   return { render, vertices, indices };
 }
 
+type JumpPadDef = Extract<Entity, { type: 'jumpPad' }>;
+
+/** Velocity a jump pad gives the player standing at `from` (see JumpPadEntity for the modes). */
+export function jumpPadLaunch(def: JumpPadDef, from: THREE.Vector3, gravity: number) {
+  if (def.mode === 'vertical') return new THREE.Vector3(0, def.speed, 0);
+  if (def.mode === 'angled') {
+    const yaw = deg(def.rotation[1]);
+    const pitch = deg(def.pitch);
+    const h = Math.cos(pitch) * def.speed;
+    return new THREE.Vector3(-Math.sin(yaw) * h, Math.sin(pitch) * def.speed, -Math.cos(yaw) * h);
+  }
+  return jumpPadVelocity(from, new THREE.Vector3(...def.target), def.apex, gravity);
+}
+
 /** Launch velocity that lands on `target`, peaking `apex` m above the higher endpoint. */
 export function jumpPadVelocity(from: THREE.Vector3, target: THREE.Vector3, apex: number, gravity: number) {
   const top = Math.max(from.y, target.y) + apex;
@@ -558,13 +572,15 @@ export class ZoneRuntime {
         const group = new THREE.Group();
         group.add(new THREE.Mesh(new THREE.CylinderGeometry(def.radius, def.radius, 0.2, 32), new THREE.MeshBasicMaterial({ color })));
         // Trajectory preview (world space → local, since the group is placed at the pad)
-        const v = jumpPadVelocity(p, new THREE.Vector3(...def.target), def.apex, this.gravity);
+        const v = jumpPadLaunch(def, p, this.gravity);
         const pts: THREE.Vector3[] = [];
         const tEnd = (2 * v.y) / this.gravity + 2;
+        // Target mode ends at the target's height; the others a little below the pad
+        const endY = def.mode === 'target' ? def.target[1] - 0.5 : p.y - 3;
         for (let t = 0; t <= tEnd; t += 0.05) {
           const w = new THREE.Vector3(p.x + v.x * t, p.y + v.y * t - 0.5 * this.gravity * t * t, p.z + v.z * t);
           const falling = v.y - this.gravity * t < 0;
-          if (falling && w.y < def.target[1] - 0.5) break;
+          if (falling && w.y < endY) break;
           pts.push(w.sub(p).applyQuaternion(q.clone().invert()));
         }
         group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color, dashSize: 0.5, gapSize: 0.4 })));

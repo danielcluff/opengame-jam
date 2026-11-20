@@ -65,6 +65,48 @@
       "type": "killPlane",
       "position": [500, -30, 0],
       "size": [120, 120]
+    },
+    {
+      "id": "pool-rim",
+      "group": "pool",
+      "type": "curveRamp",
+      "position": [515, 0, 8],
+      "points": [
+        { "p": [10, 0, 0], "in": [0, 0, -5.523], "out": [0, 0, 5.523] },
+        { "p": [0, 0, 10], "in": [5.523, 0, 0], "out": [-5.523, 0, 0] },
+        { "p": [-10, 0, 0], "in": [0, 0, 5.523], "out": [0, 0, -5.523] },
+        { "p": [0, 0, -10], "in": [-5.523, 0, 0], "out": [5.523, 0, 0] }
+      ],
+      "profile": "oneSided",
+      "side": "right",
+      "halfWidth": 4,
+      "angle": 30,
+      "closed": true,
+      "color": "#40c0ff"
+    },
+    {
+      "id": "pool-water",
+      "group": "pool",
+      "type": "water",
+      "position": [515, 2.1, 8]
+    },
+    {
+      "id": "pad-v",
+      "name": "Vertical pad",
+      "group": "pad-examples",
+      "type": "jumpPad",
+      "position": [485, 0, 12],
+      "mode": "vertical",
+      "speed": 18
+    },
+    {
+      "id": "pad-a",
+      "name": "Angled pad",
+      "group": "pad-examples",
+      "type": "jumpPad",
+      "position": [485, 0, -8],
+      "mode": "angled",
+      "pitch": 30
     }
   ]
 }

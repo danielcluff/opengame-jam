@@ -2,7 +2,7 @@
 // volume) and kill planes (feet passing down through the plane).
 
 import * as THREE from 'three/webgpu';
-import { eulerQuat, jumpPadVelocity, type ZoneSet } from '@game/engine';
+import { eulerQuat, jumpPadLaunch, type ZoneSet } from '@game/engine';
 import type { Player } from './pmove';
 
 const tmp = new THREE.Vector3();
@@ -47,12 +47,7 @@ export class PadSystem {
         if (Math.hypot(tmp.x, tmp.z) > def.radius) continue;
         now.add(key);
         if (!this.touching.has(key)) {
-          const v = jumpPadVelocity(
-            new THREE.Vector3(feet.x, feet.y, feet.z),
-            new THREE.Vector3(...def.target),
-            def.apex,
-            this.gravity(),
-          );
+          const v = jumpPadLaunch(def, new THREE.Vector3(feet.x, feet.y, feet.z), this.gravity());
           player.velocity = { x: v.x, y: v.y, z: v.z };
         }
       } else {

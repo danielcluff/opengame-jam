@@ -109,7 +109,8 @@ export class CurveTool {
     this.overlay.matrixWorldNeedsUpdate = true;
 
     // spine
-    const spine = sampleCurve(def.points, Math.max(def.resolution, 2)).map((s) => s.pos);
+    const spine = sampleCurve(def.points, Math.max(def.resolution, 2), def.closed).map((s) => s.pos);
+    if (def.closed && spine.length) spine.push(spine[0].clone()); // draw the loop's seam
     const spineLine = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints(spine),
       new THREE.LineBasicMaterial({ color: 0x00ffff, depthTest: false, transparent: true, opacity: 0.7, toneMapped: false }),
@@ -359,10 +360,30 @@ export class CurveTool {
     const smoothAll = button('Smooth all', 'Automatic handles through every anchor');
     smoothAll.onclick = () => {
       let pts = def.points.map((p) => structuredClone(p));
-      pts = pts.map((_, i) => smoothHandles(pts, i));
+      pts = pts.map((_, i) => smoothHandles(pts, i, def.closed));
       this.setPoints(pts);
     };
-    row.append(draw, smoothAll);
+    const loop = button(def.closed ? 'Open loop' : 'Close loop', 'Join the last point back to the first with a smooth seam (needs 3+ points)');
+    loop.classList.toggle('on', def.closed);
+    loop.disabled = !def.closed && def.points.length < 3;
+    loop.onclick = () => {
+      const closed = !def.closed;
+      const points = def.points.map((p) => structuredClone(p));
+      if (closed) {
+        // Smooth the two anchors at the seam so the join is clean
+        const n = points.length;
+        const first = smoothHandles(points, 0, true);
+        const last = smoothHandles(points, n - 1, true);
+        points[0] = first;
+        points[n - 1] = last;
+      }
+      try {
+        this.host.history.update(def.id, { closed, points });
+      } catch (err) {
+        this.host.toast(String(err), true);
+      }
+    };
+    row.append(draw, smoothAll, loop);
     box.append(row);
 
     if (this.control) {
@@ -424,7 +445,7 @@ export class CurveTool {
       const smooth = button('Smooth', 'Automatic handles for this anchor');
       smooth.onclick = () => {
         const points = def.points.map((p) => structuredClone(p));
-        points[i] = smoothHandles(points, i);
+        points[i] = smoothHandles(points, i, def.closed);
         this.setPoints(points);
       };
       const straight = button('Corner', 'Remove both handles (sharp corner)');
@@ -435,7 +456,7 @@ export class CurveTool {
         this.setPoints(points, { index: i, part: 'p' });
       };
       const split = button('Split →', 'Insert a point halfway to the next anchor (keeps the shape)');
-      split.disabled = i >= def.points.length - 1;
+      split.disabled = !def.closed && i >= def.points.length - 1;
       split.onclick = () => this.setPoints(splitSegment(def.points, i), { index: i + 1, part: 'p' });
       const del = button('Delete', 'Delete this point (Del)');
       del.onclick = () => this.deleteControl();
