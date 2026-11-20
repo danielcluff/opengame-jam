@@ -8,6 +8,7 @@
 import * as THREE from 'three/webgpu';
 import {
   abs,
+  attribute,
   cameraPosition,
   color,
   dot,
@@ -78,7 +79,13 @@ export interface NeonSurfaceOptions {
   grid?: [number, number];
 }
 
-/** Level geometry material. `tint` is the entity's color. */
+/** Skate surface pulses: one every `spacing` meters, moving at `speed` m/s along the surface's flow. */
+export const SKATE_PULSE = { spacing: 14, speed: 8.4 };
+
+/**
+ * Level geometry material. `tint` is the entity's color. Skate surfaces need a `flow` vertex attribute
+ * (distance along the surface in meters; see boxFlow / buildCurveRamp).
+ */
 export function neonSurface(tint: number, opts: NeonSurfaceOptions = {}) {
   const m = new THREE.MeshStandardNodeMaterial();
   const c = color(tint);
@@ -94,9 +101,11 @@ export function neonSurface(tint: number, opts: NeonSurfaceOptions = {}) {
     .add(fresnel().mul(float(1).sub(abs(normalWorld.y))).mul(neonLook.rim))
     .add(neonLook.base);
   if (opts.skate) {
-    // Bands sweeping diagonally across the surface: reads as motion/speed
-    const s = fract(positionWorld.x.add(positionWorld.z).div(14).sub(time.mul(0.6)));
-    glow = glow.add(smoothstep(0.0, 0.03, s).mul(float(1).sub(smoothstep(0.03, 0.14, s))).mul(neonLook.pulse));
+    // Pulses travelling along the shape: the geometry's `flow` attribute is the distance along it (meters,
+    // already reversed for reverse-flowing surfaces). Comet shape: sharp front, fading tail behind.
+    const flow: N = attribute('flow', 'float');
+    const s: N = fract(flow.div(SKATE_PULSE.spacing).sub(time.mul(SKATE_PULSE.speed / SKATE_PULSE.spacing)));
+    glow = glow.add(smoothstep(0.84, 0.97, s).mul(float(1).sub(smoothstep(0.97, 1.0, s))).mul(neonLook.pulse));
   }
   m.emissiveNode = c.mul(glow);
   return m;

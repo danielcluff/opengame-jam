@@ -12,6 +12,7 @@
 // around the seam (shared vertices, so normals are smooth there) and there are no end caps.
 
 import * as THREE from 'three/webgpu';
+import { SKATE_PULSE } from '../render/materials';
 
 export interface CurvePointDef {
   p: [number, number, number];
@@ -31,6 +32,8 @@ export interface CurveRampParams {
   resolution: number;
   /** Join the last anchor back to the first (no end caps). */
   closed?: boolean;
+  /** Skate pulses run from the last anchor to the first instead. */
+  reverseFlow?: boolean;
 }
 
 export interface CurveSample {
@@ -287,18 +290,39 @@ export function buildCurveRamp(p: CurveRampParams) {
       runPts = [k];
     }
   }
+  // Flow (skate pulses): distance along the curve. Loops get a whole number of pulse spacings so the
+  // pulses wrap around the seam, and a duplicate seam ring (flow = full length) so it doesn't run backwards.
+  const along = [0];
+  for (let r = 1; r < S; r++) along.push(along[r - 1] + samples[r].pos.distanceTo(samples[r - 1].pos));
+  let total = along[S - 1] + (loop ? samples[S - 1].pos.distanceTo(samples[0].pos) : 0);
+  if (loop && total > 0) {
+    const fit = Math.max(1, Math.round(total / SKATE_PULSE.spacing)) * SKATE_PULSE.spacing;
+    for (let r = 0; r < S; r++) along[r] *= fit / total;
+    total = fit;
+  }
+  const flowOf = (d: number) => (p.reverseFlow ? total - d : d);
+  const renderRings = loop ? S + 1 : S; // loops: ring S repeats ring 0
   const rv: number[] = [];
+  const rf: number[] = [];
   const ri: number[] = [];
+  const seamPairs: [number, number][] = []; // (ring 0 vertex, ring S vertex) for loops
   for (const run of runs) {
     const base = rv.length / 3;
     const m = run.length;
-    for (const smp of samples) for (const k of run) rv.push(...ring(smp, prof[k]).toArray());
-    for (let r = 0; r < joins; r++) {
-      const r2 = (r + 1) % S;
+    for (let r = 0; r < renderRings; r++) {
+      const smp = samples[r % S];
+      const f = flowOf(r === S ? total : along[r]);
+      for (const k of run) {
+        rv.push(...ring(smp, prof[k]).toArray());
+        rf.push(f);
+      }
+    }
+    if (loop) for (let j = 0; j < m; j++) seamPairs.push([base + j, base + S * m + j]);
+    for (let r = 0; r < renderRings - 1; r++) {
       for (let j = 0; j < m - 1; j++) {
         const a = base + r * m + j,
           b = a + 1,
-          a2 = base + r2 * m + j,
+          a2 = a + m,
           b2 = a2 + 1;
         ri.push(a, b, b2, a, b2, a2);
       }
@@ -309,7 +333,10 @@ export function buildCurveRamp(p: CurveRampParams) {
     [samples.length - 1, false],
   ] as const) {
     const base = rv.length / 3;
-    for (const q of prof) rv.push(...ring(samples[ringIndex], q).toArray());
+    for (const q of prof) {
+      rv.push(...ring(samples[ringIndex], q).toArray());
+      rf.push(flowOf(along[ringIndex]));
+    }
     for (const [a, b, c] of forward) {
       if (back) ri.push(base + a, base + c, base + b);
       else ri.push(base + a, base + b, base + c);
@@ -317,8 +344,16 @@ export function buildCurveRamp(p: CurveRampParams) {
   }
   const render = new THREE.BufferGeometry();
   render.setAttribute('position', new THREE.Float32BufferAttribute(rv, 3));
+  render.setAttribute('flow', new THREE.Float32BufferAttribute(rf, 1));
   render.setIndex(ri);
   render.computeVertexNormals();
+  // The duplicate seam ring has its own vertices: share normals across the seam so it stays smooth
+  const nrm = render.getAttribute('normal') as THREE.BufferAttribute;
+  for (const [a, b] of seamPairs) {
+    const n = new THREE.Vector3().fromBufferAttribute(nrm, a).add(new THREE.Vector3().fromBufferAttribute(nrm, b)).normalize();
+    nrm.setXYZ(a, n.x, n.y, n.z);
+    nrm.setXYZ(b, n.x, n.y, n.z);
+  }
 
   return { render, vertices: new Float32Array(cv), indices: new Int32Array(ci), samples };
 }

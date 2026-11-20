@@ -27,6 +27,8 @@ export const BoxEntity = z.object({
   size: Vec3,
   color: Color.default(0x4060ff),
   surface: z.enum(['default', 'skate']).default('default'),
+  /** Skate surfaces: which way the light pulses travel along the box's long side (local +X or -Z). */
+  flow: z.enum(['forward', 'reverse']).default('forward'),
 });
 
 /** Surf ramp: triangular prism along local Z. Sides at `angle` degrees; > ~46° is surfable. */
@@ -108,6 +110,8 @@ export const CurveRampEntity = z.object({
   depth: z.number().positive().default(4),
   /** skate = frictionless (slides keep speed, like skate floors). */
   surface: z.enum(['default', 'skate']).default('default'),
+  /** Skate surfaces: light pulses travel from the first point to the last (forward) or back (reverse). */
+  flow: z.enum(['forward', 'reverse']).default('forward'),
   /** Samples per meter along the curve. */
   resolution: z.number().positive().max(8).default(1),
   /** Closed loop: the last point joins back to the first (no end caps). Needs 3+ points. */

@@ -66,6 +66,22 @@ export function jumpPadLaunch(def: JumpPadDef, from: THREE.Vector3, gravity: num
   return jumpPadVelocity(from, new THREE.Vector3(...def.target), def.apex, gravity);
 }
 
+/**
+ * Skate pulse coordinate for a box: distance along its longer horizontal side (local +X if it's the longer
+ * one, else local -Z, the "forward" of everything else), from one end. Reverse runs the other way.
+ */
+function boxFlow(geo: THREE.BufferGeometry, size: [number, number, number], reverse: boolean) {
+  const pos = geo.getAttribute('position');
+  const alongX = size[0] > size[2];
+  const len = alongX ? size[0] : size[2];
+  const flow = new Float32Array(pos.count);
+  for (let i = 0; i < pos.count; i++) {
+    const d = alongX ? pos.getX(i) + len / 2 : len / 2 - pos.getZ(i);
+    flow[i] = reverse ? len - d : d;
+  }
+  geo.setAttribute('flow', new THREE.BufferAttribute(flow, 1));
+}
+
 /** Launch velocity that lands on `target`, peaking `apex` m above the higher endpoint. */
 export function jumpPadVelocity(from: THREE.Vector3, target: THREE.Vector3, apex: number, gravity: number) {
   const top = Math.max(from.y, target.y) + apex;
@@ -539,7 +555,9 @@ export class ZoneRuntime {
     switch (def.type) {
       case 'box': {
         const color = colorNumber(def.color);
-        const mesh = this.withEdges(new THREE.Mesh(new THREE.BoxGeometry(...def.size), this.material(color, def.surface === 'skate')), color);
+        const geo = new THREE.BoxGeometry(...def.size);
+        if (def.surface === 'skate') boxFlow(geo, def.size, def.flow === 'reverse');
+        const mesh = this.withEdges(new THREE.Mesh(geo, this.material(color, def.surface === 'skate')), color);
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addBox(
           body,
@@ -560,7 +578,7 @@ export class ZoneRuntime {
       }
       case 'curveRamp': {
         const color = colorNumber(def.color);
-        const g = buildCurveRamp(def);
+        const g = buildCurveRamp({ ...def, reverseFlow: def.flow === 'reverse' });
         const mesh = this.withEdges(new THREE.Mesh(g.render, this.material(color, def.surface === 'skate')), color);
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0 });
