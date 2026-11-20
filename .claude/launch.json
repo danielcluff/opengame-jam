@@ -22,6 +22,21 @@
         "5174"
       ],
       "port": 5174
+    },
+    {
+      "name": "sandbox-prod",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "sandbox",
+        "exec",
+        "vite",
+        "preview",
+        "--port",
+        "4173",
+        "--strictPort"
+      ],
+      "port": 4173
     }
   ]
 }

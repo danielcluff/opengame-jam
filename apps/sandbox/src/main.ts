@@ -32,6 +32,7 @@ async function main() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   document.body.prepend(renderer.domElement);
   await renderer.init();
+  const loadTimes: Record<string, number> = { rendererInit: performance.now() };
   const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
 
   const scene = new THREE.Scene();
@@ -64,6 +65,7 @@ async function main() {
 
   const world = new World({ scene, physics, gravity: tuning.gravity, fetchZone });
   await world.start(zoneId);
+  loadTimes.zoneBuilt = performance.now();
   /** Zone the editor and the live MCP entity tools work on: follows the player's zone unless the editor picked another. */
   let editZoneId = zoneId;
   const zone = (): ZoneRuntime => world.zones.get(editZoneId) ?? world.current!;
@@ -276,6 +278,63 @@ async function main() {
     post.render(camera);
   }
 
+  /** ms from navigation start to the first rendered frame. */
+  let firstFrameMs = 0;
+
+  /**
+   * Frame-cost benchmark (perf checks): renders `frames` frames at width×height, pixel ratio 1, running the
+   * simulation like a 60 fps frame (2 ticks), and waits for the GPU after each frame. So `frame` is the full
+   * CPU + GPU cost without overlap: a conservative (upper-bound) frame time even in a hidden/throttled tab.
+   */
+  async function bench(o: { width?: number; height?: number; frames?: number; warmup?: number; sim?: boolean; input?: Partial<Input> } = {}) {
+    const w = o.width ?? 1920,
+      h = o.height ?? 1080,
+      frames = o.frames ?? 120,
+      warmup = o.warmup ?? 20;
+    const prevPR = renderer.getPixelRatio();
+    const prevSize = renderer.getSize(new THREE.Vector2());
+    renderer.setPixelRatio(1);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    const device = (renderer.backend as { device?: GPUDevice }).device;
+    const sim: number[] = [],
+      cpu: number[] = [],
+      frame: number[] = [];
+    for (let i = 0; i < warmup + frames; i++) {
+      const t0 = performance.now();
+      if (o.sim !== false) for (let k = 0; k < 2; k++) tick({ forward: 0, right: 0, jump: false, yaw: rig.yaw, pitch: rig.pitch, ...o.input });
+      const t1 = performance.now();
+      render();
+      const t2 = performance.now();
+      if (device) await device.queue.onSubmittedWorkDone();
+      const t3 = performance.now();
+      if (i < warmup) continue;
+      sim.push(t1 - t0);
+      cpu.push(t2 - t1);
+      frame.push(t3 - t0);
+    }
+    // One more frame with fresh counters: draw calls / triangles per frame
+    (renderer.info as unknown as { reset(): void }).reset();
+    render();
+    const info = { ...(renderer.info.render as { drawCalls?: number; calls?: number; triangles?: number }) };
+    renderer.setPixelRatio(prevPR);
+    renderer.setSize(prevSize.x, prevSize.y, false);
+    camera.aspect = prevSize.x / Math.max(prevSize.y, 1);
+    camera.updateProjectionMatrix();
+    const stat = (a: number[]) => {
+      const s = [...a].sort((x, y) => x - y);
+      const q = (p: number) => +s[Math.min(s.length - 1, Math.floor(p * s.length))].toFixed(2);
+      return { median: q(0.5), p95: q(0.95), max: q(1) };
+    };
+    return {
+      backend, size: `${w}x${h}`, post: post.enabled, gpuSynced: !!device,
+      frameMs: stat(frame), simMs: stat(sim), renderSubmitMs: stat(cpu),
+      fpsAtMedian: +(1000 / stat(frame).median).toFixed(0),
+      drawCalls: info.drawCalls ?? info.calls, triangles: info.triangles,
+    };
+  }
+
   renderer.setAnimationLoop(() => {
     const now = performance.now();
     const frameDt = Math.min((now - last) / 1000, 0.1);
@@ -296,7 +355,9 @@ async function main() {
     else world.update(player.position);
     physMs = physMs * 0.9 + (performance.now() - ps) * 0.1;
 
+    if (!firstFrameMs) loadTimes.firstRenderStart = performance.now();
     render();
+    if (!firstFrameMs) firstFrameMs = loadTimes.firstFrame = performance.now();
 
     frames++;
     fpsT += frameDt;
@@ -587,7 +648,8 @@ async function main() {
       throwBox,
       runScript,
       screenshot,
-      stats: () => ({ fps, physMs, backend, wasmMs, peakSpeed, ...playerState() }),
+      stats: () => ({ fps, physMs, backend, wasmMs, firstFrameMs, loadTimes: { ...loadTimes }, peakSpeed, ...playerState() }),
+      bench,
     },
   });
 }

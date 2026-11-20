@@ -196,6 +196,26 @@ Concept art (fal.ai, hand-drawn or both) → front/side/back turnaround sheet
   console errors. Also checks resize across the five required resolutions.
 - Movement regression: scripted input runs on the movement test map. Assert we reach checkpoint X within Y seconds
   (catches tuning regressions).
+- Frame benchmark: `__sandbox.bench({ width, height, frames, warmup, sim, input })` renders at a fixed size (pixel
+  ratio 1), runs 2 sim ticks per frame and waits for the GPU after each frame, so it reports a conservative CPU+GPU
+  frame time even in a hidden tab. Run it on the production build (`vite preview`, launch config `sandbox-prod`).
+  `__sandbox.stats().loadTimes` has renderer init / zone built / first frame (ms since navigation).
+
+### Baseline (Nov 20, M-series Mac, Chrome, WebGPU, production build, 1080p)
+
+| Scene | Frame median | p95 | Draw calls |
+|---|---|---|---|
+| movement-test spawn view | 8.7 ms | 17 ms | 219 |
+| arena-1: boss phase 1 + 69 enemies, Ping Flood | 7.5 ms | 14 ms | 159 |
+| same, Firewall (worst weapon) | 11.9 ms | 20 ms | 281 |
+| same, Botnet | 11.6 ms | 19 ms | 385 |
+
+- Bloom ~1.7 ms; simulation 0.4–1 ms median (p95 ≤ 3.4 ms with 69 enemies).
+- Download: 1.6 MB, 8 files (JS 299 KB + wasm 240 KB gzipped). Ready ~0.8 s after navigation on localhost
+  (renderer 0.07 s, zone 0.28 s, first frame ~0.47 s of shader compilation).
+- First use of each weapon's effects compiles shaders: one 19–36 ms frame. Fix later by warming materials at load.
+- JS heap ~28 MB after sustained combat.
+- Not measured yet: a weaker GPU (integrated laptop graphics), the real network load from OpenGame's host.
 
 ## Risks
 
