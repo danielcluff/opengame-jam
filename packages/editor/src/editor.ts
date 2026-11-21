@@ -11,6 +11,7 @@ import type { Physics } from '@game/box3d-wasm';
 import { parseEntity, parseZone, type Entity, type EntityType, type World, type ZoneChange, type ZoneRuntime } from '@game/engine';
 import { CurveTool } from './curve-tool';
 import { Gizmo } from './gizmo';
+import { ResizeHandles } from './resize';
 import { SLOPE_LEGEND, SlopeView } from './slope-view';
 import { groupBounds, groupMembers, transformDef, uniqueGroupName, uniqueIdAgainst } from './groups';
 import { History } from './history';
@@ -58,7 +59,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'teleporter', label: 'Teleporter' },
 ];
 const HELP =
-  'RMB drag look · RMB+WASD fly, Space up, Shift down (wheel = speed) · LMB select · drag arrows/squares to move, arcs to rotate (Ctrl = no snap) · F focus · ' +
+  'RMB drag look · RMB+WASD fly, Space up, Shift down (wheel = speed) · LMB select · drag arrows/squares to move, arcs to rotate, white face cubes to resize (Alt = both sides; Ctrl = no snap) · F focus · ' +
   'N draw curve points · End snap to ground · Del delete · ⌘D duplicate · ⌘Z / ⇧⌘Z undo/redo · ⌘S save · P play here · ` close';
 
 const VIEW_DISTANCE_SCALE = 4;
@@ -111,6 +112,7 @@ export class Editor {
   private snap = true;
   private space: 'world' | 'local' = 'world';
   private gizmo: Gizmo;
+  private resize: ResizeHandles;
   private curve: CurveTool;
   private slopes = new SlopeView();
   private groupProxy = new THREE.Object3D();
@@ -159,6 +161,19 @@ export class Editor {
     });
     this.gizmo.enabled = false;
     host.scene.add(this.gizmo.root);
+    // Face handles that resize the selection (after the gizmo: its handles get the first pick)
+    this.resize = new ResizeHandles(this.camera, canvas, {
+      target: () => {
+        if (!this.active || !this.selected || this.selectedGroup || this.zoneSelected || this.curve.hasControl || this.gizmo.dragging) return null;
+        return this.host.zone().entities.get(this.selected)?.def ?? null;
+      },
+      preview: (id, patch) => this.host.zone().update(id, patch),
+      commit: (id, before) => {
+        const after = this.host.zone().entities.get(id)?.def;
+        if (after) this.history.record(id, before, after);
+      },
+    });
+    host.scene.add(this.resize.root);
     this.groupProxy.name = 'group-pivot';
     this.groupBox.visible = false;
     host.scene.add(this.groupProxy, this.groupBox);
@@ -284,6 +299,7 @@ export class Editor {
     this.curve.sync(null);
     this.gizmo.enabled = false;
     this.gizmo.detach();
+    this.resize.root.visible = false;
     this.selBox.visible = false;
     this.host.onOpenChange?.(false);
     this.persist();
@@ -322,6 +338,7 @@ export class Editor {
     if (this.curve.hasControl && !this.gizmo.dragging) this.curve.placeProxy();
     this.curve.update();
     this.gizmo.update();
+    this.resize.update();
     if (this.selBox.visible) this.selBox.update();
     this.persistT += dt;
     if (this.persistT > 1) {
@@ -1029,6 +1046,7 @@ export class Editor {
 
   private applySnap() {
     this.gizmo.translationSnap = this.snap ? 0.25 : null;
+    this.resize.snap = this.snap ? 0.25 : null;
     this.gizmo.rotationSnap = this.snap ? THREE.MathUtils.degToRad(5) : null;
   }
 
