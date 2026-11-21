@@ -1,54 +1,113 @@
 // Companion: placeholder model + follow behaviour. A small floating digital being (cone body, faceted head with a
-// glowing visor, spinning halo, two orbiting data bits) that floats ahead and to the left of the player, lagging a
-// little so it trails behind at speed. Conversations park it facing the player (see dialogue/stage.ts).
-// The real model replaces buildModel(); keep the head height (HEAD_Y) so conversation framing still works.
+// glowing visor, spinning halo, two orbiting data bits). Conversations park it facing the player
+// (see dialogue/stage.ts). The real model replaces buildModel(); keep HEAD_Y so conversation framing still works.
+//
+// Following is lazy, like a pet that keeps you company:
+//   - It is happy anywhere in a ring around the player (minRadius..maxRadius, within a height band) and idles there,
+//     drifting slightly, now and then wandering to another spot in the ring.
+//   - When the player leaves it outside the ring it waits a moment (waitMin..waitMax seconds) before moving, then
+//     picks a spot in the ring and floats there. If the player keeps going it keeps pace, settling beside them.
+//     Far behind (catchUp × maxRadius) it goes right away.
+//   - It stays out of the middle of the view: spots there are avoided, and if it sits in the center of the screen
+//     for a moment it moves aside. If it still fills a big part of the screen (camera swings past it) it fades out,
+//     and moves aside if that lasts.
 
 import * as THREE from 'three/webgpu';
 import { outlineMesh, toonMaterial } from '@game/engine';
-import type { Vec3 } from '@game/box3d-wasm';
+import type { Physics, Vec3 } from '@game/box3d-wasm';
 
 export const companionTuning = {
-  /** Follow spot relative to the player's view: meters to the left, behind (negative = ahead), and above the feet. */
-  side: 2.6,
-  behind: -1.2,
-  height: 0.75,
-  /** Follow responsiveness (1/s): higher = tighter. At speed it trails v / follow meters behind. */
-  follow: 6,
+  /** Where it's happy: horizontal distance from the player (m) ... */
+  minRadius: 2,
+  maxRadius: 6.5,
+  /** ... and height of its root above the player's feet (m; the head is HEAD_Y higher). */
+  minHeight: -0.4,
+  maxHeight: 1.6,
+  /** Seconds it waits after ending up outside its ring before it moves (random in this range). */
+  waitMin: 0.8,
+  waitMax: 2,
+  /** This many times maxRadius away: no waiting. */
+  catchUp: 1.6,
+  /** Cruise speed toward its spot (m/s) on top of the player's own velocity while catching up. */
+  speed: 6,
+  /** How softly it speeds up and turns (1/s; lower = floatier). */
+  accel: 3.5,
+  /** Seconds between idle wanders (random up to twice this). */
+  wander: 6,
+  /** Screen center it avoids (NDC half extents) and how long it tolerates sitting there (s). */
+  centerX: 0.4,
+  centerY: 0.45,
+  centerTime: 0.6,
+  /** Fade (dither) when its on-screen height is between these fractions of the view height; maxFade at the top. */
+  fadeFrom: 0.35,
+  fadeTo: 0.6,
+  maxFade: 0.8,
   /** Turn rate toward its facing (1/s). */
-  turn: 6,
-  /** Further than this from its spot (m): teleport (respawn, travel). */
+  turn: 4,
+  /** Further than this (m): teleport (respawn, travel). */
   teleport: 35,
   /** Hover bob amplitude (m). */
   hover: 0.06,
-  /** Hidden when the game camera is closer than this (m), so it never fills the screen. */
-  nearHide: 0.9,
 };
 
 /** Eye height of the model above its root (m). Conversations put this at the player's eye level. */
 export const HEAD_Y = 1.62;
+/** Rough on-screen extent of the model (m), for fading. */
+const MODEL_HEIGHT = 1.5;
+
+type Mode = 'idle' | 'waiting' | 'moving';
 
 const tmp = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+const tmp2 = new THREE.Vector3();
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 export class Companion {
   readonly object = new THREE.Group();
   /** Root position (the model's "feet": it floats, so nothing is actually there). */
   readonly position = new THREE.Vector3();
+  readonly velocity = new THREE.Vector3();
   yaw = 0;
   /** Name its lines use in the story (`Companion: ...`). */
   name = 'Companion';
+  mode: Mode = 'idle';
+  /** Current fade (0 = solid). */
+  fade = 0;
   private model = new THREE.Group();
   private halo!: THREE.Mesh;
   private visor!: THREE.Mesh;
   private bits: THREE.Mesh[] = [];
+  private meshes: THREE.Mesh[] = [];
   private hold: { pos: THREE.Vector3; yaw: number } | null = null;
   private placed = false;
   private talkLeft = 0;
   private t = 0;
+  /**
+   * Its spot relative to the player's feet, in a frame turned by `frameYaw`. The frame follows the player's
+   * heading while they move (so "beside you" stays beside you through turns) and holds still when they stop (so it
+   * doesn't swing around when you only turn the camera).
+   */
+  private goal = new THREE.Vector3(-2.6, 0.75, -1.2);
+  private frameYaw = 0;
+  private waitLeft = 0;
+  private wanderLeft = 0;
+  private centerFor = 0;
+  private repickLeft = 0;
+  /** Seconds left of a quick sidestep out of the view center (moves faster, ignores laziness). */
+  private dodgeLeft = 0;
+  /** Player velocity, smoothed (so a jump or strafe flick doesn't yank it). */
+  private playerVel = new THREE.Vector3();
 
-  constructor() {
+  constructor(
+    private physics?: Physics,
+    /** Line-of-sight mask (level geometry; it picks spots the player can see). */
+    private mask = 0xffffffff,
+  ) {
     this.object.name = 'companion';
     this.object.add(this.model);
     this.buildModel();
+    this.model.traverse((o) => (o as THREE.Mesh).isMesh && this.meshes.push(o as THREE.Mesh));
+    this.wanderLeft = rand(companionTuning.wander, companionTuning.wander * 2);
   }
 
   private buildModel() {
@@ -84,9 +143,10 @@ export class Companion {
     this.hold = { pos: pos.clone(), yaw };
   }
 
-  /** Back to following the player. */
+  /** Back to following the player (it stays where it is until the player wanders off). */
   release() {
     this.hold = null;
+    this.mode = 'idle';
   }
 
   get parked() {
@@ -98,35 +158,107 @@ export class Companion {
     this.talkLeft = Math.max(this.talkLeft, seconds);
   }
 
-  /** Jump straight to the follow spot (respawn, travel). */
+  /** Jump to a spot ahead-left of the player (respawn, travel). */
   snap(feet: Vec3, viewYaw: number) {
-    this.followSpot(feet, viewYaw, this.position);
+    this.frameYaw = viewYaw;
+    this.goal.set(-2.6, 0.75, -1.2); // left, up, ahead
+    this.position.set(feet.x, feet.y, feet.z).add(this.goalWorld());
+    this.velocity.set(0, 0, 0);
     this.yaw = viewYaw;
+    this.mode = 'idle';
     this.placed = true;
   }
 
-  /** Per rendered frame (real time: it keeps floating while a conversation pauses the game). */
-  update(dt: number, feet: Vec3, viewYaw: number, camera?: THREE.Camera) {
+  /**
+   * Per rendered frame (real time: it keeps floating while a conversation pauses the game).
+   * `playerVel` is the player's velocity; `camera` the game camera (for staying out of view and fading).
+   */
+  update(dt: number, feet: Vec3, viewYaw: number, camera?: THREE.PerspectiveCamera, playerVel?: Vec3) {
     const c = companionTuning;
     this.t += dt;
-    let goal: THREE.Vector3;
-    let face: number;
+    if (!this.placed) this.snap(feet, viewYaw);
+    if (playerVel) this.playerVel.lerp(tmp.set(playerVel.x, 0, playerVel.z), 1 - Math.exp(-4 * dt));
+    const k = 1 - Math.exp(-c.accel * dt);
+    let face = viewYaw;
+
     if (this.hold) {
-      goal = this.hold.pos;
+      this.position.lerp(this.hold.pos, 1 - Math.exp(-4 * dt));
+      this.velocity.set(0, 0, 0);
       face = this.hold.yaw;
     } else {
-      goal = this.followSpot(feet, viewYaw, tmp);
-      face = viewYaw;
+      const rel = tmp.copy(this.position).sub(feet as THREE.Vector3Like);
+      const dist = Math.hypot(rel.x, rel.z);
+      if (dist > c.teleport) {
+        this.snap(feet, viewYaw);
+        rel.copy(this.position).sub(feet as THREE.Vector3Like);
+      }
+      const inRing = dist >= c.minRadius && dist <= c.maxRadius && rel.y >= c.minHeight && rel.y <= c.maxHeight;
+      const playerSpeed = this.playerVel.length();
+      if (playerSpeed > 3) {
+        const heading = Math.atan2(-this.playerVel.x, -this.playerVel.z);
+        const dh = Math.atan2(Math.sin(heading - this.frameYaw), Math.cos(heading - this.frameYaw));
+        this.frameYaw += dh * (1 - Math.exp(-3 * dt));
+      }
+      // In the way: in the middle of the view, or so close to the camera that it's fading
+      const inWay = (camera ? this.inViewCenter(camera) : false) || this.fade > 0.25;
+      this.centerFor = inWay ? this.centerFor + dt : 0;
+
+      switch (this.mode) {
+        case 'idle':
+          if (!inRing) {
+            this.mode = 'waiting';
+            this.waitLeft = rand(c.waitMin, c.waitMax);
+          } else if (this.centerFor > c.centerTime) {
+            this.dodge(feet, camera); // in the way: move aside now
+          } else if ((this.wanderLeft -= dt) <= 0) {
+            this.wanderLeft = rand(c.wander, c.wander * 2);
+            if (playerSpeed < 1) this.moveTo(this.pickSpot(feet, camera, 3));
+          }
+          break;
+        case 'waiting':
+          this.waitLeft -= dt;
+          if (inRing && this.centerFor <= c.centerTime) this.mode = 'idle'; // the player came back
+          else if (this.centerFor > c.centerTime) this.dodge(feet, camera);
+          else if (this.waitLeft <= 0 || dist > c.maxRadius * c.catchUp) this.moveTo(this.pickSpot(feet, camera));
+          break;
+        case 'moving': {
+          const to = tmp2.copy(this.goalWorld()).add(feet as THREE.Vector3Like).sub(this.position);
+          // Arrived, and the player isn't going anywhere: settle
+          if (to.length() < 0.4 && playerSpeed < 1.5) this.mode = 'idle';
+          // Player on the move: keep the spot beside them fresh as they turn (and out of the view center)
+          this.repickLeft -= dt;
+          if (this.centerFor > c.centerTime) this.dodge(feet, camera);
+          else if (playerSpeed > 3 && this.repickLeft <= 0) {
+            this.setGoal(this.pickSpot(feet, camera));
+            this.repickLeft = 1.5;
+          }
+          break;
+        }
+      }
+
+      // Steering: idle drifts to a stop; moving = keep pace with the player + head for the spot
+      const want = tmp2.set(0, 0, 0);
+      if (this.mode === 'moving') {
+        const to = tmp.copy(this.goalWorld()).add(feet as THREE.Vector3Like).sub(this.position);
+        // Tracks harder the faster the player goes (keeping even), and while sidestepping
+        const boost = this.dodgeLeft > 0 ? 2 : 1;
+        const approach = to.multiplyScalar((1.6 + playerSpeed * 0.15) * boost);
+        const cap = (c.speed + playerSpeed * 0.5) * boost;
+        if (approach.length() > cap) approach.setLength(cap);
+        want.copy(this.playerVel).add(approach);
+      }
+      // Speeds up softly, brakes a bit harder (no big overshoot when the player stops)
+      this.dodgeLeft = Math.max(0, this.dodgeLeft - dt);
+      const rate = this.mode !== 'moving' ? 1.5 : want.lengthSq() < this.velocity.lengthSq() || this.dodgeLeft > 0 ? c.accel * 2 : c.accel;
+      this.velocity.lerp(want, 1 - Math.exp(-rate * dt));
+      this.position.addScaledVector(this.velocity, dt);
+      const hs = Math.hypot(this.velocity.x, this.velocity.z);
+      if (hs > 1.5) face = Math.atan2(-this.velocity.x, -this.velocity.z); // look where it's going
     }
-    if (!this.placed || this.position.distanceTo(goal) > c.teleport) {
-      this.position.copy(goal);
-      this.yaw = face;
-      this.placed = true;
-    }
-    this.position.lerp(goal, 1 - Math.exp(-c.follow * dt));
+
     let dy = face - this.yaw;
     dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-    this.yaw += dy * (1 - Math.exp(-c.turn * dt));
+    this.yaw += dy * (1 - Math.exp(-companionTuning.turn * dt));
 
     this.object.position.copy(this.position);
     this.object.rotation.set(0, this.yaw, 0);
@@ -139,14 +271,110 @@ export class Companion {
     }
     this.talkLeft = Math.max(0, this.talkLeft - dt);
     this.visor.userData.flash = this.talkLeft > 0 ? 0.12 + 0.12 * Math.sin(this.t * 22) : 0;
-    if (camera) this.object.visible = camera.position.distanceTo(this.head(tmp)) > c.nearHide;
+    this.updateFade(dt, camera);
   }
 
-  private followSpot(feet: Vec3, yaw: number, out: THREE.Vector3) {
+  private moveTo(spot: THREE.Vector3) {
+    this.setGoal(spot);
+    this.mode = 'moving';
+    this.centerFor = 0;
+  }
+
+  /** Sidestep out of the view center: a spot clear of it, however far, reached quickly. */
+  private dodge(feet: Vec3, camera?: THREE.Camera) {
+    this.moveTo(this.pickSpot(feet, camera, Infinity, true));
+    this.dodgeLeft = 1.2;
+    this.repickLeft = 1.5;
+  }
+
+  /** The spot as a world-axes offset from the feet. */
+  private goalWorld() {
+    return this.goal.clone().applyAxisAngle(UP, this.frameYaw);
+  }
+
+  /** Set the spot from a world-axes offset. */
+  private setGoal(offset: THREE.Vector3) {
+    this.goal.copy(offset).applyAxisAngle(UP, -this.frameYaw);
+  }
+
+  /** Screen position (NDC) of the model's middle, or null when behind the camera. */
+  private ndc(camera: THREE.Camera, worldPos: THREE.Vector3) {
+    const p = worldPos.clone().applyMatrix4(camera.matrixWorldInverse);
+    if (p.z > -0.1) return null;
+    return worldPos.clone().project(camera);
+  }
+
+  private inViewCenter(camera: THREE.Camera) {
     const c = companionTuning;
-    // forward = (-sin yaw, 0, -cos yaw), right = (cos yaw, 0, -sin yaw)
-    const s = Math.sin(yaw),
-      co = Math.cos(yaw);
-    return out.set(feet.x - co * c.side + s * c.behind, feet.y + c.height, feet.z + s * c.side + co * c.behind);
+    const n = this.ndc(camera, tmp.copy(this.position).setY(this.position.y + HEAD_Y - 0.3));
+    return !!n && Math.abs(n.x) < c.centerX && Math.abs(n.y) < c.centerY;
+  }
+
+  /**
+   * A spot in the ring (relative to the feet). Prefers: out of the view center, beside or ahead when the player
+   * is moving, close to where it already is (lazy), and in sight of the player (no hiding in walls).
+   */
+  private pickSpot(feet: Vec3, camera?: THREE.Camera, maxMove = Infinity, dodging = false) {
+    const c = companionTuning;
+    const here = tmp.copy(this.position).sub(feet as THREE.Vector3Like);
+    const moveDir = this.playerVel.lengthSq() > 4 ? this.playerVel.clone().normalize() : null;
+    const eye = new THREE.Vector3(feet.x, feet.y + 1.55, feet.z);
+    let best: THREE.Vector3 | null = null;
+    let bestScore = -Infinity;
+    for (let i = 0; i < 16; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = rand(c.minRadius + 0.5, c.maxRadius - 1);
+      const cand = new THREE.Vector3(Math.cos(a) * r, rand(Math.max(c.minHeight, 0.2), Math.min(c.maxHeight, 1.2)), Math.sin(a) * r);
+      const travel = cand.distanceTo(here);
+      if (travel > maxMove) continue;
+      let score = dodging ? -0.03 * travel : -0.15 * travel;
+      if (moveDir) {
+        // Beside the player (a little ahead) reads as keeping pace; behind reads as lagging
+        const along = (cand.x * moveDir.x + cand.z * moveDir.z) / r;
+        score -= Math.abs(along - 0.25) * 1.5;
+      }
+      const world = cand.clone().add(feet as THREE.Vector3Like);
+      if (camera) {
+        const n = this.ndc(camera, tmp2.copy(world).setY(world.y + HEAD_Y - 0.3));
+        if (n) {
+          const cx = Math.abs(n.x) / c.centerX,
+            cy = Math.abs(n.y) / c.centerY;
+          if (cx < 1.2 && cy < 1.2) score -= 4 * (1.2 - Math.max(cx, cy)) + 1; // in (or near) the middle of the view
+          else if (Math.abs(n.x) < 0.9 && Math.abs(n.y) < 0.8) score += 0.8; // in view, off to the side: nice company
+        } else score -= moveDir ? 1.5 : 0.3; // behind the camera: out of the way, but you lose track of it (worse on the move)
+        const dc = world.distanceTo(camera.position);
+        if (dc < 3) score -= 4 * (1 - dc / 3); // right by the camera: it would fill the screen
+      }
+      if (this.physics) {
+        const headPos = world.clone().setY(world.y + HEAD_Y);
+        const ray = headPos.sub(eye);
+        if (this.physics.raycast(eye, ray, this.mask)) continue; // a wall between them
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = cand;
+      }
+    }
+    return best ?? this.goalWorld();
+  }
+
+  /** Fade out while it fills a big part of the screen. */
+  private updateFade(dt: number, camera?: THREE.PerspectiveCamera) {
+    const c = companionTuning;
+    let target = 0;
+    if (camera && !this.hold) {
+      const center = tmp.copy(this.position).setY(this.position.y + 1.2);
+      const n = this.ndc(camera, center);
+      // Only while it's on screen (off to the side of the camera it blocks nothing)
+      if (n && Math.abs(n.x) < 1.3 && Math.abs(n.y) < 1.3) {
+        const d = Math.max(0.05, -center.applyMatrix4(camera.matrixWorldInverse).z);
+        const frac = MODEL_HEIGHT / (2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+        target = THREE.MathUtils.clamp((frac - c.fadeFrom) / (c.fadeTo - c.fadeFrom), 0, 1) * c.maxFade;
+        if (d < 0.3) target = 1; // inside the camera
+      }
+    }
+    this.fade += (target - this.fade) * (1 - Math.exp(-10 * dt));
+    for (const m of this.meshes) m.userData.fade = this.fade;
+    this.object.visible = this.fade < 0.99;
   }
 }

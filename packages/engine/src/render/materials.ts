@@ -22,9 +22,12 @@ import {
   pow,
   positionLocal,
   positionWorld,
+  screenCoordinate,
   smoothstep,
+  step,
   time,
   uniform,
+  vec2,
   vec3,
 } from 'three/tsl';
 
@@ -192,8 +195,8 @@ export interface ToonOptions {
 export type ToonMaterial = THREE.MeshBasicNodeMaterial;
 
 /**
- * Cel-shaded character material. Hit flash per object: set `mesh.userData.flash` (0..1), so meshes can share
- * one material (no new shader generation per character when a zone streams in).
+ * Cel-shaded character material. Hit flash per object: set `mesh.userData.flash` (0..1), fade with
+ * `mesh.userData.fade` (0..1, dithered), so meshes can share one material (no new shader generation per character when a zone streams in).
  */
 export function toonMaterial(o: ToonOptions): ToonMaterial {
   const m = new THREE.MeshBasicNodeMaterial() as ToonMaterial;
@@ -211,7 +214,20 @@ export function toonMaterial(o: ToonOptions): ToonMaterial {
     .add(tintNode(o.rim ?? 0xffffff).mul(rimF).mul(lit.mul(0.6).add(0.4)))
     .mul(uniform(1 + (o.glow ?? 0)))
     .add(vec3(flash, flash, flash).mul(2.5));
+  ditherFade(m);
   return m;
+}
+
+/**
+ * Per-object screen-door fade (`object.userData.fade`, 0 = solid .. 1 = gone): pixels are dropped in a
+ * fine noise pattern, so the material stays opaque (no sorting, same pipeline whether faded or not).
+ */
+function ditherFade(m: THREE.NodeMaterial) {
+  const fade: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.fade as number | undefined) ?? 0);
+  // Interleaved gradient noise per pixel
+  const ign: N = fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189));
+  m.opacityNode = step(fade, ign);
+  m.alphaTest = 0.5;
 }
 
 const outlineMats = new Map<string, THREE.MeshBasicNodeMaterial>();
@@ -225,6 +241,7 @@ export function outlineMesh(geometry: THREE.BufferGeometry, thickness = 0.03, ti
     m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide });
     m.colorNode = tintNode(tint);
     m.positionNode = positionLocal.add(normalLocal.mul(uniform(thickness)));
+    ditherFade(m);
     outlineMats.set(key, m);
   }
   const mesh = new THREE.Mesh(geometry, m);

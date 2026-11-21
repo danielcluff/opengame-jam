@@ -2,7 +2,7 @@
 //
 // Framing is defined on screen, not as a fixed arm length. Looking straight ahead (pitch 0):
 //   - the character's feet sit just inside the bottom edge (NDC y = feetY)
-//   - the character stands on the right third line (NDC x = frameX)
+//   - the character stands a little left of screen center (NDC x = frameX), camera behind and to the right
 // The camera distance and shoulder offset are solved from those every frame, so the framing holds
 // for any FOV (speed kick) and aspect ratio. Pitch orbits around a pivot at pivotHeight above the feet.
 
@@ -14,8 +14,10 @@ export const cameraTuning = {
   pivotHeight: 1.65,
   /** Feet position in NDC y at pitch 0. -1 = bottom edge; -0.92 = feet just barely in view. */
   feetY: -0.92,
-  /** Character position in NDC x. +1/3 = right third line. */
-  frameX: 1 / 3,
+  /** Character position in NDC x. Negative = camera over the character's right shoulder (character left of center). */
+  frameX: -0.14,
+  /** Feet position in NDC y when the weapon is stowed (camera pulls back to show more of the character). */
+  stowedFeetY: -0.7,
   baseFov: 75,
   /** Vertical FOV degrees added per m/s of horizontal speed, up to maxSpeedFov m/s. */
   speedFov: 0.35,
@@ -33,7 +35,7 @@ export class ThirdPersonCamera {
   pitch = 0;
   /** Solved camera distance behind the pivot (m), for debugging/tools. */
   distance = 0;
-  /** Solved shoulder offset to the left of the pivot (m). */
+  /** Solved shoulder offset to the left of the pivot (m); negative = camera to the right. */
   shoulder = 0;
   /** Collision mask for the spring-arm probe (exclude enemies so they don't shove the camera). */
   mask = 0xffffffff;
@@ -41,6 +43,8 @@ export class ThirdPersonCamera {
   centered = false;
   /** Current horizontal framing (eases toward frameX, or 0 when centered). */
   private frame: number = cameraTuning.frameX;
+  /** Current feet NDC y (eases toward feetY, or stowedFeetY when centered). */
+  private feetNdc: number = cameraTuning.feetY;
   /** How far the pivot is lowered for crouching (eases toward crouchTarget). */
   private crouchOffset = 0;
   private crouchTarget = 0;
@@ -75,14 +79,15 @@ export class ThirdPersonCamera {
     const fov = t.baseFov + Math.min(horizontalSpeed, t.maxSpeedFov) * t.speedFov;
     const tanHalf = Math.tan(THREE.MathUtils.degToRad(fov / 2));
 
-    // Feet are pivotHeight below the camera at depth d: feetY = -pivotHeight / (d * tanHalf).
-    const d = t.pivotHeight / (-t.feetY * tanHalf);
     // Ease between shoulder framing and centered (stowed). Time-based so extra calls (aim rays) don't speed it up.
     const now = performance.now() / 1000;
     const dt = this.lastUpdate ? Math.min(now - this.lastUpdate, 0.1) : 0;
     this.lastUpdate = now;
     const goal = this.centered ? 0 : t.frameX;
     this.frame += (goal - this.frame) * Math.min(1, dt * t.frameEase);
+    this.feetNdc += ((this.centered ? t.stowedFeetY : t.feetY) - this.feetNdc) * Math.min(1, dt * t.frameEase);
+    // Feet are pivotHeight below the camera at depth d: feetY = -pivotHeight / (d * tanHalf).
+    const d = t.pivotHeight / (-this.feetNdc * tanHalf);
     this.crouchOffset += (this.crouchTarget - this.crouchOffset) * Math.min(1, dt * 12);
     // Character at depth d projects to `frame` when shifted by frame * half-width at that depth.
     const s = this.frame * d * tanHalf * cam.aspect;

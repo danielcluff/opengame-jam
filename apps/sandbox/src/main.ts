@@ -108,8 +108,8 @@ async function main() {
     void flash.offsetWidth; // restart the CSS animation
     flash.classList.add('show');
   };
-  // Placeholder companion: floats ahead-left of the player; conversations stage it (dialogue/stage.ts)
-  const companion = new Companion();
+  // Placeholder companion: lazily keeps company in a ring around the player; conversations stage it (dialogue/stage.ts)
+  const companion = new Companion(physics, NO_ENEMIES);
   scene.add(companion.object);
   const respawn = () => {
     const s = world.spawnPoint();
@@ -289,7 +289,7 @@ async function main() {
     playerMesh.position.set(ip.x, ip.y + (cap.c1.y + cap.c2.y) / 2, ip.z);
     rig.update(ip, player.horizontalSpeed);
     stage.render(lastFrameDt, ip, dialogue.current?.line ?? null, dialogue.playerName); // conversation camera
-    companion.update(lastFrameDt, ip, rig.yaw, camera);
+    companion.update(lastFrameDt, ip, rig.yaw, camera, player.velocity);
     combat.render(lastFrameDt, camera);
     enemies.render(lastFrameDt);
     bosses.render(lastFrameDt);
