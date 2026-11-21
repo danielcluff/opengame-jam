@@ -32,6 +32,7 @@ as buffer (re-submissions are allowed until close, and each one goes back throug
 - [ ] Connectors 2 & 3, arenas 2 & 3 (grey-box → first art pass)
 - [ ] Bosses 2 & 3
 - [x] Dialogue system: inkjs + dialogue wheel UI + companion bark system (placeholder writing)
+- [x] Placeholder companion (follows the player) + conversation camera (shot/reverse shot, two-shot)
 - [ ] Story outline locked, opening + per-arena conversations written
 - [ ] Final player + companion models. Mocap session for the full player shot list, retarget + cleanup
 - [ ] Hub progression / unlocks, save state (localStorage)

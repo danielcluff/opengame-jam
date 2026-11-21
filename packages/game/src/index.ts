@@ -7,5 +7,6 @@ export * from './combat/combat';
 export * from './enemies/enemies';
 export * from './bosses/bosses';
 export * from './props';
+export * from './companion';
 export * from './warmup';
 export * from './dialogue';

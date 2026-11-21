@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { DevBridge, PostFx, World, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { BarkEvents, BossSystem, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, buildWarmup, Combat, EnemySystem, NO_ENEMIES, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { BarkEvents, BossSystem, Companion, ConversationStage, companionTuning, convCameraTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, buildWarmup, Combat, EnemySystem, NO_ENEMIES, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 
 const TICK = 1 / 120;
@@ -103,10 +103,14 @@ async function main() {
     void flash.offsetWidth; // restart the CSS animation
     flash.classList.add('show');
   };
+  // Placeholder companion: floats ahead-left of the player; conversations stage it (dialogue/stage.ts)
+  const companion = new Companion();
+  scene.add(companion.object);
   const respawn = () => {
     const s = world.spawnPoint();
     player.teleport(s.position);
     rig.yaw = s.yaw;
+    companion.snap(player.position, rig.yaw);
   };
   respawn();
 
@@ -279,6 +283,8 @@ async function main() {
     playerMesh.geometry = playerOutline.geometry = player.crouched ? crouchGeo : standGeo;
     playerMesh.position.set(ip.x, ip.y + (cap.c1.y + cap.c2.y) / 2, ip.z);
     rig.update(ip, player.horizontalSpeed);
+    stage.render(lastFrameDt, ip, dialogue.current?.line ?? null, dialogue.playerName); // conversation camera
+    companion.update(lastFrameDt, ip, rig.yaw, camera);
     combat.render(lastFrameDt, camera);
     enemies.render(lastFrameDt);
     bosses.render(lastFrameDt);
@@ -351,11 +357,18 @@ async function main() {
   dialogueUI.onChoose = (i) => dialogue.choose(i);
   dialogue.onActiveChange = (on) => {
     document.body.classList.toggle('talking', on);
+    if (on) stage.begin(player.position, rig.yaw);
+    else stage.end();
     if (on) {
       keys.clear();
       firing = false;
       if (document.pointerLockElement) document.exitPointerLock(); // free the mouse for the wheel
     }
+  };
+  const stage = new ConversationStage(physics, companion, camera);
+  stage.mask = NO_ENEMIES;
+  dialogue.onBark = (line) => {
+    if (line.speaker?.toLowerCase() === companion.name.toLowerCase()) companion.speak(0.6 + line.text.length / 25);
   };
   /** ?story=off: dialogue triggers don't fire (the hub intro gets in the way of testing). */
   const storyOn = params.get('story') !== 'off';
@@ -597,7 +610,7 @@ async function main() {
         return { zone: next.id, loaded: true, entities: world.zones.get(next.id)!.entities.size };
       })
       .on('world.state', () => world.state())
-      .on('dialogue.state', () => ({ ...dialogue.state(), firedTriggers: [...triggers.fired] }))
+      .on('dialogue.state', () => ({ ...dialogue.state(), firedTriggers: [...triggers.fired], camera: stage.state() }))
       .on('dialogue.start', ({ knot }) => {
         if (!dialogue.has(knot)) throw new Error(`No knot "${knot}" in the story`);
         if (!dialogue.start(knot)) throw new Error(`A conversation is already running (${dialogue.active})`);
@@ -666,8 +679,13 @@ async function main() {
         return combatState();
       })
       .on('play.run_script', runScript)
-      .on('tuning.get', () => ({ movement: { ...tuning }, camera: { ...cameraTuning }, ...lookState() }))
-      .on('tuning.set', ({ movement, camera: cam, post: postSet, look }) => {
+      .on('tuning.get', () => ({ movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, conversation: { ...convCameraTuning }, ...lookState() }))
+      .on('tuning.set', ({ movement, camera: cam, post: postSet, look, companion: comp, conversation }) => {
+        for (const [group, values] of [[companionTuning, comp], [convCameraTuning, conversation]] as const)
+          for (const [k, v] of Object.entries(values ?? {})) {
+            if (!(k in group)) throw new Error(`Unknown tuning "${k}"`);
+            (group as Record<string, number>)[k] = Number(v);
+          }
         for (const [k, v] of Object.entries(postSet ?? {})) {
           if (k === 'enabled') post.enabled = Boolean(v);
           else if (k in postTuning) (postTuning as Record<string, number>)[k] = Number(v);
@@ -686,7 +704,7 @@ async function main() {
           (cameraTuning as Record<string, number>)[k] = Number(v);
         }
         if (movement?.gravity !== undefined) physics.setGravity({ x: 0, y: -tuning.gravity, z: 0 });
-        return { movement: { ...tuning }, camera: { ...cameraTuning }, ...lookState() };
+        return { movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, conversation: { ...convCameraTuning }, ...lookState() };
       })
       .on('screenshot', ({ maxWidth, quality }) => screenshot(maxWidth, quality))
       .on('editor.state', () => editor!.state())
@@ -720,6 +738,8 @@ async function main() {
       bosses,
       props,
       dialogue,
+      companion,
+      stage,
       triggers,
       post,
       postTuning,

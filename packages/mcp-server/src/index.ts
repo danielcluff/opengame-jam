@@ -291,7 +291,7 @@ server.registerTool(
 
 server.registerTool(
   'dialogue_state',
-  { description: 'Running conversation (knot, current line, choices), story variables, bark/conversation counts, fired triggers.', inputSchema: {}, annotations: ro },
+  { description: 'Running conversation (knot, current line, choices), story variables, bark/conversation counts, fired triggers, conversation camera (shot: speaker/player/two, side, blend).', inputSchema: {}, annotations: ro },
   () => attempt(async () => text(await bridge.call('dialogue.state'))),
 );
 
@@ -453,12 +453,15 @@ server.registerTool(
   {
     description:
       'Change tuning live (not persisted). Keys must exist (see tuning_get). Groups: movement, camera, ' +
-      'post {enabled, bloomStrength, bloomRadius, bloomThreshold}, look {minorGrid, majorGrid, rim, base, pulse} (neon surface glow).',
+      'post {enabled, bloomStrength, bloomRadius, bloomThreshold}, look {minorGrid, majorGrid, rim, base, pulse} (neon surface glow), ' +
+      'companion (follow offset/lag), conversation (conversation camera: blends, shot distances, FOVs, framing).',
     inputSchema: {
       movement: z.record(z.string(), z.number()).optional(),
       camera: z.record(z.string(), z.number()).optional(),
       post: z.record(z.string(), z.union([z.number(), z.boolean()])).optional(),
       look: z.record(z.string(), z.number()).optional(),
+      companion: z.record(z.string(), z.number()).optional(),
+      conversation: z.record(z.string(), z.number()).optional(),
     },
   },
   (p) => attempt(async () => text(await bridge.call('tuning.set', p))),

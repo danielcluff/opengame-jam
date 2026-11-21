@@ -53,6 +53,8 @@ export class Dialogue {
   current: { line: DialogueLine; choices: DialogueChoice[] | null } | null = null;
   /** Called when a conversation starts (true) or ends (false): the game pauses and frees the mouse. */
   onActiveChange?: (active: boolean) => void;
+  /** Called after a bark plays (the companion's visor pulses). */
+  onBark?: (line: DialogueLine) => void;
   /** Name shown for the player's own lines (the text after a choice's [label]). */
   playerName = 'You';
   private justChose = false;
@@ -188,6 +190,7 @@ export class Dialogue {
     this.barkAt.set(key, this.time);
     this.stats.barks++;
     this.view.bark(line);
+    this.onBark?.(line);
     return line;
   }
 

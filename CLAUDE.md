@@ -36,6 +36,10 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   (pause the game, wheel UI) and barks (`bark_<event>`, own Ink flow, no pause); `dialogueTrigger` entities start
   knots; `BarkEvents` turns game events into barks. MCP: story_check, dialogue_state/start/step/bark/set. `?story=off`
   disables triggers.
+  Companion (`companion.ts`): placeholder floating model that follows the player (`companionTuning`); replace
+  `buildModel()` and keep `HEAD_Y`. Conversations: `ConversationStage` (`dialogue/stage.ts`) parks the companion in
+  front of the player and runs the camera (over-the-shoulder on whoever speaks, two-shot for narration, 180° rule,
+  blends in/out of the gameplay rig). Live tuning: `tuning_set { companion, conversation }`.
 - `packages/mcp-server`: MCP server `game` (registered in `.mcp.json`). File tools work without the game running.
   Live tools need `pnpm dev` with the page open (HUD shows "mcp connected"). Live edits persist only after `zone_save`.
 - `packages/editor`: in-game level editor (dev builds only, toggle with the backquote key). Fly camera, gizmos,
