@@ -41,6 +41,11 @@ const LABELS: Record<string, string> = {
   rotation: 'rotation (° YXZ)',
 };
 
+/** Per entity type overrides (same key, different meaning). */
+const TYPE_LABELS: Record<string, Record<string, string>> = {
+  teleporter: { size: 'size (cube edge, m)', target: 'target (teleporter id)' },
+};
+
 export function renderInspector(el: HTMLElement, def: EntityT | null, cb: InspectorCallbacks) {
   el.replaceChildren();
   if (!def) {
@@ -65,7 +70,7 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
     if (prop.type === 'array' && !prop.prefixItems) continue; // lists of objects get custom UIs (e.g. curve points)
     const value = (def as Record<string, unknown>)[key];
     const row = div('ed-row', '');
-    row.append(div('ed-label', LABELS[key] ?? key));
+    row.append(div('ed-label', TYPE_LABELS[def.type]?.[key] ?? LABELS[key] ?? key));
     const field = div('ed-field', '');
     row.append(field);
 

@@ -47,7 +47,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   MCP `editor_view` opens it and aims its camera, so `screenshot` can show a build from any angle.
   Curve ramps (`curveRamp`): select one, click anchors/handles to edit, N = draw mode (click to add, drag for handles),
   Alt-drag breaks a handle's mirror. "Close loop" joins the ends (`closed`). End (or Snap ↓) drops the selection onto
-  the surface below. Water (`water` entity, `zone/water.ts`): flood fill from its position at the surface height. Geometry/colliders come from `packages/engine/src/zone/curve.ts`.
+  the surface below. Water (`water` entity, `zone/water.ts`): flood fill from its position at the surface height. Teleporters (`teleporter`,
+  logic in `packages/game/src/pads.ts`): a cube (`size` = one edge, so it stays a cube) linked by `target` id; the
+  palette adds a linked pair. Speed and facing carry over relative to the two teleporters' rotations. Geometry/colliders come from `packages/engine/src/zone/curve.ts`.
 - `apps/sandbox`: dev entry point. `pnpm dev` → http://localhost:5173 (`?zone=<id>` = start zone; `?zone=hub` for the
   streaming test chain hub → connector-1 → arena-1). `window.__sandbox` exposes internals (`world`, `zone` = edited zone).
 - Editor + streaming: the editor shows the whole world (every zone's boundary = geometry + 10 m gutter; zones within the

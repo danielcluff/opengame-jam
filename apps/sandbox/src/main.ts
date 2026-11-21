@@ -85,6 +85,11 @@ async function main() {
   // The player's mover and the camera ignore enemies (they're for weapons to hit, not to stand on)
   const player = new Player(physics, (shape) => (world.surfaceOf(shape)?.surface === 'skate' ? 0 : 1), NO_ENEMIES);
   const pads = new PadSystem(world, () => tuning.gravity);
+  // Teleporters turn the view with the player (exit facing = entry facing relative to the teleporter)
+  pads.onTeleport = (yawDelta) => {
+    rig.yaw += yawDelta;
+    companion.snap(player.position, rig.yaw);
+  };
   const rig = new ThirdPersonCamera(camera, physics);
   rig.mask = NO_ENEMIES;
   let deaths = 0;

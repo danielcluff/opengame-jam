@@ -55,6 +55,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'boss', label: 'Boss' },
   { type: 'water', label: 'Water' },
   { type: 'dialogueTrigger', label: 'Dialogue' },
+  { type: 'teleporter', label: 'Teleporter' },
 ];
 const HELP =
   'RMB drag look · RMB+WASD fly, Space up, Shift down (wheel = speed) · LMB select · drag arrows/squares to move, arcs to rotate (Ctrl = no snap) · F focus · ' +
@@ -613,6 +614,20 @@ export class Editor {
         // Set `knot` to an Ink knot in content/story (conversation, or bark with mode = bark)
         def = { position: at(2), rotation: [0, yawDeg, 0], knot: 'hub_intro' };
         break;
+      case 'teleporter': {
+        // A linked pair, side by side (move the second one where it should go). Same facing, so you exit as you entered.
+        const otherId = zone.uniqueId(`${id}-exit`);
+        const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)).multiplyScalar(8).add(p);
+        const a = parseEntity({ id, type, position: at(), rotation: [0, yawDeg, 0], target: otherId });
+        const b = parseEntity({ id: otherId, type, position: [r2(right.x), r2(right.y), r2(right.z)], rotation: [0, yawDeg, 0], target: id });
+        this.history.apply([
+          { kind: 'set', id, before: null, after: a },
+          { kind: 'set', id: otherId, before: null, after: b },
+        ]);
+        this.select(id);
+        this.toast(`Added ${id} ↔ ${otherId}`);
+        return;
+      }
     }
     const entity = parseEntity({ id, type, ...def });
     this.history.apply([{ kind: 'set', id, before: null, after: entity }]);

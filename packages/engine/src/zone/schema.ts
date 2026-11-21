@@ -235,6 +235,21 @@ export const DialogueTriggerEntity = z.object({
   once: z.boolean().default(true),
 });
 
+/**
+ * Teleporter: a cube (`size` = edge length, always a cube) standing on `position`. Walking in moves the player
+ * to the `target` teleporter instantly, keeping their speed and their facing relative to the teleporter:
+ * enter heading along this one's arrow (local -Z) and you leave along the target's arrow. Same rotation on
+ * both = same direction and velocity out as in. `target` is an id in the same zone, or "<zone>/<id>"
+ * (that zone must be loaded). Empty = exit only.
+ */
+export const TeleporterEntity = z.object({
+  ...base,
+  type: z.literal('teleporter'),
+  size: z.number().min(1.5).max(50).default(3),
+  target: z.string().default(''),
+  color: Color.default(0x9f5cff),
+});
+
 export const Entity = z.discriminatedUnion('type', [
   BoxEntity,
   RampEntity,
@@ -250,6 +265,7 @@ export const Entity = z.discriminatedUnion('type', [
   DynamicBoxEntity,
   WaterEntity,
   DialogueTriggerEntity,
+  TeleporterEntity,
 ]);
 export type Entity = z.infer<typeof Entity>;
 export type EntityInput = z.input<typeof Entity>;

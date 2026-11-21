@@ -1,5 +1,5 @@
 // Triggers checked each tick: jump pads (feet on the pad), accel zones (capsule overlapping the
-// volume) and kill planes (feet passing down through the plane).
+// volume), teleporters (capsule entering the cube) and kill planes (feet passing down through the plane).
 
 import * as THREE from 'three/webgpu';
 import { eulerQuat, jumpPadLaunch, type ZoneSet } from '@game/engine';
@@ -10,6 +10,9 @@ const seg = [new THREE.Vector3(), new THREE.Vector3()];
 
 export class PadSystem {
   private touching = new Set<string>();
+  /** Called after a teleport with the yaw change (radians): the view turns with the player. */
+  onTeleport?: (yawDelta: number, from: string, to: string) => void;
+  private warned = new Set<string>();
 
   constructor(
     private world: ZoneSet,
@@ -20,6 +23,8 @@ export class PadSystem {
   tick(player: Player): 'killed' | null {
     const feet = player.position;
     const now = new Set<string>();
+    /** Teleporter arrived at this tick (it mustn't fire back in the same pass). */
+    let arrived = '';
 
     for (const { key, def } of this.world.entities()) {
       if (def.type === 'killPlane') {
@@ -34,6 +39,23 @@ export class PadSystem {
             z = a.z + (b.z - a.z) * t;
           if (Math.abs(x) <= def.size[0] / 2 && Math.abs(z) <= def.size[1] / 2) return 'killed';
         }
+        continue;
+      }
+      if (def.type === 'teleporter') {
+        if (!capsuleInBox(player, def.position, eulerQuat(def.rotation).invert(), def.size, def.size, def.size, def.size / 2)) continue;
+        now.add(key);
+        if (this.touching.has(key) || key === arrived || !def.target) continue; // fires on entering only
+        const exitKey = def.target.includes('/') ? def.target : `${key.slice(0, key.indexOf('/'))}/${def.target}`;
+        const exit = this.world.get(exitKey);
+        if (!exit || exit.def.type !== 'teleporter') {
+          if (!this.warned.has(key)) console.warn(`[teleporter] ${key}: target "${def.target}" isn't a loaded teleporter`);
+          this.warned.add(key);
+          continue;
+        }
+        const yaw = teleport(player, def, exit.def);
+        now.add(exitKey); // standing in the exit doesn't send you back until you leave it
+        arrived = exitKey;
+        this.onTeleport?.(yaw, key, exitKey);
         continue;
       }
       if (def.type !== 'jumpPad' && def.type !== 'accelZone') continue;
@@ -79,4 +101,49 @@ export class PadSystem {
     this.touching = now;
     return null;
   }
+}
+
+type TeleporterDef = { position: [number, number, number]; rotation: [number, number, number]; size: number };
+
+/** Does the player's capsule overlap an oriented box (center = position + up·lift in local space)? */
+function capsuleInBox(player: Player, position: [number, number, number], qInv: THREE.Quaternion, w: number, h: number, l: number, lift = 0) {
+  const feet = player.position;
+  const cap = player.capsule;
+  const r = cap.radius;
+  seg[0].set(feet.x, feet.y + cap.c1.y, feet.z);
+  seg[1].set(feet.x, feet.y + cap.c2.y, feet.z);
+  for (let k = 0; k <= 2; k++) {
+    tmp.lerpVectors(seg[0], seg[1], k / 2).sub(new THREE.Vector3(...position)).applyQuaternion(qInv);
+    tmp.y -= lift;
+    if (Math.abs(tmp.x) <= w / 2 + r && Math.abs(tmp.y) <= h / 2 + r && Math.abs(tmp.z) <= l / 2 + r) return true;
+  }
+  return false;
+}
+
+/**
+ * Move the player from teleporter `a` to `b`: same place in the cube (scaled to b's size), velocity turned by
+ * the rotation between the two. Movement state (surfing, crouch) carries over. Returns the yaw change.
+ */
+export function teleport(player: Player, a: TeleporterDef, b: TeleporterDef) {
+  const qa = eulerQuat(a.rotation);
+  const qb = eulerQuat(b.rotation);
+  const turn = qb.clone().multiply(qa.clone().invert());
+  const p = player.position;
+  const rel = new THREE.Vector3(p.x - a.position[0], p.y - a.position[1], p.z - a.position[2]).applyQuaternion(qa.clone().invert());
+  // Keep the feet off the exit's floor plate edges: clamp inside the cube, scaled to the exit's size
+  rel.multiplyScalar(b.size / a.size);
+  const lim = b.size / 2 - player.capsule.radius;
+  rel.x = THREE.MathUtils.clamp(rel.x, -lim, lim);
+  rel.z = THREE.MathUtils.clamp(rel.z, -lim, lim);
+  rel.y = THREE.MathUtils.clamp(rel.y, 0.05, Math.max(0.05, b.size - (player.capsule.c2.y + player.capsule.radius)));
+  const out = rel.applyQuaternion(qb).add(new THREE.Vector3(...b.position));
+  const v = new THREE.Vector3(player.velocity.x, player.velocity.y, player.velocity.z).applyQuaternion(turn);
+  player.position = { x: out.x, y: out.y, z: out.z };
+  player.prevPosition = { ...player.position }; // no interpolation smear across the jump
+  player.velocity = { x: v.x, y: v.y, z: v.z };
+  player.groundShape = -1;
+  player.groundNormal = null;
+  // Yaw change: how the forward direction turns
+  const f = new THREE.Vector3(0, 0, -1).applyQuaternion(turn);
+  return Math.atan2(-f.x, -f.z);
 }
