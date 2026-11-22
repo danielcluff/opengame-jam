@@ -115,6 +115,31 @@
       "position": [500, 2, 18],
       "knot": "hub_intro",
       "size": [8, 4, 8]
+    },
+    {
+      "id": "return-pad",
+      "name": "Arrival from arenas",
+      "type": "teleporter",
+      "position": [500, 0, 24]
+    },
+    {
+      "id": "return-talk",
+      "name": "Companion: back from arena 1",
+      "type": "dialogueTrigger",
+      "position": [500, 2, 24],
+      "knot": "hub_after_arena_1",
+      "requires": [
+        "arena-1"
+      ]
+    },
+    {
+      "id": "route-2-gate",
+      "name": "Route 2 (needs arena 1)",
+      "type": "gate",
+      "position": [515, 3, -24],
+      "requires": [
+        "arena-1"
+      ]
     }
   ]
 }

@@ -88,6 +88,32 @@ export class Dialogue {
   }
 
   // ---------------------------------------------------------------------------------------------
+  // Save state
+
+  /** The whole story state (variables, visit counts, flows) as JSON, for the save. */
+  saveState(): string {
+    return this.story.state.ToJson();
+  }
+
+  /** Restore a saved story state. Returns false if it doesn't fit this story (it was rewritten): keeps the fresh state. */
+  loadState(json: string) {
+    try {
+      this.story.state.LoadJson(json);
+      return true;
+    } catch (e) {
+      console.warn('[ink] saved story state could not be loaded; starting fresh', e);
+      this.story.ResetState();
+      return false;
+    }
+  }
+
+  /** Start the story over (new game). */
+  resetState() {
+    this.end();
+    this.story.ResetState();
+  }
+
+  // ---------------------------------------------------------------------------------------------
   // Conversations
 
   /** Start a conversation at `knot`. Returns false if one is running or the knot doesn't exist. */

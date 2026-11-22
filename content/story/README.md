@@ -27,8 +27,12 @@ Companion: Line text.                           // "Name: text" sets the speaker
   Events: `kill`, `low_health`, `surf`, `boss_wake`, `respawn`, `enter_<zone id, - as _>`. Use `{~a|b}`
   shuffles so repeats vary, and `{first|{~later|lines}}` for a one-time first line. Cooldowns: 25 s per event,
   5 s between any barks (`dialogueTuning`).
-- **Variables the game sets:** `completedArenas`. The game can read any VAR (MCP `dialogue_state`).
+- **Variables the game sets:** `completedArenas` (arenas whose boss is defeated). The story state (VARs, choices,
+  which lines played) is saved with the game's progress, so renaming or removing a VAR can invalidate old saves
+  (the game then starts the story fresh). The game can read any VAR (MCP `dialogue_state`).
 - **Triggers:** a `dialogueTrigger` zone entity starts its `knot` when the player walks in (`mode`: conversation
   or bark; `once` by default). Add one in the editor palette ("Dialogue").
+  `requires` (zone ids) / `requiresCount` hold a trigger back until those arenas are completed
+  (e.g. `hub_after_arena_1`).
 
 All current writing is placeholder.

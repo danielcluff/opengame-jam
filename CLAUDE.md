@@ -41,6 +41,11 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `companionTuning`); replace `buildModel()` and keep `HEAD_Y`. Toon materials fade per mesh via `userData.fade`. Conversations: `ConversationStage` (`dialogue/stage.ts`) parks the companion in
   front of the player and runs the camera (over-the-shoulder on whoever speaks, two-shot for narration, 180° rule,
   blends in/out of the gameplay rig). Live tuning: `tuning_set { companion, conversation }`.
+- Progression (`packages/game/src/progress.ts`): an arena is completed when its boss is defeated (completed arenas
+  don't rebuild their boss). `gate`, `teleporter` and `dialogueTrigger` take `requires` (zone ids) / `requiresCount`:
+  gates open, teleporters appear, triggers fire once met. A teleporter `target` of `zone/id` in an unloaded zone
+  travels there (arena-1's `exit-hub` → `hub/return-pad`). Saved in localStorage (`ogj-save-v1`): completed arenas,
+  fired once-only triggers, the Ink story state. `?save=off` / `?save=new`. MCP: progress_state/set/reset.
 - `packages/mcp-server`: MCP server `game` (registered in `.mcp.json`). File tools work without the game running.
   Live tools need `pnpm dev` with the page open (HUD shows "mcp connected"). Live edits persist only after `zone_save`.
 - `packages/editor`: in-game level editor (dev builds only, toggle with the backquote key). Fly camera, gizmos,

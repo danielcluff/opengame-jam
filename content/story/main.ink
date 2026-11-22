@@ -35,3 +35,14 @@ Companion: You're in the Boot Sector. Everything you see is running on their mac
 * [Later. #wheel:l] Let's just go.
 - Companion: The north gate. I'll be in your ear the whole way.
 -> END
+
+// ---- Hub: back from arena 1 (dialogueTrigger return-talk, requires arena-1) ----
+=== hub_after_arena_1 ===
+Companion: You're back. The first vault is open, and they noticed.
+{trust > 0: Companion: You did that faster than they planned for. I like that.}
+{trust < 0: Companion: You still don't trust me. Fine. The vault speaks for itself.}
+* [What was in it?] What was in the vault?
+    Companion: Pieces of you. Memories they filed away. I'll show you when it's safe.
+* [What's next?] Where to now?
+- Companion: Route two just opened on the east side. {completedArenas} down, two to go.
+-> END

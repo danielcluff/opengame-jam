@@ -17,6 +17,7 @@ type JsonSchema = {
   maximum?: number;
   exclusiveMaximum?: number;
   pattern?: string;
+  items?: JsonSchema;
 };
 
 const entitySchemas: Record<string, JsonSchema> = {};
@@ -43,7 +44,9 @@ const LABELS: Record<string, string> = {
 
 /** Per entity type overrides (same key, different meaning). */
 const TYPE_LABELS: Record<string, Record<string, string>> = {
-  teleporter: { size: 'size (cube edge, m)', target: 'target (teleporter id)' },
+  teleporter: { size: 'size (cube edge, m)', target: 'target (id or zone/id)', requires: 'requires (zone ids)', requiresCount: 'requires N arenas' },
+  gate: { requires: 'requires (zone ids)', requiresCount: 'requires N arenas' },
+  dialogueTrigger: { requires: 'requires (zone ids)', requiresCount: 'requires N arenas' },
 };
 
 export function renderInspector(el: HTMLElement, def: EntityT | null, cb: InspectorCallbacks) {
@@ -67,7 +70,8 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
 
   for (const [key, prop] of Object.entries(schema.properties ?? {})) {
     if (key === 'type') continue;
-    if (prop.type === 'array' && !prop.prefixItems) continue; // lists of objects get custom UIs (e.g. curve points)
+    const stringList = prop.type === 'array' && prop.items?.type === 'string';
+    if (prop.type === 'array' && !prop.prefixItems && !stringList) continue; // lists of objects get custom UIs (e.g. curve points)
     const value = (def as Record<string, unknown>)[key];
     const row = div('ed-row', '');
     row.append(div('ed-label', TYPE_LABELS[def.type]?.[key] ?? LABELS[key] ?? key));
@@ -77,6 +81,20 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
     if (key === 'id') {
       const input = textInput(String(value));
       input.onchange = () => commit(() => cb.rename(def.id, input.value.trim()));
+      field.append(input);
+    } else if (stringList) {
+      // Comma-separated (e.g. requires: arena-1, arena-2)
+      const input = textInput(((value as string[]) ?? []).join(', '));
+      input.placeholder = 'comma-separated';
+      input.onchange = () =>
+        commit(() =>
+          cb.patch(def.id, {
+            [key]: input.value
+              .split(',')
+              .map((v) => v.trim())
+              .filter(Boolean),
+          }),
+        );
       field.append(input);
     } else if (prop.prefixItems) {
       const values = (value as number[]) ?? prop.prefixItems.map(() => 0);

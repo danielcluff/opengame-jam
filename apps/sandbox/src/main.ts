@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { DevBridge, PostFx, World, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { BarkEvents, BossSystem, Companion, ConversationStage, companionTuning, convCameraTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, buildWarmup, Combat, EnemySystem, NO_ENEMIES, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, buildWarmup, Combat, EnemySystem, NO_ENEMIES, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 
 const TICK = 1 / 120;
@@ -252,6 +252,7 @@ async function main() {
     bosses.tick(TICK);
     dialogue.tick(TICK);
     if (storyOn) triggers.tick();
+    gates.tick();
     barks.tick();
     meleePress = false;
     rig.centered = combat.stowed;
@@ -363,7 +364,10 @@ async function main() {
   dialogue.onActiveChange = (on) => {
     document.body.classList.toggle('talking', on);
     if (on) stage.begin(player.position, rig.yaw);
-    else stage.end();
+    else {
+      stage.end();
+      progress.save(); // choices and story flags
+    }
     if (on) {
       keys.clear();
       firing = false;
@@ -382,6 +386,57 @@ async function main() {
   world.on((e) => {
     if (e.kind === 'entered' && e.from) barks.enteredZone(e.zone.id);
   });
+
+  // ---------- progress + save (localStorage; ?save=off to not load/save, ?save=new to start over) ----------
+  const saveParam = params.get('save');
+  const progress = new Progress(saveParam !== 'off', saveParam === 'new');
+  progress.collect = () => ({ fired: [...triggers.fired], story: dialogue.saveState() });
+  if (progress.loaded) {
+    if (progress.loaded.story) dialogue.loadState(progress.loaded.story);
+    for (const k of progress.loaded.fired) triggers.fired.add(k);
+  }
+  dialogue.set('completedArenas', progress.count);
+  progress.onComplete = () => dialogue.set('completedArenas', progress.count);
+  const gates = new ProgressGates(world, progress);
+  // An arena is completed when its boss goes down; completed arenas don't rebuild their boss
+  const zoneOf = (key: string) => key.slice(0, key.indexOf('/'));
+  bosses.onDefeated = (key) => progress.complete(zoneOf(key));
+  bosses.skip = (key) => progress.isComplete(zoneOf(key));
+  pads.canUse = (_key, def) => progress.met(def as { requires?: string[] });
+  triggers.canFire = (def) => progress.met(def);
+  /** Start over in another zone: unloads everything else. The caller places the player. */
+  async function travelTo(id: string) {
+    await world.start(id);
+    editZoneId = id;
+    editor?.attachZone(zone(), true);
+    editor?.zonesChanged();
+    enemies.reset();
+    bosses.reset();
+    combat.clearDrops();
+  }
+  /** Cross-zone teleporters: the simulation waits while the target zone loads, then you come out of its teleporter. */
+  let traveling = false;
+  pads.onTravel = (from, targetKey) => {
+    if (traveling) return;
+    traveling = true;
+    travelTo(zoneOf(targetKey))
+      .then(() => {
+        const exit = world.get(targetKey);
+        if (exit?.def.type === 'teleporter') {
+          rig.yaw += teleport(player, from, exit.def);
+          pads.arrive(targetKey);
+        } else {
+          console.warn(`[teleporter] target "${targetKey}" isn't a teleporter`);
+          respawn();
+        }
+        companion.snap(player.position, rig.yaw);
+      })
+      .catch((err) => {
+        console.error(err);
+        respawn();
+      })
+      .finally(() => (traveling = false));
+  };
 
   // ---------- shader warm-up (loading screen) ----------
   // Compile every pipeline the game can need now, so the first shot / enemy / zone doesn't hitch (see warmup.ts).
@@ -422,7 +477,7 @@ async function main() {
     acc += frameDt;
     const ps = performance.now();
     dialogueUI.update(frameDt); // typewriter and bark timing (real time, also while paused)
-    if (dialogue.active) acc = 0; // conversations pause the game
+    if (dialogue.active || traveling) acc = 0; // conversations pause the game; so does loading a zone
     if (editor?.active) {
       acc = 0; // simulation paused while editing
       editor.update(frameDt);
@@ -551,6 +606,8 @@ async function main() {
       onOpenChange: (open) => {
         document.body.classList.toggle('editing', open);
         world.editorView = open;
+        gates.enabled = !open;
+        if (open) gates.restoreAll(); // gates and locked teleporters show as authored while editing
         if (open) {
           enemies.reset(); // editing a paused world full of mobs isn't useful
           bosses.reset();
@@ -630,15 +687,25 @@ async function main() {
       .on('dialogue.bark', ({ event, knot, force }) => ({ line: knot ? dialogue.barkKnot(knot, knot, force ?? true) : dialogue.bark(event, force ?? true) }))
       .on('dialogue.set', ({ name, value }) => (dialogue.set(name, value), dialogue.state()))
       .on('dialogue.reset_triggers', () => (triggers.reset(), { ok: true }))
+      .on('progress.state', () => ({ ...progress.state(), firedTriggers: [...triggers.fired], completedArenas: dialogue.get('completedArenas') }))
+      .on('progress.set', ({ zone: id, completed }) => {
+        if (completed === false) progress.uncomplete(id);
+        else progress.complete(id);
+        dialogue.set('completedArenas', progress.count);
+        bosses.reset(); // a completed arena's boss goes away, an uncompleted one comes back
+        return progress.state();
+      })
+      .on('progress.reset', () => {
+        progress.reset();
+        dialogue.resetState();
+        triggers.reset();
+        dialogue.set('completedArenas', 0);
+        bosses.reset();
+        return progress.state();
+      })
       .on('world.travel', async ({ zone: id, position }) => {
         // Start over in another zone (unloads everything else), at its spawn or `position`
-        await world.start(id);
-        editZoneId = id;
-        editor?.attachZone(zone(), true);
-        editor?.zonesChanged();
-        enemies.reset();
-        bosses.reset();
-        combat.clearDrops();
+        await travelTo(id);
         respawn();
         if (position) player.teleport(position);
         return world.state();
@@ -744,6 +811,8 @@ async function main() {
       props,
       dialogue,
       companion,
+      progress,
+      gates,
       stage,
       triggers,
       post,

@@ -328,6 +328,7 @@ class GarbageCollector {
     this.sys.combat.vfx.burst(core, 8 * SCALE, gcTuning.color, 0.8);
     this.sys.combat.sfx.play('explode');
     this.sys.combat.hud.message('GARBAGE COLLECTED');
+    this.sys.onDefeated?.(this.id);
     // Hull and arms break apart
     for (const arm of this.arms) {
       const p = arm.getWorldPosition(new THREE.Vector3());
@@ -355,6 +356,10 @@ class GarbageCollector {
 export class BossSystem {
   readonly bosses = new Map<string, GarbageCollector>();
   stats = { armHits: 0, crawlersSpawned: 0 };
+  /** A boss was defeated (world key). Progress completes its arena. */
+  onDefeated?: (key: string) => void;
+  /** Bosses not to build (their arena is already completed). */
+  skip?: (key: string) => boolean;
   private debris: Debris[] = [];
   private debrisReader?: ReturnType<Physics['createTransformReader']>;
   private bar: HTMLDivElement;
@@ -394,7 +399,7 @@ export class BossSystem {
   private syncFromZone() {
     const seen = new Set<string>();
     for (const { key, def } of this.world.entities()) {
-      if (def.type !== 'boss') continue;
+      if (def.type !== 'boss' || this.skip?.(key)) continue;
       seen.add(key);
       const cur = this.bosses.get(key);
       // New boss, or its definition was edited while dormant: (re)build it

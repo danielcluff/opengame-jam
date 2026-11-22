@@ -1,7 +1,7 @@
 // Dialogue triggers (zone entities) and game-event barks.
 
 import * as THREE from 'three/webgpu';
-import { eulerQuat, type ZoneSet } from '@game/engine';
+import { eulerQuat, type Entity, type ZoneSet } from '@game/engine';
 import type { BossSystem } from '../bosses/bosses';
 import type { Combat } from '../combat/combat';
 import type { Player } from '../pmove';
@@ -15,6 +15,8 @@ export class DialogueTriggers {
   /** Triggers that fired (once-only ones don't fire again this session). */
   readonly fired = new Set<string>();
   private warned = new Set<string>();
+  /** Triggers with a requirement fire only once it's met (progress). */
+  canFire?: (def: Extract<Entity, { type: 'dialogueTrigger' }>) => boolean;
 
   constructor(
     private world: ZoneSet,
@@ -36,6 +38,7 @@ export class DialogueTriggers {
       now.add(key);
       if (this.inside.has(key)) continue;
       if (def.once && this.fired.has(key)) continue;
+      if (this.canFire && !this.canFire(def)) continue;
       if (!this.dialogue.has(def.knot)) {
         if (!this.warned.has(key)) console.warn(`[dialogue] trigger ${key}: no knot "${def.knot}" in the story`);
         this.warned.add(key);

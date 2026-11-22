@@ -57,6 +57,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'water', label: 'Water' },
   { type: 'dialogueTrigger', label: 'Dialogue' },
   { type: 'teleporter', label: 'Teleporter' },
+  { type: 'gate', label: 'Gate' },
 ];
 const HELP =
   'RMB drag look · RMB+WASD fly, Space up, Shift down (wheel = speed) · LMB select · drag arrows/squares to move, arcs to rotate, white face cubes to resize (Alt = both sides; Ctrl = no snap) · F focus · ' +
@@ -630,6 +631,10 @@ export class Editor {
       case 'dialogueTrigger':
         // Set `knot` to an Ink knot in content/story (conversation, or bark with mode = bark)
         def = { position: at(2), rotation: [0, yawDeg, 0], knot: 'hub_intro' };
+        break;
+      case 'gate':
+        // Closed until one arena is completed; set `requires` to specific arena zone ids instead if needed
+        def = { position: at(3), rotation: [0, yawDeg, 0], requiresCount: 1 };
         break;
       case 'teleporter': {
         // A linked pair, side by side (move the second one where it should go). Same facing, so you exit as you entered.

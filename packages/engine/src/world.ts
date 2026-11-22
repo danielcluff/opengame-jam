@@ -349,6 +349,12 @@ export class World implements ZoneSet {
     return undefined;
   }
 
+  /** Switch an entity off/on by key (see ZoneRuntime.setDisabled). */
+  setDisabled(key: string, off: boolean) {
+    const slash = key.indexOf('/');
+    this.zones.get(key.slice(0, slash))?.setDisabled(key.slice(slash + 1), off);
+  }
+
   /** Break a crate by entity key (see ZoneRuntime.breakEntity). */
   breakEntity(key: string) {
     const slash = key.indexOf('/');

@@ -330,6 +330,27 @@ server.registerTool(
 );
 
 server.registerTool(
+  'progress_state',
+  { description: 'Hub progression: completed arenas (boss defeated), fired once-only dialogue triggers, whether the save is persisted (localStorage) and when it was last saved.', inputSchema: {}, annotations: ro },
+  () => attempt(async () => text(await bridge.call('progress.state'))),
+);
+
+server.registerTool(
+  'progress_set',
+  {
+    description: 'Mark an arena zone completed (or not, with completed: false). Opens/closes gates and locked teleporters, sets the story VAR completedArenas, removes/restores that arena\'s boss. Saved.',
+    inputSchema: { zone: z.string(), completed: z.boolean().optional() },
+  },
+  (p) => attempt(async () => text(await bridge.call('progress.set', p))),
+);
+
+server.registerTool(
+  'progress_reset',
+  { description: 'New game: wipe the save, story state (choices, flags) and fired dialogue triggers.', inputSchema: {} },
+  () => attempt(async () => text(await bridge.call('progress.reset'))),
+);
+
+server.registerTool(
   'player_state',
   { description: 'Player position, velocity, movement state (ground/air/surf), speed, camera yaw/pitch.', inputSchema: {}, annotations: ro },
   () => attempt(async () => text(await bridge.call('player.state'))),

@@ -8,5 +8,6 @@ export * from './enemies/enemies';
 export * from './bosses/bosses';
 export * from './props';
 export * from './companion';
+export * from './progress';
 export * from './warmup';
 export * from './dialogue';

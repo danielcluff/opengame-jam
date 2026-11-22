@@ -2,7 +2,7 @@
 // volume), teleporters (capsule entering the cube) and kill planes (feet passing down through the plane).
 
 import * as THREE from 'three/webgpu';
-import { eulerQuat, jumpPadLaunch, type ZoneSet } from '@game/engine';
+import { eulerQuat, jumpPadLaunch, type Entity, type ZoneSet } from '@game/engine';
 import type { Player } from './pmove';
 
 const tmp = new THREE.Vector3();
@@ -13,6 +13,10 @@ export class PadSystem {
   /** Called after a teleport with the yaw change (radians): the view turns with the player. */
   onTeleport?: (yawDelta: number, from: string, to: string) => void;
   private warned = new Set<string>();
+  /** Teleporters whose requirement isn't met don't work (progress). */
+  canUse?: (key: string, def: Entity) => boolean;
+  /** A teleporter's target is in a zone that isn't loaded: the game travels there (then calls arrive()). */
+  onTravel?: (from: TeleporterDef, targetKey: string) => void;
 
   constructor(
     private world: ZoneSet,
@@ -45,8 +49,13 @@ export class PadSystem {
         if (!capsuleInBox(player, def.position, eulerQuat(def.rotation).invert(), def.size, def.size, def.size, def.size / 2)) continue;
         now.add(key);
         if (this.touching.has(key) || key === arrived || !def.target) continue; // fires on entering only
+        if (this.canUse && !this.canUse(key, def)) continue;
         const exitKey = def.target.includes('/') ? def.target : `${key.slice(0, key.indexOf('/'))}/${def.target}`;
         const exit = this.world.get(exitKey);
+        if (!exit && def.target.includes('/') && this.onTravel) {
+          this.onTravel(def, exitKey);
+          continue;
+        }
         if (!exit || exit.def.type !== 'teleporter') {
           if (!this.warned.has(key)) console.warn(`[teleporter] ${key}: target "${def.target}" isn't a loaded teleporter`);
           this.warned.add(key);
@@ -101,9 +110,14 @@ export class PadSystem {
     this.touching = now;
     return null;
   }
+
+  /** The player was just placed in this teleporter (cross-zone travel): it doesn't fire until they leave it. */
+  arrive(key: string) {
+    this.touching.add(key);
+  }
 }
 
-type TeleporterDef = { position: [number, number, number]; rotation: [number, number, number]; size: number };
+export type TeleporterDef = { position: [number, number, number]; rotation: [number, number, number]; size: number };
 
 /** Does the player's capsule overlap an oriented box (center = position + up·lift in local space)? */
 function capsuleInBox(player: Player, position: [number, number, number], qInv: THREE.Quaternion, w: number, h: number, l: number, lift = 0) {

@@ -18,6 +18,8 @@ export interface EntityInstance {
   water?: WaterFill;
   /** Crates destroyed by damage: body gone, hidden until restored (restoreBroken / resetDynamics). */
   broken?: boolean;
+  /** Switched off by the game (open gate, locked teleporter): no body, hidden. Any rebuild switches it back on. */
+  disabled?: boolean;
 }
 
 /** Collision category of dynamic props (crates). Water fills and other static-only queries ignore them. */
@@ -468,6 +470,25 @@ export class ZoneRuntime {
     this.rebuildReader();
   }
 
+  /** Switch an entity off (body removed, hidden) or back on (rebuilt). Gates and locked teleporters use this. */
+  setDisabled(id: string, off: boolean) {
+    const inst = this.entities.get(id);
+    if (!inst || !!inst.disabled === off) return;
+    if (!off) {
+      this.swap(id, inst.def);
+      return;
+    }
+    if (inst.body !== undefined) this.physics.destroyBody(inst.body);
+    for (const s of inst.shapes) {
+      this.surfaces.delete(s);
+      this.shapeOwners.delete(s);
+    }
+    inst.body = undefined;
+    inst.shapes = [];
+    inst.disabled = true;
+    inst.object.visible = false;
+  }
+
   /** Rebuild broken crates at their authored transforms. */
   restoreBroken() {
     for (const inst of [...this.entities.values()]) if (inst.broken) this.swap(inst.def.id, inst.def);
@@ -724,6 +745,29 @@ export class ZoneRuntime {
         group.userData.editorOnly = true;
         group.visible = this._editorView;
         return { def, object: place(group), shapes: [] };
+      }
+      case 'gate': {
+        // Energy barrier: translucent slab, glowing edges, horizontal bars
+        const color = colorNumber(def.color);
+        const [w, h, l] = def.size;
+        const box = new THREE.BoxGeometry(w, h, l);
+        const group = new THREE.Group();
+        const lineMat = cachedMat(`accelLine:${color}`, () => new THREE.LineBasicMaterial({ color, toneMapped: false }));
+        const slab = new THREE.Mesh(box, cachedMat(`gate:${color}`, () => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));
+        slab.add(new THREE.LineSegments(new THREE.EdgesGeometry(box), lineMat));
+        const bars: number[] = [];
+        const rows = Math.max(2, Math.round(h / 1));
+        for (let i = 1; i < rows; i++) {
+          const y = -h / 2 + (h / rows) * i;
+          for (const z of [-l / 2, l / 2]) bars.push(-w / 2, y, z, w / 2, y, z);
+        }
+        const barGeo = new THREE.BufferGeometry();
+        barGeo.setAttribute('position', new THREE.Float32BufferAttribute(bars, 3));
+        group.add(slab, new THREE.LineSegments(barGeo, lineMat));
+        const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
+        const shape = this.physics.addBox(body, { x: w / 2, y: h / 2, z: l / 2 }, { friction: 0.6 });
+        this.surfaces.set(shape, { entityId: def.id, surface: 'default' });
+        return { def, object: place(group), body, shapes: [shape] };
       }
       case 'teleporter': {
         // A glowing cube frame on a floor plate, with an arrow on the floor along its facing (local -Z)

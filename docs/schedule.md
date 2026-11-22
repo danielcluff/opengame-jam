@@ -35,7 +35,7 @@ as buffer (re-submissions are allowed until close, and each one goes back throug
 - [x] Placeholder companion (follows the player) + conversation camera (shot/reverse shot, two-shot)
 - [ ] Story outline locked, opening + per-arena conversations written
 - [ ] Final player + companion models. Mocap session for the full player shot list, retarget + cleanup
-- [ ] Hub progression / unlocks, save state (localStorage)
+- [x] Hub progression / unlocks, save state (localStorage): boss → arena complete → gates/teleporters/triggers, story state saved
 
 **Milestone:** game is completable start to finish, rough.
 

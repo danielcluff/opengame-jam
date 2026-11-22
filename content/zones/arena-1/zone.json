@@ -59,6 +59,16 @@
       "type": "killPlane",
       "position": [500, -30, -410],
       "size": [200, 200]
+    },
+    {
+      "id": "exit-hub",
+      "name": "Back to hub (after the boss)",
+      "type": "teleporter",
+      "position": [500, 0, -380],
+      "target": "hub/return-pad",
+      "requires": [
+        "arena-1"
+      ]
     }
   ]
 }

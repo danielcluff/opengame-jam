@@ -20,6 +20,15 @@ const base = {
   rotation: Vec3.default([0, 0, 0]),
 };
 
+/**
+ * Progress requirement (gates, teleporters, dialogue triggers): active once every zone in `requires` is completed
+ * (an arena is completed when its boss is defeated) and at least `requiresCount` arenas are completed in total.
+ */
+const requirement = {
+  requires: z.array(z.string()).default([]),
+  requiresCount: z.number().int().min(0).default(0),
+};
+
 /** Static box (floors, walls, platforms). surface "skate" = zero friction. */
 export const BoxEntity = z.object({
   ...base,
@@ -230,6 +239,8 @@ export const DialogueTriggerEntity = z.object({
   ...base,
   type: z.literal('dialogueTrigger'),
   knot: z.string().regex(/^[A-Za-z_][\w.]*$/, 'an Ink knot name (letters, digits, _; stitch with .)'),
+  /** Only fires once these are met (see `requirement`). */
+  ...requirement,
   mode: z.enum(['conversation', 'bark']).default('conversation'),
   size: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]).default([6, 4, 6]),
   once: z.boolean().default(true),
@@ -240,14 +251,28 @@ export const DialogueTriggerEntity = z.object({
  * to the `target` teleporter instantly, keeping their speed and their facing relative to the teleporter:
  * enter heading along this one's arrow (local -Z) and you leave along the target's arrow. Same rotation on
  * both = same direction and velocity out as in. `target` is an id in the same zone, or "<zone>/<id>"
- * (that zone must be loaded). Empty = exit only.
+ * (another zone: the game travels there). Empty = exit only. With `requires`, it's hidden and inactive until
+ * they're met (e.g. an arena's way back to the hub, after its boss).
  */
 export const TeleporterEntity = z.object({
   ...base,
   type: z.literal('teleporter'),
   size: z.number().min(1.5).max(50).default(3),
   target: z.string().default(''),
+  ...requirement,
   color: Color.default(0x9f5cff),
+});
+
+/**
+ * Gate: a solid barrier (box, `size` = full extents, centered on position) blocking a route until its
+ * requirement is met, then it opens (disappears). E.g. the hub's route 2 needs arena 1 completed.
+ */
+export const GateEntity = z.object({
+  ...base,
+  type: z.literal('gate'),
+  size: Vec3.default([8, 6, 1]),
+  ...requirement,
+  color: Color.default(0xff3366),
 });
 
 export const Entity = z.discriminatedUnion('type', [
@@ -266,6 +291,7 @@ export const Entity = z.discriminatedUnion('type', [
   WaterEntity,
   DialogueTriggerEntity,
   TeleporterEntity,
+  GateEntity,
 ]);
 export type Entity = z.infer<typeof Entity>;
 export type EntityInput = z.input<typeof Entity>;
