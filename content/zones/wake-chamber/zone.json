@@ -973,7 +973,8 @@
         "door-chamfer-light-w",
         "door-chamfer-light-e",
         "door-threshold-light"
-      ]
+      ],
+      "openLightColor": "#9c9c9c"
     },
     {
       "id": "door-switch",
