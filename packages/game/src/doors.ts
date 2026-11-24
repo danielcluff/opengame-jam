@@ -6,7 +6,7 @@
 // The prompt ("E  Open door") shows while a switch is in reach.
 
 import * as THREE from 'three/webgpu';
-import { eulerQuat, keyOfTarget, setGlow, type Entity, type World } from '@game/engine';
+import { colorNumber, eulerQuat, keyOfTarget, setGlow, type Entity, type World } from '@game/engine';
 import { keycap, keycapCss } from './tutorial/keycap';
 import type { Player } from './pmove';
 
@@ -36,6 +36,7 @@ interface DoorState {
 }
 
 const tmp = new THREE.Vector3();
+const lightTmp = { open: new THREE.Color(), c: new THREE.Color() };
 
 export class DoorSystem {
   private doors = new Map<string, DoorState>();
@@ -79,6 +80,7 @@ export class DoorSystem {
       } else s.openFor = 0;
       const p = ease(s.t);
       if (object.userData.doorT !== p) this.world.setDoor(key, p);
+      if (def.lights.length) this.tintLights(key, def, p);
     }
 
     // Switches: button color by door state; nearest one in reach that the player faces
@@ -140,6 +142,19 @@ export class DoorSystem {
       this.prompt.text = text;
       if (text) this.prompt.label.textContent = text;
       this.prompt.el.style.opacity = text ? '1' : '0';
+    }
+  }
+
+  /** The door's linked lights: their own color closed, blending to openLightColor as the panels open (p = 0..1). */
+  private tintLights(doorKey: string, def: DoorDef, p: number) {
+    const open = lightTmp.open.set(colorNumber(def.openLightColor));
+    for (const id of def.lights) {
+      const light = this.world.get(keyOfTarget(doorKey, id));
+      if (!light || (light.def.type !== 'box' && light.def.type !== 'cylinder') || light.def.glow <= 0) continue;
+      if (light.object.userData.doorMix === p) continue; // also redone after a rebuild (new object)
+      light.object.userData.doorMix = p;
+      const c = lightTmp.c.set(colorNumber(light.def.color)).lerp(open, p);
+      setGlow(light.object, c.getHex(), light.def.glow);
     }
   }
 

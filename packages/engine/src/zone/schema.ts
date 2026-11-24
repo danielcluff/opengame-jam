@@ -357,6 +357,12 @@ export const DoorEntity = z.object({
   color: Color.default(0x4060ff),
   /** Light along the panels' meeting edges. */
   lightColor: Color.default(0xff0a06),
+  /**
+   * Lights that show the door's state: glowing boxes / cylinders (ids in this zone, e.g. the frame's light strips).
+   * They keep their own color while the door is closed and blend to `openLightColor` as it opens.
+   */
+  lights: z.array(z.string()).default([]),
+  openLightColor: Color.default(0xffffff),
 });
 
 /**

@@ -83,7 +83,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   changes). Editor: multi-select → Union / Separate. Keep unions small (a ring around a room costs ~15 ms per rebuild).
 - Doors and switches (`packages/game/src/doors.ts`): `door` = two panels that slide apart (engine `setDoor(key, t)` moves
   panels + colliders; a closing door reopens if the player is in the doorway; shuts itself after `stayOpen` s; opening
-  eases out, closing eases in to a slam, `doorEasing.power`), `switch` toggles its `target` door.
+  eases out, closing eases in to a slam, `doorEasing.power`; `lights` = glow entities that blend from their own color
+  to `openLightColor` as it opens), `switch` toggles its `target` door.
   E = interact (nearest switch in reach the player faces; prompt via the tutorial keycaps). `__sandbox.doors`.
 - Zones share one coordinate space: keep their boundaries from overlapping (movement-test sits at the origin, the
   hub → connector-1 → arena-1 chain at x ≈ 500).

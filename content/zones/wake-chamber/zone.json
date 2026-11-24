@@ -965,7 +965,15 @@
       "position": [500, -63.5, 104.9],
       "size": [5.4, 5, 0.25],
       "color": "#6a0a0a",
-      "lightColor": "#ff0a06"
+      "lightColor": "#ff0a06",
+      "lights": [
+        "door-jamb-light-w",
+        "door-jamb-light-e",
+        "door-header-light",
+        "door-chamfer-light-w",
+        "door-chamfer-light-e",
+        "door-threshold-light"
+      ]
     },
     {
       "id": "door-switch",
