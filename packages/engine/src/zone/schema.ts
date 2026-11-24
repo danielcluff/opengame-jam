@@ -334,14 +334,17 @@ export const GateEntity = z.object({
  * Sliding door: two panels that meet in the middle of the opening. `position` is the bottom center, `size` = [width,
  * height, thickness] (width along local X). Opening slides the panels sideways out of the opening (put the
  * opening's sides in walls so they disappear). Opened and closed by `switch` entities (E); `open` = starts open.
+ * An open door shuts itself after `stayOpen` seconds.
  */
 export const DoorEntity = z.object({
   ...base,
   type: z.literal('door'),
   size: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]).default([4, 4, 0.25]),
   open: z.boolean().default(false),
-  /** Seconds to open or close. */
+  /** Seconds to open or close. Opening eases out (fast, then settles); closing eases in (slow start, slams shut). */
   duration: z.number().positive().default(0.7),
+  /** Once fully open, it closes itself after this many seconds. 0 = stays open until a switch closes it. */
+  stayOpen: z.number().min(0).default(5),
   color: Color.default(0x4060ff),
   /** Light along the panels' meeting edges. */
   lightColor: Color.default(0xff0a06),

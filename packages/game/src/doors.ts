@@ -1,5 +1,7 @@
 // Sliding doors and wall switches. Doors (`door` entities) open and close over `duration`; the engine slides the
-// panels and their colliders (World.setDoor). Switches (`switch` entities) toggle their `target` door when the
+// panels and their colliders (World.setDoor). Opening eases out (quick, then settles open); closing eases in (slow
+// start, then slams shut): one curve, position = 1 - (1 - t)^p over the linear timer t, read in either direction, so
+// a door that turns around mid-way doesn't jump. A fully open door closes itself after `stayOpen` seconds. Switches (`switch` entities) toggle their `target` door when the
 // player presses E within reach, facing the switch's front. A closing door reopens if the player is in the doorway.
 // The prompt ("E  Open door") shows while a switch is in reach.
 
@@ -20,9 +22,17 @@ export const doorTuning = {
 const BUTTON_CLOSED = 0xff0a06;
 const BUTTON_OPEN = 0x20ff70;
 
+export const doorEasing = {
+  /** Curve power: higher = harder slam on closing and a snappier start when opening. */
+  power: 3,
+};
+
 interface DoorState {
+  /** Linear 0 (closed) to 1 (open) over `duration`. */
   t: number;
   target: number;
+  /** Seconds the door has been fully open. */
+  openFor: number;
 }
 
 const tmp = new THREE.Vector3();
@@ -62,7 +72,13 @@ export class DoorSystem {
       if (s.target < s.t && inDoorway(player, def)) s.target = 1;
       const step = dt / def.duration;
       s.t = s.target > s.t ? Math.min(s.target, s.t + step) : Math.max(s.target, s.t - step);
-      if (object.userData.doorT !== s.t) this.world.setDoor(key, ease(s.t));
+      // Timer: shut after stayOpen seconds fully open (it reopens if the player is in the way, and the timer restarts)
+      if (s.t === 1 && s.target === 1) {
+        s.openFor += dt;
+        if (def.stayOpen > 0 && s.openFor >= def.stayOpen) s.target = 0;
+      } else s.openFor = 0;
+      const p = ease(s.t);
+      if (object.userData.doorT !== p) this.world.setDoor(key, p);
     }
 
     // Switches: button color by door state; nearest one in reach that the player faces
@@ -135,16 +151,19 @@ export class DoorSystem {
   private state(key: string, def: DoorDef) {
     let s = this.doors.get(key);
     if (!s) {
-      s = { t: def.open ? 1 : 0, target: def.open ? 1 : 0 };
+      s = { t: def.open ? 1 : 0, target: def.open ? 1 : 0, openFor: 0 };
       this.doors.set(key, s);
     }
     return s;
   }
 }
 
-/** Smooth start and stop. */
+/**
+ * Panel position for the linear timer t. Opening (t rising) = ease out: fast off the mark, slowing into the open
+ * stop. Closing (t falling) = the same curve backwards = ease in: slow to start, fastest at the moment it shuts.
+ */
 function ease(t: number) {
-  return t * t * (3 - 2 * t);
+  return 1 - Math.pow(1 - t, doorEasing.power);
 }
 
 /** Player capsule overlapping the closed door's slab (a little padded). */
