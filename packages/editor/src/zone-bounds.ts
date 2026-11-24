@@ -164,7 +164,9 @@ export class ZoneBoundaries {
     obj.removeFromParent();
     obj.traverse((o) => {
       const m = o as THREE.Mesh;
-      if (m.geometry) m.geometry.dispose();
+      // Never a sprite's geometry: all sprites share one, and freeing it breaks every other sprite (WebGPU
+      // "Buffer used in submit while destroyed" whenever one is in view)
+      if (m.geometry && !(o as THREE.Sprite).isSprite) m.geometry.dispose();
       const mat = m.material as (THREE.Material & { map?: THREE.Texture }) | undefined;
       mat?.map?.dispose();
       mat?.dispose();
