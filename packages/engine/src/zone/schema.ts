@@ -43,7 +43,11 @@ export const BoxEntity = z.object({
   /** true: a hologram window (data cubes and pipes behind dark glass) in `color`. The pane is thin along local X; usually `solid: false`. */
   hologram: z.boolean().default(false),
   /** false: no collider (decoration you can walk through, e.g. light strips set into the floor). */
-  solid: z.boolean().default(true),
+  solid: z.boolean().default(true),  /**
+   * Shape union: boxes and cylinders with the same name draw their edge lines as one solid (no lines inside
+   * other members or across their faces). The editor's Union button sets it for a selection.
+   */
+  union: z.string().min(1).optional(),
 });
 
 /**
@@ -65,6 +69,11 @@ export const CylinderEntity = z.object({
   color: Color.default(0x4060ff),
   glow: z.number().min(0).max(20).default(0),
   solid: z.boolean().default(true),
+  /**
+   * Shape union: boxes and cylinders with the same name draw their edge lines as one solid (no lines inside
+   * other members or across their faces). The editor's Union button sets it for a selection.
+   */
+  union: z.string().min(1).optional(),
 });
 
 /** Surf ramp: triangular prism along local Z. Sides at `angle` degrees; > ~46° is surfable. */

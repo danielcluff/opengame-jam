@@ -496,6 +496,33 @@ export class Editor {
     this.toast(`Grouped ${ids.length} entities as ${group}`);
   }
 
+  /**
+   * Shape union: the selected boxes and cylinders draw their edge lines as one solid (see engine zone/union.ts).
+   * Joins an existing union if the selection already shares one. `separate` removes them from their unions.
+   */
+  unionSelected(separate = false) {
+    const zone = this.host.zone();
+    const defs = this.multi.map((id) => zone.entities.get(id)!.def).filter((d) => d.type === 'box' || d.type === 'cylinder');
+    if (!separate && defs.length < 2) return this.toast('Select two or more boxes / cylinders to union', true);
+    const existing = [...new Set(defs.map((d) => d.union).filter(Boolean))];
+    let union: string | undefined;
+    if (!separate) {
+      if (existing.length === 1) union = existing[0];
+      else {
+        const used = new Set([...zone.entities.values()].map((e) => (e.def as { union?: string }).union));
+        for (let i = 1; !union; i++) if (!used.has(`union-${i}`)) union = `union-${i}`;
+      }
+    }
+    const changes = defs
+      .filter((d) => d.union !== union)
+      .map((def) => {
+        const { union: _old, ...rest } = def;
+        return { kind: 'set' as const, id: def.id, before: def, after: parseEntity(union ? { ...rest, union } : rest) };
+      });
+    if (changes.length) this.history.apply(changes);
+    this.toast(separate ? `Separated ${changes.length} shapes` : `Union ${union}: ${defs.length} shapes`);
+  }
+
   /** The whole edited zone is selected (moves/rotates as one group). */
   get zoneSelected() {
     return this.selectedGroup === ZONE_SEL;
@@ -1634,6 +1661,8 @@ export class Editor {
       ops.append(btn);
     };
     b('Group', 'Put the selected entities in one group (⌘G)', doGroup);
+    b('Union', 'Boxes/cylinders draw their edge lines as one solid shape (no lines where they overlap or sit flush)', () => this.unionSelected());
+    b('Separate', 'Take the selected shapes out of their union', () => this.unionSelected(true));
     b('Duplicate', 'Copy the selected entities next to them (⌘D)', () => this.duplicate());
     b('Delete', 'Delete the selected entities (Del)', () => this.deleteSelected());
     el.append(ops);

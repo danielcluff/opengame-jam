@@ -6,6 +6,7 @@ import { buildCurveRamp } from './curve';
 import { PROP_SURFACE, edgeLines, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, sharedNeonSurface, toonMaterial } from '../render/materials';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
 import { colorNumber, parseEntity, parseZone, type Entity, type Zone } from './schema';
+import { trimEdges, unionSolid, type UnionDef } from './union';
 
 export interface EntityInstance {
   /** World-unique key, "<zone id>/<entity id>". Game systems key their per-entity state by it. */
@@ -318,6 +319,8 @@ export class ZoneRuntime {
   private _bounds?: THREE.Box3;
   /** Geometry changed since water was last filled. */
   private waterDirty = true;
+  /** Shape unions whose members changed since their edge lines were last trimmed. */
+  private unionsDirty = new Set<string>();
   /** Editor-only lines: waypoint → next, enemy spawner → its patrol. */
   private patrolLinks?: THREE.LineSegments;
   /** Ids drawn in patrolLinks (a change to one of them redraws it). */
@@ -544,6 +547,46 @@ export class ZoneRuntime {
   }
 
   /**
+   * Re-trim the edge lines of shape unions whose members changed (see union.ts). Call once per frame, like
+   * refreshWater: it needs every member built.
+   */
+  refreshUnions() {
+    if (!this.unionsDirty.size || !this.ready) return;
+    const names = [...this.unionsDirty];
+    this.unionsDirty.clear();
+    for (const name of names) {
+      const members = [...this.entities.values()].filter(
+        (e) => (e.def.type === 'box' || e.def.type === 'cylinder') && e.def.union === name && !e.disabled,
+      );
+      const solids = members.map((m) => unionSolid(m.def as UnionDef));
+      members.forEach((m, i) => {
+        const lines = m.object.children.find((c) => (c as THREE.LineSegments).isLineSegments) as THREE.LineSegments | undefined;
+        if (!lines) return; // glowing members have no edge lines (they still shape the union)
+        // The member's own edges (kept from the first trim), in world space
+        const base: Float32Array = (lines.userData.baseEdges ??= (lines.geometry.getAttribute('position').array as Float32Array).slice());
+        const toWorld = new THREE.Matrix4().compose(
+          new THREE.Vector3(...m.def.position),
+          eulerQuat(m.def.rotation),
+          new THREE.Vector3(1, 1, 1),
+        );
+        const world = new THREE.BufferAttribute(base.slice(), 3).applyMatrix4(toWorld).array as Float32Array;
+        const trimmed = members.length > 1 ? trimEdges(world, solids[i], solids.filter((_, j) => j !== i)) : world;
+        const local = new THREE.BufferAttribute(trimmed, 3).applyMatrix4(toWorld.clone().invert());
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', local);
+        // Free the old buffers a moment later (a frame in flight may still draw them; see refreshWater)
+        const old = lines.geometry;
+        lines.geometry = geo;
+        setTimeout(() => old.dispose(), 250);
+      });
+    }
+  }
+
+  private markUnion(inst: Omit<EntityInstance, 'key'>) {
+    if ((inst.def.type === 'box' || inst.def.type === 'cylinder') && inst.def.union) this.unionsDirty.add(inst.def.union);
+  }
+
+  /**
    * (Re)fill water entities if the zone changed since the last fill. Call once per frame: fills need
    * the zone's geometry built first, and edits (moving a wall) change where the water goes.
    */
@@ -614,6 +657,7 @@ export class ZoneRuntime {
     inst.shapes = [];
     inst.disabled = true;
     inst.object.visible = false;
+    this.markUnion(inst);
   }
 
   /**
@@ -660,10 +704,12 @@ export class ZoneRuntime {
   }
 
   private registerShapes(inst: EntityInstance) {
+    this.markUnion(inst);
     for (const s of inst.shapes) this.shapeOwners.set(s, inst.def.id);
   }
 
   private destroyInstance(inst: EntityInstance) {
+    this.markUnion(inst);
     if (inst.body !== undefined) this.physics.destroyBody(inst.body);
     for (const s of inst.shapes) {
       this.surfaces.delete(s);

@@ -27,7 +27,8 @@
       "innerRadius": 16,
       "height": 11,
       "arc": 340.57,
-      "color": "#6a0a0a"
+      "color": "#6a0a0a",
+      "union": "door-frame"
     },
     {
       "id": "door-lintel",
@@ -38,7 +39,8 @@
       "innerRadius": 16,
       "height": 6,
       "arc": 19.43,
-      "color": "#6a0a0a"
+      "color": "#6a0a0a",
+      "union": "door-frame"
     },
     {
       "id": "ceiling-1",
@@ -852,7 +854,8 @@
       "type": "box",
       "position": [497, -60.5, 106.25],
       "size": [0.6, 6, 0.5],
-      "color": "#6a0a0a"
+      "color": "#6a0a0a",
+      "union": "door-frame"
     },
     {
       "id": "door-jamb-light-w",
@@ -870,7 +873,8 @@
       "type": "box",
       "position": [503, -60.5, 106.25],
       "size": [0.6, 6, 0.5],
-      "color": "#6a0a0a"
+      "color": "#6a0a0a",
+      "union": "door-frame"
     },
     {
       "id": "door-jamb-light-e",
@@ -888,7 +892,8 @@
       "type": "box",
       "position": [500, -57.95, 106.25],
       "size": [7.2, 1.1, 0.5],
-      "color": "#6a0a0a"
+      "color": "#6a0a0a",
+      "union": "door-frame"
     },
     {
       "id": "door-header-light",
@@ -917,7 +922,8 @@
       "position": [497.3, -58.5, 105.625],
       "rotation": [0, 0, 45],
       "size": [1.2, 1.2, 1.75],
-      "color": "#6a0a0a"
+      "color": "#6a0a0a",
+      "union": "door-frame"
     },
     {
       "id": "door-chamfer-light-w",
@@ -937,7 +943,8 @@
       "position": [502.7, -58.5, 105.625],
       "rotation": [0, 0, 45],
       "size": [1.2, 1.2, 1.75],
-      "color": "#6a0a0a"
+      "color": "#6a0a0a",
+      "union": "door-frame"
     },
     {
       "id": "door-chamfer-light-e",
@@ -986,7 +993,8 @@
       "type": "box",
       "position": [500, -58, 102.25],
       "size": [7.4, 1, 8.5],
-      "color": "#6a0a0a"
+      "color": "#6a0a0a",
+      "union": "door-frame"
     },
     {
       "id": "corridor-wall-w",
@@ -994,7 +1002,8 @@
       "type": "box",
       "position": [496.8, -61, 102.25],
       "size": [1, 5, 8.5],
-      "color": "#6a0a0a"
+      "color": "#6a0a0a",
+      "union": "door-frame"
     },
     {
       "id": "corridor-wall-e",
@@ -1002,7 +1011,8 @@
       "type": "box",
       "position": [503.2, -61, 102.25],
       "size": [1, 5, 8.5],
-      "color": "#6a0a0a"
+      "color": "#6a0a0a",
+      "union": "door-frame"
     },
     {
       "id": "kill",

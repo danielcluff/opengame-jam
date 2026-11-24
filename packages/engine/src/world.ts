@@ -305,7 +305,10 @@ export class World implements ZoneSet {
 
   /** Build pending zones within the budget (nearest first) and unload zones not in `needed` after the delay. */
   private stream(p: THREE.Vector3, needed: Set<string>) {
-    for (const z of this.zones.values()) z.refreshWater();
+    for (const z of this.zones.values()) {
+      z.refreshWater();
+      z.refreshUnions();
+    }
     const now = performance.now();
     const deadline = now + this.budgetMs;
     const building = [...this.slots.values()].filter((s) => !s.zone.ready);
