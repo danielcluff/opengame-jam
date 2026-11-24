@@ -175,9 +175,16 @@ export class Combat {
   respawn() {
     this.health.reset();
     this.clearDrops();
+    // Respawn with the weapon that was equipped last (with its starting ammo)
+    const last = this.current;
     this.owned = new Set(START_LOADOUT);
     this.ammo = {};
-    this.current = 'pingFlood';
+    if (!this.owned.has(last)) {
+      this.owned.add(last);
+      const a = WEAPONS[last].ammo;
+      if (a) this.ammo[last] = a.start;
+    }
+    this.current = last;
     this.stowed = false;
     this.cooldowns = {};
     this.meleeCooldown = 0;
@@ -594,9 +601,11 @@ export class Combat {
     const { muzzle, dir: aimDir } = this.aim(w);
     const dir = this.spread(aimDir, w.spread);
     const pierced: string[] = [];
+    const piercedHits: Hit[] = [];
     const hit = this.cast(muzzle, dir, w.range, (h, target) => {
       if (target && w.pierce) {
         pierced.push(target);
+        piercedHits.push(h);
         return 'continue';
       }
       return 'stop';
@@ -607,11 +616,15 @@ export class Combat {
       const orb = this.orbOnRay(muzzle, dir, end.distanceTo(muzzle));
       if (orb) this.detonateBfg(orb.p, orb.p.pos.clone(), true);
     }
-    if (w.pierce) for (const id of pierced) this.damage(id, w.damage);
+    if (w.pierce) {
+      // Push every body the beam passed through (before damage: breaking a prop destroys its body)
+      for (const h of piercedHits) this.pushBody(h, dir, w.push);
+      for (const id of pierced) this.damage(id, w.damage);
+    }
     if (hit) {
       const target = this.targetOfHit(hit);
       // Push first: props are targets too, and a hit that breaks one destroys its body
-      this.pushBody(hit, dir, w.damage * 0.05);
+      this.pushBody(hit, dir, w.push);
       if (target) this.damage(target, w.damage);
       else this.vfx.burst(end, 0.25, w.color, 0.15);
     }
@@ -683,7 +696,7 @@ export class Combat {
           this.detonateBfg(p, at, false);
           continue;
         } else {
-          if (hit) this.pushBody(hit, dir, p.def.damage * 0.03); // before damage: breaking a prop destroys its body
+          if (hit) this.pushBody(hit, dir, p.def.push); // before damage: breaking a prop destroys its body
           if (direct) this.damage(direct, p.def.damage);
           if (p.def.splashRadius > 0) this.splash(at, p.def.splashDamage, p.def.splashRadius, p.def.color, direct ?? undefined);
           else if (hit) this.vfx.burst(at, 0.2, p.def.color, 0.12);

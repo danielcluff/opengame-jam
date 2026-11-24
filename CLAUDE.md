@@ -29,6 +29,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   Combat runs in the fixed tick; MCP `play_run_script` accepts `fire` and per-step `weapon`.
   Enemies (`enemies/`): Bit Crawlers and Glitch Drones, kinematic spheres on collision category `ENEMY_CATEGORY`
   (player mover/camera use `NO_ENEMIES`). Combat hits anything registered via `combat.addTargets(provider)`.
+  Spawner waves start unaware: they patrol (`enemySpawn.patrol` = a `waypoint` id, chained by `next`, or a `patrolVolume`)
+  or idle, until one notices the player (`aggro` m + line of sight, or hurt) and alerts its wave. Aware drones hold a point
+  and drift slowly sideways under fire, ease apart from each other and slide out of each other's line of fire (`enemyTuning.drone`). Tool/boss spawns start aware.
   Bosses (`bosses/`): parts model on one kinematic body (plates shield a core; broken plates become debris).
   Garbage Collector tuning in `gcTuning`. MCP: boss_state, boss_reset.
 - Dialogue (`packages/game/src/dialogue/`): Ink stories in `content/story/` (conventions: its README.md), compiled at
@@ -36,9 +39,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   (pause the game, wheel UI) and barks (`bark_<event>`, own Ink flow, no pause); `dialogueTrigger` entities start
   knots; `BarkEvents` turns game events into barks. MCP: story_check, dialogue_state/start/step/bark/set. `?story=off`
   disables triggers.
-  Companion (`companion.ts`): placeholder floating model that lazily keeps company in a ring around the player (waits
+  Companion (`companion.ts`): the Sentinel model (`art/characters/companion-sentinel-game.glb`, imported with `?url`, `load()`ed before the warm-up, material from `pbrCharacterMaterial`) that lazily keeps company in a ring around the player (waits
   before following, keeps pace on the move, sidesteps out of the view center, dithers out when it fills the screen;
-  `companionTuning`); replace `buildModel()` and keep `HEAD_Y`. Toon materials fade per mesh via `userData.fade`. Conversations: `ConversationStage` (`dialogue/stage.ts`) parks the companion in
+  `companionTuning`); size/facing are `MODEL_WIDTH` / `MODEL_YAW`; keep `HEAD_Y`. Toon materials fade per mesh via `userData.fade`. Conversations: `ConversationStage` (`dialogue/stage.ts`) parks the companion in
   front of the player and runs the camera (over-the-shoulder on whoever speaks, two-shot for narration, 180° rule,
   blends in/out of the gameplay rig). Live tuning: `tuning_set { companion, conversation }`.
 - Progression (`packages/game/src/progress.ts`): an arena is completed when its boss is defeated (completed arenas

@@ -33,6 +33,8 @@ export interface HitscanDef extends Base {
   spread: number;
   /** Rail: passes through every target until it hits the world. */
   pierce: boolean;
+  /** Impulse applied to a dynamic physics body it hits. */
+  push: number;
 }
 export interface ProjectileDef extends Base {
   kind: 'projectile';
@@ -46,6 +48,8 @@ export interface ProjectileDef extends Base {
   size: number;
   /** Looking down past ROCKET_DOWN_AIM fires straight down from the character (clean rocket jumps). */
   straightDown: boolean;
+  /** Impulse a direct hit applies to a dynamic physics body (per pellet). */
+  push: number;
 }
 export interface FlameDef extends Base {
   kind: 'flame';
@@ -91,15 +95,15 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   pingFlood: {
     id: 'pingFlood', slot: 1, name: 'Ping Flood', blurb: 'Rapid hitscan. Never runs out.',
     kind: 'hitscan', cooldown: 0.1, ammo: null, color: 0xffee66,
-    damage: 7, range: 250, spread: 0.02, pierce: false,
+    damage: 7, range: 250, spread: 0.02, pierce: false, push: 0.8,
   },
   bruteForce: {
     id: 'bruteForce', slot: 2, name: 'Brute Force', blurb: 'Nailgun: a spray of 15 nails.',
     kind: 'projectile', cooldown: 1.0, ammo: { start: 10, max: 40, pickup: 10 }, color: 0xffaa55,
-    pellets: 15, spread: 0.11, speed: 60, damage: 15, splashDamage: 0, splashRadius: 0, life: 2, size: 0.06, straightDown: false,
+    pellets: 15, spread: 0.11, speed: 60, damage: 15, splashDamage: 0, splashRadius: 0, life: 2, size: 0.06, straightDown: false, push: 0.9,
   },
   firewall: {
-    id: 'firewall', slot: 3, name: 'Firewall', blurb: 'Flamethrower. Burning ground denies areas.',
+    id: 'firewall', slot: 3, name: 'Memory Leak', blurb: 'Flamethrower. Burning ground denies areas.',
     kind: 'flame', cooldown: 0.05, ammo: { start: 100, max: 300, pickup: 50 }, color: 0xff6622,
     speed: 18, life: 0.55, radius: [0.25, 1.6], damage: 5,
     patch: { radius: 1.8, dps: 25, duration: 3, max: 24 },
@@ -107,7 +111,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   forkBomb: {
     id: 'forkBomb', slot: 4, name: 'Fork Bomb', blurb: 'Rocket launcher. Rocket jumps.',
     kind: 'projectile', cooldown: 0.8, ammo: { start: 10, max: 50, pickup: 5 }, color: 0xff8800,
-    pellets: 1, spread: 0, speed: 28, damage: 100, splashDamage: 100, splashRadius: 3.75, life: 8, size: 0.15, straightDown: true,
+    pellets: 1, spread: 0, speed: 28, damage: 100, splashDamage: 100, splashRadius: 3.75, life: 8, size: 0.15, straightDown: true, push: 3,
   },
   botnet: {
     id: 'botnet', slot: 5, name: 'Botnet', blurb: 'Beam that chains between nearby targets.',
@@ -115,14 +119,14 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     range: 24, damage: 8, chain: { jumps: 3, range: 6, falloff: 0.6 },
   },
   rootAccess: {
-    id: 'rootAccess', slot: 6, name: 'Root Access', blurb: 'Railgun. Pierces everything in line.',
+    id: 'rootAccess', slot: 6, name: 'Kill Process', blurb: 'Railgun. Pierces everything in line.',
     kind: 'hitscan', cooldown: 1.5, ammo: { start: 10, max: 50, pickup: 5 }, color: 0x33ff99,
-    damage: 100, range: 500, spread: 0, pierce: true,
+    damage: 100, range: 500, spread: 0, pierce: true, push: 15,
   },
   bufferOverflow: {
     id: 'bufferOverflow', slot: 7, name: 'Buffer Overflow', blurb: 'Plasma bolts with a little splash.',
     kind: 'projectile', cooldown: 0.1, ammo: { start: 50, max: 200, pickup: 30 }, color: 0x8866ff,
-    pellets: 1, spread: 0, speed: 60, damage: 20, splashDamage: 15, splashRadius: 0.8, life: 4, size: 0.12, straightDown: false,
+    pellets: 1, spread: 0, speed: 60, damage: 20, splashDamage: 15, splashRadius: 0.8, life: 4, size: 0.12, straightDown: false, push: 0.6,
   },
   zeroDay: {
     id: 'zeroDay', slot: 8, name: 'Zero Day', blurb: 'Slow orb. Rail its core for a 4x blast.',

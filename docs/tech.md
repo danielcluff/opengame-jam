@@ -207,7 +207,7 @@ Concept art (fal.ai, hand-drawn or both) → front/side/back turnaround sheet
 |---|---|---|---|
 | movement-test spawn view | 8.7 ms | 17 ms | 219 |
 | arena-1: boss phase 1 + 69 enemies, Ping Flood | 7.5 ms | 14 ms | 159 |
-| same, Firewall (worst weapon) | 11.9 ms | 20 ms | 281 |
+| same, Memory Leak (worst weapon) | 11.9 ms | 20 ms | 281 |
 | same, Botnet | 11.6 ms | 19 ms | 385 |
 
 - Bloom ~1.7 ms; simulation 0.4–1 ms median (p95 ≤ 3.4 ms with 69 enemies).

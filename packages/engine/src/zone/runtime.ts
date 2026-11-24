@@ -3,7 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
 import { buildCurveRamp } from './curve';
-import { PROP_SURFACE, edgeLines, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedNeonSurface, toonMaterial } from '../render/materials';
+import { PROP_SURFACE, edgeLines, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, sharedNeonSurface, toonMaterial } from '../render/materials';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
 import { colorNumber, parseEntity, parseZone, type Entity, type Zone } from './schema';
 
@@ -215,6 +215,9 @@ export type ZoneChange =
 
 // Materials for gameplay visuals, shared per color: a new material instance costs shader generation on the frame
 // it's first drawn (a hitch when a zone streams in), and these come from a small palette.
+/** Editor color of patrol helpers (waypoints, patrol volumes, their links). */
+const PATROL_COLOR = 0xffaa33;
+
 const matCache = new Map<string, THREE.Material>();
 function cachedMat<T extends THREE.Material>(key: string, make: () => T): T {
   let m = matCache.get(key) as T | undefined;
@@ -267,7 +270,7 @@ const PENDING_PAD = 20;
 export function estimateEntityBounds(defs: Iterable<Entity>, out = new THREE.Box3()) {
   const tmp = new THREE.Box3();
   for (const def of defs) {
-    if (def.type === 'killPlane') continue;
+    if (def.type === 'killPlane' || def.type === 'waypoint' || def.type === 'patrolVolume') continue;
     const half =
       def.type === 'curveRamp'
         ? Math.max(...def.points.flatMap((pt) => pt.p.map(Math.abs)))
@@ -315,6 +318,10 @@ export class ZoneRuntime {
   private _bounds?: THREE.Box3;
   /** Geometry changed since water was last filled. */
   private waterDirty = true;
+  /** Editor-only lines: waypoint → next, enemy spawner → its patrol. */
+  private patrolLinks?: THREE.LineSegments;
+  /** Ids drawn in patrolLinks (a change to one of them redraws it). */
+  private patrolIds = new Set<string>();
 
   constructor(
     scene: THREE.Scene,
@@ -437,6 +444,7 @@ export class ZoneRuntime {
   set editorView(on: boolean) {
     this._editorView = on;
     for (const { object } of this.entities.values()) object.traverse((o) => o.userData.editorOnly && (o.visible = on));
+    if (this.patrolLinks) this.patrolLinks.visible = on;
   }
 
   /** Subscribe to entity changes (editor outliner, etc.). Returns an unsubscribe function. */
@@ -448,6 +456,8 @@ export class ZoneRuntime {
   private emit(c: ZoneChange) {
     this._bounds = undefined;
     this.waterDirty = true;
+    const t = this.entities.get(c.id)?.def.type;
+    if (t === 'waypoint' || t === 'patrolVolume' || t === 'enemySpawn' || this.patrolIds.has(c.id) || (c.kind === 'rename' && this.patrolIds.has(c.from))) this.updatePatrolLinks();
     for (const fn of this.listeners) fn(c);
   }
 
@@ -697,6 +707,35 @@ export class ZoneRuntime {
 
   // ---------------------------------------------------------------------------------------------
 
+  private updatePatrolLinks() {
+    if (this.patrolLinks) {
+      this.patrolLinks.removeFromParent();
+      this.patrolLinks.geometry.dispose();
+      this.patrolLinks = undefined;
+    }
+    this.patrolIds.clear();
+    const pts: number[] = [];
+    const link = (from: Entity, to: string) => {
+      const target = to ? this.entities.get(to)?.def : undefined;
+      if (!target || (target.type !== 'waypoint' && target.type !== 'patrolVolume')) return;
+      pts.push(...from.position, ...target.position);
+      this.patrolIds.add(from.id).add(to);
+    };
+    for (const { def } of this.entities.values()) {
+      if (def.type === 'waypoint') link(def, def.next);
+      else if (def.type === 'enemySpawn') link(def, def.patrol);
+    }
+    if (!pts.length) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    const mat = cachedMat('patrolLink', () => new THREE.LineDashedMaterial({ color: PATROL_COLOR, dashSize: 0.6, gapSize: 0.4, toneMapped: false }));
+    this.patrolLinks = new THREE.LineSegments(geo, mat);
+    this.patrolLinks.computeLineDistances();
+    this.patrolLinks.userData.editorOnly = true;
+    this.patrolLinks.visible = this._editorView;
+    this.root.add(this.patrolLinks);
+  }
+
   private rebuildReader() {
     this.reader?.dispose();
     this.dynamicIds = [...this.entities.values()].filter((e) => e.def.type === 'dynamicBox' && e.body !== undefined).map((e) => e.def.id);
@@ -738,7 +777,9 @@ export class ZoneRuntime {
         const geo = new THREE.BoxGeometry(...def.size);
         const skate = def.surface === 'skate' && def.glow === 0;
         if (skate) boxFlow(geo, def.size, def.flow === 'reverse');
-        const mesh = def.glow > 0
+        const mesh = def.hologram
+          ? (setGlow(new THREE.Mesh(geo, sharedHologramSurface()), color, def.glow || 1) as THREE.Mesh)
+          : def.glow > 0
           ? (setGlow(new THREE.Mesh(geo, sharedGlowSurface()), color, def.glow) as THREE.Mesh)
           : this.withEdges(new THREE.Mesh(geo, this.material(color, skate)), color);
         if (!def.solid) return { def, object: place(mesh), shapes: [] };
@@ -893,6 +934,25 @@ export class ZoneRuntime {
         const cone = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.2, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color, toneMapped: false }));
         cone.position.y = 1.2;
         group.add(ring, cone);
+        group.userData.editorOnly = true;
+        group.visible = this._editorView;
+        return { def, object: place(group), shapes: [] };
+      }
+      case 'waypoint': {
+        // Editor-only: a small diamond (the links to `next` are drawn by updatePatrolLinks)
+        const group = new THREE.Group();
+        group.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 0), cachedMat('waypoint', () => new THREE.MeshBasicMaterial({ color: PATROL_COLOR, toneMapped: false }))));
+        group.userData.editorOnly = true;
+        group.visible = this._editorView;
+        return { def, object: place(group), shapes: [] };
+      }
+      case 'patrolVolume': {
+        const [w, h, l] = def.size;
+        const box = new THREE.BoxGeometry(w, h, l);
+        const group = new THREE.Group();
+        const volume = new THREE.Mesh(box, cachedMat('patrolVol', () => new THREE.MeshBasicMaterial({ color: PATROL_COLOR, transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));
+        volume.add(new THREE.LineSegments(new THREE.EdgesGeometry(box), cachedMat('patrolLine', () => new THREE.LineBasicMaterial({ color: PATROL_COLOR, toneMapped: false }))));
+        group.add(volume);
         group.userData.editorOnly = true;
         group.visible = this._editorView;
         return { def, object: place(group), shapes: [] };

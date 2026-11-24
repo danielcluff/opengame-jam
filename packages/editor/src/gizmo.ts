@@ -72,6 +72,8 @@ export class Gizmo {
   enabled = true;
   hovered: GizmoHandle | null = null;
   dragging = false;
+  /** Return true to let something else (the resize handles) take this pointer event first. */
+  yieldTo: ((e: PointerEvent) => boolean) | null = null;
 
   private handles = new Map<GizmoHandle, { visual: THREE.Object3D; picker: THREE.Object3D }>();
   private raycaster = new THREE.Raycaster();
@@ -267,6 +269,7 @@ export class Gizmo {
 
   private onPointerDown = (e: PointerEvent) => {
     if (!this.enabled || e.button !== 0 || !this.object) return;
+    if (this.yieldTo?.(e)) return;
     const handle = this.pick(e);
     if (!handle) return;
     e.stopImmediatePropagation(); // don't let the editor treat this as a selection click
@@ -305,7 +308,7 @@ export class Gizmo {
   private onPointerMove = (e: PointerEvent) => {
     if (!this.enabled) return;
     if (!this.drag) {
-      const h = e.buttons === 0 ? this.pick(e) : null;
+      const h = e.buttons === 0 && !this.yieldTo?.(e) ? this.pick(e) : null;
       if (h !== this.hovered) {
         this.hovered = h;
         this.highlight();

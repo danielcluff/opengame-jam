@@ -14,6 +14,7 @@ import {
   float,
   fract,
   fwidth,
+  materialEmissive,
   max,
   min,
   mix,
@@ -23,10 +24,13 @@ import {
   positionLocal,
   positionWorld,
   screenCoordinate,
+  floor,
+  sin,
   smoothstep,
   step,
   time,
   uniform,
+  uv,
   vec2,
   vec3,
 } from 'three/tsl';
@@ -159,6 +163,7 @@ export function sharedNeonSurface(opts: NeonSurfaceOptions = {}) {
 }
 
 let sharedGlow: THREE.MeshBasicNodeMaterial | null = null;
+let sharedHolo: THREE.MeshBasicNodeMaterial | null = null;
 
 /**
  * Solid light (floor strips, light panels, glowing rings): unlit flat color, bright enough to bloom. One material
@@ -177,6 +182,73 @@ export function sharedGlowSurface() {
 export function setGlow(object: THREE.Object3D, hex: number, brightness: number) {
   object.userData.tint = new THREE.Color(hex).multiplyScalar(brightness);
   return object;
+}
+
+/** Tuning for hologram windows (live: edit the uniforms' `.value`). */
+export const hologramLook = {
+  /** Overall brightness of the pattern behind the glass. */
+  brightness: uniform(0.7),
+  /** Scanline strength. */
+  scan: uniform(0.35),
+  /** Border glow strength. */
+  border: uniform(0.8),
+};
+
+function hash21(c: N): N {
+  return fract(sin(c.x.mul(12.9898).add(c.y.mul(78.233))).mul(43758.5453));
+}
+
+/** One parallax layer of the machinery behind the glass: stacked data cubes with outlines, and pipe runs with elbows. */
+function holoLayer(p: N, seed: number): N {
+  const cell: N = floor(p);
+  const f: N = fract(p);
+  const h = hash21(cell.add(vec2(seed, seed * 1.7)));
+  // Cubes: column heights from the cell hash; a cell is filled below its column height (unit cubes in a stack).
+  const colH = floor(hash21(vec2(cell.x, seed)).mul(3));
+  const filled = step(0, cell.y).mul(step(cell.y, colH.sub(1)));
+  const edge = float(1).sub(min(min(min(f.x, float(1).sub(f.x)), min(f.y, float(1).sub(f.y))).mul(14), 1));
+  const cubes = filled.mul(edge.mul(0.8).add(0.1));
+  // Pipes: horizontal runs on a few rows, vertical drops in a few columns
+  const rowOn = step(0.62, hash21(vec2(cell.y, seed + 3)));
+  const pipeH = rowOn.mul(float(1).sub(min(abs(f.y.sub(0.5)).mul(18), 1)));
+  const colOn = step(0.78, hash21(vec2(cell.x, seed + 7)));
+  const pipeV = colOn.mul(float(1).sub(min(abs(f.x.sub(0.5)).mul(18), 1)));
+  return cubes.add(pipeH.mul(0.9)).add(pipeV.mul(0.7)).add(h.mul(0.02));
+}
+
+/**
+ * Hologram window: a pane of dark glass showing machinery (data cubes, pipes) behind it, with parallax, moving
+ * scanlines, a light sweep, flicker and a glowing border. Additive, unlit. The pane is a box thin along local X
+ * (its +X / -X faces are the glass); the color comes from the mesh's userData.tint (setGlow(mesh, hex, 1)).
+ */
+export function sharedHologramSurface() {
+  if (!sharedHolo) {
+    const m = new THREE.MeshBasicNodeMaterial();
+    m.transparent = true;
+    m.depthWrite = false;
+    m.blending = THREE.AdditiveBlending;
+    m.toneMapped = false;
+    const tint: N = objectTint();
+    const p: N = vec2(positionLocal.z, positionLocal.y.add(2.5)); // y from the bottom of a 5 m pane
+    // parallax: deeper layers shift against the view direction (tangent-space approximation in world X/Z/Y)
+    const view: N = cameraPosition.sub(positionWorld).normalize();
+    const par: N = vec2(view.z, view.y).mul(0.5);
+    const near: N = holoLayer(p.mul(0.9).add(par.mul(0.4)).add(vec2(3.1, 5)), 1);
+    const far: N = holoLayer(p.mul(0.5).add(par.mul(1.0)).add(vec2(11, 9)), 2).mul(0.55);
+    const scene: N = near.add(far);
+    const scan: N = sin(p.y.mul(60).sub(time.mul(3))).mul(0.5).add(0.5).mul(hologramLook.scan).add(float(1).sub(hologramLook.scan));
+    const band: N = smoothstep(0.08, 0.0, abs(fract(time.mul(0.18).add(p.y.mul(0.04))).sub(0.5)).sub(0.0)).mul(0.5);
+    const flick: N = float(0.92).add(sin(time.mul(37)).mul(0.04)).add(sin(time.mul(7.3)).mul(0.04));
+    const f: N = uv();
+    const e: N = min(min(f.x, float(1).sub(f.x)), min(f.y, float(1).sub(f.y)));
+    const border: N = float(1).sub(smoothstep(0.0, 0.035, e)).mul(hologramLook.border);
+    const glass: N = float(0.015).add(float(1).sub(f.y).mul(0.03)); // faint tint, deeper at the bottom
+    const v: N = scene.mul(scan).add(band.mul(0.35)).add(glass).mul(flick).mul(hologramLook.brightness).add(border);
+    m.colorNode = tint.mul(v);
+    m.userData.shared = true;
+    sharedHolo = m;
+  }
+  return sharedHolo;
 }
 
 let sharedEdges: THREE.LineBasicNodeMaterial | null = null;
@@ -249,6 +321,33 @@ function ditherFade(m: THREE.NodeMaterial) {
   const ign: N = fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189));
   m.opacityNode = step(fade, ign);
   m.alphaTest = 0.5;
+}
+
+/**
+ * Textured PBR material for imported (glTF) characters: keeps the model's own maps, adds the same per-object
+ * dither fade (`userData.fade`) and hit/speech flash (`userData.flash`, brightens the emissive) as toonMaterial.
+ * Build it once per model and share it.
+ */
+export function pbrCharacterMaterial(src: THREE.MeshStandardMaterial, emissiveBoost = 1): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({
+    map: src.map,
+    normalMap: src.normalMap,
+    normalScale: src.normalScale,
+    metalnessMap: src.metalnessMap,
+    roughnessMap: src.roughnessMap,
+    metalness: src.metalness,
+    roughness: src.roughness,
+    emissive: src.emissive,
+    emissiveMap: src.emissiveMap,
+    emissiveIntensity: src.emissiveIntensity,
+    color: src.color,
+    side: src.side,
+  });
+  const flash: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.flash as number | undefined) ?? 0);
+  // The default emissive (color * map * intensity) times a boost while flashing
+  m.emissiveNode = (materialEmissive as N).mul(emissiveBoost).mul(float(1).add(flash.mul(3)));
+  ditherFade(m);
+  return m;
 }
 
 const outlineMats = new Map<string, THREE.MeshBasicNodeMaterial>();

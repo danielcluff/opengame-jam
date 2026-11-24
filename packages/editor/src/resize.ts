@@ -33,6 +33,7 @@ export function sizeSpec(def: Entity): SizeSpec | null {
     case 'box':
     case 'dynamicBox':
     case 'accelZone':
+    case 'patrolVolume':
     case 'dialogueTrigger': {
       const [w, h, l] = def.size;
       return {
@@ -218,6 +219,11 @@ export class ResizeHandles {
     return this.raycaster.ray;
   }
 
+  /** True when the pointer is over a resize handle (they win over the move/rotate gizmo). */
+  isOver(e: PointerEvent): boolean {
+    return this.enabled && this.pick(e) !== null;
+  }
+
   private pick(e: PointerEvent): Handle | null {
     if (!this.root.visible) return null;
     this.ray(e);
@@ -263,7 +269,8 @@ export class ResizeHandles {
     const d = this.drag;
     const p = new THREE.Vector3();
     if (!this.ray(e).intersectPlane(d.plane, p) || p.distanceTo(d.startHit) > MAX_DRAG) return;
-    const delta = p.sub(d.startHit).dot(d.axisWorld);
+    // Positive = the dragged face moves outward (the - faces grow toward -axis)
+    const delta = p.sub(d.startHit).dot(d.axisWorld) * d.handle.sign;
     const { spec, handle } = d;
     const a = handle.axis;
     const min = spec.min.clone(),

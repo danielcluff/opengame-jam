@@ -54,6 +54,8 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'dummy', label: 'Dummy' },
   { type: 'pickup', label: 'Pickup' },
   { type: 'enemySpawn', label: 'Enemy spawn' },
+  { type: 'waypoint', label: 'Waypoint' },
+  { type: 'patrolVolume', label: 'Patrol volume' },
   { type: 'boss', label: 'Boss' },
   { type: 'water', label: 'Water' },
   { type: 'dialogueTrigger', label: 'Dialogue' },
@@ -177,6 +179,7 @@ export class Editor {
         if (after) this.history.record(id, before, after);
       },
     });
+    this.gizmo.yieldTo = (ev) => this.resize.isOver(ev);
     host.scene.add(this.resize.root);
     this.groupProxy.name = 'group-pivot';
     this.groupBox.visible = false;
@@ -652,6 +655,21 @@ export class Editor {
         // Closed until one arena is completed; set `requires` to specific arena zone ids instead if needed
         def = { position: at(3), rotation: [0, yawDeg, 0], requiresCount: 1 };
         break;
+      case 'waypoint':
+      case 'patrolVolume': {
+        // Linked to the selection: a selected waypoint's chain continues here (inserted before its old `next`), a
+        // selected enemy spawn patrols it
+        const sel = this.selected ? zone.entities.get(this.selected)?.def : undefined;
+        const lift = type === 'waypoint' ? 1.5 : 3;
+        const entity = parseEntity(type === 'waypoint' ? { id, type, position: at(lift), next: sel?.type === 'waypoint' ? sel.next : '' } : { id, type, position: at(lift) });
+        const changes: { kind: 'set'; id: string; before: Entity | null; after: Entity | null }[] = [{ kind: 'set', id, before: null, after: entity }];
+        if (sel?.type === 'waypoint' && type === 'waypoint') changes.push({ kind: 'set', id: sel.id, before: sel, after: parseEntity({ ...sel, next: id }) });
+        else if (sel?.type === 'enemySpawn') changes.push({ kind: 'set', id: sel.id, before: sel, after: parseEntity({ ...sel, patrol: id }) });
+        this.history.apply(changes);
+        this.select(id);
+        this.toast(changes.length > 1 ? `Added ${id} (linked from ${sel!.id})` : `Added ${id}`);
+        return;
+      }
       case 'teleporter': {
         // A linked pair, side by side (move the second one where it should go). Same facing, so you exit as you entered.
         const otherId = zone.uniqueId(`${id}-exit`);

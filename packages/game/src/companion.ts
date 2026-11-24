@@ -1,6 +1,6 @@
-// Companion: placeholder model + follow behaviour. A small floating digital being (cone body, faceted head with a
-// glowing visor, spinning halo, two orbiting data bits). Conversations park it facing the player
-// (see dialogue/stage.ts). The real model replaces buildModel(); keep HEAD_Y so conversation framing still works.
+// Companion: the Sentinel (art/characters/companion-sentinel-game.glb, loaded with load()) + follow behaviour.
+// Conversations park it facing the player (see dialogue/stage.ts). Its center floats at HEAD_Y so conversation
+// framing works; MODEL_WIDTH scales it.
 //
 // Following is lazy, like a pet that keeps you company:
 //   - It is happy anywhere in a ring around the player (minRadius..maxRadius, within a height band) and idles there,
@@ -13,7 +13,9 @@
 //     and moves aside if that lasts.
 
 import * as THREE from 'three/webgpu';
-import { outlineMesh, toonMaterial } from '@game/engine';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { pbrCharacterMaterial } from '@game/engine';
+import modelUrl from '../../../art/characters/companion-sentinel-game.glb?url';
 import type { Physics, Vec3 } from '@game/box3d-wasm';
 
 export const companionTuning = {
@@ -53,7 +55,13 @@ export const companionTuning = {
 /** Eye height of the model above its root (m). Conversations put this at the player's eye level. */
 export const HEAD_Y = 1.62;
 /** Rough on-screen extent of the model (m), for fading. */
-const MODEL_HEIGHT = 1.5;
+const MODEL_HEIGHT = 1.25;
+/** Emissive multiplier: the glow's brightness (above the bloom threshold, so it blooms). */
+const EMISSIVE_BOOST = 4;
+/** The model is scaled so its widest side is this many meters. */
+const MODEL_WIDTH = 1.25;
+/** Which way the model's nose points in the glTF (yaw, radians, added so it faces -Z like the camera's yaw). */
+const MODEL_YAW = Math.PI;
 
 type Mode = 'idle' | 'waiting' | 'moving';
 
@@ -74,9 +82,6 @@ export class Companion {
   /** Current fade (0 = solid). */
   fade = 0;
   private model = new THREE.Group();
-  private halo!: THREE.Mesh;
-  private visor!: THREE.Mesh;
-  private bits: THREE.Mesh[] = [];
   private meshes: THREE.Mesh[] = [];
   private hold: { pos: THREE.Vector3; yaw: number } | null = null;
   private placed = false;
@@ -105,28 +110,32 @@ export class Companion {
   ) {
     this.object.name = 'companion';
     this.object.add(this.model);
-    this.buildModel();
-    this.model.traverse((o) => (o as THREE.Mesh).isMesh && this.meshes.push(o as THREE.Mesh));
     this.wanderLeft = rand(companionTuning.wander, companionTuning.wander * 2);
   }
 
-  private buildModel() {
-    const body = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.78, 10, 1).rotateX(Math.PI), toonMaterial({ color: 0x163a5c, shade: 0x0a0f2a, rim: 0x4ff4ff, rimStrength: 0.9 }));
-    body.position.y = 1.1;
-    body.add(outlineMesh(body.geometry, 0.025));
-    const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.19, 0), toonMaterial({ color: 0x2a6f9a, shade: 0x101a3c, rim: 0x4ff4ff, rimStrength: 0.9 }));
-    head.position.y = HEAD_Y;
-    head.add(outlineMesh(head.geometry, 0.022));
-    // Visor on the -Z side (the model's front, same convention as the camera's yaw)
-    this.visor = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.05, 0.08), toonMaterial({ color: 0x4ff4ff, shade: 0x1a8fa8, rim: 0xffffff, rimStrength: 0, glow: 1.2 }));
-    this.visor.position.set(0, 0.01, -0.15);
-    head.add(this.visor);
-    this.halo = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.022, 6, 32).rotateX(Math.PI / 2), toonMaterial({ color: 0x4ff4ff, shade: 0x1a8fa8, rimStrength: 0, glow: 1.2 }));
-    this.halo.position.y = HEAD_Y + 0.3;
-    const bitMat = toonMaterial({ color: 0xff6bf0, shade: 0x7a2a8a, rimStrength: 0, glow: 0.8 });
-    const bitGeo = new THREE.OctahedronGeometry(0.05, 0);
-    for (let i = 0; i < 2; i++) this.bits.push(new THREE.Mesh(bitGeo, bitMat));
-    this.model.add(body, head, this.halo, ...this.bits);
+  /** Load the model (await before the shader warm-up so its material is compiled behind the loading screen). */
+  async load() {
+    const gltf = await new GLTFLoader().loadAsync(modelUrl);
+    const material = new Map<THREE.Material, THREE.Material>();
+    const box = new THREE.Box3().setFromObject(gltf.scene);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    const scale = MODEL_WIDTH / Math.max(size.x, size.z);
+    const holder = new THREE.Group(); // centered on the model's middle, scaled, at head height
+    holder.add(gltf.scene);
+    gltf.scene.position.sub(center);
+    holder.scale.setScalar(scale);
+    holder.position.y = HEAD_Y;
+    holder.rotation.y = MODEL_YAW;
+    gltf.scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const src = mesh.material as THREE.MeshStandardMaterial;
+      if (!material.has(src)) material.set(src, pbrCharacterMaterial(src, EMISSIVE_BOOST));
+      mesh.material = material.get(src)!;
+      this.meshes.push(mesh);
+    });
+    this.model.add(holder);
   }
 
   /** World position of the eyes. */
@@ -153,7 +162,7 @@ export class Companion {
     return this.hold !== null;
   }
 
-  /** Visor pulses for `seconds` (speaking). */
+  /** Glows pulse for `seconds` (speaking). */
   speak(seconds: number) {
     this.talkLeft = Math.max(this.talkLeft, seconds);
   }
@@ -263,14 +272,9 @@ export class Companion {
     this.object.position.copy(this.position);
     this.object.rotation.set(0, this.yaw, 0);
     this.model.position.y = this.bob();
-    this.halo.rotation.y = this.t * 1.3;
-    for (let i = 0; i < this.bits.length; i++) {
-      const a = this.t * 2.2 + i * Math.PI;
-      this.bits[i].position.set(Math.cos(a) * 0.42, 1.15 + Math.sin(this.t * 3 + i) * 0.12, Math.sin(a) * 0.42);
-      this.bits[i].rotation.set(this.t * 2, this.t * 3, 0);
-    }
     this.talkLeft = Math.max(0, this.talkLeft - dt);
-    this.visor.userData.flash = this.talkLeft > 0 ? 0.12 + 0.12 * Math.sin(this.t * 22) : 0;
+    const flash = this.talkLeft > 0 ? 0.12 + 0.12 * Math.sin(this.t * 22) : 0;
+    for (const m of this.meshes) m.userData.flash = flash;
     this.updateFade(dt, camera);
   }
 

@@ -120,7 +120,7 @@ async function main() {
     void flash.offsetWidth; // restart the CSS animation
     flash.classList.add('show');
   };
-  // Placeholder companion: lazily keeps company in a ring around the player; conversations stage it (dialogue/stage.ts)
+  // Companion: lazily keeps company in a ring around the player; conversations stage it (dialogue/stage.ts)
   const companion = new Companion(physics, NO_ENEMIES);
   scene.add(companion.object);
   const respawn = () => {
@@ -214,22 +214,35 @@ async function main() {
   addEventListener('mouseup', (e) => {
     if (e.button === 0) firing = false;
   });
-  // Weapon scroll: trackpads send dozens of small wheel events per swipe (plus momentum). Accumulate
-  // until a notch-sized delta, then step once and ignore the wheel for a moment.
-  const WHEEL_STEP = 40; // pixels of delta per weapon step
+  // Weapon scroll: the first wheel event after a pause steps immediately (mice with smooth/small deltas
+  // send only ~10-15 px per notch). Within a continuous stream (trackpad swipe, momentum) accumulate to a
+  // notch-sized delta, step once, then ignore the wheel for a moment.
+  const WHEEL_STEP = 40; // pixels of delta per weapon step within a stream
   const WHEEL_COOLDOWN = 50; // ms between steps
+  const WHEEL_IDLE = 100; // ms without wheel events = a new gesture
   let wheelAcc = 0;
-  let wheelLast = 0;
+  let wheelLast = 0; // time of the last step
+  let wheelSeen = 0; // time of the last wheel event
   canvas.addEventListener(
     'wheel',
     (e) => {
       if (editor?.active || document.pointerLockElement !== canvas) return;
       const now = performance.now();
+      const idle = now - wheelSeen > WHEEL_IDLE;
+      wheelSeen = now;
+      const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
+      if (idle) {
+        wheelAcc = 0;
+        if (dy === 0) return;
+        combat.cycle(dy > 0 ? 1 : -1);
+        wheelLast = now;
+        return;
+      }
       if (now - wheelLast < WHEEL_COOLDOWN) {
         wheelAcc = 0; // swallow momentum during the cooldown
         return;
       }
-      wheelAcc += e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
+      wheelAcc += dy;
       if (Math.abs(wheelAcc) < WHEEL_STEP) return;
       combat.cycle(wheelAcc > 0 ? 1 : -1);
       wheelAcc = 0;
@@ -467,6 +480,11 @@ async function main() {
 
   // ---------- shader warm-up (loading screen) ----------
   // Compile every pipeline the game can need now, so the first shot / enemy / zone doesn't hitch (see warmup.ts).
+  loadingStep('loading models');
+  await Promise.all([
+    companion.load().catch((err) => console.error('[companion] model failed to load', err)),
+    enemies.load().catch((err) => console.error('[enemies] drone model failed to load', err)),
+  ]); // before the warm-up, so its material compiles behind the loading screen
   loadingStep('compiling shaders');
   await new Promise((r) => setTimeout(r, 0)); // let the loading text paint
   {

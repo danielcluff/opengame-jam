@@ -465,16 +465,16 @@
       "name": "Crawler wave",
       "group": "enemies",
       "type": "enemySpawn",
-      "position": [0, 0, 110],
+      "position": [13.5, 0, 104.75],
       "count": 12,
-      "radius": 8
+      "radius": 10
     },
     {
       "id": "spawn-drones",
       "name": "Drone wave",
       "group": "enemies",
       "type": "enemySpawn",
-      "position": [25, 0, 115],
+      "position": [48.75, 0, 104.5],
       "enemy": "drone",
       "count": 3
     },
@@ -532,6 +532,19 @@
       "position": [-55.25, 0.1, 72.75],
       "target": [-77.34, 0, 108.33],
       "apex": 10
+    },
+    {
+      "id": "box",
+      "type": "box",
+      "position": [48.5, -0.45, 104],
+      "size": [13.5, 1, 14.5],
+      "color": "#ffd500"
+    },
+    {
+      "id": "ground-spawn",
+      "type": "box",
+      "position": [13.5, 0.05, 104.75],
+      "size": [20, 0.1, 20]
     }
   ]
 }

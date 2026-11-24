@@ -40,6 +40,8 @@ export const BoxEntity = z.object({
   flow: z.enum(['forward', 'reverse']).default('forward'),
   /** Solid light (floor strips, light panels): brightness of a flat glow in `color`. 0 = the usual neon surface. */
   glow: z.number().min(0).max(20).default(0),
+  /** true: a hologram window (data cubes and pipes behind dark glass) in `color`. The pane is thin along local X; usually `solid: false`. */
+  hologram: z.boolean().default(false),
   /** false: no collider (decoration you can walk through, e.g. light strips set into the floor). */
   solid: z.boolean().default(true),
 });
@@ -218,6 +220,34 @@ export const EnemySpawnEntity = z.object({
   radius: z.number().nonnegative().default(6),
   activation: z.number().positive().default(35),
   respawn: z.number().nonnegative().default(20),
+  /**
+   * Until they notice the player, the enemies patrol: `patrol` = id of a `waypoint` (they follow its `next` chain) or a
+   * `patrolVolume` (they wander inside it) in the same zone. Empty = they idle around the spawn point.
+   */
+  patrol: z.string().default(''),
+  /** They notice the player within this many meters (with line of sight), or when hurt. A noticing enemy alerts its wave. */
+  aggro: z.number().positive().default(25),
+});
+
+/**
+ * Patrol path point (editor-only). Chain them with `next` (a waypoint id in the same zone): a chain that comes back
+ * to itself loops, an open one is walked back and forth. Enemies pause `wait` seconds here. Fliers keep the point's
+ * height; ground enemies only use its x/z.
+ */
+export const WaypointEntity = z.object({
+  ...base,
+  type: z.literal('waypoint'),
+  next: z.string().default(''),
+  wait: z.number().nonnegative().default(0),
+});
+
+/** Patrol volume (editor-only): enemies whose spawner patrols it wander between random points inside it. */
+export const PatrolVolumeEntity = z.object({
+  ...base,
+  type: z.literal('patrolVolume'),
+  size: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]).default([16, 6, 16]),
+  /** Seconds they linger at each point (random in this range). */
+  wait: z.tuple([z.number().nonnegative(), z.number().nonnegative()]).default([0.5, 2.5]),
 });
 
 /** Boss placement: the boss wakes when the player comes within `activation` meters. */
@@ -340,6 +370,8 @@ export const Entity = z.discriminatedUnion('type', [
   DummyEntity,
   PickupEntity,
   EnemySpawnEntity,
+  WaypointEntity,
+  PatrolVolumeEntity,
   BossEntity,
   DynamicBoxEntity,
   WaterEntity,

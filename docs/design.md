@@ -58,12 +58,12 @@ Hacking-term names. Definitions and tuning live in `packages/game/src/combat/wea
 |---|---|---|---|
 | 1 | **Ping Flood** | Machine gun (start weapon) | Hitscan, 7 dmg / 0.1 s, **unlimited ammo**: you always have a ranged option |
 | 2 | **Brute Force** | Nailgun (replaces shotgun; Q3 Team Arena / UT flak style) | 15 nails × 15 dmg |
-| 3 | **Firewall** | Flamethrower (replaces grenade launcher) | Growing flames, burning floor patches for area denial, good vs swarms |
+| 3 | **Memory Leak** | Flamethrower (replaces grenade launcher) | Growing flames, burning floor patches for area denial, good vs swarms |
 | 4 | **Fork Bomb** | Rocket launcher | 100 direct + 100 splash (3.75 m). Looking down past -60° fires straight down for clean rocket jumps |
 | 5 | **Botnet** | Lightning-gun beam | 8 dmg / 0.05 s, chains to 3 nearby targets |
-| 6 | **Root Access** | Railgun | 100 dmg, pierces every target in line |
+| 6 | **Kill Process** | Railgun | 100 dmg, pierces every target in line |
 | 7 | **Buffer Overflow** | Plasma | Fast bolts, small splash (plasma climbing) |
-| 8 | **Zero Day** | BFG | Slow orb, 200 dmg / 4.5 m blast. **Combo:** hit its core with Root Access: 4× radius (18 m), 2× damage (400) |
+| 8 | **Zero Day** | BFG | Slow orb, 200 dmg / 4.5 m blast. **Combo:** hit its core with Kill Process: 4× radius (18 m), 2× damage (400) |
 
 **Melee** is its own button (F), usable any time (even stowed), not a gun slot. One melee weapon is
 active at a time (swap with V for now; later inventory/upgrades):
