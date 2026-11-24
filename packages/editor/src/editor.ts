@@ -60,7 +60,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'gate', label: 'Gate' },
 ];
 const HELP =
-  'RMB drag look · RMB+WASD fly, Space up, Shift down (wheel = speed) · LMB select · drag arrows/squares to move, arcs to rotate, white face cubes to resize (Alt = both sides; Ctrl = no snap) · F focus · ' +
+  'RMB drag look (or \\ toggles look) · WASD fly, Space up, Shift down (wheel = speed) · LMB select · drag arrows/squares to move, arcs to rotate, white face cubes to resize (Alt = both sides; Ctrl = no snap) · F focus · ' +
   'N draw curve points · End snap to ground · Del delete · ⌘D duplicate · ⌘Z / ⇧⌘Z undo/redo · ⌘S save · P play here · ` close';
 
 const VIEW_DISTANCE_SCALE = 4;
@@ -916,15 +916,7 @@ export class Editor {
   private onPointerDown = (e: PointerEvent) => {
     if (!this.active) return;
     if (e.button === 2) {
-      this.looking = true;
-      // FPS-style free look: hide the cursor and get unbounded mouse deltas while RMB is held
-      const canvas = this.host.renderer.domElement;
-      try {
-        const p = canvas.requestPointerLock() as unknown as Promise<void> | undefined;
-        p?.catch?.(() => canvas.setPointerCapture(e.pointerId)); // lock refused: fall back to capture
-      } catch {
-        canvas.setPointerCapture(e.pointerId);
-      }
+      this.startLooking(e.pointerId);
     } else if (e.button === 0) {
       if (this.curve.penDown(e)) return; // draw mode: place a curve point
       this.down = { x: e.clientX, y: e.clientY };
@@ -953,6 +945,21 @@ export class Editor {
     if (e.target !== this.host.renderer.domElement) return;
     this.clickViewport(e);
   };
+
+  /** FPS-style free look: hide the cursor and get unbounded mouse deltas until stopLooking(). */
+  private startLooking(pointerId?: number) {
+    this.looking = true;
+    const canvas = this.host.renderer.domElement;
+    const capture = () => {
+      if (pointerId !== undefined) canvas.setPointerCapture(pointerId); // lock refused: fall back to capture
+    };
+    try {
+      const p = canvas.requestPointerLock() as unknown as Promise<void> | undefined;
+      p?.catch?.(capture);
+    } catch {
+      capture();
+    }
+  }
 
   private stopLooking() {
     this.looking = false;
@@ -1016,6 +1023,13 @@ export class Editor {
       return;
     }
     if (typing) return;
+    // Toggle free look without holding RMB (trackpads can't hold a click and move)
+    if (e.code === 'Backslash' && !mod && !e.repeat) {
+      e.preventDefault();
+      if (this.looking) this.stopLooking();
+      else this.startLooking();
+      return;
+    }
     this.keys.add(e.code);
     if (this.looking) {
       // WASD + Space/Shift fly while RMB is held
