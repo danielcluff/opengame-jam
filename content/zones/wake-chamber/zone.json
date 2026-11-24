@@ -4,6 +4,10 @@
   "name": "Wake Chamber",
   "neighbours": [],
   "grid": false,
+  "ambient": {
+    "sky": "#8c8c8c",
+    "ground": "#141414"
+  },
   "entities": [
     {
       "id": "floor",
@@ -1039,9 +1043,9 @@
       "id": "floor-strip-2",
       "group": "floor-lights",
       "type": "box",
-      "position": [505.847, 0.02, 94.153],
-      "rotation": [0, -45, 0],
-      "size": [0.22, 0.04, 12.962],
+      "position": [507.015, 0.02, 95.95],
+      "rotation": [0, -60, 0],
+      "size": [0.22, 0.04, 13.299],
       "color": "#ff0a06",
       "glow": 2.4,
       "solid": false
@@ -1050,26 +1054,15 @@
       "id": "floor-strip-3",
       "group": "floor-lights",
       "type": "box",
-      "position": [508, 0.02, 100],
-      "rotation": [0, -90, 0],
-      "size": [0.22, 0.04, 13.5],
+      "position": [507.015, 0.02, 104.05],
+      "rotation": [0, -120, 0],
+      "size": [0.22, 0.04, 13.299],
       "color": "#ff0a06",
       "glow": 2.4,
       "solid": false
     },
     {
       "id": "floor-strip-4",
-      "group": "floor-lights",
-      "type": "box",
-      "position": [505.847, 0.02, 105.847],
-      "rotation": [0, -135, 0],
-      "size": [0.22, 0.04, 12.962],
-      "color": "#ff0a06",
-      "glow": 2.4,
-      "solid": false
-    },
-    {
-      "id": "floor-strip-5",
       "group": "floor-lights",
       "type": "box",
       "position": [500, 0.02, 109.45],
@@ -1080,34 +1073,23 @@
       "solid": false
     },
     {
+      "id": "floor-strip-5",
+      "group": "floor-lights",
+      "type": "box",
+      "position": [492.985, 0.02, 104.05],
+      "rotation": [0, -240, 0],
+      "size": [0.22, 0.04, 13.299],
+      "color": "#ff0a06",
+      "glow": 2.4,
+      "solid": false
+    },
+    {
       "id": "floor-strip-6",
       "group": "floor-lights",
       "type": "box",
-      "position": [494.153, 0.02, 105.847],
-      "rotation": [0, -225, 0],
-      "size": [0.22, 0.04, 12.962],
-      "color": "#ff0a06",
-      "glow": 2.4,
-      "solid": false
-    },
-    {
-      "id": "floor-strip-7",
-      "group": "floor-lights",
-      "type": "box",
-      "position": [492, 0.02, 100],
-      "rotation": [0, -270, 0],
-      "size": [0.22, 0.04, 13.5],
-      "color": "#ff0a06",
-      "glow": 2.4,
-      "solid": false
-    },
-    {
-      "id": "floor-strip-8",
-      "group": "floor-lights",
-      "type": "box",
-      "position": [494.153, 0.02, 94.153],
-      "rotation": [0, -315, 0],
-      "size": [0.22, 0.04, 12.962],
+      "position": [492.985, 0.02, 95.95],
+      "rotation": [0, -300, 0],
+      "size": [0.22, 0.04, 13.299],
       "color": "#ff0a06",
       "glow": 2.4,
       "solid": false

@@ -106,7 +106,7 @@ export interface NeonSurfaceOptions {
   local?: boolean;
   /** Minor and major grid spacing in meters. Default [2, 10]. */
   grid?: [number, number];
-  /** No grid lines: just the dark base and the wall rim (edge lines still outline the shapes). */
+  /** No grid lines and a neutral base: just the dark surface and the wall rim (edge lines still outline the shapes). */
   plain?: boolean;
 }
 
@@ -120,7 +120,8 @@ export const SKATE_PULSE = { spacing: 14, speed: 8.4 };
 export function neonSurface(tint: number | null, opts: NeonSurfaceOptions = {}) {
   const m = new THREE.MeshStandardNodeMaterial();
   const c = tint === null ? objectTint() : tintNode(tint);
-  m.colorNode = mix(vec3(0.018, 0.02, 0.032), c, 0.04);
+  // Plain surfaces: a neutral base (the grid look's base is a cool blue-black)
+  m.colorNode = mix(opts.plain ? vec3(0.024, 0.024, 0.024) : vec3(0.018, 0.02, 0.032), c, 0.04);
   m.roughness = opts.skate ? 0.3 : 0.5;
   m.metalness = opts.skate ? 0.4 : 0.25;
   const [minor, major] = opts.grid ?? [2, 10];

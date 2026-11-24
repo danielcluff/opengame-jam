@@ -339,6 +339,8 @@ export const Zone = z.object({
   bounds: z.object({ min: Vec3, max: Vec3 }).optional(),
   /** false: level surfaces have no glowing grid, only their edge lines (e.g. the wake chamber). */
   grid: z.boolean().default(true),
+  /** Ambient (hemisphere) light while the player is in this zone. Omitted: the default blue sky / purple ground. */
+  ambient: z.object({ sky: Color, ground: Color }).optional(),
   entities: z.array(Entity),
 });
 export type Zone = z.infer<typeof Zone>;
@@ -405,7 +407,7 @@ export function serializeZone(zone: Zone): string {
     return out;
   });
   const json = JSON.stringify(
-    { version: zone.version, id: zone.id, name: zone.name, neighbours: zone.neighbours, bounds: zone.bounds, grid: zone.grid === false ? false : undefined, entities },
+    { version: zone.version, id: zone.id, name: zone.name, neighbours: zone.neighbours, bounds: zone.bounds, grid: zone.grid === false ? false : undefined, ambient: zone.ambient, entities },
     null,
     2,
   );

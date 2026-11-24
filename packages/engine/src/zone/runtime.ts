@@ -340,6 +340,11 @@ export class ZoneRuntime {
     return this.zoneMeta.name;
   }
 
+  /** Ambient light for this zone (undefined: the game's default). */
+  get ambient() {
+    return this.zoneMeta.ambient;
+  }
+
   get neighbours(): readonly string[] {
     return this.zoneMeta.neighbours;
   }

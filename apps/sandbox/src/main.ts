@@ -4,7 +4,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { DevBridge, PostFx, World, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
+import { DevBridge, PostFx, World, colorNumber, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
 import { BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, NO_ENEMIES, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -42,7 +42,18 @@ async function main() {
   scene.background = new THREE.Color(0x05060a);
   scene.fog = new THREE.Fog(0x05060a, 60, 220);
   const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 500);
-  scene.add(new THREE.HemisphereLight(0x6688ff, 0x110022, 1.2));
+  const DEFAULT_AMBIENT = { sky: 0x6688ff, ground: 0x110022 };
+  const ambient = new THREE.HemisphereLight(DEFAULT_AMBIENT.sky, DEFAULT_AMBIENT.ground, 1.2);
+  scene.add(ambient);
+  let ambientZone: ZoneRuntime | null | undefined; // starts with the default light
+  /** Zones can set their own ambient light (zone.json `ambient`). */
+  const applyAmbient = (z: ZoneRuntime | null | undefined) => {
+    if (z === ambientZone) return;
+    ambientZone = z;
+    const a = z?.ambient;
+    ambient.color.setHex(a ? colorNumber(a.sky) : DEFAULT_AMBIENT.sky);
+    ambient.groundColor.setHex(a ? colorNumber(a.ground) : DEFAULT_AMBIENT.ground);
+  };
   const sun = new THREE.DirectionalLight(0xffffff, 1.5);
   sun.position.set(30, 60, 20);
   scene.add(sun);
@@ -502,6 +513,7 @@ async function main() {
     // Streaming follows the player, or the editor camera while editing
     if (editor?.active) world.updateEditor(editor.camera.position, editor.loadRange, [editZoneId]);
     else world.update(player.position);
+    applyAmbient(editor?.active ? zone() : world.current);
     physMs = physMs * 0.9 + (performance.now() - ps) * 0.1;
 
     if (!firstFrameMs) loadTimes.firstRenderStart = performance.now();
