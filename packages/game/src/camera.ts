@@ -90,7 +90,7 @@ export class ThirdPersonCamera {
     const d = t.pivotHeight / (-this.feetNdc * tanHalf);
     this.crouchOffset += (this.crouchTarget - this.crouchOffset) * Math.min(1, dt * 12);
     // Character at depth d projects to `frame` when shifted by frame * half-width at that depth.
-    const s = this.frame * d * tanHalf * cam.aspect;
+    const s = this.frame * d * tanHalf * (cam.aspect > 0 && Number.isFinite(cam.aspect) ? cam.aspect : 1);
     this.distance = d;
     this.shoulder = s;
 
@@ -101,7 +101,7 @@ export class ThirdPersonCamera {
 
     // Spring arm: pull in toward the pivot if the camera would end up inside geometry.
     const hit = this.physics.shapeCast(this.pivot, { c1: ORIGIN, c2: ORIGIN, radius: t.probeRadius }, arm, this.mask);
-    const f = hit ? Math.max(hit.fraction - 0.02, 0) : 1;
+    const f = hit && Number.isFinite(hit.fraction) ? Math.max(hit.fraction - 0.02, 0) : 1;
     cam.position.copy(this.pivot).addScaledVector(arm, f);
     cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     if (cam.fov !== fov) {

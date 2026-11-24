@@ -431,8 +431,10 @@ export class ZoneRuntime {
       inst.water = fill;
       const old = inst.object.getObjectByName('surface') as THREE.Mesh | undefined;
       if (old) {
-        old.geometry.dispose();
-        (old.material as THREE.Material).dispose();
+        // Never dispose the material (shared: that would release the pipeline for every water mesh). The geometry
+        // goes a moment later: freeing its GPU buffers while a frame still in flight draws it is a WebGPU error.
+        const oldGeo = old.geometry;
+        setTimeout(() => oldGeo.dispose(), 250);
         old.removeFromParent();
       }
       const mesh = setTint(new THREE.Mesh(waterGeometry(fill), sharedWaterMaterial()), fill.leaks ? 0xff3050 : colorNumber(inst.def.color)) as THREE.Mesh;
