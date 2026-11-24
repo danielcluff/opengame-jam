@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { DevBridge, PostFx, World, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, buildWarmup, Combat, EnemySystem, NO_ENEMIES, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, NO_ENEMIES, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 
 const TICK = 1 / 120;
@@ -166,7 +166,10 @@ async function main() {
     // Alt/Option = walk. Stop the browser from treating Alt as a menu shortcut (Windows).
     if (e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault();
     keys.add(e.code);
-    if (e.code === 'KeyR') respawn();
+    if (e.code === 'KeyR') {
+      respawn();
+      tutorial.did('respawn');
+    }
     if (e.code === 'KeyG') combat.setStowed(!combat.stowed);
     if (e.code === 'KeyF' && !e.repeat) meleePress = true;
     if (e.code === 'KeyV') combat.cycleMelee();
@@ -192,6 +195,7 @@ async function main() {
       const dir = camera.getWorldDirection(new THREE.Vector3());
       const p = camera.position.clone().addScaledVector(dir, 3);
       throwBox(p, { x: dir.x * 15, y: dir.y * 15, z: dir.z * 15 });
+      tutorial.did('throw');
     }
   });
   addEventListener('mouseup', (e) => {
@@ -244,10 +248,12 @@ async function main() {
 
   // ---------- simulation ----------
   let peakSpeed = 0;
-  function tick(input: Input) {
+  /** `live`: real play (scripted runs and benchmarks don't advance the tutorial or touch its save). */
+  function tick(input: Input, live = false) {
     player.tick(input, TICK);
     props.tick(TICK);
     combat.tick(TICK, !!input.fire, !!input.melee);
+    if (live) tutorial.tick(TICK, input, player, combat, document.pointerLockElement === canvas);
     enemies.tick(TICK);
     bosses.tick(TICK);
     dialogue.tick(TICK);
@@ -390,10 +396,16 @@ async function main() {
   // ---------- progress + save (localStorage; ?save=off to not load/save, ?save=new to start over) ----------
   const saveParam = params.get('save');
   const progress = new Progress(saveParam !== 'off', saveParam === 'new');
-  progress.collect = () => ({ fired: [...triggers.fired], story: dialogue.saveState() });
+  // Tutorial control prompts (keycap + label; packages/game/src/tutorial). ?tutorial=off hides them.
+  const tutorial = new Tutorial();
+  tutorial.enabled = params.get('tutorial') !== 'off';
+  tutorial.onFinish = () => progress.save();
+  dialogue.onPrompt = (id) => tutorial.show(id); // Ink: ~ prompt("id")
+  progress.collect = () => ({ fired: [...triggers.fired], story: dialogue.saveState(), tutorial: [...tutorial.finished] });
   if (progress.loaded) {
     if (progress.loaded.story) dialogue.loadState(progress.loaded.story);
     for (const k of progress.loaded.fired) triggers.fired.add(k);
+    for (const id of progress.loaded.tutorial) tutorial.finished.add(id);
   }
   dialogue.set('completedArenas', progress.count);
   progress.onComplete = () => dialogue.set('completedArenas', progress.count);
@@ -468,6 +480,7 @@ async function main() {
   }
   loadTimes.warmedUp = performance.now();
   document.getElementById('loading')!.classList.add('done');
+  tutorial.begin(); // the start sequence (skips prompts finished in the save)
 
   renderer.setAnimationLoop(() => {
     const now = performance.now();
@@ -483,7 +496,7 @@ async function main() {
       editor.update(frameDt);
     }
     while (acc >= TICK) {
-      tick(readInput());
+      tick(readInput(), true);
       acc -= TICK;
     }
     // Streaming follows the player, or the editor camera while editing
@@ -701,7 +714,20 @@ async function main() {
         triggers.reset();
         dialogue.set('completedArenas', 0);
         bosses.reset();
+        tutorial.reset();
+        tutorial.begin();
         return progress.state();
+      })
+      .on('tutorial.state', () => tutorial.state())
+      .on('tutorial.show', ({ id, force }) => {
+        if (!tutorial.show(id, force ?? true)) throw new Error(`Prompt "${id}" not shown (unknown, finished, or already showing). ${JSON.stringify(tutorial.state())}`);
+        return tutorial.state();
+      })
+      .on('tutorial.reset', ({ start }) => {
+        tutorial.reset();
+        if (start !== false) tutorial.begin();
+        progress.save();
+        return tutorial.state();
       })
       .on('world.travel', async ({ zone: id, position }) => {
         // Start over in another zone (unloads everything else), at its spawn or `position`
@@ -812,6 +838,7 @@ async function main() {
       dialogue,
       companion,
       progress,
+      tutorial,
       gates,
       stage,
       triggers,

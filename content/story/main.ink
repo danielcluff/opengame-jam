@@ -12,6 +12,18 @@ VAR met_companion = false
 
 -> DONE
 
+// ---- Game functions ----
+// prompt(id): show a tutorial control prompt (ids: packages/game/src/tutorial/tutorial.ts PROMPTS).
+// The function below is the fallback for tools that run the story without the game.
+EXTERNAL prompt(id)
+=== function prompt(id) ===
+~ return
+
+// ---- Tutorial prompts in places: a dialogueTrigger (mode: bark) on one of these knots ----
+=== tut_throw ===
+~ prompt("throw")
+-> DONE
+
 // ---- Hub: first conversation (dialogueTrigger at the hub spawn) ----
 === hub_intro ===
 ~ met_companion = true

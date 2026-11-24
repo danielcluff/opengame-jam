@@ -44,7 +44,8 @@ export class DialogueTriggers {
         this.warned.add(key);
         continue;
       }
-      const ok = def.mode === 'bark' ? this.dialogue.barkKnot(def.knot, key) !== null : this.dialogue.start(def.knot);
+      // A bark knot with no line (e.g. one that only calls prompt()) still counts once it ran
+      const ok = def.mode === 'bark' ? this.dialogue.barkKnot(def.knot, key) !== null || this.dialogue.barkRan : this.dialogue.start(def.knot);
       if (ok) this.fired.add(key);
       else continue; // couldn't play now (conversation running, bark cooldown): try again while inside
     }

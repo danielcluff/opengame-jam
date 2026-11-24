@@ -7,8 +7,8 @@
 //   dialogueTrigger  doesn't fire until met (the companion's lines when you come back to the hub)
 // Defeated bosses stay defeated (completed zones don't rebuild them).
 //
-// Saved in localStorage: completed arenas, fired once-only dialogue triggers, and the Ink story state (choices,
-// flags, which lines played). `?save=off` plays without loading or saving; `?save=new` starts over.
+// Saved in localStorage: completed arenas, fired once-only dialogue triggers, the Ink story state (choices,
+// flags, which lines played) and finished tutorial prompts. `?save=off` plays without loading or saving; `?save=new` starts over.
 
 import type { Entity, ZoneSet } from '@game/engine';
 
@@ -19,6 +19,8 @@ export interface SaveData {
   fired: string[];
   /** Ink story state (Story.state.ToJson()), or null before any conversation. */
   story: string | null;
+  /** Finished tutorial prompts (ids). */
+  tutorial: string[];
   savedAt: number;
 }
 
@@ -31,7 +33,7 @@ export class Progress {
   /** Loaded save (for restoring the story and triggers), or null. */
   loaded: SaveData | null = null;
   /** Gathers the rest of the save (story state, fired triggers) when saving. */
-  collect?: () => Pick<SaveData, 'fired' | 'story'>;
+  collect?: () => Partial<Pick<SaveData, 'fired' | 'story' | 'tutorial'>>;
   /** An arena was just completed. */
   onComplete?: (zone: string) => void;
   lastSaved = 0;
@@ -76,7 +78,7 @@ export class Progress {
 
   save() {
     if (!this.persist) return;
-    const data: SaveData = { version: 1, completed: [...this.completed], fired: [], story: null, ...this.collect?.(), savedAt: Date.now() };
+    const data: SaveData = { version: 1, completed: [...this.completed], fired: [], story: null, tutorial: [], ...this.collect?.(), savedAt: Date.now() };
     try {
       localStorage.setItem(KEY, JSON.stringify(data));
       this.lastSaved = data.savedAt;
@@ -110,7 +112,7 @@ function read(): SaveData | null {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     const d = JSON.parse(raw) as SaveData;
-    return d && d.version === 1 && Array.isArray(d.completed) ? { ...d, fired: d.fired ?? [], story: d.story ?? null } : null;
+    return d && d.version === 1 && Array.isArray(d.completed) ? { ...d, fired: d.fired ?? [], story: d.story ?? null, tutorial: d.tutorial ?? [] } : null;
   } catch {
     return null;
   }

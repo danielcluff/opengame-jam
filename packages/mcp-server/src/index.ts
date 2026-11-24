@@ -351,6 +351,27 @@ server.registerTool(
 );
 
 server.registerTool(
+  'tutorial_state',
+  { description: 'Tutorial control prompts (keycap + label): showing, queued, finished (saved in the progress), and the prompt ids available.', inputSchema: {}, annotations: ro },
+  () => attempt(async () => text(await bridge.call('tutorial.state'))),
+);
+
+server.registerTool(
+  'tutorial_show',
+  {
+    description: 'Show a tutorial control prompt now (front of the queue), e.g. "slide", "throw", "walk". force (default true) shows it even if it was finished. Ink does the same with ~ prompt("id").',
+    inputSchema: { id: z.string(), force: z.boolean().optional() },
+  },
+  (p) => attempt(async () => text(await bridge.call('tutorial.show', p))),
+);
+
+server.registerTool(
+  'tutorial_reset',
+  { description: 'Forget finished tutorial prompts (saved) and, unless start: false, play the start sequence again.', inputSchema: { start: z.boolean().optional() } },
+  (p) => attempt(async () => text(await bridge.call('tutorial.reset', p))),
+);
+
+server.registerTool(
   'player_state',
   { description: 'Player position, velocity, movement state (ground/air/surf), speed, camera yaw/pitch.', inputSchema: {}, annotations: ro },
   () => attempt(async () => text(await bridge.call('player.state'))),

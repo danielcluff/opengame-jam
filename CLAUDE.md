@@ -46,6 +46,12 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   gates open, teleporters appear, triggers fire once met. A teleporter `target` of `zone/id` in an unloaded zone
   travels there (arena-1's `exit-hub` → `hub/return-pad`). Saved in localStorage (`ogj-save-v1`): completed arenas,
   fired once-only triggers, the Ink story state. `?save=off` / `?save=new`. MCP: progress_state/set/reset.
+- Tutorial prompts (`packages/game/src/tutorial/`): keycap + label overlay (`keycaps("WASD")`, `"1-8 / Wheel"`, `LMB`/`RMB`/
+  `Wheel`/`Mouse` icons). The `START` sequence plays at game start, 2 at a time; each goes away when done (or times out).
+  `PROMPTS` holds the definitions; keep their keys in step with the input handlers in `apps/sandbox/src/main.ts`. Teach
+  a mechanic later with `tutorial.show(id)`, Ink `~ prompt("id")` (e.g. a `dialogueTrigger` with mode bark on a
+  knot like `tut_throw`), or MCP `tutorial_show`. Finished prompts are saved (`tutorial` in `ogj-save-v1`).
+  `?tutorial=off`. MCP: tutorial_state/show/reset.
 - `packages/mcp-server`: MCP server `game` (registered in `.mcp.json`). File tools work without the game running.
   Live tools need `pnpm dev` with the page open (HUD shows "mcp connected"). Live edits persist only after `zone_save`.
 - `packages/editor`: in-game level editor (dev builds only, toggle with the backquote key). Fly camera, gizmos,

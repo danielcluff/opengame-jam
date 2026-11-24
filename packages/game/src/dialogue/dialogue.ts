@@ -10,6 +10,7 @@
 //   * [Label] #wheel:br           Wheel slot: tr r br tl l bl (default: filled in that order)
 //   === bark_<event> ===          Bark for a game event (kill, low_health, surf, respawn, ...)
 // Story flags are Ink VARs; the game sets a few (completedArenas) and can read any.
+//   ~ prompt("slide")             Show a tutorial control prompt (packages/game/src/tutorial)
 
 import { Story } from 'inkjs';
 
@@ -55,6 +56,10 @@ export class Dialogue {
   onActiveChange?: (active: boolean) => void;
   /** Called after a bark plays (the companion's visor pulses). */
   onBark?: (line: DialogueLine) => void;
+  /** Ink called `prompt("id")` (EXTERNAL in main.ink): show a tutorial control prompt. */
+  onPrompt?: (id: string) => void;
+  /** The last barkKnot() call ran its knot (even if it had no line, e.g. a knot that only calls prompt()). */
+  barkRan = false;
   /** Name shown for the player's own lines (the text after a choice's [label]). */
   playerName = 'You';
   private justChose = false;
@@ -69,6 +74,8 @@ export class Dialogue {
   ) {
     this.story = new Story(storyJson as never);
     this.story.onError = (msg) => console.warn('[ink]', msg);
+    // Not lookahead-safe: Ink must not call it while peeking ahead for glue, or a prompt would show early
+    this.story.BindExternalFunction('prompt', (id: unknown) => void this.onPrompt?.(String(id)), false);
   }
 
   /** Does the story have this knot? */
@@ -196,6 +203,7 @@ export class Dialogue {
 
   /** Play any knot as a bark. `key` is what the per-event cooldown is tracked by. */
   barkKnot(knot: string, key = knot, force = false): DialogueLine | null {
+    this.barkRan = false;
     if (!this.has(knot)) return null;
     if (!force) {
       if (this.active) return null;
@@ -211,6 +219,7 @@ export class Dialogue {
       if (l.text && !line) line = l; // a bark is one line; extra lines are ignored
     }
     s.SwitchToDefaultFlow();
+    this.barkRan = true;
     if (!line) return null; // e.g. a once-only bark that's used up
     this.lastBark = this.time;
     this.barkAt.set(key, this.time);
