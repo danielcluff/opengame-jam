@@ -59,6 +59,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   Live tools need `pnpm dev` with the page open (HUD shows "mcp connected"). Live edits persist only after `zone_save`.
 - `packages/editor`: in-game level editor (dev builds only, toggle with the backquote key). Fly camera, gizmos,
   outliner, schema-driven inspector, palette, undo/redo, save (⌘S) via a Vite dev endpoint, "Play here" (P).
+  Multi-select: ⌘/Ctrl-click (outliner or viewport; Shift-click in the viewport too) toggles, Shift-click in the outliner
+  selects a range; the gizmo moves them together, Group (⌘G) puts them in a `group` (⇧⌘G ungroups a selected group).
   MCP `editor_view` opens it and aims its camera, so `screenshot` can show a build from any angle.
   Curve ramps (`curveRamp`): select one, click anchors/handles to edit, N = draw mode (click to add, drag for handles),
   Alt-drag breaks a handle's mirror. "Close loop" joins the ends (`closed`). Resize handles (`resize.ts`, white cubes on the faces) on box, crate, ramp, accel zone,

@@ -8,7 +8,7 @@
 
 import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
-import { parseEntity, parseZone, type Entity, type EntityType, type World, type ZoneChange, type ZoneRuntime } from '@game/engine';
+import { parseEntity, parseZone, type Entity, type EntityInstance, type EntityType, type World, type ZoneChange, type ZoneRuntime } from '@game/engine';
 import { CurveTool } from './curve-tool';
 import { Gizmo } from './gizmo';
 import { ResizeHandles } from './resize';
@@ -65,8 +65,8 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'switch', label: 'Switch' },
 ];
 const HELP =
-  'RMB drag look (or \\ toggles look) · WASD fly, Space up, Shift down (wheel = speed) · LMB select · drag arrows/squares to move, arcs to rotate, white face cubes to resize (Alt = both sides; Ctrl = no snap) · F focus · ' +
-  'N draw curve points · End snap to ground · Del delete · ⌘D duplicate · ⌘Z / ⇧⌘Z undo/redo · ⌘S save · P play here · ` close';
+  'RMB drag look (or \\ toggles look) · WASD fly, Space up, Shift down (wheel = speed) · LMB select (⌘/Ctrl/Shift-click adds; Shift-click a range in the list) · drag arrows/squares to move, arcs to rotate, white face cubes to resize (Alt = both sides; Ctrl = no snap) · F focus · ' +
+  'N draw curve points · End snap to ground · Del delete · ⌘D duplicate · ⌘G group / ⇧⌘G ungroup · ⌘Z / ⇧⌘Z undo/redo · ⌘S save · P play here · ` close';
 
 const VIEW_DISTANCE_SCALE = 4;
 const DEFAULT_LOAD_RANGE = 250;
@@ -81,6 +81,15 @@ export class Editor {
   selected: string | null = null;
   /** Outliner group selected instead of a single entity. */
   selectedGroup: string | null = null;
+  /**
+   * Several entities picked one by one (⌘/Ctrl-click, Shift-click a range in the outliner). Only used
+   * with 2+ ids (one id is `selected`); then `selected` and `selectedGroup` are null. Moves like a group.
+   */
+  multi: string[] = [];
+  /** Outliner row a Shift-click range starts from (last plain or ⌘-clicked entity). */
+  private anchor: string | null = null;
+  /** Entity ids in outliner order (including members of collapsed groups), for Shift-click ranges. */
+  private listOrder: string[] = [];
   /** Zones with edits that aren't saved yet. */
   private dirtyZones = new Set<string>();
   /** The runtime attachZone() was last called with. */
@@ -126,6 +135,8 @@ export class Editor {
   private groupDrag: { pivot: THREE.Vector3; members: { id: string; def: Entity; pos: THREE.Vector3; quat: THREE.Quaternion }[] } | null = null;
   private expandedGroups = new Set<string>();
   private selBox = new THREE.BoxHelper(new THREE.Object3D(), 0x00ffff);
+  /** One box per entity of a multi-selection (the union box is groupBox). */
+  private multiBoxes: THREE.BoxHelper[] = [];
   private raycaster = new THREE.Raycaster();
   private history: History;
   private unsubscribe?: () => void;
@@ -170,7 +181,7 @@ export class Editor {
     // Face handles that resize the selection (after the gizmo: its handles get the first pick)
     this.resize = new ResizeHandles(this.camera, canvas, {
       target: () => {
-        if (!this.active || !this.selected || this.selectedGroup || this.zoneSelected || this.curve.hasControl || this.gizmo.dragging) return null;
+        if (!this.active || !this.selected || this.proxySelected || this.curve.hasControl || this.gizmo.dragging) return null;
         return this.host.zone().entities.get(this.selected)?.def ?? null;
       },
       preview: (id, patch) => this.host.zone().update(id, patch),
@@ -244,6 +255,8 @@ export class Editor {
     if (reloaded) this.dirtyZones.delete(zone.id);
     if (this.selected && !zone.entities.has(this.selected)) this.selected = null;
     if (this.selectedGroup && this.selectedGroup !== ZONE_SEL && !groupMembers(zone, this.selectedGroup).length) this.selectedGroup = null;
+    this.multi = this.multi.filter((id) => zone.entities.has(id));
+    if (this.multi.length < 2) this.multi = [];
     this.reattach();
     this.queueRefresh();
   }
@@ -373,6 +386,8 @@ export class Editor {
       open: this.active,
       zone: this.host.zone().id,
       selected: this.selected,
+      selectedGroup: this.selectedGroup === ZONE_SEL ? null : this.selectedGroup,
+      multi: this.multi,
       dirty: this.dirty,
       unsavedZones: [...this.dirtyZones],
       camera: { position: [r2(p.x), r2(p.y), r2(p.z)], yaw: r3(this.yaw), pitch: r3(this.pitch) },
@@ -393,15 +408,92 @@ export class Editor {
     }
     this.selected = id;
     this.selectedGroup = null;
+    this.multi = [];
+    this.anchor = id;
     this.picking = null;
     this.reattach();
     this.queueRefresh();
+  }
+
+  /** Select several entities (one id = a normal single selection, none = nothing). */
+  selectMany(ids: string[]) {
+    const zone = this.host.zone();
+    for (const id of ids) if (!zone.entities.has(id)) throw new Error(`No entity "${id}"`);
+    const uniq = [...new Set(ids)];
+    if (uniq.length < 2) {
+      const anchor = this.anchor;
+      this.select(uniq[0] ?? null);
+      if (uniq.length) this.anchor = anchor && zone.entities.has(anchor) ? anchor : uniq[0];
+      return;
+    }
+    this.selected = null;
+    this.selectedGroup = null;
+    this.multi = uniq;
+    this.picking = null;
+    this.reattach();
+    this.queueRefresh();
+  }
+
+  /** Entity ids in the current selection (a group counts as its members; the whole zone counts as none). */
+  selectedIds(): string[] {
+    if (this.multi.length) return [...this.multi];
+    if (this.zoneSelected) return [];
+    if (this.selectedGroup) return groupMembers(this.host.zone(), this.selectedGroup).map((m) => m.def.id);
+    return this.selected ? [this.selected] : [];
+  }
+
+  /** ⌘/Ctrl-click: add the ids to the selection, or take them out if they're all in it already. */
+  toggleSelect(ids: string[]) {
+    const cur = this.selectedIds();
+    const allIn = ids.every((id) => cur.includes(id));
+    const next = allIn ? cur.filter((id) => !ids.includes(id)) : [...cur, ...ids.filter((id) => !cur.includes(id))];
+    this.selectMany(next);
+    if (ids.length === 1 && !allIn) this.anchor = ids[0];
+  }
+
+  /** Shift-click in the outliner: select every row from the anchor to `id` (`add` = keep the current selection too). */
+  selectRange(id: string, add = false) {
+    const a = this.anchor ? this.listOrder.indexOf(this.anchor) : -1;
+    const b = this.listOrder.indexOf(id);
+    if (a < 0 || b < 0) return add ? this.toggleSelect([id]) : this.select(id);
+    const range = this.listOrder.slice(Math.min(a, b), Math.max(a, b) + 1);
+    const anchor = this.anchor;
+    this.selectMany(add ? [...this.selectedIds(), ...range] : range);
+    this.anchor = anchor;
+  }
+
+  /** Group, whole zone or multi-selection: the gizmo sits on a proxy and moves all of them. */
+  get proxySelected() {
+    return !!this.selectedGroup || this.multi.length > 1;
   }
 
   /** Members of a group in the edited zone, or every entity when the whole zone is selected. */
   private members(name: string) {
     const zone = this.host.zone();
     return name === ZONE_SEL ? [...zone.entities.values()] : groupMembers(zone, name);
+  }
+
+  /** What the proxy gizmo moves: the selected group, the whole zone, or the multi-selection. */
+  private proxyMembers(): EntityInstance[] {
+    if (this.selectedGroup) return this.members(this.selectedGroup);
+    const zone = this.host.zone();
+    return this.multi.map((id) => zone.entities.get(id)).filter((m): m is EntityInstance => !!m);
+  }
+
+  /** Put the selected entities in one group (named `name`; an existing group's name adds them to it). */
+  groupSelected(name?: string) {
+    const zone = this.host.zone();
+    const ids = this.multi;
+    if (ids.length < 2) return this.toast('Select two or more entities to group (⌘/Ctrl-click or Shift-click)', true);
+    const group = (name ?? '').trim() || uniqueGroupName(zone, 'group');
+    const changes = ids
+      .map((id) => zone.entities.get(id)!.def)
+      .filter((def) => def.group !== group)
+      .map((def) => ({ kind: 'set' as const, id: def.id, before: def, after: parseEntity({ ...def, group }) }));
+    if (changes.length) this.history.apply(changes);
+    this.expandedGroups.add(group);
+    this.selectGroup(group);
+    this.toast(`Grouped ${ids.length} entities as ${group}`);
   }
 
   /** The whole edited zone is selected (moves/rotates as one group). */
@@ -456,7 +548,7 @@ export class Editor {
   snapToGround() {
     const zone = this.host.zone();
     const inst = this.selected ? zone.entities.get(this.selected) : undefined;
-    const members = this.selectedGroup ? this.members(this.selectedGroup) : inst ? [inst] : [];
+    const members = this.proxySelected ? this.proxyMembers() : inst ? [inst] : [];
     if (!members.length) return this.toast('Select an entity or group to snap', true);
     const box = new THREE.Box3();
     const tmp = new THREE.Box3();
@@ -499,6 +591,7 @@ export class Editor {
     if (name && name !== ZONE_SEL && !groupMembers(this.host.zone(), name).length) throw new Error(`No group "${name}"`);
     this.selected = null;
     this.selectedGroup = name;
+    this.multi = [];
     this.picking = null;
     this.reattach();
     this.queueRefresh();
@@ -509,7 +602,7 @@ export class Editor {
     if (!this.groupDrag) {
       this.groupDrag = {
         pivot: this.groupPivot.clone(),
-        members: this.members(this.selectedGroup!).map((m) => ({
+        members: this.proxyMembers().map((m) => ({
           id: m.def.id,
           def: m.def,
           pos: m.object.position.clone(),
@@ -525,7 +618,8 @@ export class Editor {
       o.position.copy(m.pos).sub(pivot).applyQuaternion(dq).add(this.groupProxy.position);
       o.quaternion.copy(dq).multiply(m.quat);
     }
-    this.groupBox.box.copy(groupBounds(this.members(this.selectedGroup!)));
+    this.groupBox.box.copy(groupBounds(this.proxyMembers()));
+    for (const b of this.multiBoxes) if (b.visible) b.update();
   }
 
   private commitGroup() {
@@ -712,6 +806,22 @@ export class Editor {
       this.toast(`Duplicated group as ${group}`);
       return;
     }
+    if (this.multi.length) {
+      const members = this.proxyMembers();
+      const size = groupBounds(members).getSize(new THREE.Vector3());
+      const offset = new THREE.Vector3(1, 0, 0).applyEuler(new THREE.Euler(0, this.yaw, 0)).multiplyScalar(Math.max(size.x, size.z) + 2);
+      const reserved = new Set<string>();
+      const zero = new THREE.Vector3();
+      const changes = members.map((m) => {
+        const id = uniqueIdAgainst(zone, m.def.id, reserved);
+        const moved = transformDef(m.def, zero, offset, new THREE.Quaternion());
+        return { kind: 'set' as const, id, before: null, after: parseEntity({ ...moved, id }) };
+      });
+      this.history.apply(changes);
+      this.selectMany(changes.map((c) => c.id));
+      this.toast(`Duplicated ${changes.length} entities`);
+      return;
+    }
     const src = this.selected && zone.entities.get(this.selected)?.def;
     if (!src) return;
     const id = zone.uniqueId(src.id);
@@ -729,6 +839,13 @@ export class Editor {
       this.history.apply(members.map((m) => ({ kind: 'set' as const, id: m.def.id, before: m.def, after: null })));
       this.toast(`Deleted group ${this.selectedGroup} (${members.length})`);
       this.selectGroup(null);
+      return;
+    }
+    if (this.multi.length) {
+      const members = this.proxyMembers();
+      this.history.apply(members.map((m) => ({ kind: 'set' as const, id: m.def.id, before: m.def, after: null })));
+      this.toast(`Deleted ${members.length} entities`);
+      this.select(null);
       return;
     }
     const def = this.selected && this.host.zone().entities.get(this.selected)?.def;
@@ -837,8 +954,8 @@ export class Editor {
     const inst = this.selected && this.host.zone().entities.get(this.selected);
     const box = inst
       ? new THREE.Box3().setFromObject(inst.object)
-      : this.selectedGroup
-        ? groupBounds(this.members(this.selectedGroup))
+      : this.proxySelected
+        ? groupBounds(this.proxyMembers())
         : null;
     if (!box || box.isEmpty()) return;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
@@ -884,8 +1001,13 @@ export class Editor {
     if (this.slopes.enabled && this.active) this.slopes.apply(this.host.zone());
     if (c.kind === 'rename' && c.from === this.selected) this.selected = c.id;
     if (c.kind === 'remove' && c.id === this.selected) this.selected = null;
+    if (c.kind === 'rename') this.multi = this.multi.map((id) => (id === c.from ? c.id : id));
+    if (c.kind === 'remove' && this.multi.includes(c.id)) {
+      this.multi = this.multi.filter((id) => id !== c.id);
+      if (this.multi.length === 1) this.selected = this.multi.pop()!;
+    }
     if (this.selectedGroup && !this.members(this.selectedGroup).length) this.selectedGroup = null;
-    if (c.id === this.selected || c.kind === 'remove' || this.selectedGroup) this.reattach();
+    if (c.id === this.selected || c.kind === 'remove' || this.proxySelected) this.reattach();
     this.queueRefresh();
   }
 
@@ -895,10 +1017,21 @@ export class Editor {
   /** Re-bind gizmo and selection box to the current object for the selected id (objects are rebuilt on edit). */
   private reattach() {
     this.curve.sync(this.active ? this.selected : null);
-    if (this.active && this.selectedGroup) {
+    const multi = this.active && this.multi.length > 1 ? this.proxyMembers() : [];
+    while (this.multiBoxes.length < multi.length) {
+      const b = new THREE.BoxHelper(new THREE.Object3D(), 0x00aacc);
+      b.raycast = () => {};
+      this.multiBoxes.push(b);
+      this.host.scene.add(b);
+    }
+    this.multiBoxes.forEach((b, i) => {
+      b.visible = i < multi.length;
+      if (b.visible) b.setFromObject(multi[i].object);
+    });
+    if (this.active && this.proxySelected) {
       this.selBox.visible = false;
       if (this.groupDrag) return; // mid-drag: keep the proxy where the gizmo put it
-      const box = groupBounds(this.members(this.selectedGroup));
+      const box = groupBounds(this.proxyMembers());
       box.getCenter(this.groupPivot);
       this.groupProxy.position.copy(this.groupPivot);
       this.groupProxy.quaternion.identity();
@@ -1013,6 +1146,7 @@ export class Editor {
   };
 
   private clickViewport(e: PointerEvent) {
+    const additive = e.shiftKey || e.metaKey || e.ctrlKey; // ⌘/Ctrl/Shift-click adds to (or takes out of) the selection
     const rect = this.host.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
@@ -1036,10 +1170,11 @@ export class Editor {
       if (owner && owner !== this.host.zone() && this.host.setEditZone) {
         this.host.setEditZone(owner.id);
         this.toast(`Editing zone ${owner.id}`);
+        return this.select(id); // a multi-selection stays within one zone
       }
-      return this.select(id);
+      return additive ? this.toggleSelect([id]) : this.select(id);
     }
-    this.select(null);
+    if (!additive) this.select(null);
   }
 
   private onKeyDown = (e: KeyboardEvent) => {
@@ -1085,6 +1220,10 @@ export class Editor {
     } else if (mod && e.code === 'KeyD') {
       e.preventDefault();
       this.duplicate();
+    } else if (mod && e.code === 'KeyG') {
+      e.preventDefault();
+      if (this.selectedGroup && !this.zoneSelected && e.shiftKey) this.ungroup(this.selectedGroup);
+      else if (!e.shiftKey) this.groupSelected();
     } else if (e.code === 'KeyF') this.focusSelected();
     else if (e.code === 'KeyP') this.playHere();
     else if (e.code === 'End') this.snapToGround();
@@ -1259,14 +1398,24 @@ export class Editor {
       const label = def.name ? `${def.id} · ${def.name}` : def.id;
       return !q || label.toLowerCase().includes(q) || def.type.toLowerCase().includes(q) || !!def.group?.toLowerCase().includes(q);
     };
+    const order: string[] = [];
     const entityRow = (def: Entity, child: boolean) => {
       const row = document.createElement('div');
-      row.className = 'ed-item' + (child ? ' ed-child' : '') + (def.id === this.selected ? ' sel' : '');
+      row.className = 'ed-item' + (child ? ' ed-child' : '') + (def.id === this.selected || this.multi.includes(def.id) ? ' sel' : '');
       row.innerHTML = `<span class="t"></span><span class="n"></span>`;
       (row.firstChild as HTMLElement).textContent = def.type;
       (row.lastChild as HTMLElement).textContent = def.name ? `${def.id} · ${def.name}` : def.id;
-      row.onclick = () => this.select(def.id);
-      row.ondblclick = () => (this.select(def.id), this.focusSelected());
+      row.onclick = (e) => {
+        if (e.shiftKey) this.selectRange(def.id, e.metaKey || e.ctrlKey);
+        else if (e.metaKey || e.ctrlKey) this.toggleSelect([def.id]);
+        else this.select(def.id);
+      };
+      row.ondblclick = (e) => {
+        if (e.shiftKey || e.metaKey || e.ctrlKey) return;
+        this.select(def.id);
+        this.focusSelected();
+      };
+      order.push(def.id);
       return row;
     };
     // Top row: the zone itself (select = move/rotate all of it)
@@ -1305,11 +1454,26 @@ export class Editor {
         this.refreshList();
         this.persist();
       };
-      head.onclick = () => this.selectGroup(name);
-      head.ondblclick = () => (this.selectGroup(name), this.focusSelected());
+      head.onclick = (e) => {
+        const ids = members.map((m) => m.id);
+        if (e.shiftKey) {
+          // Range to the group's first/last member, whichever is further from the anchor (covers the whole group)
+          const a = this.anchor ? this.listOrder.indexOf(this.anchor) : -1;
+          const first = this.listOrder.indexOf(shown[0].id);
+          this.selectRange(a >= 0 && a > first ? shown[0].id : shown[shown.length - 1].id, e.metaKey || e.ctrlKey);
+        } else if (e.metaKey || e.ctrlKey) this.toggleSelect(ids);
+        else this.selectGroup(name);
+      };
+      head.ondblclick = (e) => {
+        if (e.shiftKey || e.metaKey || e.ctrlKey) return;
+        this.selectGroup(name);
+        this.focusSelected();
+      };
       frag.append(head);
       if (open) for (const m of shown) frag.append(entityRow(m, true));
+      else order.push(...shown.map((m) => m.id)); // collapsed: still part of Shift-click ranges
     }
+    this.listOrder = order;
     this.ui.list.replaceChildren(frag);
     this.ui.list.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
   }
@@ -1324,6 +1488,10 @@ export class Editor {
     }
     if (this.selectedGroup) {
       this.renderGroupInspector(el, this.selectedGroup);
+      return;
+    }
+    if (this.multi.length) {
+      this.renderMultiInspector(el);
       return;
     }
     renderInspector(el, def, {
@@ -1420,11 +1588,59 @@ export class Editor {
       ops.append(btn);
     };
     b('Duplicate', 'Copy the whole group next to it (⌘D)', () => this.duplicate());
-    b('Ungroup', 'Remove the group, keep the entities', () => this.ungroup(name));
+    b('Ungroup', 'Remove the group, keep the entities (⇧⌘G)', () => this.ungroup(name));
     b('Delete', 'Delete every entity in the group (Del)', () => this.deleteSelected());
     el.append(ops);
     el.append(
-      mk('div', 'ed-muted', 'Move/rotate the whole group with the gizmo. Put an entity in a group by typing a name in its "group" field.'),
+      mk('div', 'ed-muted', `Move/rotate the whole group with the gizmo. To make a group, ⌘/Ctrl- or Shift-click entities and press Group (⌘G), or type a name in an entity's "group" field.`),
+      err,
+    );
+  }
+
+  private renderMultiInspector(el: HTMLElement) {
+    el.replaceChildren();
+    const zone = this.host.zone();
+    const members = this.proxyMembers();
+    const mk = (tag: string, cls: string, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+    el.append(mk('div', 'ed-insp-type', `${members.length} entities selected`));
+    const err = mk('div', 'ed-error');
+    // Group name: a new unique name, or the shared group if they're all in one already
+    const groups = [...new Set(members.map((m) => m.def.group).filter(Boolean))];
+    const row = mk('div', 'ed-row');
+    const input = Object.assign(document.createElement('input'), {
+      type: 'text',
+      value: groups.length === 1 ? groups[0]! : uniqueGroupName(zone, 'group'),
+      title: 'Name of the group (an existing group name adds them to that group)',
+    });
+    const doGroup = () => {
+      try {
+        err.textContent = '';
+        this.groupSelected(input.value);
+      } catch (e) {
+        err.textContent = e instanceof Error ? e.message : String(e);
+      }
+    };
+    input.onkeydown = (e) => {
+      if (e.key === 'Enter') doGroup();
+    };
+    const field = mk('div', 'ed-field');
+    field.append(input);
+    row.append(mk('div', 'ed-label', 'group'), field);
+    el.append(row);
+    const ops = mk('div', 'ed-field');
+    const b = (text: string, title: string, fn: () => void) => {
+      const btn = button(text, title);
+      btn.onclick = fn;
+      ops.append(btn);
+    };
+    b('Group', 'Put the selected entities in one group (⌘G)', doGroup);
+    b('Duplicate', 'Copy the selected entities next to them (⌘D)', () => this.duplicate());
+    b('Delete', 'Delete the selected entities (Del)', () => this.deleteSelected());
+    el.append(ops);
+    const list = mk('div', 'ed-muted', members.map((m) => m.def.id).join(', '));
+    el.append(
+      list,
+      mk('div', 'ed-muted', 'Move/rotate them together with the gizmo. ⌘/Ctrl-click adds or removes one, Shift-click in the list selects a range.'),
       err,
     );
   }
@@ -1478,6 +1694,7 @@ export class Editor {
           pitch: this.pitch,
           selected: this.selected,
           selectedGroup: this.selectedGroup,
+          multi: this.multi,
           expandedGroups: [...this.expandedGroups],
           slopeView: this.slopes.enabled,
           loadRange: this.loadRange,
@@ -1501,6 +1718,7 @@ export class Editor {
       }
       this.selected = s.selected ?? null;
       this.selectedGroup = s.selectedGroup ?? null;
+      this.multi = Array.isArray(s.multi) && s.multi.length > 1 ? s.multi : [];
       this.expandedGroups = new Set(s.expandedGroups ?? []);
       this.slopes.enabled = Boolean(s.slopeView);
       if (typeof s.loadRange === 'number' && s.loadRange > 0) this.loadRange = s.loadRange;
