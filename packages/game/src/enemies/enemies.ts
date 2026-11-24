@@ -32,6 +32,12 @@ const DRONE_MODEL_WIDTH = 4;
  * Half extents (m) in the drone's frame: x across the wings (half the wingspan), y thickness, z front to back.
  */
 const DRONE_WING_HALF = { x: DRONE_MODEL_WIDTH / 2, y: 0.12, z: 0.5 };
+/** The body sphere's center sits this far above the drone's position (the model's hull is above its middle). */
+const DRONE_BODY_Y = 0.1;
+/** The wing box sits on the two-thirds line of the body sphere (a third of the radius above its center). */
+const droneWingY = () => DRONE_BODY_Y + enemyTuning.drone.radius / 3;
+/** Height of the hitbox center above `e.pos`. */
+const bodyY = (e: { kind: EnemyKind }) => (e.kind === 'drone' ? DRONE_BODY_Y : 0);
 /** Emissive multiplier for the drone model (above the bloom threshold, so it glows). */
 const DRONE_EMISSIVE_BOOST = 4;
 /** Which way the drone model's nose points in the glTF (yaw, radians, added so it faces -Z). */
@@ -82,7 +88,7 @@ export const enemyTuning = {
   },
   drone: {
     hp: 50,
-    radius: 0.5,
+    radius: 0.6,
     /** Top speed and acceleration while aware (it eases toward its hold point, never darts). */
     speed: 4,
     accel: 4,
@@ -341,8 +347,11 @@ export class EnemySystem {
       else p.y = (ground ?? at.y) + enemyTuning.drone.hover[1];
       const id = `${kind}-${this.nextId++}`;
       const body = this.physics.createBody(BodyType.Kinematic, p);
-      const shape = this.physics.addSphere(body, t.radius, { category: ENEMY_CATEGORY, density: 0 });
-      const wing = kind === 'drone' ? this.physics.addBox(body, DRONE_WING_HALF, { category: ENEMY_CATEGORY, density: 0 }) : undefined;
+      const shape = this.physics.addSphere(body, t.radius, { category: ENEMY_CATEGORY, density: 0 }, { x: 0, y: bodyY({ kind }), z: 0 });
+      const wing =
+        kind === 'drone'
+          ? this.physics.addBox(body, DRONE_WING_HALF, { category: ENEMY_CATEGORY, density: 0 }, { p: { x: 0, y: droneWingY(), z: 0 }, q: { x: 0, y: 0, z: 0, w: 1 } })
+          : undefined;
       const spread = Math.min(radius, 2);
       const e: Enemy = {
         id, kind, hp: t.hp, pos: p, vel: new THREE.Vector3(), body, shape, wing, spawner,
@@ -970,7 +979,7 @@ export class EnemySystem {
     const lx = dx * Math.cos(a) + dz * Math.sin(a);
     const lz = -dx * Math.sin(a) + dz * Math.cos(a);
     const h = DRONE_WING_HALF;
-    return Math.hypot(Math.max(Math.abs(lx) - h.x, 0), Math.max(Math.abs(p.y - e.pos.y) - h.y, 0), Math.max(Math.abs(lz) - h.z, 0));
+    return Math.hypot(Math.max(Math.abs(lx) - h.x, 0), Math.max(Math.abs(p.y - e.pos.y - droneWingY()) - h.y, 0), Math.max(Math.abs(lz) - h.z, 0));
   }
 
   private provider(): TargetProvider {
@@ -981,9 +990,12 @@ export class EnemySystem {
           const r = enemyTuning[e.kind].radius;
           out.push({
             id: e.id,
-            center: () => e.pos.clone(),
-            distance: (p) => (e.wing !== undefined ? Math.min(Math.max(0, p.distanceTo(e.pos) - r), this.wingDistance(e, p)) : Math.max(0, p.distanceTo(e.pos) - r)),
-            labelPos: () => e.pos.clone().add(new THREE.Vector3(0, r + 0.5, 0)),
+            center: () => e.pos.clone().setY(e.pos.y + bodyY(e)),
+            distance: (p) => {
+              const body = Math.max(0, Math.hypot(p.x - e.pos.x, p.y - e.pos.y - bodyY(e), p.z - e.pos.z) - r);
+              return e.wing !== undefined ? Math.min(body, this.wingDistance(e, p)) : body;
+            },
+            labelPos: () => e.pos.clone().add(new THREE.Vector3(0, bodyY(e) + r + 0.5, 0)),
           });
         }
         return out;
@@ -1063,10 +1075,12 @@ export class EnemySystem {
         g = new THREE.Group();
         const sphere = new THREE.LineSegments(a.sphere, a.material);
         sphere.scale.setScalar(enemyTuning[e.kind].radius);
+        sphere.position.y = bodyY(e);
         g.add(sphere);
         if (e.wing !== undefined) {
           const wing = new THREE.LineSegments(a.box, a.material);
           wing.scale.set(DRONE_WING_HALF.x * 2, DRONE_WING_HALF.y * 2, DRONE_WING_HALF.z * 2);
+          wing.position.y = droneWingY();
           g.add(wing);
         }
         g.traverse((o) => ((o.frustumCulled = false), (o.renderOrder = 999)));

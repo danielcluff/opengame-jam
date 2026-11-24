@@ -151,6 +151,7 @@ async function main() {
   combat.respawn();
   combat.onPlayerDeath = (reason) => die(reason);
   const enemies = new EnemySystem(physics, world, player, combat, scene);
+  if (import.meta.env.DEV && params.get('hitboxes') === '1') enemies.hitboxes = true;
   combat.groundMask = NO_ENEMIES;
   const bosses = new BossSystem(physics, world, player, combat, enemies, scene);
   let firing = false;
@@ -186,6 +187,7 @@ async function main() {
     if (e.code === 'KeyG') combat.setStowed(!combat.stowed);
     if (e.code === 'KeyF' && !e.repeat) meleePress = true;
     if (e.code === 'KeyV') combat.cycleMelee();
+    if (import.meta.env.DEV && e.code === 'KeyH' && !e.repeat) enemies.hitboxes = !enemies.hitboxes; // debug: outline enemy hitboxes
     const slot = /^Digit([1-9])$/.exec(e.code);
     if (slot) combat.selectSlot(Number(slot[1]));
   });
