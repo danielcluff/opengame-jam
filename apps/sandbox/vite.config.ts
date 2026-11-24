@@ -17,7 +17,7 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     // Saving a zone shouldn't reload the page (the editor already has the state)
-    watch: { ignored: ['**/content/zones/**'] },
+    watch: { ignored: ['**/content/zones/**', '**/content/enemies.json'] },
   },
   optimizeDeps: { exclude: ['@game/box3d-wasm'] }, // keep the Emscripten module's wasm URL intact
   build: { target: 'es2022' },

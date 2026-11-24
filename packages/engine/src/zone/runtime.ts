@@ -460,7 +460,7 @@ export class ZoneRuntime {
     this._bounds = undefined;
     this.waterDirty = true;
     const t = this.entities.get(c.id)?.def.type;
-    if (t === 'waypoint' || t === 'patrolVolume' || t === 'enemySpawn' || this.patrolIds.has(c.id) || (c.kind === 'rename' && this.patrolIds.has(c.from))) this.updatePatrolLinks();
+    if (t === 'waypoint' || t === 'patrolVolume' || t === 'enemySpawn' || t === 'enemy' || this.patrolIds.has(c.id) || (c.kind === 'rename' && this.patrolIds.has(c.from))) this.updatePatrolLinks();
     for (const fn of this.listeners) fn(c);
   }
 
@@ -769,7 +769,7 @@ export class ZoneRuntime {
     };
     for (const { def } of this.entities.values()) {
       if (def.type === 'waypoint') link(def, def.next);
-      else if (def.type === 'enemySpawn') link(def, def.patrol);
+      else if (def.type === 'enemySpawn' || def.type === 'enemy') link(def, def.patrol);
     }
     if (!pts.length) return;
     const geo = new THREE.BufferGeometry();
@@ -972,7 +972,7 @@ export class ZoneRuntime {
       }
       case 'enemySpawn': {
         // Editor-only marker: a ring the size of the spawn radius and a cone in the enemy's color
-        const color = def.enemy === 'drone' ? 0x33ccff : 0xff3355;
+        const color = def.enemy === 'drone' ? 0x33ccff : def.enemy === 'crawler' ? 0xff3355 : 0xff2020;
         const group = new THREE.Group();
         const r = Math.max(def.radius, 0.5);
         const ring = new THREE.Mesh(new THREE.RingGeometry(r - 0.08, r, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, toneMapped: false, transparent: true, opacity: 0.7 }));
@@ -980,6 +980,21 @@ export class ZoneRuntime {
         const cone = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.2, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color, toneMapped: false }));
         cone.position.y = 1.2;
         group.add(ring, cone);
+        group.userData.editorOnly = true;
+        group.visible = this._editorView;
+        return { def, object: place(group), shapes: [] };
+      }
+      case 'enemy': {
+        // Editor-only marker for a placed enemy (the enemy itself is drawn by the game's EnemySystem): a ground ring,
+        // a facing arrow (-Z) and an invisible capsule so it can be clicked
+        const group = new THREE.Group();
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 0.95, 32).rotateX(-Math.PI / 2), cachedMat('enemyRing', () => new THREE.MeshBasicMaterial({ color: 0xff3355, toneMapped: false, transparent: true, opacity: 0.8, depthWrite: false })));
+        ring.position.y = 0.05;
+        const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.6, 4).rotateX(-Math.PI / 2), cachedMat('enemyArrow', () => new THREE.MeshBasicMaterial({ color: 0xff3355, toneMapped: false })));
+        arrow.position.set(0, 0.1, -1.25);
+        const pick = new THREE.Mesh(new THREE.CapsuleGeometry(0.8, 1, 4, 8), cachedMat('enemyPick', () => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })));
+        pick.position.y = def.enemy === 'drone' || def.enemy === 'crimson' ? 0 : 1.2;
+        group.add(ring, arrow, pick);
         group.userData.editorOnly = true;
         group.visible = this._editorView;
         return { def, object: place(group), shapes: [] };

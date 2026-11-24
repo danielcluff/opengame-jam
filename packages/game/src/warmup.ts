@@ -25,7 +25,7 @@ import {
 } from '@game/engine';
 import type { BossSystem } from './bosses/bosses';
 import type { Combat } from './combat/combat';
-import type { EnemySystem } from './enemies/enemies';
+import { ALL_KINDS, type EnemySystem } from './enemies/enemies';
 import type { PropSystem } from './props';
 
 export interface WarmupSystems {
@@ -64,8 +64,8 @@ export function buildWarmup(s: WarmupSystems): () => void {
   for (const kind of PICKUP_KINDS) add(pickupVisual(kind));
 
   // Enemies (instanced meshes are only drawn with at least one instance) and the boss
-  s.enemies.spawn('crawler', at, 1);
-  s.enemies.spawn('drone', at, 1);
+  for (const kind of ALL_KINDS) s.enemies.spawn(kind, at, 1); // (rigged ground kinds draw through their own skinned pipeline)
+  s.enemies.render(0); // pose the instances and rigs so they are drawn
   const removeBoss = s.bosses.warmup(at.clone().addScaledVector(fwd, 30));
 
   // Props (prop surface + edges) via the real spawner

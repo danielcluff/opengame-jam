@@ -10,10 +10,14 @@
 
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { BodyType, type Physics } from '@game/box3d-wasm';
-import { eulerQuat, pbrCharacterMaterial } from '@game/engine';
+import { SENTINEL_GUNMETAL, EnemyProfiles, colorNumber, supportsEnemySkin, type EnemyProfile, eulerQuat, pbrCharacterMaterial } from '@game/engine';
 import droneModelUrl from '../../../../art/characters/enemy-sentinel-game.glb?url';
-import type { Entity, ZoneSet } from '@game/engine';
+import crimsonModelUrl from '../../../../art/characters/crimson-sentinel-game.glb?url';
+import spiderModelUrl from '../../../../art/characters/crimson-sentinel-spider-game.glb?url';
+import tripodModelUrl from '../../../../art/characters/crimson-tripod-sentinel-game.glb?url';
+import type { Entity, EnemyKind, ZoneSet } from '@game/engine';
 import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
 import { capsule, type Player } from '../pmove';
 import { KNOCKBACK_PER_DAMAGE, WEAPONS, type ProjectileDef } from '../combat/weapons';
@@ -35,9 +39,9 @@ const DRONE_WING_HALF = { x: DRONE_MODEL_WIDTH / 2, y: 0.12, z: 0.5 };
 /** The body sphere's center sits this far above the drone's position (the model's hull is above its middle). */
 const DRONE_BODY_Y = 0.1;
 /** The wing box sits on the two-thirds line of the body sphere (a third of the radius above its center). */
-const droneWingY = () => DRONE_BODY_Y + enemyTuning.drone.radius / 3;
+const droneWingY = (kind: EnemyKind) => DRONE_BODY_Y + radiusOf(kind) / 3;
 /** Height of the hitbox center above `e.pos`. */
-const bodyY = (e: { kind: EnemyKind }) => (e.kind === 'drone' ? DRONE_BODY_Y : 0);
+const bodyY = (e: { kind: EnemyKind }) => (flies(e.kind) ? DRONE_BODY_Y : 0);
 /** Emissive multiplier for the drone model (above the bloom threshold, so it glows). */
 const DRONE_EMISSIVE_BOOST = 4;
 /** Which way the drone model's nose points in the glTF (yaw, radians, added so it faces -Z). */
@@ -65,7 +69,27 @@ function hitboxAssets() {
   return hitboxGeo;
 }
 
-export type EnemyKind = 'crawler' | 'drone';
+export type { EnemyKind };
+
+/** The AI each kind runs (ground chasers / fliers); kinds sharing one differ in model, size and speed. */
+type Base = 'crawler' | 'drone';
+const BASE: Record<EnemyKind, Base> = { crawler: 'crawler', drone: 'drone', crimson: 'drone', spider: 'crawler', tripod: 'crawler' };
+export const ALL_KINDS = Object.keys(BASE) as EnemyKind[];
+const flies = (k: EnemyKind) => BASE[k] === 'drone';
+
+// Median sRGB housing color shared by the four gunmetal sentinel textures.
+const gunmetal = new THREE.Color(SENTINEL_GUNMETAL);
+const inverseGunmetal = new THREE.Color(1 / gunmetal.r, 1 / gunmetal.g, 1 / gunmetal.b);
+
+/** One live sRGB housing swatch for the sentinel enemy family. */
+export const enemySkinColors = { sentinel: SENTINEL_GUNMETAL };
+// Earlier console commands used the model name. They now edit the same family swatch.
+for (const kind of ALL_KINDS.filter(supportsEnemySkin)) {
+  Object.defineProperty(enemySkinColors, kind, {
+    get: () => enemySkinColors.sentinel,
+    set: (color: number) => { enemySkinColors.sentinel = color; },
+  });
+}
 
 export const enemyTuning = {
   crawler: {
@@ -146,7 +170,34 @@ export const enemyTuning = {
   senseInterval: 0.25,
 };
 
-type SpawnDef = Extract<Entity, { type: 'enemySpawn' }>;
+/** Ground kinds: the crawler's tuning with a bigger hit sphere (and a slower walk for the tripod). */
+const GROUND_TUNING = {
+  crawler: enemyTuning.crawler,
+  spider: { ...enemyTuning.crawler, radius: 0.7 },
+  tripod: { ...enemyTuning.crawler, radius: 0.95, speed: enemyTuning.crawler.speed * 0.55, patrolSpeed: enemyTuning.crawler.patrolSpeed * 0.55 },
+};
+const groundTune = (k: EnemyKind) => GROUND_TUNING[k as keyof typeof GROUND_TUNING] ?? GROUND_TUNING.crawler;
+const authored: Partial<Record<EnemyKind, EnemyProfile>> = {};
+const radiusOf = (k: EnemyKind) => authored[k]?.radius ?? (flies(k) ? enemyTuning.drone.radius : groundTune(k).radius);
+const speedOf = (k: EnemyKind) => authored[k]?.speed ?? (flies(k) ? enemyTuning.drone.speed : groundTune(k).speed);
+const patrolSpeedOf = (k: EnemyKind) => authored[k]?.patrolSpeed ?? (flies(k) ? enemyTuning.drone.patrolSpeed : groundTune(k).patrolSpeed);
+const cooldownOf = (k: EnemyKind) => authored[k]?.cooldown ?? enemyTuning.drone.fireInterval;
+const tuningOf = (k: EnemyKind) => enemyTuning[BASE[k]];
+
+/**
+ * Models (art/characters). Fliers are one instanced mesh per kind (`width` = wingspan). Ground kinds are rigged:
+ * one clone per enemy with an AnimationMixer ("Walk" and "Fire"), `scale` on top of the model's own size.
+ * `yaw`: added so the model's front (its eye) faces -Z, like every entity.
+ */
+const MODELS: Record<EnemyKind, { url?: string; width?: number; scale?: number; yaw: number; emissive: number }> = {
+  crawler: { yaw: 0, emissive: 1 },
+  drone: { url: droneModelUrl, width: DRONE_MODEL_WIDTH, yaw: Math.PI, emissive: DRONE_EMISSIVE_BOOST },
+  crimson: { url: crimsonModelUrl, width: DRONE_MODEL_WIDTH, yaw: Math.PI, emissive: DRONE_EMISSIVE_BOOST },
+  spider: { url: spiderModelUrl, scale: 1.25, yaw: Math.PI, emissive: DRONE_EMISSIVE_BOOST },
+  tripod: { url: tripodModelUrl, scale: 1.15, yaw: Math.PI, emissive: DRONE_EMISSIVE_BOOST },
+};
+
+type SpawnDef = Extract<Entity, { type: 'enemySpawn' | 'enemy' }>;
 type PickupItem = Extract<Entity, { type: 'pickup' }>['item'];
 interface Drop {
   item: PickupItem;
@@ -158,14 +209,22 @@ export type Patrol =
   | { kind: 'volume'; center: THREE.Vector3; size: THREE.Vector3; quat: THREE.Quaternion; wait: [number, number] };
 
 export interface SpawnOptions {
+  skinColor?: number;
   /** Starts aware of the player (default: true without a spawner, false for spawner waves). */
   aware?: boolean;
   patrol?: Patrol | null;
   /** Notice distance (m). */
   aggro?: number;
+  /** Never moves, notices or shoots (a display enemy). */
+  frozen?: boolean;
+  /** Use `at` as the position (feet for ground kinds, body for fliers) instead of finding the ground / hover height. */
+  exact?: boolean;
+  /** Facing (radians, -Z forward at 0). */
+  yaw?: number;
 }
 
 interface Enemy {
+  skinColor?: number;
   id: string;
   kind: EnemyKind;
   hp: number;
@@ -175,6 +234,8 @@ interface Enemy {
   shape: number;
   /** Drone wing box (second shape on the same body). */
   wing?: number;
+  /** Placed with ai "idle": never moves, notices or shoots. */
+  frozen: boolean;
   spawner: string | null;
   fireT: number;
   hover: number;
@@ -241,6 +302,26 @@ interface SpawnerState {
 
 const CAPACITY = 256;
 
+/** A rigged enemy model: one clone per enemy, drawn instead of an instance. */
+interface Rig {
+  overrideMaterial?: THREE.MeshStandardNodeMaterial;
+  root: THREE.Group;
+  holder: THREE.Group;
+  mixer: THREE.AnimationMixer;
+  walk: THREE.AnimationAction;
+  fire: THREE.AnimationAction | null;
+  meshes: THREE.Mesh[];
+}
+interface RigTemplate {
+  scene: THREE.Object3D;
+  clips: THREE.AnimationClip[];
+  scale: number;
+  /** Model-space offset that puts its feet on the ground and its middle over the origin. */
+  center: THREE.Vector3;
+  minY: number;
+  yaw: number;
+}
+
 function mulberry32(seed: number) {
   return () => {
     seed |= 0;
@@ -263,11 +344,19 @@ export class EnemySystem {
   private nextId = 1;
   private rng = mulberry32(7);
   private meshes: Record<EnemyKind, THREE.InstancedMesh>;
+  /** Rigged model templates (ground sentinels) and the clones in play; kinds with a template skip the instanced placeholder. */
+  private templates = new Map<EnemyKind, RigTemplate>();
+  private rigs = new Map<string, Rig>();
+  /** Kinds whose instanced placeholder has been swapped for the real model. */
+  private modelReady = new Set<EnemyKind>();
+  private skins = new Map<EnemyKind, { material: THREE.MeshStandardNodeMaterial; applied: number }>();
+  /** Placed `enemy` entities: the live enemy (if any), what it was built from, and the respawn time. */
+  private placed = new Map<string, { id: string | null; sig: string; pose: string; readyAt: number }>();
   private dummy = new THREE.Object3D();
+  private tint = new THREE.Color();
   private white = new THREE.Color(0xffffff);
   /** Instance color of a flashing model (> 1 brightens its textured base color). */
   private hot = new THREE.Color(4, 4, 4);
-  private modelLoaded = false;
   /** Outline each enemy's hitboxes (debug): body sphere, and the drone's wing box. Toggled with H in dev builds. */
   hitboxes = false;
   private hitboxViews = new Map<string, THREE.Group>();
@@ -287,40 +376,199 @@ export class EnemySystem {
       scene.add(m);
       return m;
     };
-    this.meshes = {
-      crawler: make(new THREE.IcosahedronGeometry(enemyTuning.crawler.radius, 0), enemyTuning.crawler.color),
-      drone: make(new THREE.OctahedronGeometry(enemyTuning.drone.radius, 0), enemyTuning.drone.color),
-    };
+    const meshes = {} as Record<EnemyKind, THREE.InstancedMesh>;
+    for (const k of ALL_KINDS) {
+      // Placeholders until the models load (and for kinds whose model failed to)
+      const geo = flies(k) ? new THREE.OctahedronGeometry(enemyTuning.drone.radius, 0) : new THREE.IcosahedronGeometry(radiusOf(k), 0);
+      meshes[k] = make(geo, tuningOf(k).color);
+    }
+    this.meshes = meshes;
     combat.addTargets(this.provider());
   }
 
+  private addBodySphere(kind: EnemyKind, body: number) {
+    return this.physics.addSphere(body, radiusOf(kind), { category: ENEMY_CATEGORY, density: 0 }, { x: 0, y: bodyY({ kind }), z: 0 });
+  }
+
+  private addWingBox(kind: EnemyKind, body: number) {
+    return this.physics.addBox(body, DRONE_WING_HALF, { category: ENEMY_CATEGORY, density: 0 },
+      { p: { x: 0, y: droneWingY(kind), z: 0 }, q: { x: 0, y: 0, z: 0, w: 1 } });
+  }
+
+  profile(kind: EnemyKind): EnemyProfile {
+    return {
+      scale: authored[kind]?.scale ?? 1, radius: radiusOf(kind), speed: speedOf(kind), patrolSpeed: patrolSpeedOf(kind),
+      ...(flies(kind) ? { cooldown: [...cooldownOf(kind)] as [number, number] } : {}),
+    };
+  }
+
+  get sentinelSkinColor() { return enemySkinColors.sentinel; }
+  set sentinelSkinColor(color: number) { enemySkinColors.sentinel = color; }
+
+  savedProfiles() { return { sentinelSkinColor: this.sentinelSkinColor, profiles: structuredClone(authored) }; }
+
+  setProfile(kind: EnemyKind, profile: EnemyProfile) {
+    EnemyProfiles.parse({ [kind]: profile });
+    const previousRadius = radiusOf(kind);
+    authored[kind] = structuredClone(profile);
+    if (previousRadius === profile.radius) return;
+    for (const e of this.enemies.values()) {
+      if (e.kind !== kind) continue;
+      this.byShape.delete(e.shape);
+      this.physics.destroyShape(e.shape);
+      e.shape = this.addBodySphere(kind, e.body);
+      this.byShape.set(e.shape, e.id);
+      if (e.wing !== undefined) {
+        this.byShape.delete(e.wing);
+        this.physics.destroyShape(e.wing);
+        e.wing = this.addWingBox(kind, e.body);
+        this.byShape.set(e.wing, e.id);
+      } else {
+        e.pos.y += profile.radius - previousRadius;
+        e.home.y += profile.radius - previousRadius;
+        this.physics.setTransform(e.body, e.pos, { x: 0, y: 0, z: 0, w: 1 });
+      }
+      this.hitboxViews.get(e.id)?.removeFromParent();
+      this.hitboxViews.delete(e.id);
+    }
+  }
+
+  /** The preview owns its pose and mixer. Geometry and textures are shared with the game. */
+  preview(kind: EnemyKind) {
+    const t = this.templates.get(kind);
+    const root = new THREE.Group();
+    if (t) {
+      const clone = SkeletonUtils.clone(t.scene);
+      clone.position.sub(t.center);
+      root.add(clone);
+      root.scale.setScalar(t.scale);
+    } else {
+      const m = this.meshes[kind];
+      root.add(new THREE.Mesh(m.geometry, m.material));
+      root.rotation.y = -MODELS[kind].yaw; // undo the flier’s baked gameplay heading for the front preview
+    }
+    let surface: THREE.MeshStandardNodeMaterial | THREE.MeshBasicMaterial | undefined;
+    root.traverse((object) => {
+      const m = object as THREE.Mesh;
+      if (!m.isMesh) return;
+      surface ??= (m.material as THREE.MeshStandardNodeMaterial | THREE.MeshBasicMaterial).clone();
+      m.material = surface;
+    });
+    if (!this.modelReady.has(kind)) surface?.color.setHex(tuningOf(kind).color);
+    return { root, clips: t?.clips ?? [],
+      setColor: (hex: number) => surface?.color.setHex(hex).multiply(inverseGunmetal),
+      dispose: () => {
+        surface?.dispose();
+        root.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) (o as THREE.SkinnedMesh).skeleton.dispose(); });
+      },
+    };
+  }
+
   /**
-   * Swap the drone's placeholder octahedron for the Sentinel model (art/characters/enemy-sentinel-game.glb).
-   * Await before the shader warm-up so its material compiles behind the loading screen.
+   * Load the Sentinel models (art/characters) and swap them in for the placeholders. Await before the shader warm-up so
+   * their materials compile behind the loading screen. A model that fails to load keeps its placeholder.
    */
   async load() {
-    const gltf = await new GLTFLoader().loadAsync(droneModelUrl);
+    await Promise.all(
+      ALL_KINDS.filter((k) => MODELS[k].url).map((k) =>
+        this.loadModel(k).catch((err) => console.error(`[enemies] ${k} model failed to load`, err)),
+      ),
+    );
+  }
+
+  private async loadModel(kind: EnemyKind) {
+    const def = MODELS[kind];
+    const gltf = await new GLTFLoader().loadAsync(def.url!);
     gltf.scene.updateMatrixWorld(true);
     let mesh: THREE.Mesh | undefined;
     gltf.scene.traverse((o) => {
       if (!mesh && (o as THREE.Mesh).isMesh) mesh = o as THREE.Mesh;
     });
-    if (!mesh) throw new Error('enemy-sentinel-game.glb has no mesh');
-    const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
-    geo.computeBoundingBox();
-    const box = geo.boundingBox!;
-    const size = box.getSize(new THREE.Vector3());
-    const center = box.getCenter(new THREE.Vector3());
-    geo.translate(-center.x, -center.y, -center.z);
-    geo.rotateY(Math.PI); // the eye is on the model's +Z side; entities face -Z (like the camera yaw)
-    geo.scale(...(new Array(3).fill(DRONE_MODEL_WIDTH / Math.max(size.x, size.z)) as [number, number, number]));
-    const drone = this.meshes.drone;
-    drone.geometry.dispose(); // the placeholder is only used here
-    drone.geometry = geo;
-    // Instance color multiplies the base color: white = as authored; the hit flash pushes it above 1
-    drone.material = pbrCharacterMaterial(mesh.material as THREE.MeshStandardMaterial, DRONE_EMISSIVE_BOOST);
-    for (let i = 0; i < CAPACITY; i++) drone.setColorAt(i, this.white);
-    this.modelLoaded = true;
+    if (!mesh) throw new Error(`${kind} model has no mesh`);
+    const material = pbrCharacterMaterial(mesh.material as THREE.MeshStandardMaterial, def.emissive);
+    if (supportsEnemySkin(kind) && (mesh as THREE.SkinnedMesh).isSkinnedMesh) {
+      this.skins.set(kind, { material, applied: SENTINEL_GUNMETAL });
+      this.updateSkinColors();
+    }
+    if (!(mesh as THREE.SkinnedMesh).isSkinnedMesh) {
+      // Static flier: bake into one geometry, centered, scaled to the wingspan, front toward -Z
+      const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+      geo.computeBoundingBox();
+      const box = geo.boundingBox!;
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      geo.translate(-center.x, -center.y, -center.z);
+      geo.rotateY(def.yaw);
+      const k = (def.width ?? 1) / Math.max(size.x, size.z);
+      geo.scale(k, k, k);
+      const im = this.meshes[kind];
+      im.geometry.dispose(); // the placeholder is only used here
+      im.geometry = geo;
+      // Instance color multiplies the base color: white = as authored; the hit flash pushes it above 1
+      im.material = material;
+      for (let i = 0; i < CAPACITY; i++) im.setColorAt(i, this.white);
+    } else {
+      // Rigged ground kind: keep the scene as a template to clone per enemy
+      const box = new THREE.Box3().setFromObject(gltf.scene);
+      const center = box.getCenter(new THREE.Vector3());
+      gltf.scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) {
+          m.material = material;
+          m.frustumCulled = false; // skinned bounds don't follow the animation
+        }
+      });
+      this.templates.set(kind, { scene: gltf.scene, clips: gltf.animations, scale: def.scale ?? 1, center, minY: box.min.y, yaw: def.yaw });
+    }
+    this.modelReady.add(kind);
+  }
+
+  /** Clone the template for `e` (a rigged kind whose model has loaded). */
+  private makeRig(e: Enemy) {
+    const t = this.templates.get(e.kind);
+    if (!t || this.rigs.has(e.id)) return;
+    const model = SkeletonUtils.clone(t.scene);
+    model.position.set(-t.center.x, 0, -t.center.z);
+    const holder = new THREE.Group();
+    holder.rotation.y = t.yaw;
+    holder.scale.setScalar(t.scale);
+    holder.position.y = -radiusOf(e.kind) - t.minY * t.scale; // feet on the ground: the hit sphere's center is `radius` above it
+    holder.add(model);
+    const root = new THREE.Group();
+    root.add(holder);
+    root.position.copy(e.pos);
+    const mixer = new THREE.AnimationMixer(model);
+    const clip = (n: string) => t.clips.find((c) => c.name.toLowerCase() === n);
+    const walkClip = clip('walk') ?? t.clips[0];
+    const fireClip = clip('fire');
+    const walk = mixer.clipAction(walkClip);
+    walk.play();
+    walk.paused = true;
+    const fire = fireClip ? mixer.clipAction(fireClip) : null;
+    if (fire) {
+      fire.play();
+      fire.weight = 0;
+      fire.paused = true;
+    }
+    const meshes: THREE.Mesh[] = [];
+    model.traverse((o) => (o as THREE.Mesh).isMesh && meshes.push(o as THREE.Mesh));
+    this.scene.add(root);
+    this.rigs.set(e.id, { root, holder, mixer, walk, fire, meshes });
+    this.applyRigSkin(e);
+  }
+
+  private applyRigSkin(e: Enemy) {
+    const rig = this.rigs.get(e.id);
+    if (!rig || !supportsEnemySkin(e.kind)) return;
+    const shared = this.skins.get(e.kind)!.material;
+    if (e.skinColor !== undefined) {
+      rig.overrideMaterial ??= shared.clone();
+      rig.overrideMaterial.color.setHex(e.skinColor).multiply(inverseGunmetal);
+    } else {
+      rig.overrideMaterial?.dispose();
+      rig.overrideMaterial = undefined;
+    }
+    for (const mesh of rig.meshes) mesh.material = rig.overrideMaterial ?? shared;
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -332,6 +580,7 @@ export class EnemySystem {
     for (const b of this.bolts) this.combat.vfx.remove(b.mesh);
     this.bolts = [];
     this.spawners.clear();
+    this.placed.clear();
   }
 
   /** Spawn `count` enemies around a point (spawners and tools). Returns their ids. */
@@ -342,29 +591,29 @@ export class EnemySystem {
       const r = Math.sqrt(this.rng()) * radius;
       const p = new THREE.Vector3(at.x + Math.cos(a) * r, at.y, at.z + Math.sin(a) * r);
       const ground = this.groundBelow(p.clone().setY(at.y + 10), 40);
-      const t = enemyTuning[kind];
-      if (kind === 'crawler') p.y = (ground ?? at.y) + t.radius;
+      const t = tuningOf(kind);
+      const rad = radiusOf(kind);
+      if (opts.exact) p.copy(at).y += flies(kind) ? 0 : rad;
+      else if (!flies(kind)) p.y = (ground ?? at.y) + rad;
       else p.y = (ground ?? at.y) + enemyTuning.drone.hover[1];
       const id = `${kind}-${this.nextId++}`;
       const body = this.physics.createBody(BodyType.Kinematic, p);
-      const shape = this.physics.addSphere(body, t.radius, { category: ENEMY_CATEGORY, density: 0 }, { x: 0, y: bodyY({ kind }), z: 0 });
-      const wing =
-        kind === 'drone'
-          ? this.physics.addBox(body, DRONE_WING_HALF, { category: ENEMY_CATEGORY, density: 0 }, { p: { x: 0, y: droneWingY(), z: 0 }, q: { x: 0, y: 0, z: 0, w: 1 } })
-          : undefined;
+      const shape = this.addBodySphere(kind, body);
+      const wing = flies(kind) ? this.addWingBox(kind, body) : undefined;
       const spread = Math.min(radius, 2);
       const e: Enemy = {
-        id, kind, hp: t.hp, pos: p, vel: new THREE.Vector3(), body, shape, wing, spawner,
-        fireT: this.between(enemyTuning.drone.fireInterval), hover: this.between(enemyTuning.drone.hover),
+        id, kind, skinColor: opts.skinColor, hp: t.hp, pos: p, vel: new THREE.Vector3(), body, shape, wing, frozen: opts.frozen ?? false, spawner,
+        fireT: this.between(cooldownOf(kind)), hover: this.between(enemyTuning.drone.hover),
         range: this.between(enemyTuning.drone.range), flash: 0, grounded: false, fuse: -1, charging: -1, shots: 0, shotT: 0, relocate: null,
         aware: opts.aware ?? spawner === null, aggro: opts.aggro ?? 25, senseT: this.rng() * enemyTuning.senseInterval,
         home: p.clone(), patrol: opts.patrol ?? null,
-        offset: new THREE.Vector3((this.rng() * 2 - 1) * spread, kind === 'drone' ? (this.rng() * 2 - 1) * 1 : 0, (this.rng() * 2 - 1) * spread),
+        offset: new THREE.Vector3((this.rng() * 2 - 1) * spread, flies(kind) ? (this.rng() * 2 - 1) * 1 : 0, (this.rng() * 2 - 1) * spread),
         pi: -1, pdir: 1, goal: null, goalT: 0, wait: this.rng() * 1.5,
         anchor: p.clone(), dodge: new THREE.Vector3(), heat: 0, blind: 0,
-        yaw: this.rng() * Math.PI * 2, roll: 0, phase: this.rng() * Math.PI * 2,
+        yaw: opts.yaw ?? this.rng() * Math.PI * 2, roll: 0, phase: this.rng() * Math.PI * 2,
       };
       this.enemies.set(id, e);
+      this.makeRig(e);
       this.byShape.set(shape, id);
       if (wing !== undefined) this.byShape.set(wing, id);
       this.stats.spawned++;
@@ -383,17 +632,24 @@ export class EnemySystem {
     this.byShape.delete(e.shape);
     if (e.wing !== undefined) this.byShape.delete(e.wing);
     this.physics.destroyBody(e.body);
+    const rig = this.rigs.get(id);
+    if (rig) {
+      rig.root.removeFromParent(); // (geometry and material are shared with the template: never disposed)
+      rig.mixer.stopAllAction();
+      rig.overrideMaterial?.dispose();
+      this.rigs.delete(id);
+    }
     this.enemies.delete(id);
     if (e.spawner) this.spawners.get(e.spawner)?.alive.delete(id);
   }
 
   private kill(e: Enemy, byPlayer: boolean) {
-    this.combat.vfx.burst(e.pos, e.kind === 'crawler' ? 1.2 : 1.6, enemyTuning[e.kind].color, 0.25);
+    this.combat.vfx.burst(e.pos, flies(e.kind) ? 1.6 : 1.2, tuningOf(e.kind).color, 0.25);
     if (byPlayer) {
       this.stats.killed++;
       const roll = this.rng();
       let acc = 0;
-      for (const d of enemyTuning[e.kind].drops) {
+      for (const d of tuningOf(e.kind).drops) {
         acc += d.chance;
         if (roll < acc) {
           this.combat.spawnDrop(e.pos.clone(), d.item);
@@ -471,7 +727,7 @@ export class EnemySystem {
   /** The player has been noticed: this enemy and the rest of its wave engage. */
   private alert(e: Enemy) {
     const wake = (o: Enemy) => {
-      if (o.aware) return;
+      if (o.aware || o.frozen) return;
       o.aware = true;
       o.anchor.copy(o.pos);
       o.goal = null;
@@ -556,20 +812,23 @@ export class EnemySystem {
   tick(dt: number) {
     this.time += dt;
     this.updateSpawners();
+    this.syncPlaced(false);
     const playerCenter = new THREE.Vector3(this.player.position.x, this.player.position.y + 0.9, this.player.position.z);
     for (const e of [...this.enemies.values()]) {
-      if (e.kind === 'crawler') this.crawler(e, playerCenter, dt);
-      else this.drone(e, playerCenter, dt);
+      if (e.frozen) e.vel.set(0, 0, 0);
+      else if (flies(e.kind)) this.drone(e, playerCenter, dt);
+      else this.crawler(e, playerCenter, dt);
       if (!this.enemies.has(e.id)) continue;
       if (e.pos.y < -60) {
         this.remove(e.id); // fell out of the world
         continue;
       }
       // Drones turn their wing box with them (the sphere doesn't care)
-      if (e.kind === 'drone') {
+      if (flies(e.kind)) {
         const h = (e.yaw + DRONE_MODEL_YAW) / 2;
         this.physics.setTransform(e.body, e.pos, { x: 0, y: Math.sin(h), z: 0, w: Math.cos(h) });
       } else this.physics.setTransform(e.body, e.pos, { x: 0, y: 0, z: 0, w: 1 });
+      if (!flies(e.kind) && !e.frozen && e.vel.x * e.vel.x + e.vel.z * e.vel.z > 0.09) this.turnToward(e, e.vel.x, e.vel.z, dt);
       e.flash = Math.max(0, e.flash - dt);
     }
     this.stepBolts(dt);
@@ -581,12 +840,12 @@ export class EnemySystem {
   }
 
   private crawler(e: Enemy, target: THREE.Vector3, dt: number) {
-    const t = enemyTuning.crawler;
+    const t = groundTune(e.kind);
     const to = target.clone().sub(e.pos);
     if (!e.aware) {
       this.sense(e, target, dt);
-      const goal = this.patrolGoal(e, t.patrolSpeed, dt, 1, true);
-      const desired = goal ? new THREE.Vector3(goal.x - e.pos.x, 0, goal.z - e.pos.z).setLength(t.patrolSpeed) : new THREE.Vector3();
+      const goal = this.patrolGoal(e, patrolSpeedOf(e.kind), dt, 1, true);
+      const desired = goal ? new THREE.Vector3(goal.x - e.pos.x, 0, goal.z - e.pos.z).setLength(patrolSpeedOf(e.kind)) : new THREE.Vector3();
       this.crawlerMove(e, desired, dt);
       return;
     }
@@ -605,14 +864,14 @@ export class EnemySystem {
     }
 
     // Seek the player on the ground plane
-    this.crawlerMove(e, new THREE.Vector3(to.x, 0, to.z).normalize().multiplyScalar(t.speed), dt);
+    this.crawlerMove(e, new THREE.Vector3(to.x, 0, to.z).normalize().multiplyScalar(speedOf(e.kind)), dt);
   }
 
   /** Steer toward a horizontal velocity: keep apart from other crawlers, slide along walls, follow the ground. */
   private crawlerMove(e: Enemy, desired: THREE.Vector3, dt: number) {
-    const t = enemyTuning.crawler;
+    const t = groundTune(e.kind);
     for (const o of this.enemies.values()) {
-      if (o === e || o.kind !== 'crawler') continue;
+      if (o === e || flies(o.kind)) continue;
       const dx = e.pos.x - o.pos.x,
         dz = e.pos.z - o.pos.z;
       const d2 = dx * dx + dz * dz;
@@ -642,9 +901,9 @@ export class EnemySystem {
 
     // Follow the ground (snap up small steps/slopes, fall off edges)
     const next = e.pos.clone().addScaledVector(e.vel, dt);
-    const ground = this.groundBelow(next.clone().setY(next.y + 1.2), 1.2 + t.radius + 1.0);
-    if (ground !== null && next.y - t.radius <= ground + 0.3) {
-      next.y = ground + t.radius;
+    const ground = this.groundBelow(next.clone().setY(next.y + 1.2), 1.2 + radiusOf(e.kind) + 1.0);
+    if (ground !== null && next.y - radiusOf(e.kind) <= ground + 0.3) {
+      next.y = ground + radiusOf(e.kind);
       e.vel.y = 0;
       e.grounded = true;
     } else {
@@ -660,7 +919,7 @@ export class EnemySystem {
       next.x = e.pos.x;
       next.z = e.pos.z;
     }
-    e.roll += Math.hypot(next.x - e.pos.x, next.z - e.pos.z) / t.radius;
+    e.roll += Math.hypot(next.x - e.pos.x, next.z - e.pos.z) / radiusOf(e.kind);
     e.pos.copy(next);
   }
 
@@ -745,14 +1004,14 @@ export class EnemySystem {
     const hold = e.anchor.clone();
     hold.y += Math.sin(this.time * 1.3 + e.phase) * 0.2;
     const desired = hold.sub(e.pos).multiplyScalar(1.2);
-    if (desired.length() > t.speed) desired.setLength(t.speed);
+    if (desired.length() > speedOf(e.kind)) desired.setLength(speedOf(e.kind));
     this.steer(e, desired, t.accel, dt);
     this.turnToward(e, target.x - e.pos.x, target.z - e.pos.z, dt);
 
     // Shoot when it can see the player: glow for `charge` seconds, then a Buffer Overflow burst
     e.fireT -= dt;
     if (!firing && e.fireT <= 0) {
-      e.fireT = this.between(t.fireInterval);
+      e.fireT = this.between(cooldownOf(e.kind));
       if (seen) {
         e.charging = t.charge;
         this.combat.sfx.play('zap');
@@ -787,7 +1046,7 @@ export class EnemySystem {
     const size = w.size * t.plasmaSizeScale;
     this.bolts.push({
       origin: e.pos.clone(),
-      pos: e.pos.clone().addScaledVector(aim, t.radius + 0.1),
+      pos: e.pos.clone().addScaledVector(aim, radiusOf(e.kind) + 0.1),
       vel: aim.multiplyScalar(speed),
       life: w.life,
       mesh: this.combat.vfx.projectile(size, w.color),
@@ -831,7 +1090,7 @@ export class EnemySystem {
     const len2 = line.lengthSq();
     const tmp = new THREE.Vector3();
     for (const o of this.enemies.values()) {
-      if (o === e || o.kind !== 'drone' || !o.aware) continue;
+      if (o === e || !flies(o.kind) || !o.aware) continue;
       // Spread: push apart, harder the closer they are (anchors, so two holders settle apart)
       tmp.subVectors(e.anchor, o.anchor);
       let d = tmp.length();
@@ -863,12 +1122,12 @@ export class EnemySystem {
     const t = enemyTuning.drone;
     this.sense(e, target, dt);
     if (e.aware) return;
-    const goal = this.patrolGoal(e, t.patrolSpeed, dt, 1.2, false);
+    const goal = this.patrolGoal(e, patrolSpeedOf(e.kind), dt, 1.2, false);
     const desired = new THREE.Vector3();
     if (goal) {
       desired.subVectors(goal, e.pos);
       const d = desired.length();
-      desired.setLength(Math.min(t.patrolSpeed, d * 0.8)); // ease in
+      desired.setLength(Math.min(patrolSpeedOf(e.kind), d * 0.8)); // ease in
       const ground = this.groundBelow(e.pos.clone().setY(e.pos.y + 0.5), 30);
       if (ground !== null && e.pos.y < ground + 2) desired.y = Math.max(desired.y, 1.5);
       if (this.physics.raycast(e.pos, desired.clone().setLength(1.5), NO_ENEMIES)) {
@@ -979,7 +1238,7 @@ export class EnemySystem {
     const lx = dx * Math.cos(a) + dz * Math.sin(a);
     const lz = -dx * Math.sin(a) + dz * Math.cos(a);
     const h = DRONE_WING_HALF;
-    return Math.hypot(Math.max(Math.abs(lx) - h.x, 0), Math.max(Math.abs(p.y - e.pos.y - droneWingY()) - h.y, 0), Math.max(Math.abs(lz) - h.z, 0));
+    return Math.hypot(Math.max(Math.abs(lx) - h.x, 0), Math.max(Math.abs(p.y - e.pos.y - droneWingY(e.kind)) - h.y, 0), Math.max(Math.abs(lz) - h.z, 0));
   }
 
   private provider(): TargetProvider {
@@ -987,7 +1246,7 @@ export class EnemySystem {
       targets: () => {
         const out: CombatTarget[] = [];
         for (const e of this.enemies.values()) {
-          const r = enemyTuning[e.kind].radius;
+          const r = radiusOf(e.kind);
           out.push({
             id: e.id,
             center: () => e.pos.clone().setY(e.pos.y + bodyY(e)),
@@ -1009,7 +1268,7 @@ export class EnemySystem {
         e.flash = 0.08;
         if (e.hp > 0) {
           this.alert(e);
-          if (e.kind === 'drone') e.heat = Math.min(enemyTuning.drone.dodgeHeatMax, e.heat + enemyTuning.drone.dodgeHeat);
+          if (flies(e.kind) && !e.frozen) e.heat = Math.min(enemyTuning.drone.dodgeHeatMax, e.heat + enemyTuning.drone.dodgeHeat);
           return { dealt, killed: false };
         }
         this.kill(e, true);
@@ -1021,43 +1280,160 @@ export class EnemySystem {
   // ---------------------------------------------------------------------------------------------
   // Render
 
+  private updateSkinColors() {
+    for (const skin of this.skins.values()) {
+      const color = this.sentinelSkinColor;
+      if (color === skin.applied) continue;
+      // Scale relative to the authored gunmetal so bright swatches can lift the dark albedo.
+      skin.material.color.setHex(color).multiply(inverseGunmetal);
+      skin.applied = color;
+    }
+  }
+
   render(dt: number) {
-    const counts: Record<EnemyKind, number> = { crawler: 0, drone: 0 };
+    this.updateSkinColors();
+    const counts = Object.fromEntries(ALL_KINDS.map((k) => [k, 0])) as Record<EnemyKind, number>;
     for (const e of this.enemies.values()) {
-      const m = this.meshes[e.kind];
-      const i = counts[e.kind]++;
-      if (i >= CAPACITY) continue;
-      this.dummy.position.copy(e.pos);
-      if (e.kind === 'drone') {
-        // Bank a little into its sideways drift
-        const side = e.vel.x * Math.cos(e.yaw) - e.vel.z * Math.sin(e.yaw);
-        this.dummy.rotation.set(0, e.yaw + DRONE_MODEL_YAW, THREE.MathUtils.clamp(-side * 0.06, -0.3, 0.3), 'YXZ');
-      } else this.dummy.rotation.set(e.roll, Math.atan2(e.vel.x, e.vel.z), 0, 'YXZ'); // tumbling roll
-      // Telegraphs: an armed crawler swells and strobes; a charging drone pulses white
+      const fl = flies(e.kind);
+      const base = tuningOf(e.kind);
+      // Telegraphs: an armed ground enemy swells and strobes; a charging flier pulses white
       let scale = 1;
       let blink = false;
+      let firing = false;
       if (e.fuse >= 0) {
         const k = 1 - e.fuse / enemyTuning.crawler.fuse;
         scale = 1 + k * 0.6;
         blink = Math.floor(this.time * 20) % 2 === 0;
+        firing = true;
       } else if (e.charging >= 0) {
         scale = 1 + (1 - e.charging / enemyTuning.drone.charge) * 0.35;
         blink = Math.floor(this.time * 14) % 2 === 0;
+        firing = true;
       }
-      this.dummy.scale.setScalar(scale);
+      const hot = e.flash > 0 || blink;
+
+      const rig = this.rigs.get(e.id);
+      if (rig) {
+        // Rigged model: pose it, walk when moving (stands still frozen in the first frame of "Walk"), "Fire" while telegraphing
+        rig.root.position.copy(e.pos);
+        rig.root.rotation.y = e.yaw;
+        const size = authored[e.kind]?.scale ?? 1;
+        rig.root.scale.setScalar(scale);
+        const template = this.templates.get(e.kind)!;
+        rig.holder.scale.setScalar(template.scale * size);
+        rig.holder.position.y = -radiusOf(e.kind) - template.minY * template.scale * size;
+        const speed = Math.hypot(e.vel.x, e.vel.z);
+        const useFire = firing && rig.fire !== null;
+        rig.walk.paused = useFire || speed < 0.2;
+        rig.walk.weight = useFire ? 0 : 1;
+        rig.walk.timeScale = THREE.MathUtils.clamp(speed / Math.max(groundTune(e.kind).speed * 0.5, 0.1), 0.5, 2);
+        if (rig.fire) {
+          rig.fire.paused = !useFire;
+          rig.fire.weight = useFire ? 1 : 0;
+        }
+        rig.mixer.update(dt);
+        for (const m of rig.meshes) m.userData.flash = hot ? 0.6 : 0;
+        continue;
+      }
+
+      const m = this.meshes[e.kind];
+      const i = counts[e.kind]++;
+      if (i >= CAPACITY) continue;
+      this.dummy.position.copy(e.pos);
+      if (fl) {
+        // Bank a little into its sideways drift
+        const side = e.vel.x * Math.cos(e.yaw) - e.vel.z * Math.sin(e.yaw);
+        this.dummy.rotation.set(0, e.yaw + DRONE_MODEL_YAW, THREE.MathUtils.clamp(-side * 0.06, -0.3, 0.3), 'YXZ');
+      } else this.dummy.rotation.set(e.roll, Math.atan2(e.vel.x, e.vel.z), 0, 'YXZ'); // tumbling roll (placeholder)
+      this.dummy.scale.setScalar(scale * (authored[e.kind]?.scale ?? 1));
       this.dummy.updateMatrix();
       m.setMatrixAt(i, this.dummy.matrix);
-      if (e.kind === 'drone' && this.modelLoaded) m.setColorAt(i, e.flash > 0 || blink ? this.hot : this.white);
-      else m.setColorAt(i, e.flash > 0 || blink ? this.white : new THREE.Color(enemyTuning[e.kind].color));
+      if (this.modelReady.has(e.kind) && supportsEnemySkin(e.kind)) {
+        this.tint.setHex(e.skinColor ?? this.sentinelSkinColor).multiply(inverseGunmetal);
+        if (hot) this.tint.multiply(this.hot);
+        m.setColorAt(i, this.tint);
+      } else if (this.modelReady.has(e.kind)) {
+        m.setColorAt(i, hot ? this.hot : this.white);
+      } else {
+        m.setColorAt(i, hot ? this.white : this.tint.setHex(base.color));
+      }
     }
-    for (const kind of ['crawler', 'drone'] as EnemyKind[]) {
+    for (const kind of ALL_KINDS) {
       const m = this.meshes[kind];
       m.count = Math.min(counts[kind], CAPACITY);
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
     }
     this.drawHitboxes();
-    void dt;
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Placed enemies (`enemy` entities)
+
+  /**
+   * Keep the `enemy` entities' live enemies in step with the world. In play they spawn near the player; in the editor
+   * (`editing`) every one is shown, follows the entity as it is moved, and is rebuilt when its kind or AI changes.
+   */
+  syncPlaced(editing: boolean) {
+    const feet = this.player.position;
+    const seen = new Set<string>();
+    for (const { key, def } of this.world.entities()) {
+      if (def.type !== 'enemy') continue;
+      seen.add(key);
+      const skinColor = supportsEnemySkin(def.enemy) && def.skinColor !== undefined ? colorNumber(def.skinColor) : undefined;
+      const sig = [def.enemy, def.ai, def.patrol, def.aggro].join('|');
+      const pose = [...def.position, def.rotation[1]].join(',');
+      let st = this.placed.get(key);
+      if (!st) {
+        st = { id: null, sig, pose, readyAt: 0 };
+        this.placed.set(key, st);
+      }
+      const live = st.id ? this.enemies.get(st.id) : undefined;
+      if (live && st.sig !== sig) {
+        this.remove(live.id);
+        st.id = null;
+      } else if (live) {
+        if (live.skinColor !== skinColor) {
+          live.skinColor = skinColor;
+          this.applyRigSkin(live);
+        }
+        if (st.pose !== pose) {
+          // Moved (editor gizmo): follow in place
+          st.pose = pose;
+          live.pos.set(def.position[0], def.position[1] + (flies(live.kind) ? 0 : radiusOf(live.kind)), def.position[2]);
+          live.home.copy(live.pos);
+          live.anchor.copy(live.pos);
+          live.yaw = (def.rotation[1] * Math.PI) / 180;
+          this.physics.setTransform(live.body, live.pos, { x: 0, y: Math.sin((live.yaw + DRONE_MODEL_YAW) / 2), z: 0, w: Math.cos((live.yaw + DRONE_MODEL_YAW) / 2) });
+        }
+        continue;
+      } else if (st.id) {
+        // Killed
+        st.id = null;
+        st.readyAt = def.respawn > 0 ? this.time + def.respawn : Infinity;
+      }
+      st.sig = sig;
+      st.pose = pose;
+      if (!editing) {
+        if (this.time < st.readyAt) continue;
+        if (Math.hypot(feet.x - def.position[0], feet.y - def.position[1], feet.z - def.position[2]) > def.activation) continue;
+      }
+      const [id] = this.spawn(def.enemy, new THREE.Vector3(...def.position), 1, 0, null, {
+        exact: true,
+        skinColor,
+        frozen: def.ai === 'idle',
+        aware: def.ai === 'combat',
+        aggro: def.aggro,
+        patrol: def.ai === 'patrol' ? this.resolvePatrol(key, def) : null,
+        yaw: (def.rotation[1] * Math.PI) / 180,
+      });
+      st.id = id;
+    }
+    for (const [key, st] of this.placed) {
+      if (seen.has(key)) continue;
+      if (st.id) this.remove(st.id);
+      this.placed.delete(key);
+    }
   }
 
   private drawHitboxes() {
@@ -1074,13 +1450,13 @@ export class EnemySystem {
         const a = hitboxAssets();
         g = new THREE.Group();
         const sphere = new THREE.LineSegments(a.sphere, a.material);
-        sphere.scale.setScalar(enemyTuning[e.kind].radius);
+        sphere.scale.setScalar(radiusOf(e.kind));
         sphere.position.y = bodyY(e);
         g.add(sphere);
         if (e.wing !== undefined) {
           const wing = new THREE.LineSegments(a.box, a.material);
           wing.scale.set(DRONE_WING_HALF.x * 2, DRONE_WING_HALF.y * 2, DRONE_WING_HALF.z * 2);
-          wing.position.y = droneWingY();
+          wing.position.y = droneWingY(e.kind);
           g.add(wing);
         }
         g.traverse((o) => ((o.frustumCulled = false), (o.renderOrder = 999)));
@@ -1088,13 +1464,13 @@ export class EnemySystem {
         this.hitboxViews.set(e.id, g);
       }
       g.position.copy(e.pos);
-      g.rotation.set(0, e.kind === 'drone' ? e.yaw + DRONE_MODEL_YAW : 0, 0);
+      g.rotation.set(0, flies(e.kind) ? e.yaw + DRONE_MODEL_YAW : 0, 0);
     }
   }
 
   /** Spawner entities' editor markers and spawner state (tools). */
   state() {
-    const byKind = { crawler: 0, drone: 0 };
+    const byKind = Object.fromEntries(ALL_KINDS.map((k) => [k, 0])) as Record<EnemyKind, number>;
     let aware = 0;
     for (const e of this.enemies.values()) byKind[e.kind]++, (aware += +e.aware);
     const list = [...this.enemies.values()].map((e) => ({ id: e.id, pos: e.pos.toArray().map((n) => +n.toFixed(2)), aware: e.aware, heat: +e.heat.toFixed(2), speed: +e.vel.length().toFixed(2) }));

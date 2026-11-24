@@ -221,10 +221,57 @@ export const PickupEntity = z.object({
  * Enemy spawner: when the player comes within `activation` meters, spawns `count` enemies within
  * `radius`. Once the wave is cleared it can trigger again after `respawn` seconds (0 = once).
  */
+/** Enemy kinds: crawler (ground charger), drone (flyer), and the crimson Sentinels: crimson (flyer), spider and tripod (ground). */
+export const EnemyKind = z.enum(['crawler', 'drone', 'crimson', 'spider', 'tripod']);
+export type EnemyKind = z.infer<typeof EnemyKind>;
+
+/** Opt-in capabilities. Future organic kinds have no skin picker by default. */
+export const supportsEnemySkin = (kind: EnemyKind): kind is 'drone' | 'crimson' | 'spider' | 'tripod' =>
+  kind === 'drone' || kind === 'crimson' || kind === 'spider' || kind === 'tripod';
+
+export const SENTINEL_GUNMETAL = 0x483f42;
+const skinRGB = z.number().int().min(0).max(0xffffff);
+
+export const EnemyProfile = z.strictObject({
+  scale: z.number().positive(),
+  radius: z.number().positive(),
+  speed: z.number().nonnegative(),
+  patrolSpeed: z.number().nonnegative(),
+  cooldown: z.tuple([z.number().nonnegative(), z.number().nonnegative()]).optional(),
+});
+export type EnemyProfile = z.infer<typeof EnemyProfile>;
+export const EnemyProfiles = z.partialRecord(EnemyKind, EnemyProfile).superRefine((profiles, ctx) => {
+  for (const kind of EnemyKind.options) {
+    const p = profiles[kind];
+    if (!p) continue;
+    if ((kind === 'drone' || kind === 'crimson') !== !!p.cooldown ||
+        (p.cooldown && p.cooldown[0] > p.cooldown[1]))
+      ctx.addIssue({ code: 'custom', path: [kind], message: 'Invalid weapon cooldown range' });
+  }
+});
+
+export const EnemyDefaults = z.strictObject({ sentinelSkinColor: skinRGB, profiles: EnemyProfiles });
+export type EnemyDefaults = z.infer<typeof EnemyDefaults>;
+
+/** Older files saved the skin alongside each kind. Prefer the first customized sentinel swatch. */
+export function parseEnemyDefaults(raw: unknown): EnemyDefaults {
+  if (raw && typeof raw === 'object' && ('profiles' in raw || 'sentinelSkinColor' in raw)) return EnemyDefaults.parse(raw);
+  const legacy = z.partialRecord(EnemyKind, EnemyProfile.extend({ skinColor: skinRGB.optional() })).parse(raw);
+  const profiles: EnemyDefaults['profiles'] = {};
+  let customColor: number | undefined;
+  for (const kind of EnemyKind.options) {
+    if (!legacy[kind]) continue;
+    const { skinColor, ...profile } = legacy[kind];
+    if (supportsEnemySkin(kind) && skinColor !== SENTINEL_GUNMETAL) customColor ??= skinColor;
+    profiles[kind] = profile;
+  }
+  return EnemyDefaults.parse({ sentinelSkinColor: customColor ?? SENTINEL_GUNMETAL, profiles });
+}
+
 export const EnemySpawnEntity = z.object({
   ...base,
   type: z.literal('enemySpawn'),
-  enemy: z.enum(['crawler', 'drone']).default('crawler'),
+  enemy: EnemyKind.default('crawler'),
   count: z.number().int().min(1).max(64).default(6),
   radius: z.number().nonnegative().default(6),
   activation: z.number().positive().default(35),
@@ -236,6 +283,25 @@ export const EnemySpawnEntity = z.object({
   patrol: z.string().default(''),
   /** They notice the player within this many meters (with line of sight), or when hurt. A noticing enemy alerts its wave. */
   aggro: z.number().positive().default(25),
+});
+
+/**
+ * One placed enemy (display, tests, scripted encounters). Faces its rotation (yaw). `ai`: `idle` = frozen in place (never
+ * moves, notices or fires; still takes damage), `patrol` = walks its `patrol` (waypoint / patrolVolume id) or mills about
+ * until it notices the player, `combat` = engaged from the start. Ground enemies stand with their feet at `position`;
+ * fliers hang at it. `respawn` (s) brings it back after it is killed (0 = only when the world resets).
+ */
+export const EnemyEntity = z.object({
+  ...base,
+  type: z.literal('enemy'),
+  enemy: EnemyKind.default('crawler'),
+  skinColor: Color.optional(),
+  ai: z.enum(['idle', 'patrol', 'combat']).default('idle'),
+  patrol: z.string().default(''),
+  aggro: z.number().positive().default(25),
+  /** Spawned while the player is within this many meters (the editor always shows it). */
+  activation: z.number().positive().default(60),
+  respawn: z.number().nonnegative().default(0),
 });
 
 /**
@@ -391,6 +457,7 @@ export const Entity = z.discriminatedUnion('type', [
   WaypointEntity,
   PatrolVolumeEntity,
   BossEntity,
+  EnemyEntity,
   DynamicBoxEntity,
   WaterEntity,
   DialogueTriggerEntity,

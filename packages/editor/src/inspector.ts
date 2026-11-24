@@ -2,7 +2,7 @@
 // get an editor UI without extra code.
 
 import { z } from 'zod';
-import { Entity, colorNumber, type Entity as EntityT } from '@game/engine';
+import { EnemyKind, supportsEnemySkin, Entity, colorNumber, type Entity as EntityT } from '@game/engine';
 
 type JsonSchema = {
   type?: string;
@@ -27,6 +27,7 @@ const entitySchemas: Record<string, JsonSchema> = {};
 }
 
 export interface InspectorCallbacks {
+  defaultSkin?(kind: EnemyKind): number | undefined;
   /** Commit a field change. Throw to show a validation error. */
   patch(id: string, patch: Record<string, unknown>): void;
   rename(from: string, to: string): void;
@@ -35,6 +36,7 @@ export interface InspectorCallbacks {
 }
 
 const LABELS: Record<string, string> = {
+  skinColor: 'Skin color',
   halfWidth: 'half width',
   apex: 'apex height',
   speed: 'speed (m/s)',
@@ -69,7 +71,7 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
   };
 
   for (const [key, prop] of Object.entries(schema.properties ?? {})) {
-    if (key === 'type') continue;
+    if (key === 'type' || (key === 'skinColor' && def.type === 'enemy' && !supportsEnemySkin(def.enemy))) continue;
     const stringList = prop.type === 'array' && prop.items?.type === 'string';
     if (prop.type === 'array' && !prop.prefixItems && !stringList) continue; // lists of objects get custom UIs (e.g. curve points)
     const value = (def as Record<string, unknown>)[key];
@@ -113,15 +115,25 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
     } else if (prop.enum) {
       const sel = document.createElement('select');
       for (const v of prop.enum) sel.append(new Option(String(v), String(v), false, v === value));
-      sel.onchange = () => commit(() => cb.patch(def.id, { [key]: sel.value }));
+      sel.onchange = () => commit(() => cb.patch(def.id, {
+        [key]: sel.value,
+        ...(key === 'enemy' && def.type === 'enemy' && !supportsEnemySkin(EnemyKind.parse(sel.value)) ? { skinColor: undefined } : {}),
+      }));
       field.append(sel);
     } else if (prop.anyOf?.some((s) => s.pattern?.startsWith('^#'))) {
       // color
       const input = document.createElement('input');
       input.type = 'color';
-      input.value = '#' + colorNumber(value as number | string).toString(16).padStart(6, '0');
+      const fallback = def.type === 'enemy' ? cb.defaultSkin?.(def.enemy) : undefined;
+      input.value = '#' + colorNumber((value ?? fallback ?? 0xffffff) as number | string).toString(16).padStart(6, '0');
       input.onchange = () => commit(() => cb.patch(def.id, { [key]: input.value }));
       field.append(input);
+      if (key === 'skinColor' && def.type === 'enemy') {
+        const inherit = button('Use default', 'Inherit the sentinel family skin color');
+        inherit.disabled = value === undefined;
+        inherit.onclick = () => commit(() => cb.patch(def.id, { skinColor: undefined }));
+        field.append(inherit);
+      }
     } else if (prop.type === 'number' || prop.type === 'integer') {
       const input = numberInput(value as number, prop);
       input.onchange = () => commit(() => cb.patch(def.id, { [key]: Number(input.value) }));

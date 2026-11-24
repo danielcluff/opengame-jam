@@ -4,9 +4,9 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { DevBridge, PostFx, World, colorNumber, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
+import { EnemyKind, parseEnemyDefaults, DevBridge, PostFx, World, colorNumber, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 
 const TICK = 1 / 120;
@@ -151,6 +151,14 @@ async function main() {
   combat.respawn();
   combat.onPlayerDeath = (reason) => die(reason);
   const enemies = new EnemySystem(physics, world, player, combat, scene);
+  const defaultsResponse = await fetch('enemies.json', { cache: 'no-store' });
+  if (!defaultsResponse.ok) throw new Error(`Enemy defaults failed to load (${defaultsResponse.status})`);
+  const { profiles, sentinelSkinColor } = parseEnemyDefaults(await defaultsResponse.json());
+  enemies.sentinelSkinColor = sentinelSkinColor;
+  for (const kind of EnemyKind.options) {
+    const profile = profiles[kind];
+    if (profile) enemies.setProfile(kind, profile);
+  }
   if (import.meta.env.DEV && params.get('hitboxes') === '1') enemies.hitboxes = true;
   combat.groundMask = NO_ENEMIES;
   const bosses = new BossSystem(physics, world, player, combat, enemies, scene);
@@ -310,6 +318,9 @@ async function main() {
   function render() {
     doors.updatePrompt(!!editor?.active || !!dialogue.active);
     if (editor?.active) {
+      // Placed `enemy` entities are shown (and follow the gizmo) while editing
+      enemies.syncPlaced(true);
+      enemies.render(lastFrameDt);
       post.render(editor.camera);
       return;
     }
@@ -485,7 +496,7 @@ async function main() {
   loadingStep('loading models');
   await Promise.all([
     companion.load().catch((err) => console.error('[companion] model failed to load', err)),
-    enemies.load().catch((err) => console.error('[enemies] drone model failed to load', err)),
+    enemies.load(),
   ]); // before the warm-up, so its material compiles behind the loading screen
   loadingStep('compiling shaders');
   await new Promise((r) => setTimeout(r, 0)); // let the loading text paint
@@ -635,6 +646,7 @@ async function main() {
   if (import.meta.env.DEV) {
     const { Editor } = await import('@game/editor');
     editor = new Editor({
+      enemies,
       renderer,
       scene,
       physics,
@@ -813,8 +825,13 @@ async function main() {
         return combatState();
       })
       .on('play.run_script', runScript)
-      .on('tuning.get', () => ({ movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, conversation: { ...convCameraTuning }, ...lookState() }))
-      .on('tuning.set', ({ movement, camera: cam, post: postSet, look, companion: comp, conversation }) => {
+      .on('tuning.get', () => ({ movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, enemySkinColors: { ...enemySkinColors }, conversation: { ...convCameraTuning }, ...lookState() }))
+      .on('tuning.set', ({ movement, camera: cam, post: postSet, look, companion: comp, enemySkinColors: skins, conversation }) => {
+        for (const [kind, color] of Object.entries(skins ?? {})) {
+          if (!Object.hasOwn(enemySkinColors, kind) || typeof color !== 'number' || !Number.isInteger(color) || color < 0 || color > 0xffffff)
+            throw new Error(`Invalid sentinel skin color for "${kind}"`);
+          enemySkinColors.sentinel = color;
+        }
         for (const [group, values] of [[companionTuning, comp], [convCameraTuning, conversation]] as const)
           for (const [k, v] of Object.entries(values ?? {})) {
             if (!(k in group)) throw new Error(`Unknown tuning "${k}"`);
@@ -838,7 +855,7 @@ async function main() {
           (cameraTuning as Record<string, number>)[k] = Number(v);
         }
         if (movement?.gravity !== undefined) physics.setGravity({ x: 0, y: -tuning.gravity, z: 0 });
-        return { movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, conversation: { ...convCameraTuning }, ...lookState() };
+        return { movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, enemySkinColors: { ...enemySkinColors }, conversation: { ...convCameraTuning }, ...lookState() };
       })
       .on('screenshot', ({ maxWidth, quality }) => screenshot(maxWidth, quality))
       .on('editor.state', () => editor!.state())
@@ -873,6 +890,8 @@ async function main() {
       props,
       dialogue,
       companion,
+      companionTuning,
+      enemySkinColors,
       progress,
       tutorial,
       gates,

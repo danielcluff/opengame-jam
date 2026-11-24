@@ -3,10 +3,17 @@ export const css = `
 .ed-root * { box-sizing: border-box; }
 .ed-panel { position: absolute; pointer-events: auto; background: rgba(8, 10, 18, 0.92); border: 1px solid #1d3a4a; box-shadow: 0 0 12px rgba(0, 255, 255, 0.08); }
 .ed-toolbar { top: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; padding: 4px; align-items: center; flex-wrap: wrap; max-width: calc(100vw - 16px); }
-.ed-left { top: 8px; left: 8px; bottom: 36px; width: 230px; display: flex; flex-direction: column; }
+.ed-left { top: 8px; left: 8px; bottom: 36px; width: 240px; overflow: auto; }
 .ed-right { top: 8px; right: 8px; width: 300px; max-height: calc(100vh - 52px); overflow: auto; padding: 8px; }
 .ed-status { left: 8px; right: 8px; bottom: 8px; height: 22px; padding: 3px 8px; color: #6aa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ed-section { padding: 6px 8px 2px; color: #0ff; letter-spacing: 0.08em; text-transform: uppercase; font-size: 10px; }
+.ed-left details { border-bottom: 1px solid #1d3a4a; }
+.ed-left summary { cursor: pointer; padding: 7px 8px; }
+.ed-left .ed-list { max-height: 36vh; }
+.ed-left details > select { margin: 4px 8px; width: calc(100% - 16px); }
+.ed-left canvas { display: block; width: 100%; height: auto; }
+.ed-enemy-fields { padding: 4px 8px 8px; }
+.ed-enemy-fields .ed-row { grid-template-columns: 1fr 76px; }
 .ed-palette { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px 8px 8px; }
 .ed-filter { margin: 0 8px 4px; }
 .ed-list { flex: 1; overflow: auto; padding: 0 4px 8px; }

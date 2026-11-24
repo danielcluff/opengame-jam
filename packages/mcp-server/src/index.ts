@@ -197,7 +197,7 @@ server.registerTool(
     description:
       'Add an entity to the live zone. Types: box {size, color?, surface?: default|skate}, ramp {length, halfWidth, angle?}, ' +
       'curveRamp {points: [{p, in?, out?, roll?}] (Bézier anchors, handles relative to p, local to position), closed? (loop back to the first point), profile?: surf|oneSided|flat|halfpipe, halfWidth?, angle?, thickness?, resolution?}, ' +
-      'jumpPad {mode?: target|angled|vertical, target + apex? (target mode), speed? (m/s, angled/vertical), pitch? (deg above horizontal, angled: launches along the pad\'s yaw), radius?}, water {cell?, maxRadius?} (position = source; surface at its height, fills out until geometry stops it), accelZone {size?: [w, h, l] volume centered on position, speed?; boosts along local -Z while overlapped, not solid}, spawn, dummy {health?, respawn?} (training target), boss {boss: garbageCollector, activation? (m)}, enemySpawn {enemy: crawler|drone, count?, radius?, activation? (m), respawn? (s, 0 = once), patrol? (waypoint or patrolVolume id), aggro? (notice distance, m)}, waypoint {next? (waypoint id; a chain that returns to itself loops, else back and forth), wait? (s)} (editor-only patrol point), patrolVolume {size?, wait?: [min, max] s} (enemies wander inside it), pickup {item: health|healthSmall|megaHealth|armorShard|armor|heavyArmor|weapon|ammo, weapon? (for weapon/ammo)}, killPlane {size?: [w, l]} (player dies passing down through it; put it under the map), dynamicBox {size?, density?}. ' +
+      'jumpPad {mode?: target|angled|vertical, target + apex? (target mode), speed? (m/s, angled/vertical), pitch? (deg above horizontal, angled: launches along the pad\'s yaw), radius?}, water {cell?, maxRadius?} (position = source; surface at its height, fills out until geometry stops it), accelZone {size?: [w, h, l] volume centered on position, speed?; boosts along local -Z while overlapped, not solid}, spawn, dummy {health?, respawn?} (training target), boss {boss: garbageCollector, activation? (m)}, enemy {enemy: crawler|drone|crimson|spider|tripod, ai?: idle|patrol|combat (idle = frozen display enemy, default), patrol?, aggro?, activation? (m), respawn? (s)} (one placed enemy, facing its rotation), enemySpawn {enemy: crawler|drone|crimson|spider|tripod, count?, radius?, activation? (m), respawn? (s, 0 = once), patrol? (waypoint or patrolVolume id), aggro? (notice distance, m)}, waypoint {next? (waypoint id; a chain that returns to itself loops, else back and forth), wait? (s)} (editor-only patrol point), patrolVolume {size?, wait?: [min, max] s} (enemies wander inside it), pickup {item: health|healthSmall|megaHealth|armorShard|armor|heavyArmor|weapon|ammo, weapon? (for weapon/ammo)}, killPlane {size?: [w, l]} (player dies passing down through it; put it under the map), dynamicBox {size?, density?}. ' +
       'All need id, type, position; rotation optional. Call zone_save to persist.',
     inputSchema: { entity: z.record(z.string(), z.unknown()), zone: liveZone },
   },
@@ -446,7 +446,7 @@ server.registerTool(
   'enemies_spawn',
   {
     description: 'Spawn enemies for testing: crawler (swarming ground chargers that explode) or drone (flyers that strafe and shoot). Default: 15 m in front (-Z) of the player.',
-    inputSchema: { enemy: z.enum(['crawler', 'drone']).default('crawler'), count: z.number().int().min(1).max(64).default(1), position: xyz.optional(), radius: z.number().min(0).default(3) },
+    inputSchema: { enemy: z.enum(['crawler', 'drone', 'crimson', 'spider', 'tripod']).default('crawler'), count: z.number().int().min(1).max(64).default(1), position: xyz.optional(), radius: z.number().min(0).default(3) },
   },
   (p) => attempt(async () => text(await bridge.call('enemies.spawn', p))),
 );
@@ -496,13 +496,14 @@ server.registerTool(
     description:
       'Change tuning live (not persisted). Keys must exist (see tuning_get). Groups: movement, camera, ' +
       'post {enabled, bloomStrength, bloomRadius, bloomThreshold}, look {minorGrid, majorGrid, rim, base, pulse} (neon surface glow), ' +
-      'companion (follow offset/lag), conversation (conversation camera: blends, shot distances, FOVs, framing).',
+      'enemySkinColors (sentinel: 24-bit RGB shared by drone, crimson, spider, and tripod), companion (skinColor and follow tuning), conversation (conversation camera: blends, shot distances, FOVs, framing).',
     inputSchema: {
       movement: z.record(z.string(), z.number()).optional(),
       camera: z.record(z.string(), z.number()).optional(),
       post: z.record(z.string(), z.union([z.number(), z.boolean()])).optional(),
       look: z.record(z.string(), z.number()).optional(),
       companion: z.record(z.string(), z.number()).optional(),
+      enemySkinColors: z.record(z.string(), z.number().int().min(0).max(0xffffff)).optional(),
       conversation: z.record(z.string(), z.number()).optional(),
     },
   },

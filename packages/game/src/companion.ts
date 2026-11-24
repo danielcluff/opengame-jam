@@ -18,7 +18,17 @@ import { pbrCharacterMaterial } from '@game/engine';
 import modelUrl from '../../../art/characters/companion-sentinel-game.glb?url';
 import type { Physics, Vec3 } from '@game/box3d-wasm';
 
+const skinTint = new THREE.Color(0xffffff);
+
 export const companionTuning = {
+  /** sRGB housing tint (0xRRGGBB). White shows the authored off-white texture. */
+  get skinColor() {
+    return skinTint.getHex();
+  },
+  set skinColor(hex: number) {
+    if (!Number.isInteger(hex) || hex < 0 || hex > 0xffffff) throw new RangeError('skinColor must be a 24-bit RGB integer');
+    skinTint.setHex(hex);
+  },
   /** Where it's happy: horizontal distance from the player (m) ... */
   minRadius: 2,
   maxRadius: 6.5,
@@ -131,7 +141,11 @@ export class Companion {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
       const src = mesh.material as THREE.MeshStandardMaterial;
-      if (!material.has(src)) material.set(src, pbrCharacterMaterial(src, EMISSIVE_BOOST));
+      if (!material.has(src)) {
+        const surface = pbrCharacterMaterial(src, EMISSIVE_BOOST);
+        surface.color = skinTint;
+        material.set(src, surface);
+      }
       mesh.material = material.get(src)!;
       this.meshes.push(mesh);
     });

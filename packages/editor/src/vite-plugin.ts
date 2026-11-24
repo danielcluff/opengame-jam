@@ -7,8 +7,9 @@
 // The schema is loaded through Vite's SSR loader rather than imported here: a plain import would be
 // cached by Node for the life of the dev server, so schema changes would need a server restart.
 
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import type { Plugin } from 'vite';
 
 type SchemaModule = typeof import('@game/engine/zone-schema');
@@ -50,18 +51,28 @@ export function editorPlugin(opts: { contentDir: string }): Plugin {
           return;
         }
         const m = req.url?.match(/\/__editor\/zone\/([a-z0-9-]+)$/);
-        if (!m || req.method !== 'POST') return next();
+        const profiles = req.url === '/__editor/enemies';
+        if ((!m && !profiles) || req.method !== 'POST') return next();
         const send = (status: number, body: unknown) => {
           res.statusCode = status;
           res.setHeader('content-type', 'application/json');
           res.end(JSON.stringify(body));
         };
         try {
-          const { parseZone, serializeZone } = (await server.ssrLoadModule('@game/engine/zone-schema')) as SchemaModule;
+          const { parseZone, serializeZone, parseEnemyDefaults } = (await server.ssrLoadModule('@game/engine/zone-schema')) as SchemaModule;
           let raw = '';
           for await (const chunk of req) raw += chunk;
+          if (profiles) {
+            const data = parseEnemyDefaults(JSON.parse(raw));
+            const file = path.join(opts.contentDir, 'enemies.json');
+            const temp = file + '.' + randomUUID() + '.tmp';
+            await writeFile(temp, JSON.stringify(data, null, 2) + '\n');
+            await rename(temp, file);
+            send(200, { path: 'content/enemies.json' });
+            return;
+          }
           const zone = parseZone(JSON.parse(raw));
-          if (zone.id !== m[1]) throw new Error(`zone id "${zone.id}" does not match URL "${m[1]}"`);
+          if (zone.id !== m![1]) throw new Error(`zone id "${zone.id}" does not match URL "${m![1]}"`);
           const file = path.join(opts.contentDir, 'zones', zone.id, 'zone.json');
           await mkdir(path.dirname(file), { recursive: true });
           await writeFile(file, serializeZone(zone));

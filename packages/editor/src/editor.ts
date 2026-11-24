@@ -10,6 +10,7 @@ import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
 import { parseEntity, parseZone, type Entity, type EntityInstance, type EntityType, type World, type ZoneChange, type ZoneRuntime } from '@game/engine';
 import { CurveTool } from './curve-tool';
+import { EnemyDrawer, type EnemyEditorHost } from './enemy-drawer';
 import { Gizmo } from './gizmo';
 import { ResizeHandles } from './resize';
 import { SLOPE_LEGEND, SlopeView } from './slope-view';
@@ -20,6 +21,7 @@ import { css } from './styles';
 import { ZoneBoundaries, type ZoneOutline } from './zone-bounds';
 
 export interface EditorHost {
+  enemies?: EnemyEditorHost;
   renderer: THREE.WebGPURenderer;
   scene: THREE.Scene;
   physics: Physics;
@@ -54,6 +56,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'dummy', label: 'Dummy' },
   { type: 'pickup', label: 'Pickup' },
   { type: 'enemySpawn', label: 'Enemy spawn' },
+  { type: 'enemy', label: 'Enemy' },
   { type: 'waypoint', label: 'Waypoint' },
   { type: 'patrolVolume', label: 'Patrol volume' },
   { type: 'boss', label: 'Boss' },
@@ -91,6 +94,10 @@ export class Editor {
   /** Entity ids in outliner order (including members of collapsed groups), for Shift-click ranges. */
   private listOrder: string[] = [];
   /** Zones with edits that aren't saved yet. */
+  private enemyDrawer?: EnemyDrawer;
+  private enemyRevision = 0;
+  private savedEnemyRevision = 0;
+  private saving = false;
   private dirtyZones = new Set<string>();
   /** The runtime attachZone() was last called with. */
   attached?: ZoneRuntime;
@@ -327,6 +334,7 @@ export class Editor {
 
   /** Per rendered frame while active. */
   update(dt: number) {
+    this.enemyDrawer?.update(dt);
     const size = this.host.renderer.getSize(new THREE.Vector2());
     if (size.y > 0 && this.camera.aspect !== size.x / size.y) {
       this.camera.aspect = size.x / size.y;
@@ -390,6 +398,7 @@ export class Editor {
       multi: this.multi,
       dirty: this.dirty,
       unsavedZones: [...this.dirtyZones],
+      unsavedEnemyDefaults: this.savedEnemyRevision !== this.enemyRevision,
       camera: { position: [r2(p.x), r2(p.y), r2(p.z)], yaw: r3(this.yaw), pitch: r3(this.pitch) },
       canUndo: this.history.canUndo,
       canRedo: this.history.canRedo,
@@ -751,6 +760,10 @@ export class Editor {
       case 'enemySpawn':
         def = { position: at(0.02), enemy: 'crawler', count: 8, radius: 6 };
         break;
+      case 'enemy':
+        // one enemy for display: frozen in place (ai: idle). Change `enemy` / `ai` in the inspector.
+        def = { position: at(0.02), rotation: [0, yawDeg + 180, 0], enemy: 'drone', ai: 'idle' };
+        break;
       case 'killPlane':
         // well below where you're looking; size covers the whole area by default
         def = { position: at(-20) };
@@ -891,11 +904,36 @@ export class Editor {
 
   /** Save the edited zone, plus any other loaded zone with unsaved edits. */
   async save() {
+    if (this.saving) return;
+    this.saving = true;
+    try {
+      await this.saveChanges();
+    } finally {
+      this.saving = false;
+      this.updateToolbar();
+    }
+  }
+
+  private async saveChanges() {
     // The edited zone, plus every other zone with unsaved edits (loaded or streamed out)
     const edit = this.host.zone();
     const loaded = new Map(this.allZones().map((z) => [z.id, z]));
     const ids = [edit.id, ...[...this.dirtyZones].filter((id) => id !== edit.id)];
     const saved: string[] = [];
+    const revision = this.enemyRevision;
+    if (this.host.enemies && revision !== this.savedEnemyRevision) {
+      try {
+        const res = await fetch('__editor/enemies', { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(this.host.enemies.savedProfiles()) });
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error ?? res.statusText);
+        this.savedEnemyRevision = revision;
+        saved.push(body.path);
+      } catch (e) {
+        this.toast('Enemy defaults save failed: ' + String(e), true);
+        return;
+      }
+    }
     for (const id of ids) {
       const zone = loaded.get(id)?.toJSON() ?? this.host.world?.zoneData(id);
       if (!zone) continue;
@@ -911,7 +949,7 @@ export class Editor {
         saved.push(body.path);
       } catch (e) {
         this.toast(`Save of ${zone.id} failed: ${e instanceof Error ? e.message : e}`, true);
-        break;
+        return;
       }
     }
     this.updateToolbar();
@@ -1361,14 +1399,24 @@ export class Editor {
       });
     };
     bar.append(zoneSelect);
-    const save = add('save', 'Save', 'Save zone file (⌘S). Also saves other loaded zones with unsaved edits.', () => void this.save());
+    const save = add('save', 'Save', 'Save zone edits and enemy defaults (⌘S)', () => void this.save());
     add('ground', 'Snap ↓', 'Snap to ground: drop the selection onto the surface below (End)', () => this.snapToGround());
     add('play', 'Play here', 'Play from the camera position (P)', () => this.playHere());
     add('close', 'Close', 'Close editor (`)', () => this.close());
 
-    // left: palette + outliner
+    // Left sidebar drawers
     const left = panel('ed-left');
-    left.append(Object.assign(document.createElement('div'), { className: 'ed-section', textContent: 'Add' }));
+    const drawer = (name: string, open: boolean) => {
+      const section = document.createElement('details');
+      section.open = open;
+      const heading = document.createElement('summary');
+      heading.className = 'ed-section';
+      heading.textContent = name;
+      section.append(heading);
+      left.append(section);
+      return section;
+    };
+    const addDrawer = drawer('Add', true);
     const palette = document.createElement('div');
     palette.className = 'ed-palette';
     for (const p of PALETTE) {
@@ -1376,16 +1424,23 @@ export class Editor {
       b.onclick = () => this.spawn(p.type);
       palette.append(b);
     }
-    left.append(palette);
-    left.append(Object.assign(document.createElement('div'), { className: 'ed-section', textContent: 'Outliner' }));
+    addDrawer.append(palette);
+    const outliner = drawer('Outliner', true);
     const filter = document.createElement('input');
     filter.className = 'ed-filter';
     filter.placeholder = 'filter…';
     filter.oninput = () => this.refreshList();
-    left.append(filter);
+    outliner.append(filter);
     const list = document.createElement('div');
     list.className = 'ed-list';
-    left.append(list);
+    outliner.append(list);
+    if (this.host.enemies) {
+      this.enemyDrawer = new EnemyDrawer(drawer('Enemies', false), this.host.enemies, () => {
+        this.enemyRevision++;
+        this.updateToolbar();
+        this.refreshInspector();
+      });
+    }
 
     // right: inspector
     const inspector = panel('ed-right');
@@ -1409,6 +1464,7 @@ export class Editor {
       const bottom = bar.getBoundingClientRect().bottom;
       if (bottom <= 0) return; // hidden
       const top = Math.round(bottom + 8);
+      left.style.top = bar.getBoundingClientRect().left < left.getBoundingClientRect().right ? `${top}px` : '8px';
       inspector.style.top = `${top}px`;
       inspector.style.maxHeight = `calc(100vh - ${top + 44}px)`;
     };
@@ -1522,6 +1578,7 @@ export class Editor {
       return;
     }
     renderInspector(el, def, {
+      defaultSkin: () => this.host.enemies?.sentinelSkinColor,
       patch: (id, patch) => this.history.update(id, patch),
       rename: (from, to) => {
         if (!to) throw new Error('id cannot be empty');
@@ -1681,7 +1738,7 @@ export class Editor {
     b.slopes.classList.toggle('on', this.slopes.enabled);
     b.undo.disabled = !this.history.canUndo;
     b.redo.disabled = !this.history.canRedo;
-    const unsaved = this.dirtyZones.size > 0;
+    const unsaved = this.dirtyZones.size > 0 || this.savedEnemyRevision !== this.enemyRevision;
     this.ui.save.textContent = unsaved ? 'Save •' : 'Save';
     this.ui.save.classList.toggle('ed-dirty', unsaved);
     const sel = this.ui.zoneSelect;
