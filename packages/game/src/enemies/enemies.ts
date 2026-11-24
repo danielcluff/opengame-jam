@@ -16,6 +16,7 @@ import droneModelUrl from '../../../../art/characters/enemy-sentinel-game.glb?ur
 import type { Entity, ZoneSet } from '@game/engine';
 import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
 import { capsule, type Player } from '../pmove';
+import { KNOCKBACK_PER_DAMAGE, WEAPONS, type ProjectileDef } from '../combat/weapons';
 
 /** Collision category bit for enemies (exclude it from the player mover / camera masks). */
 export const ENEMY_CATEGORY = 0x4;
@@ -35,6 +36,28 @@ const DRONE_WING_HALF = { x: DRONE_MODEL_WIDTH / 2, y: 0.12, z: 0.5 };
 const DRONE_EMISSIVE_BOOST = 4;
 /** Which way the drone model's nose points in the glTF (yaw, radians, added so it faces -Z). */
 const DRONE_MODEL_YAW = 0;
+
+/** Debug hitbox outlines (see EnemySystem.hitboxes): unit sphere as three great circles, unit box edges. */
+let hitboxGeo: { sphere: THREE.BufferGeometry; box: THREE.BufferGeometry; material: THREE.LineBasicMaterial } | null = null;
+function hitboxAssets() {
+  if (hitboxGeo) return hitboxGeo;
+  const pts: THREE.Vector3[] = [];
+  const N = 32;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2,
+      b = ((i + 1) / N) * Math.PI * 2;
+    const c = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)];
+    pts.push(new THREE.Vector3(c[0], c[1], 0), new THREE.Vector3(c[2], c[3], 0)); // XY
+    pts.push(new THREE.Vector3(c[0], 0, c[1]), new THREE.Vector3(c[2], 0, c[3])); // XZ
+    pts.push(new THREE.Vector3(0, c[0], c[1]), new THREE.Vector3(0, c[2], c[3])); // YZ
+  }
+  hitboxGeo = {
+    sphere: new THREE.BufferGeometry().setFromPoints(pts),
+    box: new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
+    material: new THREE.LineBasicMaterial({ color: 0x00ff66, depthTest: false, transparent: true, toneMapped: false }),
+  };
+  return hitboxGeo;
+}
 
 export type EnemyKind = 'crawler' | 'drone';
 
@@ -89,8 +112,19 @@ export const enemyTuning = {
     /** A drone with another one within this distance (m) of its line of fire to the player slides out of line. */
     clearLine: 1.8,
     clearSpeed: 1.5,
-    fireInterval: [1.4, 2.4] as [number, number],
-    projectileSpeed: 18,
+    /** Seconds between bursts (from the end of one to the telegraph of the next). */
+    fireInterval: [3.5, 5.5] as [number, number],
+    /** Buffer Overflow (the player's plasma gun) bursts: shots per burst, seconds between them. */
+    burst: 3,
+    burstGap: 0.18,
+    /** The player's plasma, scaled for an enemy: slower (dodgeable) and weaker; bolts drawn bigger to read at range. */
+    plasmaSpeedScale: 0.5,
+    plasmaDamageScale: 0.5,
+    plasmaSizeScale: 1.6,
+    /** After a burst: slide to a new spot this far away (m), at `relocateSpeed` (m/s). */
+    relocate: [2, 4] as [number, number],
+    relocateSpeed: 1.8,
+    /** Boss bolts (`fireBolt`). */
     projectileDamage: 10,
     projectileRadius: 0.25,
     /** Glows this long before each shot. */
@@ -168,13 +202,25 @@ interface Enemy {
   grounded: boolean;
   /** Crawler: seconds left on the fuse once armed (-1 = not armed). */
   fuse: number;
-  /** Drone: seconds left charging the next shot (-1 = not charging). */
+  /** Drone: seconds left charging the next burst (-1 = not charging). */
   charging: number;
+  /** Drone: shots left in the current burst, seconds to the next one. */
+  shots: number;
+  shotT: number;
+  /** Drone: where it slides to after a burst (null = staying put). */
+  relocate: THREE.Vector3 | null;
 }
 
 interface Bolt {
   /** Where it was fired from (damage direction indicator). */
   origin: THREE.Vector3;
+  damage: number;
+  /** Hit radius. */
+  radius: number;
+  color: number;
+  /** Splash where it hits the world (0 = none). */
+  splashDamage: number;
+  splashRadius: number;
   pos: THREE.Vector3;
   vel: THREE.Vector3;
   life: number;
@@ -216,6 +262,9 @@ export class EnemySystem {
   /** Instance color of a flashing model (> 1 brightens its textured base color). */
   private hot = new THREE.Color(4, 4, 4);
   private modelLoaded = false;
+  /** Outline each enemy's hitboxes (debug): body sphere, and the drone's wing box. Toggled with H in dev builds. */
+  hitboxes = false;
+  private hitboxViews = new Map<string, THREE.Group>();
 
   constructor(
     private physics: Physics,
@@ -298,7 +347,7 @@ export class EnemySystem {
       const e: Enemy = {
         id, kind, hp: t.hp, pos: p, vel: new THREE.Vector3(), body, shape, wing, spawner,
         fireT: this.between(enemyTuning.drone.fireInterval), hover: this.between(enemyTuning.drone.hover),
-        range: this.between(enemyTuning.drone.range), flash: 0, grounded: false, fuse: -1, charging: -1,
+        range: this.between(enemyTuning.drone.range), flash: 0, grounded: false, fuse: -1, charging: -1, shots: 0, shotT: 0, relocate: null,
         aware: opts.aware ?? spawner === null, aggro: opts.aggro ?? 25, senseT: this.rng() * enemyTuning.senseInterval,
         home: p.clone(), patrol: opts.patrol ?? null,
         offset: new THREE.Vector3((this.rng() * 2 - 1) * spread, kind === 'drone' ? (this.rng() * 2 - 1) * 1 : 0, (this.rng() * 2 - 1) * spread),
@@ -634,6 +683,8 @@ export class EnemySystem {
       return;
     }
     const ground = this.groundBelow(e.pos.clone().setY(e.pos.y + 0.5), 60);
+    // Firing (telegraph + burst): hold still
+    const firing = e.charging >= 0 || e.shots > 0;
 
     // The hold point stays put; it only creeps when the player gets out of the comfortable range/height
     // band, when it can't see them, or (dodging) when it's being shot
@@ -664,8 +715,20 @@ export class EnemySystem {
 
     move.add(this.droneSpacing(e, target));
 
+    // After a burst: slide to the new spot
+    if (e.relocate) {
+      const to = e.relocate.clone().sub(e.anchor);
+      const d = to.length();
+      if (d < 0.2) e.relocate = null;
+      else move.addScaledVector(to, Math.min(t.relocateSpeed, d * 1.5) / d);
+    }
+
     // Don't push the hold point into walls
-    if (move.lengthSq() > 0 && this.physics.raycast(e.anchor, move.clone().setLength(1.5), NO_ENEMIES)) move.set(0, 0, 0);
+    if (move.lengthSq() > 0 && this.physics.raycast(e.anchor, move.clone().setLength(1.5), NO_ENEMIES)) {
+      move.set(0, 0, 0);
+      e.relocate = null;
+    }
+    if (firing) move.set(0, 0, 0);
     e.anchor.addScaledVector(move, dt);
     if (ground !== null) e.anchor.y = Math.max(e.anchor.y, ground + 2);
 
@@ -677,11 +740,11 @@ export class EnemySystem {
     this.steer(e, desired, t.accel, dt);
     this.turnToward(e, target.x - e.pos.x, target.z - e.pos.z, dt);
 
-    // Shoot when it can see the player: glow for `charge` seconds, then fire
+    // Shoot when it can see the player: glow for `charge` seconds, then a Buffer Overflow burst
     e.fireT -= dt;
-    if (e.charging < 0 && e.fireT <= 0) {
+    if (!firing && e.fireT <= 0) {
       e.fireT = this.between(t.fireInterval);
-      if (this.canSee(e, target)) {
+      if (seen) {
         e.charging = t.charge;
         this.combat.sfx.play('zap');
       }
@@ -690,24 +753,61 @@ export class EnemySystem {
       e.charging -= dt;
       if (e.charging > 0) return;
       e.charging = -1;
-      const toPlayer = target.clone().sub(e.pos);
-      const len = toPlayer.length();
-      const hit = this.physics.raycast(e.pos, toPlayer, NO_ENEMIES);
-      if (!hit || hit.fraction * len > len - 1) {
-        // Lead the target a little (half of the travel time)
-        const pv = this.player.velocity;
-        const lead = (len / t.projectileSpeed) * 0.5;
-        const aim = target.clone().add(new THREE.Vector3(pv.x, 0, pv.z).multiplyScalar(lead)).sub(e.pos).normalize();
-        this.bolts.push({
-          origin: e.pos.clone(),
-          pos: e.pos.clone().addScaledVector(aim, t.radius + 0.1),
-          vel: aim.multiplyScalar(t.projectileSpeed),
-          life: 4,
-          mesh: this.combat.vfx.projectile(t.projectileRadius, t.color),
-        });
-        this.stats.boltsFired++;
-        this.combat.sfx.play('shoot');
-      }
+      e.shots = t.burst;
+      e.shotT = 0;
+    }
+    if (e.shots > 0) {
+      e.shotT -= dt;
+      if (e.shotT > 0) return;
+      e.shotT = t.burstGap;
+      e.shots--;
+      this.dronePlasma(e, target);
+      if (e.shots === 0) this.pickRelocate(e, target);
+    }
+  }
+
+  /** One Buffer Overflow bolt at the player (leading them a little), if it has a clear shot. */
+  private dronePlasma(e: Enemy, target: THREE.Vector3) {
+    const t = enemyTuning.drone;
+    const w = WEAPONS.bufferOverflow as ProjectileDef;
+    if (!this.canSee(e, target)) return;
+    const speed = w.speed * t.plasmaSpeedScale;
+    const pv = this.player.velocity;
+    const lead = (target.distanceTo(e.pos) / speed) * 0.5; // half the travel time
+    const aim = target.clone().add(new THREE.Vector3(pv.x, 0, pv.z).multiplyScalar(lead)).sub(e.pos).normalize();
+    const size = w.size * t.plasmaSizeScale;
+    this.bolts.push({
+      origin: e.pos.clone(),
+      pos: e.pos.clone().addScaledVector(aim, t.radius + 0.1),
+      vel: aim.multiplyScalar(speed),
+      life: w.life,
+      mesh: this.combat.vfx.projectile(size, w.color),
+      damage: w.damage * t.plasmaDamageScale,
+      radius: size,
+      color: w.color,
+      splashDamage: w.splashDamage * t.plasmaDamageScale,
+      splashRadius: w.splashRadius,
+    });
+    this.stats.boltsFired++;
+    this.combat.sfx.play('shoot');
+  }
+
+  /** After a burst: a new spot a few meters away, mostly sideways to the player (away from walls). */
+  private pickRelocate(e: Enemy, target: THREE.Vector3) {
+    const t = enemyTuning.drone;
+    const side = new THREE.Vector3(-(e.anchor.z - target.z), 0, e.anchor.x - target.x).normalize();
+    const radial = new THREE.Vector3(e.anchor.x - target.x, 0, e.anchor.z - target.z).normalize();
+    const sign = this.rng() < 0.5 ? 1 : -1;
+    for (const s of [sign, -sign]) {
+      const off = side
+        .clone()
+        .multiplyScalar(s)
+        .addScaledVector(radial, (this.rng() - 0.5) * 0.6)
+        .setY((this.rng() - 0.5) * 0.5)
+        .setLength(this.between(t.relocate));
+      if (this.physics.raycast(e.anchor, off.clone().setLength(off.length() + 1), NO_ENEMIES)) continue;
+      e.relocate = e.anchor.clone().add(off);
+      return;
     }
   }
 
@@ -783,7 +883,11 @@ export class EnemySystem {
 
   /** Fire an enemy bolt (bosses use this too). Damage defaults to the drone bolt's. */
   fireBolt(origin: THREE.Vector3, velocity: THREE.Vector3, color = enemyTuning.drone.color) {
-    this.bolts.push({ origin: origin.clone(), pos: origin.clone(), vel: velocity.clone(), life: 5, mesh: this.combat.vfx.projectile(enemyTuning.drone.projectileRadius * 1.4, color) });
+    const t = enemyTuning.drone;
+    this.bolts.push({
+      origin: origin.clone(), pos: origin.clone(), vel: velocity.clone(), life: 5, mesh: this.combat.vfx.projectile(t.projectileRadius * 1.4, color),
+      damage: t.projectileDamage, radius: t.projectileRadius, color, splashDamage: 0, splashRadius: 0,
+    });
     this.stats.boltsFired++;
   }
 
@@ -795,7 +899,6 @@ export class EnemySystem {
   }
 
   private stepBolts(dt: number) {
-    const t = enemyTuning.drone;
     const p = this.player.position;
     const cap = this.player.capsule;
     for (let i = this.bolts.length - 1; i >= 0; i--) {
@@ -810,23 +913,43 @@ export class EnemySystem {
       const onBolt = new THREE.Vector3(),
         onPlayer = new THREE.Vector3();
       closestSegmentSegment(seg.start, seg.end, a, c, onBolt, onPlayer);
-      if (onBolt.distanceTo(onPlayer) < cap.radius + t.projectileRadius) {
+      if (onBolt.distanceTo(onPlayer) < cap.radius + b.radius) {
         this.stats.boltHits++;
-        this.stats.damageToPlayer += t.projectileDamage;
-        this.combat.damagePlayer(t.projectileDamage, false, 'shot down by a glitch drone', b.origin);
-        this.combat.vfx.burst(onBolt, 0.5, t.color, 0.15);
+        this.stats.damageToPlayer += b.damage;
+        this.combat.damagePlayer(b.damage, false, 'shot down by a glitch drone', b.origin);
+        this.combat.vfx.burst(onBolt, 0.5, b.color, 0.15);
         this.removeBolt(i);
         continue;
       }
       const hit = this.physics.raycast(b.pos, step, NO_ENEMIES);
       if (hit || b.life <= 0) {
-        if (hit) this.combat.vfx.burst(new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z), 0.4, t.color, 0.12);
+        if (hit) {
+          const at = new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z).addScaledVector(new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z), 0.05);
+          if (b.splashRadius > 0) this.boltSplash(b, at, a, c);
+          else this.combat.vfx.burst(at, 0.4, b.color, 0.12);
+        }
         this.removeBolt(i);
         continue;
       }
       b.pos.add(step);
       b.mesh.position.copy(b.pos);
     }
+  }
+
+  /** Plasma splash on the player (linear falloff from the capsule surface, Q3-style knockback). */
+  private boltSplash(b: Bolt, at: THREE.Vector3, c1: THREE.Vector3, c2: THREE.Vector3) {
+    this.combat.vfx.burst(at, b.splashRadius * 0.7, b.color, 0.2);
+    const onPlayer = new THREE.Line3(c1, c2).closestPointToPoint(at, true, new THREE.Vector3());
+    const d = Math.max(0, onPlayer.distanceTo(at) - this.player.capsule.radius);
+    if (d >= b.splashRadius) return;
+    const pts = b.splashDamage * (1 - d / b.splashRadius);
+    const dir = onPlayer.clone().add(new THREE.Vector3(0, 0.75, 0)).sub(at).normalize();
+    const v = this.player.velocity;
+    v.x += dir.x * pts * KNOCKBACK_PER_DAMAGE;
+    v.y += dir.y * pts * KNOCKBACK_PER_DAMAGE;
+    v.z += dir.z * pts * KNOCKBACK_PER_DAMAGE;
+    this.stats.damageToPlayer += pts;
+    this.combat.damagePlayer(pts, false, 'shot down by a glitch drone', b.origin);
   }
 
   private removeBolt(i: number) {
@@ -921,7 +1044,38 @@ export class EnemySystem {
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
     }
+    this.drawHitboxes();
     void dt;
+  }
+
+  private drawHitboxes() {
+    if (!this.hitboxes && this.hitboxViews.size === 0) return;
+    for (const [id, g] of this.hitboxViews) {
+      if (this.hitboxes && this.enemies.has(id)) continue;
+      g.removeFromParent(); // (geometry and material are shared: never disposed)
+      this.hitboxViews.delete(id);
+    }
+    if (!this.hitboxes) return;
+    for (const e of this.enemies.values()) {
+      let g = this.hitboxViews.get(e.id);
+      if (!g) {
+        const a = hitboxAssets();
+        g = new THREE.Group();
+        const sphere = new THREE.LineSegments(a.sphere, a.material);
+        sphere.scale.setScalar(enemyTuning[e.kind].radius);
+        g.add(sphere);
+        if (e.wing !== undefined) {
+          const wing = new THREE.LineSegments(a.box, a.material);
+          wing.scale.set(DRONE_WING_HALF.x * 2, DRONE_WING_HALF.y * 2, DRONE_WING_HALF.z * 2);
+          g.add(wing);
+        }
+        g.traverse((o) => ((o.frustumCulled = false), (o.renderOrder = 999)));
+        this.scene.add(g);
+        this.hitboxViews.set(e.id, g);
+      }
+      g.position.copy(e.pos);
+      g.rotation.set(0, e.kind === 'drone' ? e.yaw + DRONE_MODEL_YAW : 0, 0);
+    }
   }
 
   /** Spawner entities' editor markers and spawner state (tools). */

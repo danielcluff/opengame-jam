@@ -31,7 +31,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   (player mover/camera use `NO_ENEMIES`). Combat hits anything registered via `combat.addTargets(provider)`.
   Spawner waves start unaware: they patrol (`enemySpawn.patrol` = a `waypoint` id, chained by `next`, or a `patrolVolume`)
   or idle, until one notices the player (`aggro` m + line of sight, or hurt) and alerts its wave. Aware drones hold a point
-  and drift slowly sideways under fire, ease apart from each other and slide out of each other's line of fire (`enemyTuning.drone`). Tool/boss spawns start aware.
+  and drift slowly sideways under fire, fire 3-round Buffer Overflow plasma bursts (holding still, then sliding a few m), ease apart from each other and slide out of each other's line of fire (`enemyTuning.drone`). Tool/boss spawns start aware.
   Bosses (`bosses/`): parts model on one kinematic body (plates shield a core; broken plates become debris).
   Garbage Collector tuning in `gcTuning`. MCP: boss_state, boss_reset.
 - Dialogue (`packages/game/src/dialogue/`): Ink stories in `content/story/` (conventions: its README.md), compiled at
