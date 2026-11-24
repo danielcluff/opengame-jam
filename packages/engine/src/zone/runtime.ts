@@ -161,6 +161,9 @@ export function cylinderGeometry(radius: number, innerRadius: number, height: nu
   return { render, vertices: new Float32Array(cv), indices: new Int32Array(idx.map((i) => remap[i])) };
 }
 
+/** Closed door panels overlap by this much in the middle (no light through the seam). */
+const DOOR_OVERLAP = 0.02;
+
 type JumpPadDef = Extract<Entity, { type: 'jumpPad' }>;
 
 /** Velocity a jump pad gives the player standing at `from` (see JumpPadEntity for the modes). */
@@ -603,6 +606,37 @@ export class ZoneRuntime {
     inst.object.visible = false;
   }
 
+  /**
+   * Slide a door's panels: t = 0 closed, 1 open (panels moved out by half the opening each). The colliders move
+   * with them. The value is kept on the object (userData.doorT); a rebuild (edit) goes back to the authored state.
+   */
+  setDoor(id: string, t: number) {
+    const inst = this.entities.get(id);
+    if (!inst || inst.def.type !== 'door' || inst.disabled) return;
+    this.placeDoor(inst, t);
+  }
+
+  private placeDoor(inst: Omit<EntityInstance, 'key'>, t: number) {
+    if (inst.def.type !== 'door' || inst.body === undefined) return;
+    const [w, h, th] = inst.def.size;
+    const slide = Math.min(Math.max(t, 0), 1) * (w / 2);
+    for (const s of inst.shapes) {
+      this.physics.destroyShape(s);
+      this.surfaces.delete(s);
+      this.shapeOwners.delete(s);
+    }
+    inst.shapes = [];
+    for (const side of [-1, 1]) {
+      const x = side * (w / 4 - DOOR_OVERLAP / 2 + slide);
+      inst.object.getObjectByName(side < 0 ? 'panel-l' : 'panel-r')!.position.set(x, h / 2, 0);
+      const shape = this.physics.addBox(inst.body, { x: w / 4 + DOOR_OVERLAP / 2, y: h / 2, z: th / 2 }, { friction: 0.6 }, { p: { x, y: h / 2, z: 0 }, q: { x: 0, y: 0, z: 0, w: 1 } });
+      this.surfaces.set(shape, { entityId: inst.def.id, surface: 'default' });
+      this.shapeOwners.set(shape, inst.def.id);
+      inst.shapes.push(shape);
+    }
+    inst.object.userData.doorT = t;
+  }
+
   /** Rebuild broken crates at their authored transforms. */
   restoreBroken() {
     for (const inst of [...this.entities.values()]) if (inst.broken) this.swap(inst.def.id, inst.def);
@@ -874,6 +908,38 @@ export class ZoneRuntime {
         group.add(volume);
         group.userData.editorOnly = true;
         group.visible = this._editorView;
+        return { def, object: place(group), shapes: [] };
+      }
+      case 'door': {
+        // Two panels (neon, lit meeting edges) on one static body; setDoor() slides them and their colliders
+        const color = colorNumber(def.color);
+        const light = colorNumber(def.lightColor);
+        const [w, h, th] = def.size;
+        const group = new THREE.Group();
+        for (const side of [-1, 1]) {
+          const panel = this.withEdges(new THREE.Mesh(new THREE.BoxGeometry(w / 2 + DOOR_OVERLAP, h, th), this.material(color)), color);
+          panel.name = side < 0 ? 'panel-l' : 'panel-r';
+          const seam = setGlow(new THREE.Mesh(new THREE.BoxGeometry(0.05, h * 0.92, th + 0.02), sharedGlowSurface()), light, 3) as THREE.Mesh;
+          seam.position.x = -side * (w / 4 + DOOR_OVERLAP / 2 - 0.12); // near the meeting edge
+          panel.add(seam);
+          group.add(panel);
+        }
+        const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
+        const inst = { def, object: place(group), body, shapes: [] as number[] };
+        this.placeDoor(inst, def.open ? 1 : 0);
+        return inst;
+      }
+      case 'switch': {
+        // Wall plate with a lit button on its front (local -Z); the game tints the button by the door's state
+        const color = colorNumber(def.color);
+        const group = new THREE.Group();
+        const plate = this.withEdges(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.6, 0.08), this.material(color)), color);
+        const button = setGlow(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.05), sharedGlowSurface()), 0xff0a06, 3) as THREE.Mesh;
+        button.name = 'button';
+        button.position.set(0, 0.06, -0.06);
+        const label = setGlow(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.02), sharedGlowSurface()), 0xff0a06, 1.5) as THREE.Mesh;
+        label.position.set(0, -0.17, -0.05);
+        group.add(plate, button, label);
         return { def, object: place(group), shapes: [] };
       }
       case 'gate': {

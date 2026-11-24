@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { DevBridge, PostFx, World, colorNumber, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, NO_ENEMIES, PadSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 
 const TICK = 1 / 120;
@@ -96,6 +96,7 @@ async function main() {
   // The player's mover and the camera ignore enemies (they're for weapons to hit, not to stand on)
   const player = new Player(physics, (shape) => (world.surfaceOf(shape)?.surface === 'skate' ? 0 : 1), NO_ENEMIES);
   const pads = new PadSystem(world, () => tuning.gravity);
+  const doors = new DoorSystem(world); // sliding doors + wall switches (E)
   // Teleporters turn the view with the player (exit facing = entry facing relative to the teleporter)
   pads.onTeleport = (yawDelta) => {
     rig.yaw += yawDelta;
@@ -181,6 +182,7 @@ async function main() {
       respawn();
       tutorial.did('respawn');
     }
+    if (e.code === 'KeyE' && !e.repeat) doors.interact(); // use: switches (doors)
     if (e.code === 'KeyG') combat.setStowed(!combat.stowed);
     if (e.code === 'KeyF' && !e.repeat) meleePress = true;
     if (e.code === 'KeyV') combat.cycleMelee();
@@ -275,6 +277,7 @@ async function main() {
     rig.centered = combat.stowed;
     rig.setCrouch(player.crouched ? CROUCH_DROP : 0, player.crouchSnap);
     player.crouchSnap = false;
+    doors.tick(player, TICK, input.yaw ?? rig.yaw);
     if (pads.tick(player) === 'killed') die('you fell');
     physics.step(TICK, 4);
     peakSpeed = Math.max(peakSpeed, player.horizontalSpeed);
@@ -290,6 +293,7 @@ async function main() {
     physMs = 0;
 
   function render() {
+    doors.updatePrompt(!!editor?.active || !!dialogue.active);
     if (editor?.active) {
       post.render(editor.camera);
       return;
@@ -863,6 +867,7 @@ async function main() {
       screenshot,
       stats: () => ({ fps, physMs, backend, wasmMs, firstFrameMs, loadTimes: { ...loadTimes }, peakSpeed, ...playerState() }),
       bench,
+      doors,
     },
   });
 }

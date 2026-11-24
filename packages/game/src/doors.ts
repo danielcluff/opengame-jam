@@ -1,0 +1,158 @@
+// Sliding doors and wall switches. Doors (`door` entities) open and close over `duration`; the engine slides the
+// panels and their colliders (World.setDoor). Switches (`switch` entities) toggle their `target` door when the
+// player presses E within reach, facing the switch's front. A closing door reopens if the player is in the doorway.
+// The prompt ("E  Open door") shows while a switch is in reach.
+
+import * as THREE from 'three/webgpu';
+import { eulerQuat, keyOfTarget, setGlow, type Entity, type World } from '@game/engine';
+import { keycap, keycapCss } from './tutorial/keycap';
+import type { Player } from './pmove';
+
+type DoorDef = Extract<Entity, { type: 'door' }>;
+
+export const doorTuning = {
+  /** Max distance from the player's chest to a switch (m). */
+  reach: 3,
+  /** How directly the player must look toward the switch (cosine of the max angle, horizontal). */
+  facing: 0.3,
+};
+
+const BUTTON_CLOSED = 0xff0a06;
+const BUTTON_OPEN = 0x20ff70;
+
+interface DoorState {
+  t: number;
+  target: number;
+}
+
+const tmp = new THREE.Vector3();
+
+export class DoorSystem {
+  private doors = new Map<string, DoorState>();
+  /** The switch the player can use right now (its key), or null. */
+  focus: string | null = null;
+  private prompt?: { el: HTMLDivElement; label: HTMLSpanElement; text: string };
+
+  constructor(private world: World) {}
+
+  /** Toggle the door of the switch in reach. Returns whether something was used. */
+  interact(): boolean {
+    if (!this.focus) return false;
+    const sw = this.world.get(this.focus);
+    if (!sw || sw.def.type !== 'switch') return false;
+    const doorKey = keyOfTarget(this.focus, sw.def.target);
+    const door = this.world.get(doorKey);
+    if (!door || door.def.type !== 'door') return false;
+    const s = this.state(doorKey, door.def);
+    s.target = s.target > 0.5 ? 0 : 1;
+    return true;
+  }
+
+  /** Is this door open (or opening)? */
+  isOpen(key: string) {
+    return (this.doors.get(key)?.target ?? 0) > 0.5;
+  }
+
+  /** Fixed tick: animate doors, find the switch in reach. `yaw` = where the player looks. */
+  tick(player: Player, dt: number, yaw: number) {
+    for (const { key, def, object } of this.world.entities()) {
+      if (def.type !== 'door') continue;
+      const s = this.state(key, def);
+      // Like a lift door: closing onto the player opens it again
+      if (s.target < s.t && inDoorway(player, def)) s.target = 1;
+      const step = dt / def.duration;
+      s.t = s.target > s.t ? Math.min(s.target, s.t + step) : Math.max(s.target, s.t - step);
+      if (object.userData.doorT !== s.t) this.world.setDoor(key, ease(s.t));
+    }
+
+    // Switches: button color by door state; nearest one in reach that the player faces
+    const chest = tmp.set(player.position.x, player.position.y + 1.2, player.position.z);
+    const look = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+    let best: string | null = null;
+    let bestD = doorTuning.reach;
+    for (const { key, def, object } of this.world.entities()) {
+      if (def.type !== 'switch') continue;
+      const open = this.isOpen(keyOfTarget(key, def.target));
+      if (object.userData.lit !== open) {
+        object.userData.lit = open;
+        const button = object.getObjectByName('button');
+        if (button) setGlow(button, open ? BUTTON_OPEN : BUTTON_CLOSED, 3);
+      }
+      const p = new THREE.Vector3(...def.position);
+      const d = p.distanceTo(chest);
+      if (d > bestD) continue;
+      const front = new THREE.Vector3(0, 0, -1).applyQuaternion(eulerQuat(def.rotation));
+      const toPlayer = chest.clone().sub(p);
+      if (toPlayer.dot(front) <= 0) continue; // behind the switch (other side of the wall)
+      const toSwitch = p.clone().sub(chest).setY(0).normalize();
+      if (toSwitch.dot(look) < doorTuning.facing && d > 0.8) continue;
+      best = key;
+      bestD = d;
+    }
+    this.focus = best;
+  }
+
+  /** Show/hide the "E  Open door" prompt (call per frame; `hidden` while paused, editing, talking). */
+  updatePrompt(hidden: boolean) {
+    let text = '';
+    if (!hidden && this.focus) {
+      const sw = this.world.get(this.focus);
+      if (sw?.def.type === 'switch') text = this.isOpen(keyOfTarget(this.focus, sw.def.target)) ? 'Close door' : 'Open door';
+    }
+    if (!this.prompt) {
+      if (!text) return;
+      if (!document.getElementById('kc-css')) {
+        const style = document.createElement('style');
+        style.id = 'kc-css';
+        style.textContent = keycapCss;
+        document.head.append(style);
+      }
+      const el = document.createElement('div');
+      el.id = 'interact-prompt';
+      Object.assign(el.style, {
+        position: 'fixed', left: '50%', top: '62%', transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: '10px',
+        padding: '6px 14px 6px 8px', background: 'rgba(5, 8, 16, 0.6)', borderLeft: '2px solid #0ff', boxShadow: '-6px 0 14px -8px #0ff',
+        font: '700 13px ui-monospace, Menlo, monospace', color: '#dff', letterSpacing: '0.06em', textTransform: 'uppercase',
+        textShadow: '0 0 8px #0ff', pointerEvents: 'none', zIndex: '20', transition: 'opacity 0.15s',
+      } satisfies Partial<CSSStyleDeclaration>);
+      const label = document.createElement('span');
+      el.append(keycap('E'), label);
+      document.body.append(el);
+      this.prompt = { el, label, text: '' };
+    }
+    if (text !== this.prompt.text) {
+      this.prompt.text = text;
+      if (text) this.prompt.label.textContent = text;
+      this.prompt.el.style.opacity = text ? '1' : '0';
+    }
+  }
+
+  /** Back to every door's authored state (respawn / reset). */
+  reset() {
+    this.doors.clear();
+  }
+
+  private state(key: string, def: DoorDef) {
+    let s = this.doors.get(key);
+    if (!s) {
+      s = { t: def.open ? 1 : 0, target: def.open ? 1 : 0 };
+      this.doors.set(key, s);
+    }
+    return s;
+  }
+}
+
+/** Smooth start and stop. */
+function ease(t: number) {
+  return t * t * (3 - 2 * t);
+}
+
+/** Player capsule overlapping the closed door's slab (a little padded). */
+function inDoorway(player: Player, def: DoorDef) {
+  const [w, h, th] = def.size;
+  const r = player.capsule.radius + 0.1;
+  const local = new THREE.Vector3(player.position.x - def.position[0], player.position.y - def.position[1], player.position.z - def.position[2]).applyQuaternion(
+    eulerQuat(def.rotation).invert(),
+  );
+  return Math.abs(local.x) <= w / 2 + r && local.y <= h && local.y + 1.8 >= 0 && Math.abs(local.z) <= th / 2 + r;
+}

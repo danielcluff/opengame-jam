@@ -1,5 +1,6 @@
 export * from './pmove';
 export * from './pads';
+export * from './doors';
 export * from './camera';
 export * from './combat/health';
 export * from './combat/weapons';

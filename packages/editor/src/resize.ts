@@ -2,7 +2,7 @@
 // opposite face stays put. Alt: both faces move (resize around the center). Ctrl: no snapping (default snaps
 // sizes to 0.25 m). Teleporters are always cubes, so any handle resizes all three axes.
 //
-// Supported: box, cylinder (height), crate (dynamicBox), ramp (width, length, and height via the side angle), accel zone,
+// Supported: box, cylinder (height), door, crate (dynamicBox), ramp (width, length, and height via the side angle), accel zone,
 // dialogue trigger, kill plane (width and length), teleporter. Curve ramps use their own pen tool.
 
 import * as THREE from 'three/webgpu';
@@ -54,6 +54,18 @@ export function sizeSpec(def: Entity): SizeSpec | null {
         minSize: 0.05,
         fields: (a, b) => ({ height: r3(b.y - a.y) }),
         origin: center,
+      };
+    }
+    case 'door': {
+      // Width and height (standing on its position); thickness in the inspector
+      const [w, h, th] = def.size;
+      return {
+        min: v(-w / 2, 0, -th / 2),
+        max: v(w / 2, h, th / 2),
+        axes: [0, 1],
+        minSize: 0.5,
+        fields: (a, b) => ({ size: [r3(b.x - a.x), r3(b.y - a.y), th] }),
+        origin: (a, b) => center(a, b).setY(a.y),
       };
     }
     case 'killPlane': {

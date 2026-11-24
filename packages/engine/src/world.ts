@@ -14,6 +14,11 @@ import type { Physics } from '@game/box3d-wasm';
 import { ZoneRuntime, estimateZoneBounds, type EntityInstance, type SurfaceInfo, type ZoneChange } from './zone/runtime';
 import type { Zone } from './zone/schema';
 
+/** Key of an entity that `fromKey` refers to by `target`: "<zone>/<id>" as is, a bare id in fromKey's zone. */
+export function keyOfTarget(fromKey: string, target: string) {
+  return target.includes('/') ? target : `${fromKey.slice(0, fromKey.indexOf('/'))}/${target}`;
+}
+
 /** Read access to entities in every loaded zone. */
 export interface ZoneSet {
   entities(): Iterable<EntityInstance>;
@@ -353,6 +358,12 @@ export class World implements ZoneSet {
   setDisabled(key: string, off: boolean) {
     const slash = key.indexOf('/');
     this.zones.get(key.slice(0, slash))?.setDisabled(key.slice(slash + 1), off);
+  }
+
+  /** Slide a door by entity key (see ZoneRuntime.setDoor). */
+  setDoor(key: string, t: number) {
+    const slash = key.indexOf('/');
+    this.zones.get(key.slice(0, slash))?.setDoor(key.slice(slash + 1), t);
   }
 
   /** Break a crate by entity key (see ZoneRuntime.breakEntity). */

@@ -300,6 +300,34 @@ export const GateEntity = z.object({
   color: Color.default(0xff3366),
 });
 
+/**
+ * Sliding door: two panels that meet in the middle of the opening. `position` is the bottom center, `size` = [width,
+ * height, thickness] (width along local X). Opening slides the panels sideways out of the opening (put the
+ * opening's sides in walls so they disappear). Opened and closed by `switch` entities (E); `open` = starts open.
+ */
+export const DoorEntity = z.object({
+  ...base,
+  type: z.literal('door'),
+  size: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]).default([4, 4, 0.25]),
+  open: z.boolean().default(false),
+  /** Seconds to open or close. */
+  duration: z.number().positive().default(0.7),
+  color: Color.default(0x4060ff),
+  /** Light along the panels' meeting edges. */
+  lightColor: Color.default(0xff0a06),
+});
+
+/**
+ * Wall switch: a small panel with a lit button on its front (local -Z). The player presses E nearby (facing it) to
+ * toggle `target`, a door id in the same zone.
+ */
+export const SwitchEntity = z.object({
+  ...base,
+  type: z.literal('switch'),
+  target: z.string().default(''),
+  color: Color.default(0x4060ff),
+});
+
 export const Entity = z.discriminatedUnion('type', [
   BoxEntity,
   CylinderEntity,
@@ -318,6 +346,8 @@ export const Entity = z.discriminatedUnion('type', [
   DialogueTriggerEntity,
   TeleporterEntity,
   GateEntity,
+  DoorEntity,
+  SwitchEntity,
 ]);
 export type Entity = z.infer<typeof Entity>;
 export type EntityInput = z.input<typeof Entity>;
