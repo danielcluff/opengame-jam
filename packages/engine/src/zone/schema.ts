@@ -38,6 +38,31 @@ export const BoxEntity = z.object({
   surface: z.enum(['default', 'skate']).default('default'),
   /** Skate surfaces: which way the light pulses travel along the box's long side (local +X or -Z). */
   flow: z.enum(['forward', 'reverse']).default('forward'),
+  /** Solid light (floor strips, light panels): brightness of a flat glow in `color`. 0 = the usual neon surface. */
+  glow: z.number().min(0).max(20).default(0),
+  /** false: no collider (decoration you can walk through, e.g. light strips set into the floor). */
+  solid: z.boolean().default(true),
+});
+
+/**
+ * Cylinder (centered on position, axis = local Y, `height` tall): discs, round platforms, ring walls
+ * (`innerRadius` > 0) and arcs of them (`arc` < 360: the arc is centered on local -Z, so yaw aims it; gaps for doors).
+ * `glow` and `solid` work like the box's (glowing rings, light bands).
+ */
+export const CylinderEntity = z.object({
+  ...base,
+  type: z.literal('cylinder'),
+  radius: z.number().positive().default(4),
+  /** 0 = solid disc; otherwise a ring (tube) with this hole. */
+  innerRadius: z.number().nonnegative().default(0),
+  height: z.number().positive().default(1),
+  /** Degrees of the circle that exist, centered on local -Z. */
+  arc: z.number().gt(0).max(360).default(360),
+  /** Segments for a full circle (fewer for a faceted look). */
+  segments: z.number().int().min(3).max(256).default(64),
+  color: Color.default(0x4060ff),
+  glow: z.number().min(0).max(20).default(0),
+  solid: z.boolean().default(true),
 });
 
 /** Surf ramp: triangular prism along local Z. Sides at `angle` degrees; > ~46° is surfable. */
@@ -277,6 +302,7 @@ export const GateEntity = z.object({
 
 export const Entity = z.discriminatedUnion('type', [
   BoxEntity,
+  CylinderEntity,
   RampEntity,
   CurveRampEntity,
   JumpPadEntity,

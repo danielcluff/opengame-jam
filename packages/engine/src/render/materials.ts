@@ -158,6 +158,27 @@ export function sharedNeonSurface(opts: NeonSurfaceOptions = {}) {
   return m;
 }
 
+let sharedGlow: THREE.MeshBasicNodeMaterial | null = null;
+
+/**
+ * Solid light (floor strips, light panels, glowing rings): unlit flat color, bright enough to bloom. One material
+ * for every color and brightness: set them per mesh with setGlow().
+ */
+export function sharedGlowSurface() {
+  if (!sharedGlow) {
+    sharedGlow = new THREE.MeshBasicNodeMaterial();
+    sharedGlow.colorNode = objectTint();
+    sharedGlow.userData.shared = true;
+  }
+  return sharedGlow;
+}
+
+/** Color × brightness for meshes using sharedGlowSurface (values above 1 bloom). */
+export function setGlow(object: THREE.Object3D, hex: number, brightness: number) {
+  object.userData.tint = new THREE.Color(hex).multiplyScalar(brightness);
+  return object;
+}
+
 let sharedEdges: THREE.LineBasicNodeMaterial | null = null;
 
 /** The one material for glowing edge lines: color per object from `userData.tint` (setTint). */

@@ -9,7 +9,7 @@ import { abs, color, float, mix, normalWorld, step } from 'three/tsl';
 import type { ZoneRuntime } from '@game/engine';
 
 /** Entity types whose meshes are collision surfaces. */
-const SURFACE_TYPES = new Set(['box', 'ramp', 'curveRamp', 'dynamicBox']);
+const SURFACE_TYPES = new Set(['box', 'cylinder', 'ramp', 'curveRamp', 'dynamicBox']);
 
 export const SLOPE_LEGEND = 'Slopes: green = walkable (< 45.6°), magenta = surfable, grey = wall / ceiling';
 

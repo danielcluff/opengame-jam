@@ -43,6 +43,7 @@ type Vec3 = [number, number, number];
 const SESSION_KEY = 'game-editor';
 const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'box', label: 'Box' },
+  { type: 'cylinder', label: 'Cylinder' },
   { type: 'ramp', label: 'Surf ramp' },
   { type: 'curveRamp', label: 'Curve ramp' },
   { type: 'jumpPad', label: 'Jump pad' },
@@ -577,6 +578,10 @@ export class Editor {
     switch (type) {
       case 'box':
         def = { size: [4, 1, 4], position: at(0.5) };
+        break;
+      case 'cylinder':
+        // innerRadius > 0 makes a ring wall, arc < 360 a section of one (centered on its facing)
+        def = { radius: 4, height: 1, position: at(0.5), rotation: [0, yawDeg, 0] };
         break;
       case 'ramp':
         def = { length: 30, halfWidth: 5, angle: 60, position: at(), rotation: [0, yawDeg, 0] };

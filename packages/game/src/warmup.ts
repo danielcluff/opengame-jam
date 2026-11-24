@@ -11,10 +11,13 @@ import * as THREE from 'three/webgpu';
 import {
   PROP_SURFACE,
   buildCurveRamp,
+  cylinderGeometry,
   edgeLines,
   outlineMesh,
   pickupVisual,
   rampGeometry,
+  setGlow,
+  sharedGlowSurface,
   sharedNeonSurface,
   sharedWaterMaterial,
   toonMaterial,
@@ -90,6 +93,11 @@ export function buildWarmup(s: WarmupSystems): () => void {
   add(new THREE.Mesh(curve.render, sharedNeonSurface()));
   add(new THREE.Mesh(curve.render, sharedNeonSurface({ skate: true })));
   add(new THREE.Mesh(geo(rampGeometry(2, 1, 50).render), sharedNeonSurface()));
+  // Cylinders (position, normal, indexed), neon and glowing; glowing boxes (light strips)
+  const cyl = geo(cylinderGeometry(1, 0.5, 1, 270, 16).render);
+  add(new THREE.Mesh(cyl, sharedNeonSurface()));
+  add(setGlow(new THREE.Mesh(cyl, sharedGlowSurface()), 0xffffff, 2));
+  add(setGlow(new THREE.Mesh(box, sharedGlowSurface()), 0xffffff, 2));
   const waterGeo = geo(new THREE.BufferGeometry());
   waterGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 1, 1, 0, 0], 3));
   waterGeo.computeVertexNormals();

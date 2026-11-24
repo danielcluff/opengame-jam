@@ -3,7 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
 import { buildCurveRamp } from './curve';
-import { PROP_SURFACE, edgeLines, outlineMesh, setTint, sharedNeonSurface, toonMaterial } from '../render/materials';
+import { PROP_SURFACE, edgeLines, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedNeonSurface, toonMaterial } from '../render/materials';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
 import { colorNumber, parseEntity, parseZone, type Entity, type Zone } from './schema';
 
@@ -52,6 +52,113 @@ export function rampGeometry(length: number, halfWidth: number, angleDeg: number
   const render = geo.toNonIndexed();
   render.computeVertexNormals();
   return { render, vertices, indices };
+}
+
+/**
+ * Cylinder / ring / arc (see CylinderEntity), centered on the origin, axis Y. Render geometry has hard edges
+ * between the caps and walls (smooth around the walls); the collider is the same surface with welded vertices.
+ */
+export function cylinderGeometry(radius: number, innerRadius: number, height: number, arcDeg: number, segments: number) {
+  const ro = radius;
+  const ri = Math.min(innerRadius, radius * 0.999);
+  const full = arcDeg >= 360;
+  const arc = deg(Math.min(arcDeg, 360));
+  const n = Math.max(1, Math.ceil((segments * Math.min(arcDeg, 360)) / 360));
+  const y0 = -height / 2;
+  const y1 = height / 2;
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const idx: number[] = [];
+  const vert = (x: number, y: number, z: number, nx: number, ny: number, nz: number) => {
+    pos.push(x, y, z);
+    nrm.push(nx, ny, nz);
+    return pos.length / 3 - 1;
+  };
+  // Triangle facing along `n` (winding picked from the normal, so callers don't have to care)
+  const tri = (a: number, b: number, c: number, n: [number, number, number]) => {
+    const p = (i: number) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+    const [pa, pb, pc] = [p(a), p(b), p(c)];
+    const u = [pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]];
+    const v = [pc[0] - pa[0], pc[1] - pa[1], pc[2] - pa[2]];
+    const cx = u[1] * v[2] - u[2] * v[1];
+    const cy = u[2] * v[0] - u[0] * v[2];
+    const cz = u[0] * v[1] - u[1] * v[0];
+    if (cx * n[0] + cy * n[1] + cz * n[2] >= 0) idx.push(a, b, c);
+    else idx.push(a, c, b);
+  };
+  const quad = (a: number, b: number, c: number, d: number, n: [number, number, number]) => (tri(a, b, c, n), tri(a, c, d, n));
+  // Direction at step j: the arc is centered on local -Z
+  const dir = (j: number) => {
+    const t = -arc / 2 + (arc * j) / n;
+    return [Math.sin(t), -Math.cos(t)] as const;
+  };
+  const steps = full ? n : n + 1;
+  const at = (j: number) => (full ? j % n : j);
+
+  // Walls: outer (and inner for rings), smooth normals around
+  for (const [r, sign] of ri > 0 ? ([[ro, 1], [ri, -1]] as const) : ([[ro, 1]] as const)) {
+    const lo: number[] = [];
+    const hi: number[] = [];
+    for (let j = 0; j < steps; j++) {
+      const [dx, dz] = dir(j);
+      lo.push(vert(dx * r, y0, dz * r, dx * sign, 0, dz * sign));
+      hi.push(vert(dx * r, y1, dz * r, dx * sign, 0, dz * sign));
+    }
+    for (let j = 0; j < n; j++) {
+      const [dx, dz] = dir(j + 0.5);
+      quad(lo[at(j)], lo[at(j + 1)], hi[at(j + 1)], hi[at(j)], [dx * sign, 0, dz * sign]);
+    }
+  }
+  // Caps (annulus, or a fan from the center for discs)
+  for (const [y, ny] of [[y1, 1], [y0, -1]] as const) {
+    const outer: number[] = [];
+    const inner: number[] = [];
+    for (let j = 0; j < steps; j++) {
+      const [dx, dz] = dir(j);
+      outer.push(vert(dx * ro, y, dz * ro, 0, ny, 0));
+      if (ri > 0) inner.push(vert(dx * ri, y, dz * ri, 0, ny, 0));
+    }
+    const c = ri > 0 ? -1 : vert(0, y, 0, 0, ny, 0);
+    for (let j = 0; j < n; j++) {
+      if (ri > 0) quad(inner[at(j)], outer[at(j)], outer[at(j + 1)], inner[at(j + 1)], [0, ny, 0]);
+      else tri(c, outer[at(j)], outer[at(j + 1)], [0, ny, 0]);
+    }
+  }
+  // End caps of an arc
+  if (!full) {
+    for (const [j, s] of [[0, -1], [n, 1]] as const) {
+      const [dx, dz] = dir(j);
+      // Outward = along the arc's tangent, away from the arc
+      const nx = -dz * s;
+      const nz = dx * s;
+      const a = vert(dx * ri, y0, dz * ri, nx, 0, nz);
+      const b = vert(dx * ro, y0, dz * ro, nx, 0, nz);
+      const c = vert(dx * ro, y1, dz * ro, nx, 0, nz);
+      const d = vert(dx * ri, y1, dz * ri, nx, 0, nz);
+      quad(a, b, c, d, [nx, 0, nz]);
+    }
+  }
+
+  const render = new THREE.BufferGeometry();
+  render.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  render.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  render.setIndex(idx);
+
+  // Collider: weld the per-face vertices
+  const key = new Map<string, number>();
+  const remap: number[] = [];
+  const cv: number[] = [];
+  for (let i = 0; i < pos.length / 3; i++) {
+    const k = `${pos[i * 3].toFixed(4)},${pos[i * 3 + 1].toFixed(4)},${pos[i * 3 + 2].toFixed(4)}`;
+    let w = key.get(k);
+    if (w === undefined) {
+      w = cv.length / 3;
+      cv.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+      key.set(k, w);
+    }
+    remap.push(w);
+  }
+  return { render, vertices: new Float32Array(cv), indices: new Int32Array(idx.map((i) => remap[i])) };
 }
 
 type JumpPadDef = Extract<Entity, { type: 'jumpPad' }>;
@@ -590,8 +697,12 @@ export class ZoneRuntime {
       case 'box': {
         const color = colorNumber(def.color);
         const geo = new THREE.BoxGeometry(...def.size);
-        if (def.surface === 'skate') boxFlow(geo, def.size, def.flow === 'reverse');
-        const mesh = this.withEdges(new THREE.Mesh(geo, this.material(color, def.surface === 'skate')), color);
+        const skate = def.surface === 'skate' && def.glow === 0;
+        if (skate) boxFlow(geo, def.size, def.flow === 'reverse');
+        const mesh = def.glow > 0
+          ? (setGlow(new THREE.Mesh(geo, sharedGlowSurface()), color, def.glow) as THREE.Mesh)
+          : this.withEdges(new THREE.Mesh(geo, this.material(color, skate)), color);
+        if (!def.solid) return { def, object: place(mesh), shapes: [] };
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addBox(
           body,
@@ -600,6 +711,18 @@ export class ZoneRuntime {
         );
         this.surfaces.set(shape, { entityId: def.id, surface: def.surface });
         return { def, object: place(mesh), body, shapes: [shape] };
+      }
+      case 'cylinder': {
+        const color = colorNumber(def.color);
+        const g = cylinderGeometry(def.radius, def.innerRadius, def.height, def.arc, def.segments);
+        const mesh = def.glow > 0
+          ? (setGlow(new THREE.Mesh(g.render, sharedGlowSurface()), color, def.glow) as THREE.Mesh)
+          : this.withEdges(new THREE.Mesh(g.render, this.material(color)), color);
+        if (!def.solid) return { def, object: place(mesh), shapes: [] };
+        const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
+        const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0.6 });
+        if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: 'default' });
+        return { def, object: place(mesh), body, shapes: shape >= 0 ? [shape] : [] };
       }
       case 'ramp': {
         const color = colorNumber(def.color);
