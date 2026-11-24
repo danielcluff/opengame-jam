@@ -96,6 +96,9 @@ export function buildWarmup(s: WarmupSystems): () => void {
   // Cylinders (position, normal, indexed), neon and glowing; glowing boxes (light strips)
   const cyl = geo(cylinderGeometry(1, 0.5, 1, 270, 16).render);
   add(new THREE.Mesh(cyl, sharedNeonSurface()));
+  // Zones with grid: false (plain surfaces, plain skate)
+  add(new THREE.Mesh(box, sharedNeonSurface({ plain: true })));
+  add(new THREE.Mesh(flowBox, sharedNeonSurface({ skate: true, plain: true })));
   add(setGlow(new THREE.Mesh(cyl, sharedGlowSurface()), 0xffffff, 2));
   add(setGlow(new THREE.Mesh(box, sharedGlowSurface()), 0xffffff, 2));
   const waterGeo = geo(new THREE.BufferGeometry());

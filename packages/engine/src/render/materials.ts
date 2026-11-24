@@ -106,6 +106,8 @@ export interface NeonSurfaceOptions {
   local?: boolean;
   /** Minor and major grid spacing in meters. Default [2, 10]. */
   grid?: [number, number];
+  /** No grid lines: just the dark base and the wall rim (edge lines still outline the shapes). */
+  plain?: boolean;
 }
 
 /** Skate surface pulses: one every `spacing` meters, moving at `speed` m/s along the surface's flow. */
@@ -123,12 +125,9 @@ export function neonSurface(tint: number | null, opts: NeonSurfaceOptions = {}) 
   m.metalness = opts.skate ? 0.4 : 0.25;
   const [minor, major] = opts.grid ?? [2, 10];
   const local = !!opts.local;
-  let glow: N = surfaceGrid(minor, 1, local)
-    .mul(neonLook.minorGrid)
-    .add(surfaceGrid(major, 1.5, local).mul(neonLook.majorGrid))
-    // Rim on walls and slopes only: floors seen at a grazing angle would otherwise glow all over
-    .add(fresnel().mul(float(1).sub(abs(normalWorld.y))).mul(neonLook.rim))
-    .add(neonLook.base);
+  // Rim on walls and slopes only: floors seen at a grazing angle would otherwise glow all over
+  let glow: N = fresnel().mul(float(1).sub(abs(normalWorld.y))).mul(neonLook.rim).add(neonLook.base);
+  if (!opts.plain) glow = glow.add(surfaceGrid(minor, 1, local).mul(neonLook.minorGrid)).add(surfaceGrid(major, 1.5, local).mul(neonLook.majorGrid));
   if (opts.skate) {
     // Pulses travelling along the shape: the geometry's `flow` attribute is the distance along it (meters,
     // already reversed for reverse-flowing surfaces). Comet shape: sharp front, fading tail behind.
@@ -148,7 +147,7 @@ const shared = new Map<string, THREE.Material>();
  * each mesh's `userData.tint`: call setTint(mesh, hex).
  */
 export function sharedNeonSurface(opts: NeonSurfaceOptions = {}) {
-  const key = `${!!opts.skate}:${!!opts.local}:${opts.grid?.join(',') ?? ''}`;
+  const key = `${!!opts.skate}:${!!opts.local}:${opts.grid?.join(',') ?? ''}:${!!opts.plain}`;
   let m = shared.get(key);
   if (!m) {
     m = neonSurface(null, opts);

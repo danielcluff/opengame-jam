@@ -337,6 +337,8 @@ export const Zone = z.object({
    * Omitted: the bounds of the zone's geometry, padded (taller above, for jumps and surf arcs).
    */
   bounds: z.object({ min: Vec3, max: Vec3 }).optional(),
+  /** false: level surfaces have no glowing grid, only their edge lines (e.g. the wake chamber). */
+  grid: z.boolean().default(true),
   entities: z.array(Entity),
 });
 export type Zone = z.infer<typeof Zone>;
@@ -403,7 +405,7 @@ export function serializeZone(zone: Zone): string {
     return out;
   });
   const json = JSON.stringify(
-    { version: zone.version, id: zone.id, name: zone.name, neighbours: zone.neighbours, bounds: zone.bounds, entities },
+    { version: zone.version, id: zone.id, name: zone.name, neighbours: zone.neighbours, bounds: zone.bounds, grid: zone.grid === false ? false : undefined, entities },
     null,
     2,
   );

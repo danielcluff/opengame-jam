@@ -667,7 +667,7 @@ export class ZoneRuntime {
   }
 
   private material(color: number, skate = false) {
-    return sharedNeonSurface({ skate }); // color: setTint in withEdges
+    return sharedNeonSurface({ skate, plain: this.zoneMeta.grid === false }); // color: setTint in withEdges
   }
 
   /** Neon mesh color (shared materials read it per object) plus glowing edges in the same color. */
