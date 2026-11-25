@@ -496,7 +496,8 @@ server.registerTool(
     description:
       'Change tuning live (not persisted). Keys must exist (see tuning_get). Groups: movement, camera, ' +
       'post {enabled, bloomStrength, bloomRadius, bloomThreshold}, look {minorGrid, majorGrid, rim, base, pulse} (neon surface glow), ' +
-      'enemySkinColors (sentinel: 24-bit RGB shared by drone, crimson, spider, and tripod), companion (skinColor and follow tuning), conversation (conversation camera: blends, shot distances, FOVs, framing).',
+      'enemySkinColors (sentinel: 24-bit RGB shared by drone, crimson, spider, and tripod), companion (skinColor and follow tuning), conversation (conversation camera: blends, shot distances, FOVs, framing), ' +
+      'sfx (positional sound falloff: refDistance, rolloff, maxDistance, fadeStart, farCutoff, pan).',
     inputSchema: {
       movement: z.record(z.string(), z.number()).optional(),
       camera: z.record(z.string(), z.number()).optional(),
@@ -505,6 +506,7 @@ server.registerTool(
       companion: z.record(z.string(), z.number()).optional(),
       enemySkinColors: z.record(z.string(), z.number().int().min(0).max(0xffffff)).optional(),
       conversation: z.record(z.string(), z.number()).optional(),
+      sfx: z.record(z.string(), z.number()).optional(),
     },
   },
   (p) => attempt(async () => text(await bridge.call('tuning.set', p))),
