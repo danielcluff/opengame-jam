@@ -92,8 +92,8 @@ export const ROCKET_DOWN_AIM = -60;
 export const KNOCKBACK_PER_DAMAGE = 5 / 32;
 
 export const WEAPONS: Record<WeaponId, WeaponDef> = {
-  pingFlood: {
-    id: 'pingFlood', slot: 1, name: 'Ping Flood', blurb: 'Rapid hitscan. Never runs out.',
+  disintegrator: {
+    id: 'disintegrator', slot: 1, name: 'Disintegrator', blurb: 'Rapid hitscan. Never runs out.',
     kind: 'hitscan', cooldown: 0.1, ammo: null, color: 0xffee66,
     damage: 7, range: 250, spread: 0.02, pierce: false, push: 0.8,
   },
@@ -102,24 +102,24 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     kind: 'projectile', cooldown: 1.0, ammo: { start: 10, max: 40, pickup: 10 }, color: 0xffaa55,
     pellets: 15, spread: 0.11, speed: 60, damage: 15, splashDamage: 0, splashRadius: 0, life: 2, size: 0.06, straightDown: false, push: 0.9,
   },
-  firewall: {
-    id: 'firewall', slot: 3, name: 'Memory Leak', blurb: 'Flamethrower. Burning ground denies areas.',
+  memoryLeak: {
+    id: 'memoryLeak', slot: 3, name: 'Memory Leak', blurb: 'Flamethrower. Burning ground denies areas.',
     kind: 'flame', cooldown: 0.05, ammo: { start: 100, max: 300, pickup: 50 }, color: 0xff6622,
     speed: 18, life: 0.55, radius: [0.25, 1.6], damage: 5,
     patch: { radius: 1.8, dps: 25, duration: 3, max: 24 },
   },
-  forkBomb: {
-    id: 'forkBomb', slot: 4, name: 'Fork Bomb', blurb: 'Rocket launcher. Rocket jumps.',
+  packetBurst: {
+    id: 'packetBurst', slot: 4, name: 'Packet Burst', blurb: 'Rocket launcher. Rocket jumps.',
     kind: 'projectile', cooldown: 0.8, ammo: { start: 10, max: 50, pickup: 5 }, color: 0xff8800,
     pellets: 1, spread: 0, speed: 28, damage: 100, splashDamage: 100, splashRadius: 3.75, life: 8, size: 0.15, straightDown: true, push: 3,
   },
-  botnet: {
-    id: 'botnet', slot: 5, name: 'Botnet', blurb: 'Beam that chains between nearby targets.',
+  liveWire: {
+    id: 'liveWire', slot: 5, name: 'Live Wire', blurb: 'Beam that chains between nearby targets.',
     kind: 'beam', cooldown: 0.05, ammo: { start: 100, max: 200, pickup: 60 }, color: 0x66ccff,
     range: 24, damage: 8, chain: { jumps: 3, range: 6, falloff: 0.6 },
   },
-  rootAccess: {
-    id: 'rootAccess', slot: 6, name: 'Kill Process', blurb: 'Railgun. Pierces everything in line.',
+  killProcess: {
+    id: 'killProcess', slot: 6, name: 'Kill Process', blurb: 'Railgun. Pierces everything in line.',
     kind: 'hitscan', cooldown: 1.5, ammo: { start: 10, max: 50, pickup: 5 }, color: 0x33ff99,
     damage: 100, range: 500, spread: 0, pierce: true, push: 15,
   },
@@ -139,7 +139,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
 export const WEAPON_ORDER = (Object.values(WEAPONS) as WeaponDef[]).sort((a, b) => a.slot - b.slot).map((w) => w.id);
 
 /** What you respawn with. */
-export const START_LOADOUT: WeaponId[] = ['pingFlood'];
+export const START_LOADOUT: WeaponId[] = ['disintegrator'];
 
 // ---------------------------------------------------------------------------------------------
 // Melee: its own button (F), not a gun slot. One melee weapon is active at a time; the others

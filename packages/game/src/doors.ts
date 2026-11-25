@@ -19,9 +19,6 @@ export const doorTuning = {
   facing: 0.3,
 };
 
-const BUTTON_CLOSED = 0xff0a06;
-const BUTTON_OPEN = 0x20ff70;
-
 export const doorEasing = {
   /** Curve power: higher = harder slam on closing and a snappier start when opening. */
   power: 3,
@@ -94,7 +91,7 @@ export class DoorSystem {
       if (object.userData.lit !== open) {
         object.userData.lit = open;
         const button = object.getObjectByName('button');
-        if (button) setGlow(button, open ? BUTTON_OPEN : BUTTON_CLOSED, 3);
+        if (button) setGlow(button, this.buttonColor(key, def, open), 3);
       }
       const p = new THREE.Vector3(...def.position);
       const d = p.distanceTo(chest);
@@ -146,6 +143,18 @@ export class DoorSystem {
   }
 
   /** The door's linked lights: their own color closed, blending to openLightColor as the panels open (p = 0..1). */
+  /** Switch button color for a door state: set on the switch, else matching the door's own lights. */
+  private buttonColor(switchKey: string, def: Extract<Entity, { type: 'switch' }>, open: boolean): number {
+    const set = open ? def.openColor : def.closedColor;
+    if (set !== undefined) return colorNumber(set);
+    const doorEntry = this.world.get(keyOfTarget(switchKey, def.target));
+    const door = doorEntry?.def.type === 'door' ? doorEntry.def : null;
+    if (open) return colorNumber(door?.openLightColor ?? 0xffffff);
+    const first = door?.lights[0] ? this.world.get(keyOfTarget(switchKey, door.lights[0])) : null;
+    if (first && (first.def.type === 'box' || first.def.type === 'cylinder')) return colorNumber(first.def.color);
+    return colorNumber(door?.lightColor ?? 0xff0a06);
+  }
+
   private tintLights(doorKey: string, def: DoorDef, p: number) {
     const open = lightTmp.open.set(colorNumber(def.openLightColor));
     for (const id of def.lights) {

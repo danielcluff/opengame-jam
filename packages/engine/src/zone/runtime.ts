@@ -1055,12 +1055,10 @@ export class ZoneRuntime {
         const color = colorNumber(def.color);
         const group = new THREE.Group();
         const plate = this.withEdges(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.6, 0.08), this.material(color)), color);
-        const button = setGlow(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.05), sharedGlowSurface()), 0xff0a06, 3) as THREE.Mesh;
+        const button = setGlow(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.05), sharedGlowSurface()), colorNumber(def.closedColor ?? 0xff0a06), 3) as THREE.Mesh;
         button.name = 'button';
         button.position.set(0, 0.06, -0.06);
-        const label = setGlow(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.02), sharedGlowSurface()), 0xff0a06, 1.5) as THREE.Mesh;
-        label.position.set(0, -0.17, -0.05);
-        group.add(plate, button, label);
+        group.add(plate, button);
         return { def, object: place(group), shapes: [] };
       }
       case 'gate': {

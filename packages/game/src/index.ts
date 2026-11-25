@@ -5,6 +5,7 @@ export * from './camera';
 export * from './combat/health';
 export * from './combat/weapons';
 export * from './combat/combat';
+export * from './combat/sfx';
 export * from './enemies/enemies';
 export * from './bosses/bosses';
 export * from './props';

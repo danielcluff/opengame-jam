@@ -423,8 +423,8 @@ server.registerTool(
   'combat_give',
   {
     description:
-      'Give weapons/ammo or set health/armor (testing). Weapons: pingFlood (MG, infinite), bruteForce (nailgun), ' +
-      'firewall (flamethrower), forkBomb (rockets), botnet (chain beam), rootAccess (rail), bufferOverflow (plasma), zeroDay (BFG).',
+      'Give weapons/ammo or set health/armor (testing). Weapons: disintegrator (MG, infinite), bruteForce (nailgun), ' +
+      'memoryLeak (flamethrower), packetBurst (rockets), liveWire (chain beam), killProcess (rail), bufferOverflow (plasma), zeroDay (BFG).',
     inputSchema: { all: z.boolean().optional(), weapon: WeaponId.optional(), health: z.number().optional(), armor: z.number().optional() },
   },
   (p) => attempt(async () => text(await bridge.call('combat.give', p))),

@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { EnemyKind, parseEnemyDefaults, DevBridge, PostFx, World, colorNumber, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 
 const TICK = 1 / 120;
@@ -308,6 +308,7 @@ async function main() {
 
   // ---------- render loop ----------
   let lastFrameDt = 0;
+  const sfxForward = new THREE.Vector3();
   let acc = 0,
     last = performance.now(),
     fps = 0,
@@ -338,6 +339,7 @@ async function main() {
     rig.update(ip, player.horizontalSpeed);
     stage.render(lastFrameDt, ip, dialogue.current?.line ?? null, dialogue.playerName); // conversation camera
     companion.update(lastFrameDt, ip, rig.yaw, camera, player.velocity);
+    combat.sfx.setListener({ x: ip.x, y: ip.y + cap.c2.y, z: ip.z }, camera.getWorldDirection(sfxForward)); // positional sound: heard at the player's head
     combat.render(lastFrameDt, camera);
     enemies.render(lastFrameDt);
     bosses.render(lastFrameDt);
@@ -825,14 +827,14 @@ async function main() {
         return combatState();
       })
       .on('play.run_script', runScript)
-      .on('tuning.get', () => ({ movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, enemySkinColors: { ...enemySkinColors }, conversation: { ...convCameraTuning }, ...lookState() }))
-      .on('tuning.set', ({ movement, camera: cam, post: postSet, look, companion: comp, enemySkinColors: skins, conversation }) => {
+      .on('tuning.get', () => ({ movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, enemySkinColors: { ...enemySkinColors }, conversation: { ...convCameraTuning }, sfx: { ...sfxTuning }, ...lookState() }))
+      .on('tuning.set', ({ movement, camera: cam, post: postSet, look, companion: comp, enemySkinColors: skins, conversation, sfx }) => {
         for (const [kind, color] of Object.entries(skins ?? {})) {
           if (!Object.hasOwn(enemySkinColors, kind) || typeof color !== 'number' || !Number.isInteger(color) || color < 0 || color > 0xffffff)
             throw new Error(`Invalid sentinel skin color for "${kind}"`);
           enemySkinColors.sentinel = color;
         }
-        for (const [group, values] of [[companionTuning, comp], [convCameraTuning, conversation]] as const)
+        for (const [group, values] of [[companionTuning, comp], [convCameraTuning, conversation], [sfxTuning, sfx]] as const)
           for (const [k, v] of Object.entries(values ?? {})) {
             if (!(k in group)) throw new Error(`Unknown tuning "${k}"`);
             (group as Record<string, number>)[k] = Number(v);
@@ -855,7 +857,7 @@ async function main() {
           (cameraTuning as Record<string, number>)[k] = Number(v);
         }
         if (movement?.gravity !== undefined) physics.setGravity({ x: 0, y: -tuning.gravity, z: 0 });
-        return { movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, enemySkinColors: { ...enemySkinColors }, conversation: { ...convCameraTuning }, ...lookState() };
+        return { movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, enemySkinColors: { ...enemySkinColors }, conversation: { ...convCameraTuning }, sfx: { ...sfxTuning }, ...lookState() };
       })
       .on('screenshot', ({ maxWidth, quality }) => screenshot(maxWidth, quality))
       .on('editor.state', () => editor!.state())

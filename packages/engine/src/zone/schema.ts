@@ -182,12 +182,12 @@ export const SpawnEntity = z.object({
 
 /** Weapon ids (shared by pickups here and the weapon definitions in packages/game). */
 export const WEAPON_IDS = [
-  'pingFlood',
+  'disintegrator',
   'bruteForce',
-  'firewall',
-  'forkBomb',
-  'botnet',
-  'rootAccess',
+  'memoryLeak',
+  'packetBurst',
+  'liveWire',
+  'killProcess',
   'bufferOverflow',
   'zeroDay',
 ] as const;
@@ -449,6 +449,9 @@ export const Entity = z.discriminatedUnion('type', [
   CurveRampEntity,
   JumpPadEntity,
   AccelZoneEntity,
+  /** Button color while the door is closed / open. Unset = match the door (its frame light color / `openLightColor`). */
+  closedColor: Color.optional(),
+  openColor: Color.optional(),
   SpawnEntity,
   KillPlaneEntity,
   DummyEntity,

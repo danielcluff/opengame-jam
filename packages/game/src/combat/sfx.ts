@@ -2,10 +2,69 @@
 
 export type SfxName = 'shoot' | 'heavy' | 'melee' | 'hit' | 'kill' | 'explode' | 'pickup' | 'hurt' | 'empty' | 'zap';
 
+type Vec3Like = { x: number; y: number; z: number };
+
+/** Distance falloff for positional sounds (`play(name, at)`). Live: MCP `tuning_set { sfx }`. */
+export const sfxTuning = {
+  /** Full volume within this distance (m). */
+  refDistance: 6,
+  /** Inverse-distance rolloff past refDistance: gain = ref / (ref + rolloff * (d - ref)). */
+  rolloff: 1.2,
+  /** Silent beyond this (m); fades out from fadeStart × maxDistance to maxDistance. */
+  maxDistance: 80,
+  fadeStart: 0.6,
+  /** Low-pass cutoff at maxDistance (Hz); far sounds get muffled, near ones are unfiltered. */
+  farCutoff: 900,
+  /** Stereo pan strength (0 = mono, 1 = hard left/right for sounds directly to the side). */
+  pan: 0.7,
+};
+
 export class Sfx {
   private ctx?: AudioContext;
   private master?: GainNode;
   volume = 0.25;
+  /** Listener (player head) and facing, set each frame by `setListener`. */
+  private readonly ear = { x: 0, y: 0, z: 0 };
+  private readonly right = { x: 1, y: 0, z: 0 };
+
+  /** Where positional sounds are heard from: `pos` (the player's head) facing `forward` (the camera). */
+  setListener(pos: Vec3Like, forward: Vec3Like) {
+    this.ear.x = pos.x;
+    this.ear.y = pos.y;
+    this.ear.z = pos.z;
+    // right = forward × up, flattened so looking up/down doesn't swap channels
+    const len = Math.hypot(forward.x, forward.z);
+    if (len > 1e-4) {
+      this.right.x = -forward.z / len;
+      this.right.z = forward.x / len;
+    }
+  }
+
+  /** Output node for one sound: the master bus, or (with `at`) a gain + low-pass + panner by distance. Null = too far to hear. */
+  private output(ctx: AudioContext, at?: Vec3Like): AudioNode | null {
+    if (!at) return this.master!;
+    const t = sfxTuning;
+    const dx = at.x - this.ear.x, dy = at.y - this.ear.y, dz = at.z - this.ear.z;
+    const d = Math.hypot(dx, dy, dz);
+    if (d >= t.maxDistance) return null;
+    let gain = d <= t.refDistance ? 1 : t.refDistance / (t.refDistance + t.rolloff * (d - t.refDistance));
+    const fade0 = t.maxDistance * t.fadeStart;
+    if (d > fade0) {
+      const k = (d - fade0) / (t.maxDistance - fade0);
+      gain *= 1 - k * k * (3 - 2 * k);
+    }
+    const g = ctx.createGain();
+    g.gain.value = gain;
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    // exponential from ~20 kHz (near) down to farCutoff (at max range)
+    const near = Math.min(20000, ctx.sampleRate / 2);
+    f.frequency.value = near * Math.pow(t.farCutoff / near, Math.min(1, d / t.maxDistance));
+    const p = ctx.createStereoPanner();
+    p.pan.value = d > 0.5 ? ((dx * this.right.x + dz * this.right.z) / d) * t.pan : 0;
+    g.connect(f).connect(p).connect(this.master!);
+    return g;
+  }
 
   /** Browsers only allow audio after a user gesture; call from an input handler. */
   unlock() {
@@ -22,9 +81,12 @@ export class Sfx {
     if (this.ctx.state === 'suspended') void this.ctx.resume();
   }
 
-  play(name: SfxName) {
+  /** Play a sound. With `at` (world position) it falls off with distance from the listener; without, it's heard as-is (player sounds). */
+  play(name: SfxName, at?: Vec3Like) {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running' || !this.master) return;
+    const out = this.output(ctx, at);
+    if (!out) return;
     const t = ctx.currentTime;
     const tone = (type: OscillatorType, f0: number, f1: number, dur: number, gain: number) => {
       const o = ctx.createOscillator();
@@ -34,7 +96,7 @@ export class Sfx {
       o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t + dur);
       g.gain.setValueAtTime(gain, t);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g).connect(this.master!);
+      o.connect(g).connect(out);
       o.start(t);
       o.stop(t + dur);
     };
@@ -49,7 +111,7 @@ export class Sfx {
       f.frequency.value = cutoff;
       const g = ctx.createGain();
       g.gain.value = gain;
-      src.connect(f).connect(g).connect(this.master!);
+      src.connect(f).connect(g).connect(out);
       src.start(t);
     };
     switch (name) {

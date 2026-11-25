@@ -219,7 +219,7 @@ class GarbageCollector {
         this.phase = 'phase1';
         this.waveT = 3;
         this.sys.combat.hud.message(t.name);
-        this.sys.combat.sfx.play('heavy');
+        this.sys.combat.sfx.play('heavy', this.pos);
       }
       this.sync();
       return;
@@ -284,7 +284,7 @@ class GarbageCollector {
           const dir = base.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), off);
           this.sys.enemies.fireBolt(core.clone().addScaledVector(dir, t.coreRadius + 0.3), dir.multiplyScalar(t.volley.speed), t.color);
         }
-        this.sys.combat.sfx.play('zap');
+        this.sys.combat.sfx.play('zap', core);
       }
     }
   }
@@ -314,7 +314,7 @@ class GarbageCollector {
     const q = this.quat().multiply(part.localQuat);
     this.sys.spawnDebris(world, q, new THREE.Vector3(...gcTuning.plateSize), world.clone().sub(this.pos).setY(0).normalize().multiplyScalar(12).setY(10), 0x88ffcc);
     this.sys.combat.vfx.burst(world, 2 * SCALE, 0x88ffcc, 0.3);
-    this.sys.combat.sfx.play('explode');
+    this.sys.combat.sfx.play('explode', world);
     if (this.coreExposed && this.phase === 'phase1') {
       this.phase = 'phase2';
       this.volleyT = 1.5;
@@ -326,7 +326,7 @@ class GarbageCollector {
     this.phase = 'defeated';
     const core = this.partWorld(this.parts[0]);
     this.sys.combat.vfx.burst(core, 8 * SCALE, gcTuning.color, 0.8);
-    this.sys.combat.sfx.play('explode');
+    this.sys.combat.sfx.play('explode', core);
     this.sys.combat.hud.message('GARBAGE COLLECTED');
     this.sys.onDefeated?.(this.id);
     // Hull and arms break apart

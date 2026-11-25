@@ -398,36 +398,36 @@
       "weapon": "bruteForce"
     },
     {
-      "id": "pickup-firewall",
+      "id": "pickup-memoryLeak",
       "group": "pickups",
       "type": "pickup",
       "position": [2, 0, 26],
       "item": "weapon",
-      "weapon": "firewall"
+      "weapon": "memoryLeak"
     },
     {
-      "id": "pickup-forkBomb",
+      "id": "pickup-packetBurst",
       "group": "pickups",
       "type": "pickup",
       "position": [4, 0, 26],
       "item": "weapon",
-      "weapon": "forkBomb"
+      "weapon": "packetBurst"
     },
     {
-      "id": "pickup-botnet",
+      "id": "pickup-liveWire",
       "group": "pickups",
       "type": "pickup",
       "position": [6, 0, 26],
       "item": "weapon",
-      "weapon": "botnet"
+      "weapon": "liveWire"
     },
     {
-      "id": "pickup-rootAccess",
+      "id": "pickup-killProcess",
       "group": "pickups",
       "type": "pickup",
       "position": [8, 0, 26],
       "item": "weapon",
-      "weapon": "rootAccess"
+      "weapon": "killProcess"
     },
     {
       "id": "pickup-bufferOverflow",

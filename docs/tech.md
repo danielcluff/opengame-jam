@@ -206,9 +206,9 @@ Concept art (fal.ai, hand-drawn or both) → front/side/back turnaround sheet
 | Scene | Frame median | p95 | Draw calls |
 |---|---|---|---|
 | movement-test spawn view | 8.7 ms | 17 ms | 219 |
-| arena-1: boss phase 1 + 69 enemies, Ping Flood | 7.5 ms | 14 ms | 159 |
+| arena-1: boss phase 1 + 69 enemies, Disintegrator | 7.5 ms | 14 ms | 159 |
 | same, Memory Leak (worst weapon) | 11.9 ms | 20 ms | 281 |
-| same, Botnet | 11.6 ms | 19 ms | 385 |
+| same, Live Wire | 11.6 ms | 19 ms | 385 |
 
 - Bloom ~1.7 ms; simulation 0.4–1 ms median (p95 ≤ 3.4 ms with 69 enemies).
 - Download: 1.6 MB, 8 files (JS 299 KB + wasm 240 KB gzipped). Ready ~0.8 s after navigation on localhost

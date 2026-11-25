@@ -44,7 +44,7 @@
       "type": "pickup",
       "position": [445, 0, -470],
       "item": "ammo",
-      "weapon": "rootAccess"
+      "weapon": "killProcess"
     },
     {
       "id": "bomb-ammo",
@@ -52,7 +52,7 @@
       "type": "pickup",
       "position": [555, 0, -470],
       "item": "ammo",
-      "weapon": "forkBomb"
+      "weapon": "packetBurst"
     },
     {
       "id": "kill",

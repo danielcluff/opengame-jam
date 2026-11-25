@@ -537,7 +537,7 @@ export class Combat {
     }
     this.physics.explode(point, radius, 1, amount * 0.2);
     this.vfx.burst(point, radius * 0.7, color, 0.3);
-    this.sfx.play('explode');
+    this.sfx.play('explode', point);
   }
 
   // ---------------------------------------------------------------------------------------------

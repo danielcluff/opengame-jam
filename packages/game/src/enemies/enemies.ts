@@ -859,7 +859,7 @@ export class EnemySystem {
     }
     if (to.length() < t.explodeRange) {
       e.fuse = t.fuse;
-      this.combat.sfx.play('empty'); // short beep
+      this.combat.sfx.play('empty', e.pos); // short beep
       return;
     }
 
@@ -939,7 +939,7 @@ export class EnemySystem {
       this.combat.damagePlayer(dmg, false, 'blown up by a bit crawler', e.pos.clone());
     }
     this.combat.vfx.burst(e.pos, t.explodeRadius * 0.7, t.color, 0.3);
-    this.combat.sfx.play('explode');
+    this.combat.sfx.play('explode', e.pos);
     this.stats.exploded++;
     this.remove(e.id);
   }
@@ -1014,7 +1014,7 @@ export class EnemySystem {
       e.fireT = this.between(cooldownOf(e.kind));
       if (seen) {
         e.charging = t.charge;
-        this.combat.sfx.play('zap');
+        this.combat.sfx.play('zap', e.pos);
       }
     }
     if (e.charging >= 0) {
@@ -1057,7 +1057,7 @@ export class EnemySystem {
       splashRadius: w.splashRadius,
     });
     this.stats.boltsFired++;
-    this.combat.sfx.play('shoot');
+    this.combat.sfx.play('shoot', e.pos);
   }
 
   /** After a burst: a new spot a few meters away, mostly sideways to the player (away from walls). */

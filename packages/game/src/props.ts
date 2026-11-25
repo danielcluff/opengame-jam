@@ -293,7 +293,7 @@ export class PropSystem {
     this.stats.broken++;
     const vel = this.physics.getLinearVelocity(p.body);
     this.combat.vfx.burst(p.pos, Math.max(p.size.x, p.size.y, p.size.z) * 0.9, p.color, 0.3);
-    this.combat.sfx.play('explode');
+    this.combat.sfx.play('explode', p.pos);
     // Debris: 8 pieces (one per octant), flung outward
     const piece = p.size.clone().multiplyScalar(0.45);
     const geo = boxFor(piece.x, piece.y, piece.z);
