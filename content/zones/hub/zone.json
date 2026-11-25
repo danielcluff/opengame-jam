@@ -1,118 +1,1104 @@
 {
   "version": 1,
   "id": "hub",
-  "name": "Hub",
+  "name": "Central Processing",
   "neighbours": [
     "connector-1"
   ],
   "entities": [
     {
-      "id": "floor",
+      "id": "wall-se",
+      "group": "shell",
       "type": "box",
-      "position": [500, -0.5, 0],
-      "size": [60, 1, 60],
-      "color": "#2040ff"
+      "position": [538.36, 29.5, 2.45],
+      "rotation": [0, -60, 0],
+      "size": [124.05, 61, 2],
+      "color": "#2a6a9a",
+      "union": "shell"
     },
     {
-      "id": "wall-s",
+      "id": "wall-n",
+      "group": "shell",
       "type": "box",
-      "position": [500, 2, 30.5],
-      "size": [60, 5, 1],
-      "color": "#2040ff"
+      "position": [500, 29.5, 68.9],
+      "rotation": [0, -180, 0],
+      "size": [124.05, 61, 2],
+      "color": "#2a6a9a",
+      "union": "shell"
     },
     {
-      "id": "wall-e",
+      "id": "wall-sw",
+      "group": "shell",
       "type": "box",
-      "position": [530.5, 2, 0],
-      "size": [1, 5, 62],
-      "color": "#2040ff"
+      "position": [461.64, 29.5, 2.45],
+      "rotation": [0, 60, 0],
+      "size": [124.05, 61, 2],
+      "color": "#2a6a9a",
+      "union": "shell"
     },
     {
-      "id": "wall-w",
+      "id": "door-s-l",
+      "group": "door-s",
       "type": "box",
-      "position": [469.5, 2, 0],
-      "size": [1, 5, 62],
-      "color": "#2040ff"
+      "position": [493.51, 29.5, -50.9],
+      "size": [2.99, 61, 2],
+      "color": "#2a6a9a",
+      "union": "shell"
+    },
+    {
+      "id": "door-s-r",
+      "group": "door-s",
+      "type": "box",
+      "position": [506.49, 29.5, -50.9],
+      "size": [2.99, 61, 2],
+      "color": "#2a6a9a",
+      "union": "shell"
+    },
+    {
+      "id": "door-s-top",
+      "group": "door-s",
+      "type": "box",
+      "position": [500, 36, -50.9],
+      "size": [10, 48, 2],
+      "color": "#2a6a9a",
+      "union": "shell"
+    },
+    {
+      "id": "door-s-sill",
+      "group": "door-s",
+      "type": "box",
+      "position": [500, 1.5, -50.9],
+      "size": [10, 5, 2],
+      "color": "#2a6a9a",
+      "union": "shell"
+    },
+    {
+      "id": "door-s-glow-l",
+      "group": "door-s",
+      "type": "box",
+      "position": [494.7, 8, -49.75],
+      "size": [0.4, 8, 0.2],
+      "color": "#ff8c1a",
+      "glow": 4,
+      "solid": false
+    },
+    {
+      "id": "door-s-glow-r",
+      "group": "door-s",
+      "type": "box",
+      "position": [505.3, 8, -49.75],
+      "size": [0.4, 8, 0.2],
+      "color": "#ff8c1a",
+      "glow": 4,
+      "solid": false
+    },
+    {
+      "id": "door-s-glow-top",
+      "group": "door-s",
+      "type": "box",
+      "position": [500, 12.3, -49.75],
+      "size": [11, 0.4, 0.2],
+      "color": "#ff8c1a",
+      "glow": 4,
+      "solid": false
+    },
+    {
+      "id": "door-ne-l",
+      "group": "door-ne",
+      "type": "box",
+      "position": [568.63, 29.5, 56.73],
+      "rotation": [0, -120, 0],
+      "size": [2.99, 61, 2],
+      "color": "#2a6a9a",
+      "union": "shell"
+    },
+    {
+      "id": "door-ne-r",
+      "group": "door-ne",
+      "type": "box",
+      "position": [562.14, 29.5, 67.97],
+      "rotation": [0, -120, 0],
+      "size": [2.99, 61, 2],
+      "color": "#2a6a9a",
+      "union": "shell"
+    },
+    {
+      "id": "door-ne-top",
+      "group": "door-ne",
+      "type": "box",
+      "position": [565.38, 34, 62.35],
+      "rotation": [0, -120, 0],
+      "size": [10, 52, 2],
+      "color": "#2a6a9a",
+      "union": "shell"
+    },
+    {
+      "id": "door-ne-glow-l",
+      "group": "door-ne",
+      "type": "box",
+      "position": [567.04, 4, 57.19],
+      "rotation": [0, -120, 0],
+      "size": [0.4, 8, 0.2],
+      "color": "#ff8c1a",
+      "glow": 4,
+      "solid": false
+    },
+    {
+      "id": "door-ne-glow-r",
+      "group": "door-ne",
+      "type": "box",
+      "position": [561.74, 4, 66.36],
+      "rotation": [0, -120, 0],
+      "size": [0.4, 8, 0.2],
+      "color": "#ff8c1a",
+      "glow": 4,
+      "solid": false
+    },
+    {
+      "id": "door-ne-glow-top",
+      "group": "door-ne",
+      "type": "box",
+      "position": [564.39, 8.3, 61.78],
+      "rotation": [0, -120, 0],
+      "size": [11, 0.4, 0.2],
+      "color": "#ff8c1a",
+      "glow": 4,
+      "solid": false
+    },
+    {
+      "id": "door-ne-floor",
+      "group": "door-ne",
+      "type": "box",
+      "position": [571.45, -0.3, 65.85],
+      "rotation": [0, -120, 0],
+      "size": [12, 1, 13],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "door-ne-wall-l",
+      "group": "door-ne",
+      "type": "box",
+      "position": [574.2, 4, 61.09],
+      "rotation": [0, -120, 0],
+      "size": [1, 9, 12],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "door-ne-wall-r",
+      "group": "door-ne",
+      "type": "box",
+      "position": [568.7, 4, 70.61],
+      "rotation": [0, -120, 0],
+      "size": [1, 9, 12],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "door-ne-roof",
+      "group": "door-ne",
+      "type": "box",
+      "position": [571.45, 8.5, 65.85],
+      "rotation": [0, -120, 0],
+      "size": [12, 1, 12],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "door-ne-end",
+      "group": "door-ne",
+      "type": "box",
+      "position": [577.08, 4, 69.1],
+      "rotation": [0, -120, 0],
+      "size": [12, 9, 1],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "door-ne-end-glow",
+      "group": "door-ne",
+      "type": "box",
+      "position": [576.51, 4, 68.78],
+      "rotation": [0, -120, 0],
+      "size": [8, 6, 0.2],
+      "color": "#ff8c1a",
+      "glow": 1.5,
+      "solid": false
+    },
+    {
+      "id": "door-nw-l",
+      "group": "door-nw",
+      "type": "box",
+      "position": [437.86, 29.5, 67.97],
+      "rotation": [0, 120, 0],
+      "size": [2.99, 61, 2],
+      "color": "#2a6a9a",
+      "union": "shell"
+    },
+    {
+      "id": "door-nw-r",
+      "group": "door-nw",
+      "type": "box",
+      "position": [431.37, 29.5, 56.73],
+      "rotation": [0, 120, 0],
+      "size": [2.99, 61, 2],
+      "color": "#2a6a9a",
+      "union": "shell"
+    },
+    {
+      "id": "door-nw-top",
+      "group": "door-nw",
+      "type": "box",
+      "position": [434.62, 34, 62.35],
+      "rotation": [0, 120, 0],
+      "size": [10, 52, 2],
+      "color": "#2a6a9a",
+      "union": "shell"
+    },
+    {
+      "id": "door-nw-glow-l",
+      "group": "door-nw",
+      "type": "box",
+      "position": [438.26, 4, 66.36],
+      "rotation": [0, 120, 0],
+      "size": [0.4, 8, 0.2],
+      "color": "#ff8c1a",
+      "glow": 4,
+      "solid": false
+    },
+    {
+      "id": "door-nw-glow-r",
+      "group": "door-nw",
+      "type": "box",
+      "position": [432.96, 4, 57.19],
+      "rotation": [0, 120, 0],
+      "size": [0.4, 8, 0.2],
+      "color": "#ff8c1a",
+      "glow": 4,
+      "solid": false
+    },
+    {
+      "id": "door-nw-glow-top",
+      "group": "door-nw",
+      "type": "box",
+      "position": [435.61, 8.3, 61.78],
+      "rotation": [0, 120, 0],
+      "size": [11, 0.4, 0.2],
+      "color": "#ff8c1a",
+      "glow": 4,
+      "solid": false
+    },
+    {
+      "id": "door-nw-floor",
+      "group": "door-nw",
+      "type": "box",
+      "position": [428.55, -0.3, 65.85],
+      "rotation": [0, 120, 0],
+      "size": [12, 1, 13],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "door-nw-wall-l",
+      "group": "door-nw",
+      "type": "box",
+      "position": [431.3, 4, 70.61],
+      "rotation": [0, 120, 0],
+      "size": [1, 9, 12],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "door-nw-wall-r",
+      "group": "door-nw",
+      "type": "box",
+      "position": [425.8, 4, 61.09],
+      "rotation": [0, 120, 0],
+      "size": [1, 9, 12],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "door-nw-roof",
+      "group": "door-nw",
+      "type": "box",
+      "position": [428.55, 8.5, 65.85],
+      "rotation": [0, 120, 0],
+      "size": [12, 1, 12],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "door-nw-end",
+      "group": "door-nw",
+      "type": "box",
+      "position": [422.92, 4, 69.1],
+      "rotation": [0, 120, 0],
+      "size": [12, 9, 1],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "door-nw-end-glow",
+      "group": "door-nw",
+      "type": "box",
+      "position": [423.49, 4, 68.78],
+      "rotation": [0, 120, 0],
+      "size": [8, 6, 0.2],
+      "color": "#ff8c1a",
+      "glow": 1.5,
+      "solid": false
+    },
+    {
+      "id": "floor-0",
+      "group": "floor",
+      "type": "box",
+      "position": [500, -0.5, -44.95],
+      "size": [33.71, 1, 13.9],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "ceiling-0",
+      "group": "ceiling",
+      "type": "box",
+      "position": [500, 60.5, -44.95],
+      "size": [33.71, 1, 13.9],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "floor-1",
+      "group": "floor",
+      "type": "box",
+      "position": [500, -0.5, -31],
+      "size": [49.88, 1, 14],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "ceiling-1",
+      "group": "ceiling",
+      "type": "box",
+      "position": [500, 60.5, -31],
+      "size": [49.88, 1, 14],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "floor-2",
+      "group": "floor",
+      "type": "box",
+      "position": [500, -0.5, -17],
+      "size": [66.04, 1, 14],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "ceiling-2",
+      "group": "ceiling",
+      "type": "box",
+      "position": [500, 60.5, -17],
+      "size": [66.04, 1, 14],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "floor-3",
+      "group": "floor",
+      "type": "box",
+      "position": [500, -0.5, -2],
+      "size": [84.52, 1, 16],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "ceiling-3",
+      "group": "ceiling",
+      "type": "box",
+      "position": [500, 60.5, -2],
+      "size": [84.52, 1, 16],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "floor-4",
+      "group": "floor",
+      "type": "box",
+      "position": [500, -0.5, 13.3],
+      "size": [101.38, 1, 14.6],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "ceiling-4",
+      "group": "ceiling",
+      "type": "box",
+      "position": [500, 60.5, 13.3],
+      "size": [101.38, 1, 14.6],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "floor-5",
+      "group": "floor",
+      "type": "box",
+      "position": [500, -0.5, 24.6],
+      "size": [110.62, 1, 8],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "ceiling-5a",
+      "group": "ceiling",
+      "type": "box",
+      "position": [470.35, 60.5, 24.6],
+      "size": [51.31, 1, 8],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "ceiling-5b",
+      "group": "ceiling",
+      "type": "box",
+      "position": [529.65, 60.5, 24.6],
+      "size": [51.31, 1, 8],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "floor-6",
+      "group": "floor",
+      "type": "box",
+      "position": [500, -0.5, 35.3],
+      "size": [126.09, 1, 13.4],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "ceiling-6",
+      "group": "ceiling",
+      "type": "box",
+      "position": [500, 60.5, 35.3],
+      "size": [126.09, 1, 13.4],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "floor-7",
+      "group": "floor",
+      "type": "box",
+      "position": [500, -0.5, 49],
+      "size": [142.25, 1, 14],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "ceiling-7",
+      "group": "ceiling",
+      "type": "box",
+      "position": [500, 60.5, 49],
+      "size": [142.25, 1, 14],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "floor-8",
+      "group": "floor",
+      "type": "box",
+      "position": [500, -0.5, 62.95],
+      "size": [156, 1, 13.9],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "ceiling-8",
+      "group": "ceiling",
+      "type": "box",
+      "position": [500, 60.5, 62.95],
+      "size": [156, 1, 13.9],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "entry-landing",
+      "group": "entry",
+      "type": "box",
+      "position": [500, 3.5, -45.9],
+      "size": [10, 1, 8],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "entry-ramp",
+      "group": "entry",
+      "type": "box",
+      "position": [500, 1.52, -35.04],
+      "rotation": [15.95, 0, 0],
+      "size": [10, 1, 14.56],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "final-shaft-n",
+      "group": "final-shaft",
+      "type": "box",
+      "position": [500, 69, 29.1],
+      "size": [10, 16, 1],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "final-shaft-s",
+      "group": "final-shaft",
+      "type": "box",
+      "position": [500, 69, 20.1],
+      "size": [10, 16, 1],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "final-shaft-e",
+      "group": "final-shaft",
+      "type": "box",
+      "position": [504.5, 69, 24.6],
+      "size": [1, 16, 8],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "final-shaft-w",
+      "group": "final-shaft",
+      "type": "box",
+      "position": [495.5, 69, 24.6],
+      "size": [1, 16, 8],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "final-shaft-cap",
+      "group": "final-shaft",
+      "type": "box",
+      "position": [500, 77.5, 24.6],
+      "size": [10, 1, 10],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "final-gate",
+      "name": "To the final zone (all 3 arenas)",
+      "group": "final-shaft",
+      "type": "gate",
+      "position": [500, 60.5, 24.6],
+      "size": [8, 1, 8],
+      "requiresCount": 3
+    },
+    {
+      "id": "tower-base",
+      "group": "tower",
+      "type": "box",
+      "position": [500, 15, 24.6],
+      "size": [20, 30, 20],
+      "color": "#20c8ff",
+      "union": "tower"
+    },
+    {
+      "id": "tower-cap",
+      "group": "tower",
+      "type": "box",
+      "position": [500, 32, 24.6],
+      "size": [14, 4, 14],
+      "color": "#20c8ff",
+      "union": "tower"
+    },
+    {
+      "id": "tower-ring",
+      "group": "tower",
+      "type": "cylinder",
+      "position": [500, 34.05, 24.6],
+      "radius": 3,
+      "innerRadius": 2.5,
+      "height": 0.1,
+      "color": "#20e0ff",
+      "glow": 4,
+      "solid": false
+    },
+    {
+      "id": "tower-pad",
+      "name": "Tower → final zone",
+      "group": "tower",
+      "type": "jumpPad",
+      "position": [500, 34, 24.6],
+      "mode": "vertical",
+      "speed": 40
+    },
+    {
+      "id": "medbay-base",
+      "group": "medbay",
+      "type": "box",
+      "position": [479.22, 5, 36.6],
+      "size": [12, 10, 12],
+      "color": "#20c8ff",
+      "union": "medbay"
+    },
+    {
+      "id": "medbay-back",
+      "group": "medbay",
+      "type": "box",
+      "position": [479.22, 17, 38.6],
+      "size": [12, 14, 8],
+      "color": "#20c8ff",
+      "union": "medbay"
+    },
+    {
+      "id": "medbay-post-l",
+      "group": "medbay",
+      "type": "box",
+      "position": [474.22, 12.5, 32.6],
+      "size": [2, 5, 4],
+      "color": "#20c8ff",
+      "union": "medbay"
+    },
+    {
+      "id": "medbay-post-r",
+      "group": "medbay",
+      "type": "box",
+      "position": [484.22, 12.5, 32.6],
+      "size": [2, 5, 4],
+      "color": "#20c8ff",
+      "union": "medbay"
+    },
+    {
+      "id": "medbay-lintel",
+      "group": "medbay",
+      "type": "box",
+      "position": [479.22, 19.5, 32.6],
+      "size": [12, 9, 4],
+      "color": "#20c8ff",
+      "union": "medbay"
+    },
+    {
+      "id": "medbay-light",
+      "group": "medbay",
+      "type": "box",
+      "position": [479.22, 12.5, 34.45],
+      "size": [8, 5, 0.2],
+      "color": "#30ff90",
+      "glow": 2.5,
+      "solid": false
+    },
+    {
+      "id": "medbay-pad",
+      "name": "medbay alcove",
+      "group": "medbay",
+      "type": "jumpPad",
+      "position": [479.22, 0, 22.6],
+      "target": [479.22, 10, 32.6],
+      "apex": 3
+    },
+    {
+      "id": "armory-base",
+      "group": "armory",
+      "type": "box",
+      "position": [520.78, 5, 36.6],
+      "size": [12, 10, 12],
+      "color": "#20c8ff",
+      "union": "armory"
+    },
+    {
+      "id": "armory-back",
+      "group": "armory",
+      "type": "box",
+      "position": [520.78, 17, 38.6],
+      "size": [12, 14, 8],
+      "color": "#20c8ff",
+      "union": "armory"
+    },
+    {
+      "id": "armory-post-l",
+      "group": "armory",
+      "type": "box",
+      "position": [515.78, 12.5, 32.6],
+      "size": [2, 5, 4],
+      "color": "#20c8ff",
+      "union": "armory"
+    },
+    {
+      "id": "armory-post-r",
+      "group": "armory",
+      "type": "box",
+      "position": [525.78, 12.5, 32.6],
+      "size": [2, 5, 4],
+      "color": "#20c8ff",
+      "union": "armory"
+    },
+    {
+      "id": "armory-lintel",
+      "group": "armory",
+      "type": "box",
+      "position": [520.78, 19.5, 32.6],
+      "size": [12, 9, 4],
+      "color": "#20c8ff",
+      "union": "armory"
+    },
+    {
+      "id": "armory-light",
+      "group": "armory",
+      "type": "box",
+      "position": [520.78, 12.5, 34.45],
+      "size": [8, 5, 0.2],
+      "color": "#ff9a2a",
+      "glow": 2.5,
+      "solid": false
+    },
+    {
+      "id": "armory-pad",
+      "name": "armory alcove",
+      "group": "armory",
+      "type": "jumpPad",
+      "position": [520.78, 0, 22.6],
+      "target": [520.78, 10, 32.6],
+      "apex": 3
+    },
+    {
+      "id": "med-health-1",
+      "group": "medbay",
+      "type": "pickup",
+      "position": [476.72, 10, 32.6]
+    },
+    {
+      "id": "med-armor",
+      "group": "medbay",
+      "type": "pickup",
+      "position": [479.22, 10, 32.6],
+      "item": "armor"
+    },
+    {
+      "id": "med-health-2",
+      "group": "medbay",
+      "type": "pickup",
+      "position": [481.72, 10, 32.6]
+    },
+    {
+      "id": "arm-rockets",
+      "group": "armory",
+      "type": "pickup",
+      "position": [518.28, 10, 32.6],
+      "item": "weapon",
+      "weapon": "packetBurst"
+    },
+    {
+      "id": "arm-plasma",
+      "group": "armory",
+      "type": "pickup",
+      "position": [523.28, 10, 32.6],
+      "item": "weapon",
+      "weapon": "bufferOverflow"
+    },
+    {
+      "id": "front-block",
+      "group": "front",
+      "type": "box",
+      "position": [500, 4, 2.6],
+      "size": [10, 8, 10],
+      "color": "#20c8ff"
+    },
+    {
+      "id": "surf-lower",
+      "group": "surf-lower",
+      "type": "curveRamp",
+      "position": [500, 14, 24.6],
+      "points": [
+        { "p": [-10.39, 0, -36], "out": [4.62, 0, -8] },
+        { "p": [10.39, 0, -36], "in": [-4.62, 0, -8] },
+        { "p": [36.37, 0, 9], "out": [4.62, 0, 8] },
+        { "p": [25.98, 0, 27], "in": [9.24, 0, 0] },
+        { "p": [-25.98, 0, 27], "out": [-9.24, 0, 0] },
+        { "p": [-36.37, 0, 9], "in": [-4.62, 0, 8] }
+      ],
+      "closed": true,
+      "color": "#20e0ff"
+    },
+    {
+      "id": "surf-lower-boost-se1",
+      "group": "surf-lower",
+      "type": "accelZone",
+      "position": [516.89, 18.5, -0.15],
+      "rotation": [0, -150, 0],
+      "size": [12, 10, 6],
+      "speed": 30
+    },
+    {
+      "id": "surf-lower-boost-se2",
+      "group": "surf-lower",
+      "type": "accelZone",
+      "position": [529.88, 18.5, 22.35],
+      "rotation": [0, -150, 0],
+      "size": [12, 10, 6],
+      "speed": 30
+    },
+    {
+      "id": "surf-lower-boost-n1",
+      "group": "surf-lower",
+      "type": "accelZone",
+      "position": [512.99, 18.5, 51.6],
+      "rotation": [0, 90, 0],
+      "size": [12, 10, 6],
+      "speed": 30
+    },
+    {
+      "id": "surf-lower-boost-n2",
+      "group": "surf-lower",
+      "type": "accelZone",
+      "position": [487.01, 18.5, 51.6],
+      "rotation": [0, 90, 0],
+      "size": [12, 10, 6],
+      "speed": 30
+    },
+    {
+      "id": "surf-lower-boost-sw1",
+      "group": "surf-lower",
+      "type": "accelZone",
+      "position": [470.12, 18.5, 22.35],
+      "rotation": [0, -30, 0],
+      "size": [12, 10, 6],
+      "speed": 30
+    },
+    {
+      "id": "surf-lower-boost-sw2",
+      "group": "surf-lower",
+      "type": "accelZone",
+      "position": [483.11, 18.5, -0.15],
+      "rotation": [0, -30, 0],
+      "size": [12, 10, 6],
+      "speed": 30
+    },
+    {
+      "id": "surf-upper",
+      "group": "surf-upper",
+      "type": "curveRamp",
+      "position": [500, 30, 24.6],
+      "points": [
+        { "p": [-13.86, 0, -44], "out": [6.16, 0, -10.67] },
+        { "p": [13.86, 0, -44], "in": [-6.16, 0, -10.67] },
+        { "p": [45.03, 0, 10], "out": [6.16, 0, 10.67] },
+        { "p": [31.18, 0, 34], "in": [12.32, 0, 0] },
+        { "p": [-31.18, 0, 34], "out": [-12.32, 0, 0] },
+        { "p": [-45.03, 0, 10], "in": [-6.16, 0, 10.67] }
+      ],
+      "closed": true,
+      "color": "#a060ff"
+    },
+    {
+      "id": "surf-upper-boost-se1",
+      "group": "surf-upper",
+      "type": "accelZone",
+      "position": [521.65, 34.5, -5.9],
+      "rotation": [0, -150, 0],
+      "size": [12, 10, 6],
+      "speed": 34
+    },
+    {
+      "id": "surf-upper-boost-se2",
+      "group": "surf-upper",
+      "type": "accelZone",
+      "position": [537.24, 34.5, 21.1],
+      "rotation": [0, -150, 0],
+      "size": [12, 10, 6],
+      "speed": 34
+    },
+    {
+      "id": "surf-upper-boost-n1",
+      "group": "surf-upper",
+      "type": "accelZone",
+      "position": [515.59, 34.5, 58.6],
+      "rotation": [0, 90, 0],
+      "size": [12, 10, 6],
+      "speed": 34
+    },
+    {
+      "id": "surf-upper-boost-n2",
+      "group": "surf-upper",
+      "type": "accelZone",
+      "position": [484.41, 34.5, 58.6],
+      "rotation": [0, 90, 0],
+      "size": [12, 10, 6],
+      "speed": 34
+    },
+    {
+      "id": "surf-upper-boost-sw1",
+      "group": "surf-upper",
+      "type": "accelZone",
+      "position": [462.76, 34.5, 21.1],
+      "rotation": [0, -30, 0],
+      "size": [12, 10, 6],
+      "speed": 34
+    },
+    {
+      "id": "surf-upper-boost-sw2",
+      "group": "surf-upper",
+      "type": "accelZone",
+      "position": [478.35, 34.5, -5.9],
+      "rotation": [0, -30, 0],
+      "size": [12, 10, 6],
+      "speed": 34
+    },
+    {
+      "id": "pad-lower-se",
+      "group": "surf-pads",
+      "type": "jumpPad",
+      "position": [523.55, 0, -8.61],
+      "target": [519.05, 18.33, -1.4],
+      "apex": 3
+    },
+    {
+      "id": "pad-lower-n",
+      "group": "surf-pads",
+      "type": "jumpPad",
+      "position": [516.99, 0, 61.6],
+      "target": [512.99, 18.33, 54.1],
+      "apex": 3
+    },
+    {
+      "id": "pad-lower-sw",
+      "group": "surf-pads",
+      "type": "jumpPad",
+      "position": [459.46, 0, 20.81],
+      "target": [467.96, 18.33, 21.1],
+      "apex": 3
+    },
+    {
+      "id": "pad-upper-medbay",
+      "group": "surf-pads",
+      "type": "jumpPad",
+      "position": [479.22, 24, 36.6],
+      "target": [484.41, 34.33, 56.1],
+      "apex": 3
+    },
+    {
+      "id": "pad-upper-armory",
+      "group": "surf-pads",
+      "type": "jumpPad",
+      "position": [520.78, 24, 36.6],
+      "target": [515.59, 34.33, 56.1],
+      "apex": 3
+    },
+    {
+      "id": "cover-1",
+      "group": "cover",
+      "type": "box",
+      "position": [532.11, 0.75, 29.18],
+      "rotation": [0, 67.5, 0],
+      "size": [3, 1.5, 3],
+      "color": "#3a90c0"
+    },
+    {
+      "id": "cover-2",
+      "group": "cover",
+      "type": "box",
+      "position": [482.39, 1, 53.71],
+      "size": [2, 2, 2],
+      "color": "#3a90c0"
+    },
+    {
+      "id": "cover-3",
+      "group": "cover",
+      "type": "box",
+      "position": [525.75, 1, 20.11],
+      "rotation": [0, 67.5, 0],
+      "size": [2, 2, 2],
+      "color": "#3a90c0"
+    },
+    {
+      "id": "cover-4",
+      "group": "cover",
+      "type": "box",
+      "position": [559.24, 1, 50.99],
+      "rotation": [0, 45, 0],
+      "size": [2, 2, 2],
+      "color": "#3a90c0"
+    },
+    {
+      "id": "cover-5",
+      "group": "cover",
+      "type": "box",
+      "position": [482.11, 1, 1.55],
+      "rotation": [0, 22.5, 0],
+      "size": [2, 2, 2],
+      "color": "#3a90c0"
+    },
+    {
+      "id": "cover-6",
+      "group": "cover",
+      "type": "box",
+      "position": [489.99, 1, -4.12],
+      "rotation": [0, 45, 0],
+      "size": [2, 2, 2],
+      "color": "#3a90c0"
+    },
+    {
+      "id": "cover-7",
+      "group": "cover",
+      "type": "box",
+      "position": [489, 1, -18.39],
+      "size": [2, 2, 2],
+      "color": "#3a90c0"
+    },
+    {
+      "id": "cover-8",
+      "group": "cover",
+      "type": "box",
+      "position": [481.02, 0.75, 13.95],
+      "rotation": [0, 45, 0],
+      "size": [3, 1.5, 3],
+      "color": "#3a90c0"
+    },
+    {
+      "id": "cover-9",
+      "group": "cover",
+      "type": "box",
+      "position": [515.97, 1, -12.75],
+      "rotation": [0, 45, 0],
+      "size": [2, 2, 2],
+      "color": "#3a90c0"
+    },
+    {
+      "id": "cover-10",
+      "group": "cover",
+      "type": "box",
+      "position": [550.82, 1, 43.52],
+      "rotation": [0, 45, 0],
+      "size": [2, 2, 2],
+      "color": "#3a90c0"
+    },
+    {
+      "id": "cover-11",
+      "group": "cover",
+      "type": "box",
+      "position": [500.69, 1, 51.06],
+      "rotation": [0, 45, 0],
+      "size": [2, 2, 2],
+      "color": "#3a90c0"
+    },
+    {
+      "id": "cover-12",
+      "group": "cover",
+      "type": "box",
+      "position": [512.16, 0.75, 3.68],
+      "rotation": [0, 45, 0],
+      "size": [3, 1.5, 3],
+      "color": "#3a90c0"
+    },
+    {
+      "id": "cover-13",
+      "group": "cover",
+      "type": "box",
+      "position": [459.25, 0.75, 33.62],
+      "rotation": [0, 67.5, 0],
+      "size": [3, 1.5, 3],
+      "color": "#3a90c0"
+    },
+    {
+      "id": "cover-14",
+      "group": "cover",
+      "type": "box",
+      "position": [528.1, 1, 54.57],
+      "size": [2, 2, 2],
+      "color": "#3a90c0"
+    },
+    {
+      "id": "cover-15",
+      "group": "cover",
+      "type": "box",
+      "position": [448.31, 1, 50.9],
+      "size": [2, 2, 2],
+      "color": "#3a90c0"
+    },
+    {
+      "id": "cover-16",
+      "group": "cover",
+      "type": "box",
+      "position": [537.08, 0.75, 13.34],
+      "rotation": [0, 67.5, 0],
+      "size": [3, 1.5, 3],
+      "color": "#3a90c0"
     },
     {
       "id": "spawn",
       "type": "spawn",
-      "position": [500, 0, 18]
-    },
-    {
-      "id": "exit-pad",
-      "name": "To connector 1",
-      "type": "jumpPad",
-      "position": [500, 0, -24],
-      "target": [500, 4, -62],
-      "apex": 6
-    },
-    {
-      "id": "hp-1",
-      "group": "pickups",
-      "type": "pickup",
-      "position": [488, 0, 6]
-    },
-    {
-      "id": "armor-1",
-      "group": "pickups",
-      "type": "pickup",
-      "position": [512, 0, 6],
-      "item": "armor"
-    },
-    {
-      "id": "kill",
-      "type": "killPlane",
-      "position": [500, -30, 0],
-      "size": [120, 120]
-    },
-    {
-      "id": "pool-rim",
-      "group": "pool",
-      "type": "curveRamp",
-      "position": [515, 0, 8],
-      "points": [
-        { "p": [10, 0, 0], "in": [0, 0, -5.523], "out": [0, 0, 5.523] },
-        { "p": [0, 0, 10], "in": [5.523, 0, 0], "out": [-5.523, 0, 0] },
-        { "p": [-10, 0, 0], "in": [0, 0, 5.523], "out": [0, 0, -5.523] },
-        { "p": [0, 0, -10], "in": [-5.523, 0, 0], "out": [5.523, 0, 0] }
-      ],
-      "profile": "oneSided",
-      "side": "right",
-      "halfWidth": 4,
-      "angle": 30,
-      "closed": true,
-      "color": "#40c0ff"
-    },
-    {
-      "id": "pool-water",
-      "group": "pool",
-      "type": "water",
-      "position": [515, 2.1, 8]
-    },
-    {
-      "id": "pad-v",
-      "name": "Vertical pad",
-      "group": "pad-examples",
-      "type": "jumpPad",
-      "position": [485, 0, 12],
-      "mode": "vertical",
-      "speed": 18
-    },
-    {
-      "id": "pad-a",
-      "name": "Angled pad",
-      "group": "pad-examples",
-      "type": "jumpPad",
-      "position": [485, 0, -8],
-      "mode": "angled",
-      "pitch": 30
+      "position": [500, 0, -14],
+      "rotation": [0, 180, 0]
     },
     {
       "id": "intro-talk",
       "name": "Companion intro",
       "type": "dialogueTrigger",
-      "position": [500, 2, 18],
+      "position": [500, 2, -14],
       "knot": "hub_intro",
       "size": [8, 4, 8]
     },
@@ -120,26 +1106,24 @@
       "id": "return-pad",
       "name": "Arrival from arenas",
       "type": "teleporter",
-      "position": [500, 0, 24]
+      "position": [500, 0, -20],
+      "rotation": [0, 180, 0]
     },
     {
       "id": "return-talk",
       "name": "Companion: back from arena 1",
       "type": "dialogueTrigger",
-      "position": [500, 2, 24],
+      "position": [500, 2, -20],
       "knot": "hub_after_arena_1",
       "requires": [
         "arena-1"
       ]
     },
     {
-      "id": "route-2-gate",
-      "name": "Route 2 (needs arena 1)",
-      "type": "gate",
-      "position": [515, 3, -24],
-      "requires": [
-        "arena-1"
-      ]
+      "id": "kill",
+      "type": "killPlane",
+      "position": [500, -20, 24.6],
+      "size": [220, 220]
     }
   ]
 }
