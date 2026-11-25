@@ -545,6 +545,30 @@
       "type": "box",
       "position": [13.5, 0.05, 104.75],
       "size": [20, 0.1, 20]
+    },
+    {
+      "id": "boss",
+      "type": "boss",
+      "position": [160.17, 0.02, 209.1],
+      "rotation": [0, 737.11, 0],
+      "boss": "neonThornburst",
+      "ai": "idle"
+    },
+    {
+      "id": "boss-2",
+      "type": "boss",
+      "position": [62, 0, 188.25],
+      "rotation": [0, -52.16, 0],
+      "boss": "celestialManta",
+      "ai": "idle"
+    },
+    {
+      "id": "boss-3",
+      "type": "boss",
+      "position": [141.23, 0, 115.7],
+      "rotation": [0, -2.66, 0],
+      "boss": "emberclawLeviathan",
+      "ai": "idle"
     }
   ]
 }

@@ -1,0 +1,171 @@
+import * as THREE from 'three/webgpu';
+import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { absorbedDamage } from '../combat/health';
+import { BodyType } from '@game/box3d-wasm';
+import { eulerQuat, bossNames, type Entity, type BossKind } from '@game/engine';
+import type { BossSystem } from './bosses';
+import thornUrl from '../../../../art/characters/neon-thornburst-game.glb?url';
+import mantaUrl from '../../../../art/characters/celestial-manta-game.glb?url';
+import clawUrl from '../../../../art/characters/emberclaw-leviathan-game.glb?url';
+
+type CreatureKind = Exclude<BossKind, 'garbageCollector'>;
+type BossDef = Extract<Entity, { type: 'boss' }>;
+export const creatureProfiles = {
+  neonThornburst: { url: thornUrl, scale: 5, lift: 3.9, radius: 1.9, hp: 900, color: 0xff48da, speed: 0 },
+  celestialManta: { url: mantaUrl, scale: 7, lift: 4.5, radius: 2.4, hp: 1100, color: 0x80ffdf, speed: 4 },
+  emberclawLeviathan: { url: clawUrl, scale: 6, lift: 2.55, radius: 3, hp: 1500, color: 0xff9450, speed: 2 },
+};
+const models = new Map<CreatureKind, Promise<GLTF>>();
+function load(kind: CreatureKind) {
+  let model = models.get(kind);
+  if (!model) {
+    model = new GLTFLoader().loadAsync(creatureProfiles[kind].url).catch(error => {
+      models.delete(kind);
+      throw error;
+    });
+    models.set(kind, model);
+  }
+  return model;
+}
+
+export async function creaturePreview(kind: CreatureKind) {
+  const gltf = await load(kind);
+  const root = new THREE.Group();
+  root.add(clone(gltf.scene));
+  return { root, clips: gltf.animations, dispose: () => root.traverse(o => {
+    if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose();
+  }) };
+}
+
+export class CreatureBoss {
+  phase: 'dormant' | 'phase1' | 'defeated' = 'dormant';
+  readonly coreExposed = true;
+  readonly pos: THREE.Vector3;
+  readonly root = new THREE.Group();
+  readonly parts;
+  readonly maxHp: number;
+  armor: number;
+  readonly profile;
+  readonly ready: Promise<void>;
+  private body: number;
+  private mixer?: THREE.AnimationMixer;
+  private actions = new Map<string, THREE.AnimationAction>();
+  private clip: 'Idle' | 'Attack' = 'Idle';
+  private cooldown = 1;
+  private attacking = 0;
+  private disposed = false;
+
+  constructor(readonly id: string, public def: BossDef, kind: CreatureKind, private sys: BossSystem) {
+    const base = creatureProfiles[kind];
+    const stats = sys.profile(kind);
+    const scale = stats.scale ?? 1;
+    const p = this.profile = { ...base, scale: base.scale * scale, lift: base.lift * scale, radius: stats.radius ?? base.radius };
+    this.pos = new THREE.Vector3(...def.position);
+    this.root.name = 'boss:' + id;
+    this.root.quaternion.copy(eulerQuat(def.rotation));
+    this.body = sys.physics.createBody(BodyType.Kinematic, this.pos);
+    const local = new THREE.Vector3(0, p.lift, 0);
+    const shape = sys.physics.addSphere(this.body, p.radius, { category: 0x8, density: 0 }, local);
+    this.maxHp = stats.hp;
+    this.armor = stats.armor;
+    this.parts = [{ id: id + ':core', kind: 'core' as const, local, hp: stats.hp, shape, radius: p.radius, alive: true }];
+    sys.scene.add(this.root);
+    this.sync();
+    this.ready = load(kind).then(gltf => {
+      if (this.disposed) return;
+      const model = clone(gltf.scene);
+      model.scale.multiplyScalar(p.scale);
+      model.position.y += p.lift;
+      model.rotation.y += Math.PI;
+      this.root.add(model);
+      this.mixer = new THREE.AnimationMixer(model);
+      for (const clip of gltf.animations) this.actions.set(clip.name, this.mixer.clipAction(clip));
+      this.actions.get(this.clip)?.play();
+    }).catch(error => console.error('Could not load ' + bossNames[kind], error));
+  }
+
+  get hp() { return this.parts[0].hp; }
+
+  partWorld(p: { local: THREE.Vector3 }) {
+    return p.local.clone().applyQuaternion(this.root.quaternion).add(this.pos);
+  }
+
+  sync() {
+    this.root.position.copy(this.pos);
+    this.sys.physics.setTransform(this.body, this.pos, this.root.quaternion);
+  }
+
+  place(def: BossDef) {
+    this.def = def;
+    this.pos.fromArray(def.position);
+    this.root.quaternion.copy(eulerQuat(def.rotation));
+    this.sync();
+  }
+
+  face(direction: THREE.Vector3) {
+    this.root.rotation.y = Math.atan2(-direction.x, -direction.z);
+  }
+
+  play(clip: 'Idle' | 'Attack') {
+    if (clip === this.clip) return;
+    this.actions.get(this.clip)?.fadeOut(0.15);
+    this.clip = clip;
+    this.actions.get(clip)?.reset().fadeIn(0.15).play();
+  }
+
+  tick(dt: number) {
+    if (this.phase === 'defeated' || !this.mixer) return;
+    if (this.phase === 'dormant') {
+      this.phase = 'phase1';
+      this.sys.combat.hud.message(bossNames[this.def.boss]);
+    }
+    const player = this.sys.player.position;
+    const delta = new THREE.Vector3(player.x - this.pos.x, 0, player.z - this.pos.z);
+    const distance = delta.length();
+    if (distance > 0.01) this.face(delta);
+    if (distance > 9) this.pos.addScaledVector(delta.normalize(), Math.min(this.sys.profile(this.def.boss).speed * dt, distance - 9));
+    this.sync();
+    this.cooldown -= dt;
+    this.attacking -= dt;
+    if (this.cooldown <= 0) {
+      const origin = this.partWorld(this.parts[0]);
+      const aim = new THREE.Vector3(player.x, player.y + 0.9, player.z).sub(origin).normalize();
+      this.sys.enemies.fireBolt(origin.addScaledVector(aim, this.profile.radius + 0.4), aim.multiplyScalar(18), this.profile.color);
+      const [min, max] = this.sys.profile(this.def.boss).cooldown ?? [3, 3];
+      this.cooldown = min + Math.random() * (max - min);
+      this.attacking = 1.25;
+    }
+    this.play(this.attacking > 0 ? 'Attack' : 'Idle');
+  }
+
+  hurt(id: string, amount: number) {
+    const p = this.parts[0];
+    if (id !== p.id || this.phase !== 'phase1') return null;
+    const saved = absorbedDamage(amount, this.armor);
+    this.armor -= saved;
+    const damage = Math.min(amount - saved, p.hp);
+    p.hp -= damage;
+    const dealt = damage + saved;
+    if (p.hp === 0) {
+      p.alive = false;
+      this.phase = 'defeated';
+      this.sys.combat.vfx.burst(this.partWorld(p), p.radius * 2, this.profile.color, 0.6);
+      this.dispose();
+      this.sys.onDefeated?.(this.id);
+    }
+    return { dealt, killed: !p.alive };
+  }
+
+  render(dt: number) { this.mixer?.update(dt); }
+
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.mixer?.stopAllAction();
+    if (this.mixer) this.mixer.uncacheRoot(this.mixer.getRoot());
+    this.root.traverse(o => { if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose(); });
+    this.root.removeFromParent();
+    this.sys.physics.destroyBody(this.body);
+  }
+}

@@ -11,9 +11,10 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
-import { parseEntity, type Entity, type ZoneSet } from '@game/engine';
+import { CreatureBoss, creaturePreview, creatureProfiles } from './creature';
+import { BossProfile, type BossKind, bossNames, parseEntity, type Entity, type ZoneSet } from '@game/engine';
 import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
-import { closestSegmentSegment, type EnemySystem } from '../enemies/enemies';
+import { NO_ENEMIES, closestSegmentSegment, type EnemySystem } from '../enemies/enemies';
 import { capsule, type Player } from '../pmove';
 
 /** Collision category for bosses: weapons hit them and the player collides with them. */
@@ -95,10 +96,12 @@ class GarbageCollector {
   constructor(
     /** World key ("<zone>/<entity id>"). */
     readonly id: string,
-    readonly def: BossDef,
+    public def: BossDef,
     private sys: BossSystem,
+    private previewOnly = false,
   ) {
     this.pos = new THREE.Vector3(...def.position);
+    this.yaw = THREE.MathUtils.degToRad(def.rotation[1]);
     this.build();
   }
 
@@ -127,7 +130,7 @@ class GarbageCollector {
     ring.position.y = t.bodyHeight;
     this.root.add(ring);
 
-    this.body = physics.createBody(BodyType.Kinematic, this.pos);
+    if (!this.previewOnly) this.body = physics.createBody(BodyType.Kinematic, this.pos);
     // Hull collider so the player can't walk through (and can stand on it). A flat-topped prism
     // matching the visual hull: a capsule's round top would swallow the plates and core above it,
     // and hitscan rays would stop on the hull instead of hitting them.
@@ -137,19 +140,20 @@ class GarbageCollector {
       hullPts.push(Math.cos(a) * t.bodyRadius, 0, Math.sin(a) * t.bodyRadius);
       hullPts.push(Math.cos(a) * t.bodyRadius * 0.9, t.bodyHeight, Math.sin(a) * t.bodyRadius * 0.9);
     }
-    physics.addHull(this.body, new Float32Array(hullPts), { category: BOSS_CATEGORY, density: 0 });
+    if (!this.previewOnly) physics.addHull(this.body, new Float32Array(hullPts), { category: BOSS_CATEGORY, density: 0 });
 
     const coreMesh = new THREE.Mesh(new THREE.SphereGeometry(t.coreRadius, 24, 16), new THREE.MeshBasicMaterial({ color: t.color, toneMapped: false }));
     const coreLocal = new THREE.Vector3(0, t.coreHeight, 0);
     coreMesh.position.copy(coreLocal);
     this.root.add(coreMesh);
-    const coreShape = physics.addSphere(this.body, t.coreRadius, { category: BOSS_CATEGORY, density: 0 }, { x: 0, y: t.coreHeight, z: 0 });
-    this.parts.push({ id: `${this.id}:core`, kind: 'core', hp: t.coreHp, max: t.coreHp, shape: coreShape, local: coreLocal, localQuat: new THREE.Quaternion(), radius: t.coreRadius, mesh: coreMesh, flash: 0, alive: true });
+    const stats = this.sys.profile(this.def.boss);
+    const coreShape = this.previewOnly ? -1 : physics.addSphere(this.body, t.coreRadius, { category: BOSS_CATEGORY, density: 0 }, { x: 0, y: t.coreHeight, z: 0 });
+    this.parts.push({ id: `${this.id}:core`, kind: 'core', hp: stats.hp, max: stats.hp, shape: coreShape, local: coreLocal, localQuat: new THREE.Quaternion(), radius: t.coreRadius, mesh: coreMesh, flash: 0, alive: true });
 
     // Plates: a ring of armor around the core, tilted inward like petals
     const [pw, ph, pd] = t.plateSize;
-    const plateGeo = new THREE.BoxGeometry(pw, ph, pd);
-    for (let i = 0; i < t.plates; i++) {
+    const plateGeo = stats.armor > 0 ? new THREE.BoxGeometry(pw, ph, pd) : null;
+    for (let i = 0; plateGeo && i < t.plates; i++) {
       const a = (i / t.plates) * Math.PI * 2;
       const local = new THREE.Vector3(Math.sin(a) * t.plateRing, t.bodyHeight + ph * 0.45, Math.cos(a) * t.plateRing);
       const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.25, a, 0, 'YXZ'));
@@ -158,8 +162,8 @@ class GarbageCollector {
       mesh.quaternion.copy(q);
       mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(plateGeo), new THREE.LineBasicMaterial({ color: t.color, toneMapped: false })));
       this.root.add(mesh);
-      const shape = physics.addBox(this.body, { x: pw / 2, y: ph / 2, z: pd / 2 }, { category: BOSS_CATEGORY, density: 0 }, { p: { x: local.x, y: local.y, z: local.z }, q: { x: q.x, y: q.y, z: q.z, w: q.w } });
-      this.parts.push({ id: `${this.id}:plate${i + 1}`, kind: 'plate', hp: t.plateHp, max: t.plateHp, shape, local, localQuat: q, radius: 1.3 * SCALE, mesh, flash: 0, alive: true });
+      const shape = this.previewOnly ? -1 : physics.addBox(this.body, { x: pw / 2, y: ph / 2, z: pd / 2 }, { category: BOSS_CATEGORY, density: 0 }, { p: { x: local.x, y: local.y, z: local.z }, q: { x: q.x, y: q.y, z: q.z, w: q.w } });
+      this.parts.push({ id: `${this.id}:plate${i + 1}`, kind: 'plate', hp: stats.armor / t.plates, max: stats.armor / t.plates, shape, local, localQuat: q, radius: 1.3 * SCALE, mesh, flash: 0, alive: true });
     }
 
     // Arms (visual; damage is computed geometrically)
@@ -170,12 +174,22 @@ class GarbageCollector {
       this.root.add(arm);
       this.arms.push(arm);
     }
-    this.sys.scene.add(this.root);
+    if (!this.previewOnly) this.sys.scene.add(this.root);
     this.sync();
   }
 
   dispose() {
+    if (this.body < 0 && !this.previewOnly) return;
     this.root.removeFromParent();
+    const geometries = new Set<THREE.BufferGeometry>();
+    const materials = new Set<THREE.Material>();
+    this.root.traverse(o => {
+      if (!(o instanceof THREE.Mesh || o instanceof THREE.LineSegments)) return;
+      geometries.add(o.geometry);
+      for (const mat of Array.isArray(o.material) ? o.material : [o.material]) materials.add(mat);
+    });
+    for (const geometry of geometries) geometry.dispose();
+    for (const material of materials) material.dispose();
     if (this.body >= 0) this.sys.physics.destroyBody(this.body);
     this.body = -1;
   }
@@ -184,7 +198,7 @@ class GarbageCollector {
     return new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw);
   }
 
-  partWorld(p: Part) {
+  partWorld(p: { local: THREE.Vector3 }) {
     return p.local.clone().applyQuaternion(this.quat()).add(this.pos);
   }
 
@@ -199,7 +213,16 @@ class GarbageCollector {
     });
   }
 
-  private sync() {
+  place(def: BossDef) {
+    this.def = def;
+    this.pos.fromArray(def.position);
+    this.yaw = THREE.MathUtils.degToRad(def.rotation[1]);
+    this.sync();
+  }
+
+  face(direction: THREE.Vector3) { this.yaw = Math.atan2(-direction.x, -direction.z); }
+
+  sync() {
     const q = this.quat();
     this.root.position.copy(this.pos);
     this.root.quaternion.copy(q);
@@ -215,12 +238,10 @@ class GarbageCollector {
     this.armHitT = Math.max(0, this.armHitT - dt);
 
     if (this.phase === 'dormant') {
-      if (feet.distanceTo(this.pos) <= this.def.activation) {
-        this.phase = 'phase1';
-        this.waveT = 3;
-        this.sys.combat.hud.message(t.name);
-        this.sys.combat.sfx.play('heavy', this.pos);
-      }
+      this.phase = this.coreExposed ? 'phase2' : 'phase1';
+      this.waveT = 3;
+      this.sys.combat.hud.message(t.name);
+      this.sys.combat.sfx.play('heavy', this.pos);
       this.sync();
       return;
     }
@@ -237,7 +258,7 @@ class GarbageCollector {
     // Creep toward the player, holding a little distance
     const to = feet.clone().sub(this.pos).setY(0);
     const d = to.length();
-    if (d > t.holdDistance) this.pos.addScaledVector(to.normalize(), Math.min(t.moveSpeed[p2 ? 1 : 0] * dt, d - t.holdDistance));
+    if (d > t.holdDistance) this.pos.addScaledVector(to.normalize(), Math.min(this.sys.profile(this.def.boss).speed * (p2 ? t.moveSpeed[1] / t.moveSpeed[0] : 1) * dt, d - t.holdDistance));
     this.sync();
 
     // Arms: hurt and fling the player on contact (jump or crouch-jump over them)
@@ -354,7 +375,8 @@ class GarbageCollector {
 }
 
 export class BossSystem {
-  readonly bosses = new Map<string, GarbageCollector>();
+  readonly bosses = new Map<string, GarbageCollector | CreatureBoss>();
+  private patrols = new Map<string, ReturnType<EnemySystem['bossPatrol']>>();
   stats = { armHits: 0, crawlersSpawned: 0 };
   /** A boss was defeated (world key). Progress completes its arena. */
   onDefeated?: (key: string) => void;
@@ -376,6 +398,44 @@ export class BossSystem {
     this.bar = this.makeBar();
   }
 
+  private overrides: Partial<Record<BossKind, BossProfile>> = {};
+
+  profile(kind: BossKind): BossProfile {
+    const saved = this.overrides[kind];
+    if (saved) return saved;
+    if (kind === 'garbageCollector') return {
+      hp: gcTuning.coreHp, armor: gcTuning.plates * gcTuning.plateHp, speed: gcTuning.moveSpeed[0], patrolSpeed: 2,
+    };
+    const p = creatureProfiles[kind];
+    return { hp: p.hp, armor: 0, speed: p.speed, patrolSpeed: 2, scale: 1, radius: p.radius, cooldown: [3, 3] };
+  }
+
+  setProfile(kind: BossKind, profile: BossProfile) {
+    this.overrides[kind] = BossProfile.parse(profile);
+    // Rebuild displayed placements with the new values on the next editor frame.
+    for (const [key, b] of this.bosses) {
+      if (b.def.boss !== kind || b.phase !== 'dormant') continue;
+      b.dispose();
+      this.bosses.delete(key);
+      this.patrols.delete(key);
+    }
+  }
+
+  savedProfiles() { return structuredClone(this.overrides); }
+
+  modelPreview(kind: BossKind) {
+    if (kind !== 'garbageCollector') return creaturePreview(kind);
+    const def = parseEntity({ id: 'preview', type: 'boss', position: [0, 0, 0] }) as BossDef;
+    const gc = new GarbageCollector('@preview', def, this, true);
+    return { root: gc.root, clips: [], dispose: () => gc.dispose() };
+  }
+
+  /** Include bosses already placed in loaded zones in the first shader warm-up. */
+  async prepare() {
+    this.syncFromZone();
+    await Promise.all([...this.bosses.values()].map(b => b instanceof CreatureBoss ? b.ready : undefined));
+  }
+
   /** A dormant boss at `at` for shader warm-up (loading). Returns a function that removes it. */
   warmup(at: THREE.Vector3) {
     const def = parseEntity({ id: 'warmup', type: 'boss', position: [at.x, at.y, at.z] }) as BossDef;
@@ -388,6 +448,8 @@ export class BossSystem {
   reset() {
     for (const b of this.bosses.values()) b.dispose();
     this.bosses.clear();
+    this.patrols.clear();
+    this.bar.style.display = 'none';
     for (const d of this.debris) {
       this.physics.destroyBody(d.body);
       d.mesh.removeFromParent();
@@ -396,29 +458,67 @@ export class BossSystem {
     this.rebuildReader();
   }
 
-  private syncFromZone() {
+  private syncFromZone(editing = false) {
     const seen = new Set<string>();
     for (const { key, def } of this.world.entities()) {
-      if (def.type !== 'boss' || this.skip?.(key)) continue;
+      if (def.type !== 'boss' || (!editing && def.ai !== 'idle' && this.skip?.(key))) continue;
       seen.add(key);
       const cur = this.bosses.get(key);
-      // New boss, or its definition was edited while dormant: (re)build it
-      if (!cur || (cur.phase === 'dormant' && JSON.stringify(cur.def) !== JSON.stringify(def))) {
+      // Preserve the playing clip while the placement is dragged or rotated.
+      if (editing && cur && cur.def.boss === def.boss) {
+        if (cur.def !== def) cur.place(def);
+        continue;
+      }
+      if (!cur || (cur.def !== def && JSON.stringify(cur.def) !== JSON.stringify(def))) {
         cur?.dispose();
-        this.bosses.set(key, new GarbageCollector(key, def, this));
+        const boss = def.boss === 'garbageCollector' ? new GarbageCollector(key, def, this) : new CreatureBoss(key, def, def.boss, this);
+        this.bosses.set(key, boss);
+        this.patrols.delete(key);
+        if (def.ai === 'patrol') this.patrols.set(key, this.enemies.bossPatrol(key, def.patrol, boss.pos, def.boss !== 'celestialManta'));
       }
     }
     for (const [id, b] of this.bosses) {
       if (!seen.has(id)) {
         b.dispose();
         this.bosses.delete(id);
+        this.patrols.delete(id);
       }
     }
   }
 
   tick(dt: number) {
     this.syncFromZone();
-    for (const b of this.bosses.values()) b.tick(dt);
+    for (const b of this.bosses.values()) {
+      if (b.def.ai === 'idle' || b.phase === 'defeated') continue;
+      if (b.phase === 'dormant') {
+        const range = b.def.ai === 'patrol' ? b.def.aggro : b.def.activation;
+        const player = this.player.position;
+        const distance = Math.hypot(player.x - b.pos.x, player.y - b.pos.y, player.z - b.pos.z);
+        if (distance > b.def.activation) continue;
+        let visible = true;
+        if (b.def.ai === 'patrol' && distance <= range) {
+          const eye = b.partWorld(b.parts[0]);
+          const ray = new THREE.Vector3(player.x, player.y + 0.9, player.z).sub(eye);
+          visible = !this.physics.raycast(eye, ray, (NO_ENEMIES & ~BOSS_CATEGORY) >>> 0);
+        }
+        if (distance > range || !visible) {
+          const speed = this.profile(b.def.boss).patrolSpeed;
+          const goal = speed > 0 ? this.patrols.get(b.id)?.(dt, speed) : null;
+          if (goal) {
+            const d = goal.clone().sub(b.pos);
+            if (b.def.boss !== 'celestialManta') d.y = 0;
+            const step = Math.min(d.length(), speed * dt);
+            if (step > 0) {
+              b.face(d);
+              b.pos.addScaledVector(d.normalize(), step);
+              b.sync();
+            }
+          }
+          continue;
+        }
+      }
+      b.tick(dt);
+    }
     for (let i = this.debris.length - 1; i >= 0; i--) {
       const d = this.debris[i];
       d.life -= dt;
@@ -429,6 +529,17 @@ export class BossSystem {
         this.rebuildReader();
       }
     }
+  }
+
+  preview(dt: number) {
+    this.syncFromZone(true);
+    for (const b of this.bosses.values()) b.render(dt);
+    this.bar.style.display = 'none';
+  }
+
+  previewClip(key: string, clip: 'Idle' | 'Attack') {
+    const boss = this.bosses.get(key);
+    if (boss instanceof CreatureBoss) boss.play(clip);
   }
 
   spawnDebris(pos: THREE.Vector3, q: THREE.Quaternion, size: THREE.Vector3, vel: THREE.Vector3, color: number) {
@@ -459,7 +570,7 @@ export class BossSystem {
       targets: () => {
         const out: CombatTarget[] = [];
         for (const b of this.bosses.values()) {
-          if (b.phase === 'dormant' || b.phase === 'defeated') continue;
+          if (b.phase === 'defeated' || (b.phase === 'dormant' && b.def.ai !== 'patrol')) continue;
           for (const p of b.parts) {
             if (!p.alive || (p.kind === 'core' && !b.coreExposed)) continue;
             out.push({
@@ -475,7 +586,7 @@ export class BossSystem {
       // Armored core (and dormant bosses) return null: shots stop there like hitting a wall
       shapeOwner: (shape) => {
         for (const b of this.bosses.values()) {
-          if (b.phase === 'dormant' || b.phase === 'defeated') continue;
+          if (b.phase === 'defeated' || (b.phase === 'dormant' && b.def.ai !== 'patrol')) continue;
           const p = b.parts.find((x) => x.shape === shape && x.alive);
           if (p && (p.kind === 'plate' || b.coreExposed)) return p.id;
         }
@@ -483,7 +594,9 @@ export class BossSystem {
       },
       hurt: (id, amount) => {
         const f = find(id);
-        return f ? f.b.hurt(id, amount) : null;
+        if (!f) return null;
+        if (f.b.phase === 'dormant' && f.b.def.ai === 'patrol') f.b.tick(0);
+        return f.b.hurt(id, amount);
       },
     };
   }
@@ -525,7 +638,7 @@ body.editing #boss-bar { display: none !important; }`;
     const active = [...this.bosses.values()].find((b) => b.phase === 'phase1' || b.phase === 'phase2');
     this.bar.style.display = active ? 'block' : 'none';
     if (!active) return;
-    (this.bar.querySelector('.name') as HTMLElement).textContent = `${gcTuning.name}${active.phase === 'phase2' ? ' · CORE EXPOSED' : ''}`;
+    (this.bar.querySelector('.name') as HTMLElement).textContent = `${bossNames[active.def.boss].toUpperCase()}${active.phase === 'phase2' ? ' · CORE EXPOSED' : ''}`;
     (this.bar.querySelector('.fill') as HTMLElement).style.width = `${(active.hp / active.maxHp) * 100}%`;
     const plates = this.bar.querySelector('.plates') as HTMLElement;
     const ps = active.parts.filter((p) => p.kind === 'plate');
@@ -539,6 +652,7 @@ body.editing #boss-bar { display: none !important; }`;
       phase: b.phase,
       hp: Math.round(b.hp),
       maxHp: b.maxHp,
+      armor: b instanceof CreatureBoss ? b.armor : b.parts.reduce((sum, p) => sum + (p.kind === 'plate' ? p.hp : 0), 0),
       position: b.pos.toArray().map((n) => +n.toFixed(2)),
       parts: b.parts.map((p) => ({ id: p.id, kind: p.kind, hp: Math.round(p.hp), alive: p.alive })),
       stats: { ...this.stats },

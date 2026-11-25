@@ -8,6 +8,7 @@
 // Enemies are kinematic Box3D spheres on their own collision category, so weapon rays and
 // projectiles hit them but the player mover and camera ignore them. AI runs in the fixed tick.
 
+import { absorbedDamage } from '../combat/health';
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -228,6 +229,7 @@ interface Enemy {
   id: string;
   kind: EnemyKind;
   hp: number;
+  armor: number;
   pos: THREE.Vector3;
   vel: THREE.Vector3;
   body: number;
@@ -395,8 +397,9 @@ export class EnemySystem {
       { p: { x: 0, y: droneWingY(kind), z: 0 }, q: { x: 0, y: 0, z: 0, w: 1 } });
   }
 
-  profile(kind: EnemyKind): EnemyProfile {
+  profile(kind: EnemyKind): EnemyProfile & { hp: number; armor: number } {
     return {
+      hp: authored[kind]?.hp ?? tuningOf(kind).hp, armor: authored[kind]?.armor ?? 0,
       scale: authored[kind]?.scale ?? 1, radius: radiusOf(kind), speed: speedOf(kind), patrolSpeed: patrolSpeedOf(kind),
       ...(flies(kind) ? { cooldown: [...cooldownOf(kind)] as [number, number] } : {}),
     };
@@ -409,11 +412,15 @@ export class EnemySystem {
 
   setProfile(kind: EnemyKind, profile: EnemyProfile) {
     EnemyProfiles.parse({ [kind]: profile });
-    const previousRadius = radiusOf(kind);
+    const previous = this.profile(kind);
     authored[kind] = structuredClone(profile);
-    if (previousRadius === profile.radius) return;
+
     for (const e of this.enemies.values()) {
       if (e.kind !== kind) continue;
+      const hp = profile.hp ?? tuningOf(kind).hp;
+      if (previous.hp !== hp) e.hp = Math.max(1, Math.round(e.hp * hp / (previous.hp ?? tuningOf(kind).hp)));
+      e.armor = Math.max(0, (profile.armor ?? 0) - ((previous.armor ?? 0) - e.armor));
+      if (previous.radius === profile.radius) continue;
       this.byShape.delete(e.shape);
       this.physics.destroyShape(e.shape);
       e.shape = this.addBodySphere(kind, e.body);
@@ -424,8 +431,8 @@ export class EnemySystem {
         e.wing = this.addWingBox(kind, e.body);
         this.byShape.set(e.wing, e.id);
       } else {
-        e.pos.y += profile.radius - previousRadius;
-        e.home.y += profile.radius - previousRadius;
+        e.pos.y += profile.radius - previous.radius;
+        e.home.y += profile.radius - previous.radius;
         this.physics.setTransform(e.body, e.pos, { x: 0, y: 0, z: 0, w: 1 });
       }
       this.hitboxViews.get(e.id)?.removeFromParent();
@@ -602,7 +609,7 @@ export class EnemySystem {
       const wing = flies(kind) ? this.addWingBox(kind, body) : undefined;
       const spread = Math.min(radius, 2);
       const e: Enemy = {
-        id, kind, skinColor: opts.skinColor, hp: t.hp, pos: p, vel: new THREE.Vector3(), body, shape, wing, frozen: opts.frozen ?? false, spawner,
+        id, kind, skinColor: opts.skinColor, hp: authored[kind]?.hp ?? t.hp, armor: authored[kind]?.armor ?? 0, pos: p, vel: new THREE.Vector3(), body, shape, wing, frozen: opts.frozen ?? false, spawner,
         fireT: this.between(cooldownOf(kind)), hover: this.between(enemyTuning.drone.hover),
         range: this.between(enemyTuning.drone.range), flash: 0, grounded: false, fuse: -1, charging: -1, shots: 0, shotT: 0, relocate: null,
         aware: opts.aware ?? spawner === null, aggro: opts.aggro ?? 25, senseT: this.rng() * enemyTuning.senseInterval,
@@ -696,8 +703,15 @@ export class EnemySystem {
     }
   }
 
+  /** Use the same waypoint, volume and wait rules for a patrolling boss. */
+  bossPatrol(key: string, patrol: string, pos: THREE.Vector3, flat: boolean) {
+    const state = { pos, home: pos.clone(), offset: new THREE.Vector3(), patrol: this.resolvePatrol(key, { patrol }),
+      wait: 0, goal: null, goalT: 0, pi: -1, pdir: 1 as const };
+    return (dt: number, speed: number) => this.patrolGoal(state, speed, dt, 0.3, flat);
+  }
+
   /** A spawner's `patrol` (waypoint chain or patrol volume in its zone), resolved to world points. */
-  private resolvePatrol(spawnerKey: string, def: SpawnDef): Patrol | null {
+  private resolvePatrol(spawnerKey: string, def: Pick<SpawnDef, 'patrol'>): Patrol | null {
     if (!def.patrol) return null;
     const zone = spawnerKey.slice(0, spawnerKey.indexOf('/'));
     const first = this.world.get(`${zone}/${def.patrol}`)?.def;
@@ -749,7 +763,7 @@ export class EnemySystem {
    * The patrol point to head for, or null while lingering at one. Advances when `reached` (or after
    * a timeout, if it got stuck on the way).
    */
-  private patrolGoal(e: Enemy, speed: number, dt: number, reach: number, flat: boolean) {
+  private patrolGoal(e: Pick<Enemy, 'pos' | 'home' | 'offset' | 'patrol' | 'wait' | 'goal' | 'goalT' | 'pi' | 'pdir'>, speed: number, dt: number, reach: number, flat: boolean) {
     if (e.wait > 0) {
       e.wait -= dt;
       return null;
@@ -1263,8 +1277,11 @@ export class EnemySystem {
       hurt: (id, amount) => {
         const e = this.enemies.get(id);
         if (!e) return null;
-        const dealt = Math.min(amount, e.hp);
-        e.hp -= amount;
+        const saved = absorbedDamage(amount, e.armor);
+        e.armor -= saved;
+        const damage = Math.min(amount - saved, e.hp);
+        e.hp -= damage;
+        const dealt = saved + damage;
         e.flash = 0.08;
         if (e.hp > 0) {
           this.alert(e);
@@ -1473,7 +1490,7 @@ export class EnemySystem {
     const byKind = Object.fromEntries(ALL_KINDS.map((k) => [k, 0])) as Record<EnemyKind, number>;
     let aware = 0;
     for (const e of this.enemies.values()) byKind[e.kind]++, (aware += +e.aware);
-    const list = [...this.enemies.values()].map((e) => ({ id: e.id, pos: e.pos.toArray().map((n) => +n.toFixed(2)), aware: e.aware, heat: +e.heat.toFixed(2), speed: +e.vel.length().toFixed(2) }));
+    const list = [...this.enemies.values()].map((e) => ({ id: e.id, hp: e.hp, armor: e.armor, pos: e.pos.toArray().map((n) => +n.toFixed(2)), aware: e.aware, heat: +e.heat.toFixed(2), speed: +e.vel.length().toFixed(2) }));
     return { alive: byKind, aware, bolts: this.bolts.length, stats: { ...this.stats }, enemies: list };
   }
 }

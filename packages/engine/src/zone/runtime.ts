@@ -460,7 +460,7 @@ export class ZoneRuntime {
     this._bounds = undefined;
     this.waterDirty = true;
     const t = this.entities.get(c.id)?.def.type;
-    if (t === 'waypoint' || t === 'patrolVolume' || t === 'enemySpawn' || t === 'enemy' || this.patrolIds.has(c.id) || (c.kind === 'rename' && this.patrolIds.has(c.from))) this.updatePatrolLinks();
+    if (t === 'waypoint' || t === 'patrolVolume' || t === 'enemySpawn' || t === 'enemy' || t === 'boss' || this.patrolIds.has(c.id) || (c.kind === 'rename' && this.patrolIds.has(c.from))) this.updatePatrolLinks();
     for (const fn of this.listeners) fn(c);
   }
 
@@ -769,7 +769,7 @@ export class ZoneRuntime {
     };
     for (const { def } of this.entities.values()) {
       if (def.type === 'waypoint') link(def, def.next);
-      else if (def.type === 'enemySpawn' || def.type === 'enemy') link(def, def.patrol);
+      else if (def.type === 'enemySpawn' || def.type === 'enemy' || def.type === 'boss') link(def, def.patrol);
     }
     if (!pts.length) return;
     const geo = new THREE.BufferGeometry();
@@ -959,13 +959,17 @@ export class ZoneRuntime {
       case 'pickup':
         return { def, object: place(pickupVisual(def.item)), shapes: [] };
       case 'boss': {
-        // Editor-only marker: the Garbage Collector's arm sweep radius (48 m) and a tall pylon
+        const collector = def.boss === 'garbageCollector';
+        const radius = collector ? 48 : 4;
         const group = new THREE.Group();
-        const ring = new THREE.Mesh(new THREE.RingGeometry(47.6, 48, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x44ff88, toneMapped: false, transparent: true, opacity: 0.6 }));
+        const ring = new THREE.Mesh(new THREE.RingGeometry(radius * 0.98, radius, 96).rotateX(-Math.PI / 2),
+          cachedMat('bossRing', () => new THREE.MeshBasicMaterial({ color: 0x44ff88, toneMapped: false, transparent: true, opacity: 0.6 })));
         ring.position.y = 0.05;
-        const pylon = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 6, 8), new THREE.MeshBasicMaterial({ color: 0x44ff88, toneMapped: false }));
-        pylon.position.y = 3;
-        group.add(ring, pylon);
+        const pick = new THREE.Mesh(new THREE.CylinderGeometry(collector ? 0.3 : 3, collector ? 0.3 : 3, 6, 12),
+          collector ? cachedMat('bossPylon', () => new THREE.MeshBasicMaterial({ color: 0x44ff88, toneMapped: false }))
+            : cachedMat('bossPick', () => new THREE.MeshBasicMaterial({ visible: false })));
+        pick.position.y = 3;
+        group.add(ring, pick);
         group.userData.editorOnly = true;
         group.visible = this._editorView;
         return { def, object: place(group), shapes: [] };

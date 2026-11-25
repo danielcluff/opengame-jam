@@ -232,7 +232,27 @@ export const supportsEnemySkin = (kind: EnemyKind): kind is 'drone' | 'crimson' 
 export const SENTINEL_GUNMETAL = 0x483f42;
 const skinRGB = z.number().int().min(0).max(0xffffff);
 
+export const BossKind = z.enum(['garbageCollector', 'neonThornburst', 'celestialManta', 'emberclawLeviathan']);
+export type BossKind = z.infer<typeof BossKind>;
+export const bossNames: Record<BossKind, string> = {
+  garbageCollector: 'Garbage Collector', neonThornburst: 'Neon Thornburst',
+  celestialManta: 'Celestial Manta', emberclawLeviathan: 'Emberclaw Leviathan',
+};
+const hitPoints = z.number().int().positive();
+const armorPoints = z.number().int().nonnegative();
+export const BossProfile = z.strictObject({
+  hp: hitPoints, armor: armorPoints,
+  scale: z.number().positive().optional(), radius: z.number().positive().optional(),
+  cooldown: z.tuple([z.number().nonnegative(), z.number().nonnegative()])
+    .refine(([min, max]) => min <= max, 'Minimum cooldown exceeds maximum').optional(),
+  speed: z.number().nonnegative(), patrolSpeed: z.number().nonnegative(),
+});
+export type BossProfile = z.infer<typeof BossProfile>;
+export const BossProfiles = z.partialRecord(BossKind, BossProfile);
+
 export const EnemyProfile = z.strictObject({
+  hp: hitPoints.optional(),
+  armor: armorPoints.optional(),
   scale: z.number().positive(),
   radius: z.number().positive(),
   speed: z.number().nonnegative(),
@@ -250,7 +270,7 @@ export const EnemyProfiles = z.partialRecord(EnemyKind, EnemyProfile).superRefin
   }
 });
 
-export const EnemyDefaults = z.strictObject({ sentinelSkinColor: skinRGB, profiles: EnemyProfiles });
+export const EnemyDefaults = z.strictObject({ sentinelSkinColor: skinRGB, profiles: EnemyProfiles, bosses: BossProfiles.optional() });
 export type EnemyDefaults = z.infer<typeof EnemyDefaults>;
 
 /** Older files saved the skin alongside each kind. Prefer the first customized sentinel swatch. */
@@ -325,11 +345,14 @@ export const PatrolVolumeEntity = z.object({
   wait: z.tuple([z.number().nonnegative(), z.number().nonnegative()]).default([0.5, 2.5]),
 });
 
-/** Boss placement: the boss wakes when the player comes within `activation` meters. */
 export const BossEntity = z.object({
   ...base,
   type: z.literal('boss'),
-  boss: z.enum(['garbageCollector']).default('garbageCollector'),
+  boss: BossKind.default('garbageCollector'),
+  // Existing authored encounters used distance activation before AI was configurable.
+  ai: z.enum(['idle', 'patrol', 'combat']).default('combat'),
+  patrol: z.string().default(''),
+  aggro: z.number().positive().default(25),
   activation: z.number().positive().default(45),
 });
 
@@ -440,6 +463,9 @@ export const SwitchEntity = z.object({
   type: z.literal('switch'),
   target: z.string().default(''),
   color: Color.default(0x4060ff),
+  /** Button color while the door is closed / open. Unset = match the door (its frame light color / `openLightColor`). */
+  closedColor: Color.optional(),
+  openColor: Color.optional(),
 });
 
 export const Entity = z.discriminatedUnion('type', [
@@ -449,18 +475,15 @@ export const Entity = z.discriminatedUnion('type', [
   CurveRampEntity,
   JumpPadEntity,
   AccelZoneEntity,
-  /** Button color while the door is closed / open. Unset = match the door (its frame light color / `openLightColor`). */
-  closedColor: Color.optional(),
-  openColor: Color.optional(),
   SpawnEntity,
   KillPlaneEntity,
   DummyEntity,
   PickupEntity,
   EnemySpawnEntity,
+  EnemyEntity,
   WaypointEntity,
   PatrolVolumeEntity,
   BossEntity,
-  EnemyEntity,
   DynamicBoxEntity,
   WaterEntity,
   DialogueTriggerEntity,

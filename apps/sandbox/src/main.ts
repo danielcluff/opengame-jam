@@ -4,7 +4,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { EnemyKind, parseEnemyDefaults, DevBridge, PostFx, World, colorNumber, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
+import { BossKind, EnemyKind, parseEnemyDefaults, DevBridge, PostFx, World, colorNumber, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
 import { BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -153,7 +153,7 @@ async function main() {
   const enemies = new EnemySystem(physics, world, player, combat, scene);
   const defaultsResponse = await fetch('enemies.json', { cache: 'no-store' });
   if (!defaultsResponse.ok) throw new Error(`Enemy defaults failed to load (${defaultsResponse.status})`);
-  const { profiles, sentinelSkinColor } = parseEnemyDefaults(await defaultsResponse.json());
+  const { profiles, sentinelSkinColor, bosses: bossProfiles } = parseEnemyDefaults(await defaultsResponse.json());
   enemies.sentinelSkinColor = sentinelSkinColor;
   for (const kind of EnemyKind.options) {
     const profile = profiles[kind];
@@ -162,6 +162,10 @@ async function main() {
   if (import.meta.env.DEV && params.get('hitboxes') === '1') enemies.hitboxes = true;
   combat.groundMask = NO_ENEMIES;
   const bosses = new BossSystem(physics, world, player, combat, enemies, scene);
+  for (const kind of BossKind.options) {
+    const profile = bossProfiles?.[kind];
+    if (profile) bosses.setProfile(kind, profile);
+  }
   let firing = false;
   /** Melee button went down since the last tick (consumed by the next tick). */
   let meleePress = false;
@@ -320,6 +324,7 @@ async function main() {
     doors.updatePrompt(!!editor?.active || !!dialogue.active);
     if (editor?.active) {
       // Placed `enemy` entities are shown (and follow the gizmo) while editing
+      bosses.preview(lastFrameDt);
       enemies.syncPlaced(true);
       enemies.render(lastFrameDt);
       post.render(editor.camera);
@@ -499,6 +504,7 @@ async function main() {
   await Promise.all([
     companion.load().catch((err) => console.error('[companion] model failed to load', err)),
     enemies.load(),
+    bosses.prepare(),
   ]); // before the warm-up, so its material compiles behind the loading screen
   loadingStep('compiling shaders');
   await new Promise((r) => setTimeout(r, 0)); // let the loading text paint
@@ -648,6 +654,8 @@ async function main() {
   if (import.meta.env.DEV) {
     const { Editor } = await import('@game/editor');
     editor = new Editor({
+      bosses,
+      previewBoss: (key, clip) => bosses.previewClip(key, clip),
       enemies,
       renderer,
       scene,
@@ -671,9 +679,9 @@ async function main() {
         world.editorView = open;
         gates.enabled = !open;
         if (open) gates.restoreAll(); // gates and locked teleporters show as authored while editing
+        bosses.reset(); // discard editor previews or the previous encounter
         if (open) {
           enemies.reset(); // editing a paused world full of mobs isn't useful
-          bosses.reset();
           combat.clearDrops();
         }
       },

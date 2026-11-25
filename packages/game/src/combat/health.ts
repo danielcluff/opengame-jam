@@ -13,6 +13,11 @@ export const HEALTH_RULES = {
   selfDamageScale: 0.25,
 };
 
+/** Share armor absorption across player and creature damage, including fractional hits. */
+export function absorbedDamage(amount: number, armor: number) {
+  return Math.min(amount, armor, Math.ceil(amount * HEALTH_RULES.armorProtection));
+}
+
 export class Health {
   hp = HEALTH_RULES.start;
   armor = 0;
@@ -28,7 +33,7 @@ export class Health {
 
   /** Apply damage through armor. Returns how much came off health and armor. */
   damage(amount: number) {
-    const saved = Math.min(Math.ceil(amount * HEALTH_RULES.armorProtection), this.armor);
+    const saved = absorbedDamage(amount, this.armor);
     const taken = amount - saved;
     this.armor -= saved;
     this.hp -= taken;

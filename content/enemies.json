@@ -1,4 +1,69 @@
 {
-  "sentinelSkinColor": 4734786,
-  "profiles": {}
+  "sentinelSkinColor": 13092807,
+  "profiles": {
+    "drone": {
+      "scale": 1,
+      "radius": 0.6,
+      "speed": 4,
+      "patrolSpeed": 3.5,
+      "cooldown": [
+        3.5,
+        5.5
+      ]
+    },
+    "crimson": {
+      "scale": 2.5,
+      "radius": 0.6,
+      "speed": 4,
+      "patrolSpeed": 3.5,
+      "cooldown": [
+        3.5,
+        5.5
+      ]
+    },
+    "tripod": {
+      "scale": 1.8,
+      "radius": 0.95,
+      "speed": 3.8500000000000005,
+      "patrolSpeed": 1.6500000000000001
+    }
+  },
+  "bosses": {
+    "neonThornburst": {
+      "hp": 5000,
+      "armor": 20000,
+      "scale": 12,
+      "radius": 1.9,
+      "cooldown": [
+        3,
+        3
+      ],
+      "speed": 0,
+      "patrolSpeed": 2
+    },
+    "celestialManta": {
+      "hp": 20000,
+      "armor": 0,
+      "scale": 10,
+      "radius": 2.4,
+      "cooldown": [
+        3,
+        3
+      ],
+      "speed": 4,
+      "patrolSpeed": 2
+    },
+    "emberclawLeviathan": {
+      "hp": 10000,
+      "armor": 10000,
+      "scale": 10,
+      "radius": 3,
+      "cooldown": [
+        3,
+        3
+      ],
+      "speed": 2,
+      "patrolSpeed": 2
+    }
+  }
 }

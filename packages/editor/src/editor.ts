@@ -8,9 +8,9 @@
 
 import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
-import { parseEntity, parseZone, type Entity, type EntityInstance, type EntityType, type World, type ZoneChange, type ZoneRuntime } from '@game/engine';
+import { BossKind, bossNames, parseEntity, parseZone, type Entity, type EntityInstance, type EntityType, type World, type ZoneChange, type ZoneRuntime } from '@game/engine';
 import { CurveTool } from './curve-tool';
-import { EnemyDrawer, type EnemyEditorHost } from './enemy-drawer';
+import { createEnemyDrawer, createBossDrawer, type EnemyEditorHost, type BossEditorHost } from './enemy-drawer';
 import { Gizmo } from './gizmo';
 import { ResizeHandles } from './resize';
 import { SLOPE_LEGEND, SlopeView } from './slope-view';
@@ -22,6 +22,8 @@ import { ZoneBoundaries, type ZoneOutline } from './zone-bounds';
 
 export interface EditorHost {
   enemies?: EnemyEditorHost;
+  bosses?: BossEditorHost;
+  previewBoss?(key: string, clip: 'Idle' | 'Attack'): void;
   renderer: THREE.WebGPURenderer;
   scene: THREE.Scene;
   physics: Physics;
@@ -59,7 +61,6 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'enemy', label: 'Enemy' },
   { type: 'waypoint', label: 'Waypoint' },
   { type: 'patrolVolume', label: 'Patrol volume' },
-  { type: 'boss', label: 'Boss' },
   { type: 'water', label: 'Water' },
   { type: 'dialogueTrigger', label: 'Dialogue' },
   { type: 'teleporter', label: 'Teleporter' },
@@ -94,7 +95,8 @@ export class Editor {
   /** Entity ids in outliner order (including members of collapsed groups), for Shift-click ranges. */
   private listOrder: string[] = [];
   /** Zones with edits that aren't saved yet. */
-  private enemyDrawer?: EnemyDrawer;
+  private enemyDrawer?: ReturnType<typeof createEnemyDrawer>;
+  private bossDrawer?: ReturnType<typeof createBossDrawer>;
   private enemyRevision = 0;
   private savedEnemyRevision = 0;
   private saving = false;
@@ -335,6 +337,7 @@ export class Editor {
   /** Per rendered frame while active. */
   update(dt: number) {
     this.enemyDrawer?.update(dt);
+    this.bossDrawer?.update(dt);
     const size = this.host.renderer.getSize(new THREE.Vector2());
     if (size.y > 0 && this.camera.aspect !== size.x / size.y) {
       this.camera.aspect = size.x / size.y;
@@ -698,7 +701,7 @@ export class Editor {
     this.toast(`Ungrouped ${changes.length} entities`);
   }
 
-  spawn(type: EntityType) {
+  spawn(type: EntityType, boss: BossKind = 'garbageCollector') {
     const zone = this.host.zone();
     const cam = this.camera;
     const dir = cam.getWorldDirection(new THREE.Vector3());
@@ -755,7 +758,7 @@ export class Editor {
         def = { position: at(0.02), item: 'health' };
         break;
       case 'boss':
-        def = { position: at(0.02), boss: 'garbageCollector' };
+        def = { position: at(0.02), boss, ai: 'idle', rotation: [0, yawDeg + 180, 0] };
         break;
       case 'enemySpawn':
         def = { position: at(0.02), enemy: 'crawler', count: 8, radius: 6 };
@@ -924,7 +927,7 @@ export class Editor {
     if (this.host.enemies && revision !== this.savedEnemyRevision) {
       try {
         const res = await fetch('__editor/enemies', { method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(this.host.enemies.savedProfiles()) });
+          body: JSON.stringify({ ...this.host.enemies.savedProfiles(), bosses: this.host.bosses?.savedProfiles() }) });
         const body = await res.json();
         if (!res.ok) throw new Error(body.error ?? res.statusText);
         this.savedEnemyRevision = revision;
@@ -1425,6 +1428,21 @@ export class Editor {
       palette.append(b);
     }
     addDrawer.append(palette);
+    const bossDrawer = drawer('Bosses', false);
+    const defaultsChanged = () => {
+      this.enemyRevision++;
+      this.updateToolbar();
+      this.refreshInspector();
+    };
+    if (this.host.bosses) {
+      this.bossDrawer = createBossDrawer(bossDrawer, this.host.bosses, defaultsChanged, kind => this.spawn('boss', kind));
+    } else {
+      for (const kind of BossKind.options) {
+        const b = button(bossNames[kind], 'Place ' + bossNames[kind]);
+        b.onclick = () => this.spawn('boss', kind);
+        bossDrawer.append(b);
+      }
+    }
     const outliner = drawer('Outliner', true);
     const filter = document.createElement('input');
     filter.className = 'ed-filter';
@@ -1435,11 +1453,7 @@ export class Editor {
     list.className = 'ed-list';
     outliner.append(list);
     if (this.host.enemies) {
-      this.enemyDrawer = new EnemyDrawer(drawer('Enemies', false), this.host.enemies, () => {
-        this.enemyRevision++;
-        this.updateToolbar();
-        this.refreshInspector();
-      });
+      this.enemyDrawer = createEnemyDrawer(drawer('Enemies', false), this.host.enemies, defaultsChanged);
     }
 
     // right: inspector
@@ -1591,6 +1605,17 @@ export class Editor {
         this.toast(`Click in the viewport to set ${key} (Esc cancels)`);
       },
     });
+    if (def?.type === 'boss' && def.boss !== 'garbageCollector' && this.host.previewBoss) {
+      const row = document.createElement('div');
+      row.className = 'ed-row';
+      row.append('Preview animation');
+      for (const clip of ['Idle', 'Attack'] as const) {
+        const b = button(clip, 'Loop ' + clip + ' at this placement');
+        b.onclick = () => this.host.previewBoss?.(this.host.zone().id + '/' + def.id, clip);
+        row.append(b);
+      }
+      el.append(row);
+    }
     if (def?.type === 'curveRamp') this.curve.renderSection(el);
   }
 

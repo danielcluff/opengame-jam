@@ -2,7 +2,7 @@
 // get an editor UI without extra code.
 
 import { z } from 'zod';
-import { EnemyKind, supportsEnemySkin, Entity, colorNumber, type Entity as EntityT } from '@game/engine';
+import { BossKind, bossNames, EnemyKind, supportsEnemySkin, Entity, colorNumber, type Entity as EntityT } from '@game/engine';
 
 type JsonSchema = {
   type?: string;
@@ -114,7 +114,7 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
       }
     } else if (prop.enum) {
       const sel = document.createElement('select');
-      for (const v of prop.enum) sel.append(new Option(String(v), String(v), false, v === value));
+      for (const v of prop.enum) sel.append(new Option(key === 'boss' ? bossNames[BossKind.parse(v)] : String(v), String(v), false, v === value));
       sel.onchange = () => commit(() => cb.patch(def.id, {
         [key]: sel.value,
         ...(key === 'enemy' && def.type === 'enemy' && !supportsEnemySkin(EnemyKind.parse(sel.value)) ? { skinColor: undefined } : {}),
