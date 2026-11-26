@@ -26,11 +26,12 @@ const yawFace = (d: V2) => deg(Math.atan2(-d[0], -d[1]));
 // ---- layout ----
 // Corner doors stay player-sized. Connector-1's lane (top at y 4) starts at the south door's outer face.
 const C: V2 = [500, 99.1]; // centroid
-const R = 173.2 * 1.1; // centroid → (virtual) corner; side 330 m, inradius 95.3
+const SIDE = 320;
+const R = SIDE / Math.sqrt(3); // centroid → (virtual) corner; inradius R / 2
 const INR = R / 2;
 const H = 150; // ceiling height
 const WALL = 2;
-const CLIP = 24.2 * 1.1; // corners cut back this far along the bisector (~31 m door faces)
+const CLIP = 24.2 * (SIDE / 300); // corners cut back this far along the bisector (~30 m door faces)
 const DOOR_W = 10;
 const DOOR_H = 8;
 const s3 = Math.sqrt(3) / 2;
