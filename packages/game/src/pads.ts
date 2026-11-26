@@ -10,6 +10,8 @@ const seg = [new THREE.Vector3(), new THREE.Vector3()];
 
 export class PadSystem {
   private touching = new Set<string>();
+  /** Accel zone boosts in progress, by entity key (one per pass: touching the zone again after leaving restarts it). */
+  private boosts = new Map<string, { dir: THREE.Vector3; left: number; rate: number; cap: number; time: number }>();
   /** Called after a teleport with the yaw change (radians): the view turns with the player. */
   onTeleport?: (yawDelta: number, from: string, to: string) => void;
   private warned = new Set<string>();
@@ -24,7 +26,7 @@ export class PadSystem {
   ) {}
 
   /** Returns 'killed' if the player passed through a kill plane this tick. */
-  tick(player: Player): 'killed' | null {
+  tick(player: Player, dt: number): 'killed' | null {
     const feet = player.position;
     const now = new Set<string>();
     /** Teleporter arrived at this tick (it mustn't fire back in the same pass). */
@@ -97,15 +99,22 @@ export class PadSystem {
         if (!inside) continue;
         now.add(key);
         const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(q).normalize();
-        const v = player.velocity;
-        const along = v.x * dir.x + v.y * dir.y + v.z * dir.z;
-        if (along < def.speed) {
-          const add = def.speed - along;
-          v.x += dir.x * add;
-          v.y += dir.y * add;
-          v.z += dir.z * add;
-        }
+        // Touching the zone starts one boost (once per pass); it keeps adding after you leave (see below)
+        if (!this.touching.has(key)) this.boosts.set(key, { dir, left: def.speed, rate: def.speed / def.duration, cap: def.speed * 2, time: def.duration });
       }
+    }
+    // Accel zone boosts: the zone's speed is added over its `duration` on top of your current speed, even if you've
+    // left the volume, but never past twice the zone's speed along its direction (no stacking to ludicrous speeds)
+    for (const [key, b] of this.boosts) {
+      const v = player.velocity;
+      const along = v.x * b.dir.x + v.y * b.dir.y + v.z * b.dir.z;
+      const add = Math.max(0, Math.min(b.left, b.rate * dt, b.cap - along));
+      v.x += b.dir.x * add;
+      v.y += b.dir.y * add;
+      v.z += b.dir.z * add;
+      b.left -= add;
+      b.time -= dt;
+      if (b.left <= 1e-6 || b.time <= 0) this.boosts.delete(key);
     }
     this.touching = now;
     return null;

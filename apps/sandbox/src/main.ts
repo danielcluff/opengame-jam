@@ -305,7 +305,7 @@ async function main() {
     rig.setCrouch(player.crouched ? CROUCH_DROP : 0, player.crouchSnap);
     player.crouchSnap = false;
     doors.tick(player, TICK, input.yaw ?? rig.yaw);
-    if (pads.tick(player) === 'killed') die('you fell');
+    if (pads.tick(player, TICK) === 'killed') die('you fell');
     physics.step(TICK, 4);
     peakSpeed = Math.max(peakSpeed, player.horizontalSpeed);
   }

@@ -119,7 +119,10 @@ export const AccelZoneEntity = z.object({
   ...base,
   type: z.literal('accelZone'),
   size: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]).default([4, 4, 8]),
+  /** Speed added along the zone's facing (m/s) per pass, on top of your speed. It never takes you past 2x this. */
   speed: z.number().positive().default(25),
+  /** Seconds over which `speed` is added after you touch the zone (it keeps adding if you leave). */
+  duration: z.number().positive().default(0.5),
   color: Color.default(0x00ff88),
 });
 
