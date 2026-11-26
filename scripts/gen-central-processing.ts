@@ -2,7 +2,9 @@
 // It replaces the hub's level geometry but keeps its gameplay hooks (spawn, return pad, dialogue triggers).
 // After the first run, edit the zone in the editor instead of re-running this (it would overwrite those edits).
 //
-//   node scripts/gen-central-processing.ts
+//   node scripts/gen-central-processing.ts               everything
+//   node scripts/gen-central-processing.ts --shell-only  only the hall shell (walls, doors, floor, ceiling, entrance,
+//                                                        ceiling shaft, kill plane); every other entity is kept as is
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseZone, serializeZone } from '../packages/engine/src/zone/schema.ts';
@@ -22,13 +24,13 @@ const yawX = (d: V2) => deg(Math.atan2(-d[1], d[0]));
 const yawFace = (d: V2) => deg(Math.atan2(-d[0], -d[1]));
 
 // ---- layout ----
-// Corner doors stay player-sized; the south door face must stay at z ≈ -50 (connector-1's lane starts there).
+// Corner doors stay player-sized. Connector-1's lane (top at y 4) starts at the south door's outer face.
 const C: V2 = [500, 99.1]; // centroid
-const R = 173.2; // centroid → (virtual) corner; side 300 m, inradius 86.6
+const R = 173.2 * 1.1; // centroid → (virtual) corner; side 330 m, inradius 95.3
 const INR = R / 2;
-const H = 120; // ceiling height
+const H = 150; // ceiling height
 const WALL = 2;
-const CLIP = 24.2; // corners cut back this far along the bisector (28 m door faces)
+const CLIP = 24.2 * 1.1; // corners cut back this far along the bisector (~31 m door faces)
 const DOOR_W = 10;
 const DOOR_H = 8;
 const s3 = Math.sqrt(3) / 2;
@@ -156,6 +158,8 @@ cuts.forEach((z0, i) => {
 }
 
 // ---- buildings: all share one footprint (1.5x the original tower's 20 m); 3x the original heights ----
+// Vertical pad on the tower: up past the ceiling into the shaft (v = sqrt(2 g h), g = 25).
+const TOWER_PAD_SPEED = 55;
 const BLD = 30, TOWER_H = 102, BLD_H = 72, BLD_D = 48, FRONT_H = 24;
 // Alcove (side buildings): floor ALC_Y up, ALC_W wide, ALC_H tall, ALC_D deep, on the south face.
 const ALC_Y = 30, ALC_W = 12, ALC_H = 6, ALC_D = 6;
@@ -166,7 +170,7 @@ const ALC_Y = 30, ALC_W = 12, ALC_H = 6, ALC_D = 6;
   box('tower-base', g, [C[0], TOWER_H / 2 - 6, C[1]], [BLD, TOWER_H - 12, BLD], { color: COL.building, union: 'tower' });
   box('tower-cap', g, [C[0], TOWER_H - 6, C[1]], [BLD * 0.7, 12, BLD * 0.7], { color: COL.building, union: 'tower' });
   out.push({ id: 'tower-ring', group: g, type: 'cylinder', position: [C[0], TOWER_H + 0.05, C[1]], radius: 3, innerRadius: 2.5, height: 0.1, color: COL.lower, glow: 4, solid: false });
-  out.push({ id: 'tower-pad', name: 'Tower → final zone', group: g, type: 'jumpPad', position: [C[0], TOWER_H, C[1]], mode: 'vertical', speed: 40 });
+  out.push({ id: 'tower-pad', name: 'Tower → final zone', group: g, type: 'jumpPad', position: [C[0], TOWER_H, C[1]], mode: 'vertical', speed: TOWER_PAD_SPEED });
 }
 
 // ---- side buildings: med bay (NW, green) and armory (NE, orange), alcove on the south face ----
@@ -278,10 +282,22 @@ out.push(
   kept('intro-talk', { position: [C[0], 2, SPAWN_Z] }),
   kept('return-pad', { position: [C[0], 0, r2(SPAWN_Z - 6)], rotation: [0, 180, 0] }),
   kept('return-talk', { position: [C[0], 2, r2(SPAWN_Z - 6)] }),
-  kept('kill', { position: [C[0], -20, C[1]], size: [420, 420] }),
+  kept('kill', { position: [C[0], -20, C[1]], size: [460, 460] }),
 );
 
 for (const e of out) if (e.union === undefined) delete e.union;
+// --shell-only: keep every entity that isn't part of the shell from the current file.
+const SHELL = /^(shell|door-\w+|floor|ceiling|entry|final-shaft)$/;
+const isShell = (e: any) => (e.group && SHELL.test(e.group)) || e.id === 'kill';
+if (process.argv.includes('--shell-only')) {
+  const fresh = new Map(out.filter(isShell).map((e) => [e.id, e]));
+  const merged = old.entities.filter((e: any) => !isShell(e));
+  merged.unshift(...fresh.values());
+  out.length = 0;
+  out.push(...merged);
+  const pad = out.find((e) => e.id === 'tower-pad');
+  if (pad) pad.speed = TOWER_PAD_SPEED;
+}
 const zone = parseZone({ version: 1, id: 'hub', name: 'Central Processing', neighbours: old.neighbours, entities: out });
 writeFileSync(FILE, serializeZone(zone));
 console.log(`wrote ${zone.entities.length} entities`);
