@@ -22,12 +22,13 @@ const yawX = (d: V2) => deg(Math.atan2(-d[1], d[0]));
 const yawFace = (d: V2) => deg(Math.atan2(-d[0], -d[1]));
 
 // ---- layout ----
-const C: V2 = [500, 24.6]; // centroid
-const R = 86.6; // centroid → (virtual) corner; side 150 m, inradius 43.3
+// Corner doors stay player-sized; the south door face must stay at z ≈ -50 (connector-1's lane starts there).
+const C: V2 = [500, 99.1]; // centroid
+const R = 173.2; // centroid → (virtual) corner; side 300 m, inradius 86.6
 const INR = R / 2;
-const H = 60; // ceiling height
+const H = 120; // ceiling height
 const WALL = 2;
-const CLIP = 12.1; // corners cut back this far along the bisector (14 m door faces)
+const CLIP = 24.2; // corners cut back this far along the bisector (28 m door faces)
 const DOOR_W = 10;
 const DOOR_H = 8;
 const s3 = Math.sqrt(3) / 2;
@@ -110,8 +111,12 @@ const zV = C[1] - R; // south (virtual) corner
 const widthAt = (z: number) => (z - zV) * 2 * Math.tan(Math.PI / 6);
 const zStart = C[1] - (R - CLIP) - WALL;
 const zEnd = C[1] + INR + WALL;
-const SLOT = 8; // ceiling slot above the tower
-const cuts = [zStart, -38, -24, -10, 6, C[1] - SLOT / 2, C[1] + SLOT / 2, 42, 56, zEnd];
+const SLOT = 10; // ceiling slot above the tower
+const cuts = [zStart];
+for (let z = zStart + 26; z < C[1] - SLOT / 2 - 8; z += 26) cuts.push(z);
+cuts.push(C[1] - SLOT / 2, C[1] + SLOT / 2);
+for (let z = C[1] + SLOT / 2 + 26; z < zEnd - 8; z += 26) cuts.push(z);
+cuts.push(zEnd);
 cuts.forEach((z0, i) => {
   const z1 = cuts[i + 1];
   if (z1 === undefined) return;
@@ -140,7 +145,7 @@ cuts.forEach((z0, i) => {
 
 // Ceiling slot → final zone (locked until all three arenas are done).
 {
-  const y0 = H + 1, sh = 16;
+  const y0 = H + 1, sh = 20;
   const g = 'final-shaft';
   box(`${g}-n`, g, [C[0], y0 + sh / 2, C[1] + SLOT / 2 + 0.5], [SLOT + 2, sh, 1]);
   box(`${g}-s`, g, [C[0], y0 + sh / 2, C[1] - SLOT / 2 - 0.5], [SLOT + 2, sh, 1]);
@@ -150,44 +155,54 @@ cuts.forEach((z0, i) => {
   out.push({ id: 'final-gate', name: 'To the final zone (all 3 arenas)', group: g, type: 'gate', position: [C[0], H + 0.5, C[1]], size: [SLOT, 1, SLOT], requiresCount: 3 });
 }
 
+// ---- buildings: all share one footprint (1.5x the original tower's 20 m); 3x the original heights ----
+const BLD = 30, TOWER_H = 102, BLD_H = 72, BLD_D = 48, FRONT_H = 24;
+// Alcove (side buildings): floor ALC_Y up, ALC_W wide, ALC_H tall, ALC_D deep, on the south face.
+const ALC_Y = 30, ALC_W = 12, ALC_H = 6, ALC_D = 6;
+
 // ---- center tower: the high point, jump pad to the ceiling slot ----
 {
   const g = 'tower';
-  box('tower-base', g, [C[0], 15, C[1]], [20, 30, 20], { color: COL.building, union: 'tower' });
-  box('tower-cap', g, [C[0], 32, C[1]], [14, 4, 14], { color: COL.building, union: 'tower' });
-  out.push({ id: 'tower-ring', group: g, type: 'cylinder', position: [C[0], 34.05, C[1]], radius: 3, innerRadius: 2.5, height: 0.1, color: COL.lower, glow: 4, solid: false });
-  out.push({ id: 'tower-pad', name: 'Tower → final zone', group: g, type: 'jumpPad', position: [C[0], 34, C[1]], mode: 'vertical', speed: 40 });
+  box('tower-base', g, [C[0], TOWER_H / 2 - 6, C[1]], [BLD, TOWER_H - 12, BLD], { color: COL.building, union: 'tower' });
+  box('tower-cap', g, [C[0], TOWER_H - 6, C[1]], [BLD * 0.7, 12, BLD * 0.7], { color: COL.building, union: 'tower' });
+  out.push({ id: 'tower-ring', group: g, type: 'cylinder', position: [C[0], TOWER_H + 0.05, C[1]], radius: 3, innerRadius: 2.5, height: 0.1, color: COL.lower, glow: 4, solid: false });
+  out.push({ id: 'tower-pad', name: 'Tower → final zone', group: g, type: 'jumpPad', position: [C[0], TOWER_H, C[1]], mode: 'vertical', speed: 40 });
 }
 
-// ---- side buildings: med bay (NW, green) and armory (NE, orange), alcove 10 m up on the south face ----
-const BLD = 12, BLD_H = 24, BLD_D = 24;
+// ---- side buildings: med bay (NW, green) and armory (NE, orange), alcove on the south face ----
 const building = (id: string, k: 'NW' | 'NE', light: string) => {
   const [bx, bz] = corner(k, BLD_D);
-  const u = id;
+  const u = id, h = BLD / 2;
+  const front = bz - h, back = front + ALC_D; // alcove depth range (z)
+  const post = (BLD - ALC_W) / 2, top = ALC_Y + ALC_H;
   const o = { color: COL.building, union: id };
-  box(`${u}-base`, u, [bx, 5, bz], [BLD, 10, BLD], o);
-  box(`${u}-back`, u, [bx, 17, bz + 2], [BLD, 14, 8], o);
-  box(`${u}-post-l`, u, [bx - 5, 12.5, bz - 4], [2, 5, 4], o);
-  box(`${u}-post-r`, u, [bx + 5, 12.5, bz - 4], [2, 5, 4], o);
-  box(`${u}-lintel`, u, [bx, 19.5, bz - 4], [BLD, 9, 4], o);
-  box(`${u}-light`, u, [bx, 12.5, bz - 2.15], [8, 5, 0.2], { color: light, glow: 2.5, solid: false });
-  out.push({ id: `${u}-pad`, name: `${id} alcove`, group: u, type: 'jumpPad', position: [r2(bx), 0, r2(bz - 14)], target: [r2(bx), 10, r2(bz - 4)], apex: 3 });
+  box(`${u}-base`, u, [bx, ALC_Y / 2, bz], [BLD, ALC_Y, BLD], o);
+  box(`${u}-back`, u, [bx, (ALC_Y + BLD_H) / 2, (back + bz + h) / 2], [BLD, BLD_H - ALC_Y, bz + h - back], o);
+  box(`${u}-post-l`, u, [bx - (ALC_W + post) / 2, ALC_Y + ALC_H / 2, front + ALC_D / 2], [post, ALC_H, ALC_D], o);
+  box(`${u}-post-r`, u, [bx + (ALC_W + post) / 2, ALC_Y + ALC_H / 2, front + ALC_D / 2], [post, ALC_H, ALC_D], o);
+  box(`${u}-lintel`, u, [bx, (top + BLD_H) / 2, front + ALC_D / 2], [BLD, BLD_H - top, ALC_D], o);
+  box(`${u}-light`, u, [bx, ALC_Y + ALC_H / 2, back - 0.15], [ALC_W, ALC_H, 0.2], { color: light, glow: 2.5, solid: false });
+  out.push({ id: `${u}-pad`, name: `${id} alcove`, group: u, type: 'jumpPad', position: [r2(bx), 0, r2(front - 10)], target: [r2(bx), ALC_Y, r2(front + ALC_D / 2)], apex: 3 });
   return [bx, bz] as V2;
 };
+const alc = (b: V2, dx: number): [number, number, number] => [r2(b[0] + dx), ALC_Y, r2(b[1] - BLD / 2 + ALC_D / 2)];
 const med = building('medbay', 'NW', COL.med);
 const arm = building('armory', 'NE', COL.armory);
 out.push(
-  { id: 'med-health-1', group: 'medbay', type: 'pickup', position: [r2(med[0] - 2.5), 10, r2(med[1] - 4)] },
-  { id: 'med-armor', group: 'medbay', type: 'pickup', position: [r2(med[0]), 10, r2(med[1] - 4)], item: 'armor' },
-  { id: 'med-health-2', group: 'medbay', type: 'pickup', position: [r2(med[0] + 2.5), 10, r2(med[1] - 4)] },
-  { id: 'arm-rockets', group: 'armory', type: 'pickup', position: [r2(arm[0] - 2.5), 10, r2(arm[1] - 4)], item: 'weapon', weapon: 'packetBurst' },
-  { id: 'arm-plasma', group: 'armory', type: 'pickup', position: [r2(arm[0] + 2.5), 10, r2(arm[1] - 4)], item: 'weapon', weapon: 'bufferOverflow' },
+  { id: 'med-health-1', group: 'medbay', type: 'pickup', position: alc(med, -3) },
+  { id: 'med-armor', group: 'medbay', type: 'pickup', position: alc(med, 0), item: 'armor' },
+  { id: 'med-health-2', group: 'medbay', type: 'pickup', position: alc(med, 3) },
+  { id: 'arm-rockets', group: 'armory', type: 'pickup', position: alc(arm, -3), item: 'weapon', weapon: 'packetBurst' },
+  { id: 'arm-plasma', group: 'armory', type: 'pickup', position: alc(arm, 3), item: 'weapon', weapon: 'bufferOverflow' },
 );
 
 // Front building (companion / story spot).
-box('front-block', 'front', [C[0], 4, C[1] - 22], [10, 8, 10], { color: COL.building });
+const FRONT_D = 44;
+box('front-block', 'front', [C[0], FRONT_H / 2, C[1] - FRONT_D], [BLD, FRONT_H, BLD], { color: COL.building });
 
-// ---- surf loops: rounded triangles; lower (inner, cyan) and upper (outer, purple) ----
+// ---- surf loops: rounded triangles, cyan lower and purple upper ----
+// Lower: around the buildings, its top edge just above the side roofs (hop off onto them).
+// Upper: inside, over the roofs (roof pads launch onto it) and close to the tower, so you can glide from it onto the top.
 // Straight sides at distance `a` from C, corners are 120° arcs of radius `rho`. Travel S → NE → NW.
 const HW = 5, ANGLE = 60, tan = Math.tan((ANGLE * Math.PI) / 180);
 const loop = (id: string, a: number, rho: number, y: number, color: string, accel: number) => {
@@ -202,35 +217,37 @@ const loop = (id: string, a: number, rho: number, y: number, color: string, acce
     pts.push({ p: [r2(tOut[0]), 0, r2(tOut[1])], in: [r2(-eOut.d[0] * k), 0, r2(-eOut.d[1] * k)] });
   });
   out.push({ id, group: id, type: 'curveRamp', position: [C[0], y, C[1]], points: pts, profile: 'surf', halfWidth: HW, angle: ANGLE, closed: true, color });
-  // Accel zones a quarter and three quarters along each straight, pushing along the travel direction.
+  // Accel zones spread along each straight, pushing along the travel direction.
   const half = Math.sqrt(3) * (a - rho); // half the straight's length
   edges.forEach((e) => {
-    for (const f of [-0.5, 0.5]) {
+    BOOST_AT.forEach((f, bi) => {
       const p = add(add(C, mul(e.n, a)), mul(e.d, f * half));
-      out.push({ id: `${id}-boost-${e.name}${f < 0 ? 1 : 2}`, group: id, type: 'accelZone', position: [r2(p[0]), r2(y + 4.5), r2(p[1])], rotation: [0, yawFace(e.d), 0], size: [2 * HW + 2, 10, 6], speed: accel });
-    }
+      out.push({ id: `${id}-boost-${e.name}${bi + 1}`, group: id, type: 'accelZone', position: [r2(p[0]), r2(y + 4.5), r2(p[1])], rotation: [0, yawFace(e.d), 0], size: [2 * HW + 2, 10, 6], speed: accel });
+    });
   });
 };
-const LOW = { a: 27, rho: 12, y: 14 }, UP = { a: 34, rho: 16, y: 30 };
+const BOOST_AT = [-2 / 3, 0, 2 / 3];
+const LOW = { a: 54, rho: 24, y: 64 }, UP = { a: 30, rho: 14, y: 100 };
 loop('surf-lower', LOW.a, LOW.rho, LOW.y, COL.lower, 30);
 loop('surf-upper', UP.a, UP.rho, UP.y, COL.upper, 34);
 const faceY = (base: number, u: number) => r2(base + (HW - u) * tan); // height of a surf face u m from the centerline
 
 // Floor pads onto the lower loop: land on the outer face inside each straight's first boost.
 for (const e of edges) {
-  const along = -0.5 * Math.sqrt(3) * (LOW.a - LOW.rho);
+  const along = BOOST_AT[0] * Math.sqrt(3) * (LOW.a - LOW.rho);
   const tgt = add(add(C, mul(e.n, LOW.a + 2.5)), mul(e.d, along));
-  const pad = add(add(C, mul(e.n, 37)), mul(e.d, along - 4));
+  const pad = add(add(C, mul(e.n, LOW.a + 16)), mul(e.d, along - 4));
   out.push({ id: `pad-lower-${e.name}`, group: 'surf-pads', type: 'jumpPad', position: [r2(pad[0]), 0, r2(pad[1])], target: [r2(tgt[0]), faceY(LOW.y, 2.5), r2(tgt[1])], apex: 3 });
 }
-// Roof pads onto the upper loop's north straight (inner face), landing inside its two boosts.
-{
-  const z = r2(C[1] + UP.a - 2.5), y = faceY(UP.y, 2.5), q = 0.5 * Math.sqrt(3) * (UP.a - UP.rho);
-  out.push(
-    { id: 'pad-upper-medbay', group: 'surf-pads', type: 'jumpPad', position: [r2(med[0]), BLD_H, r2(med[1])], target: [r2(C[0] - q), y, z], apex: 3 },
-    { id: 'pad-upper-armory', group: 'surf-pads', type: 'jumpPad', position: [r2(arm[0]), BLD_H, r2(arm[1])], target: [r2(C[0] + q), y, z], apex: 3 },
-  );
+// Roof pads onto the upper loop: straight up-and-in onto the inner face, inside a boost (mirror images of each other:
+// the med bay's lands on the SW straight's first boost, the armory's on the SE straight's last).
+for (const [id, b, e, f] of [['medbay', med, edges[2], BOOST_AT[0]], ['armory', arm, edges[0], BOOST_AT[2]]] as const) {
+  const tgt = add(add(C, mul(e.n, UP.a - 2.5)), mul(e.d, f * Math.sqrt(3) * (UP.a - UP.rho)));
+  const pad = add(b, mul([C[0] - b[0], C[1] - b[1]], 10 / BLD_D)); // inside the loop's corner, so the arc clears its underside
+  out.push({ id: `pad-upper-${id}`, group: 'surf-pads', type: 'jumpPad', position: [r2(pad[0]), BLD_H, r2(pad[1])], target: [r2(tgt[0]), faceY(UP.y, 2.5), r2(tgt[1])], apex: 3 });
 }
+
+const SPAWN_Z = r2(C[1] - 95);
 
 // ---- cover blocks on the floor (seeded scatter, clear of pads, buildings and the entrance) ----
 {
@@ -239,14 +256,14 @@ for (const e of edges) {
   const keepOut: { p: V2; r: number }[] = out
     .filter((e) => e.type === 'jumpPad' && e.position[1] === 0)
     .map((e) => ({ p: [e.position[0], e.position[2]] as V2, r: 5 }));
-  keepOut.push({ p: C, r: 18 }, { p: med, r: 12 }, { p: arm, r: 12 }, { p: [C[0], C[1] - 22], r: 11 }, { p: [C[0], -30], r: 14 }, { p: [C[0], -14], r: 6 });
+  keepOut.push({ p: C, r: 26 }, { p: med, r: 26 }, { p: arm, r: 26 }, { p: [C[0], C[1] - FRONT_D], r: 25 }, { p: [C[0], C[1] - (R - CLIP) + 12], r: 16 }, { p: [C[0], SPAWN_Z - 3], r: 8 });
   const inside = (p: V2) => edges.every((e) => (p[0] - C[0]) * e.n[0] + (p[1] - C[1]) * e.n[1] < INR - 5) && (p[1] - C[1]) > -(R - CLIP - 6);
   const placed: V2[] = [];
   let n = 0;
-  for (let tries = 0; n < 16 && tries < 2000; tries++) {
-    const p: V2 = [C[0] + (rnd() * 2 - 1) * 70, C[1] + (rnd() * 2 - 1) * 70];
+  for (let tries = 0; n < 48 && tries < 6000; tries++) {
+    const p: V2 = [C[0] + (rnd() * 2 - 1) * 150, C[1] + (rnd() * 2 - 1) * 150];
     if (!inside(p) || keepOut.some((k) => Math.hypot(p[0] - k.p[0], p[1] - k.p[1]) < k.r)) continue;
-    if (placed.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 9)) continue;
+    if (placed.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 12)) continue;
     placed.push(p);
     const big = rnd() < 0.4;
     const s = big ? 3 : 2, h = big ? 1.5 : 2;
@@ -257,11 +274,11 @@ for (const e of edges) {
 // ---- kept gameplay hooks, moved to the south end ----
 const kept = (id: string, patch: any) => ({ ...keep.get(id), ...patch });
 out.push(
-  kept('spawn', { position: [C[0], 0, -14], rotation: [0, 180, 0] }),
-  kept('intro-talk', { position: [C[0], 2, -14] }),
-  kept('return-pad', { position: [C[0], 0, -20], rotation: [0, 180, 0] }),
-  kept('return-talk', { position: [C[0], 2, -20] }),
-  kept('kill', { position: [C[0], -20, C[1]], size: [220, 220] }),
+  kept('spawn', { position: [C[0], 0, SPAWN_Z], rotation: [0, 180, 0] }),
+  kept('intro-talk', { position: [C[0], 2, SPAWN_Z] }),
+  kept('return-pad', { position: [C[0], 0, r2(SPAWN_Z - 6)], rotation: [0, 180, 0] }),
+  kept('return-talk', { position: [C[0], 2, r2(SPAWN_Z - 6)] }),
+  kept('kill', { position: [C[0], -20, C[1]], size: [420, 420] }),
 );
 
 for (const e of out) if (e.union === undefined) delete e.union;
