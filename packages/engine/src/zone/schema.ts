@@ -190,6 +190,21 @@ export const TerrainEntity = z.object({
   color: Color.default('#ff2d7a'),
 });
 
+/**
+ * See-through portal: an invisible rectangle (`size` = width × height, in the local XY plane, centered on
+ * `position`) linked to another portal by `target` (an id in this zone, or "zone/id" in another zone; link both
+ * ways). Looking through it shows the target's surroundings (that zone's geometry, sky and fog) as if they
+ * continued here; crossing it moves the player, projectiles and enemies there, keeping speed and facing relative
+ * to the two portals. Both sides work. Build the visible frame into the zone's geometry. The target zone is kept
+ * loaded while you're in this one (no need to list it in `neighbours`).
+ */
+export const PortalEntity = z.object({
+  ...base,
+  type: z.literal('portal'),
+  size: z.tuple([z.number().positive(), z.number().positive()]).default([4, 6]),
+  target: z.string().default(''),
+});
+
 /** Bézier anchor for curve ramps. `in`/`out` are handle offsets from `p`; zero handles = straight. */
 export const CurvePoint = z.object({
   p: Vec3,
@@ -556,6 +571,7 @@ export const Entity = z.discriminatedUnion('type', [
   WaterEntity,
   DialogueTriggerEntity,
   TeleporterEntity,
+  PortalEntity,
   GateEntity,
   DoorEntity,
   SwitchEntity,

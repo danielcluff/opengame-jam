@@ -36,6 +36,44 @@
       "scale": 1.5
     },
     {
+      "id": "gate-floor",
+      "group": "gate",
+      "type": "box",
+      "position": [-830, 5.5, 398],
+      "size": [12, 1, 16]
+    },
+    {
+      "id": "gate-post-l",
+      "group": "gate",
+      "type": "box",
+      "position": [-832.4, 9.5, 400],
+      "size": [0.8, 7, 0.8],
+      "color": "#ff2d7a"
+    },
+    {
+      "id": "gate-post-r",
+      "group": "gate",
+      "type": "box",
+      "position": [-827.6, 9.5, 400],
+      "size": [0.8, 7, 0.8],
+      "color": "#ff2d7a"
+    },
+    {
+      "id": "gate-lintel",
+      "group": "gate",
+      "type": "box",
+      "position": [-830, 12.4, 400],
+      "size": [5.6, 0.8, 0.8],
+      "color": "#ff2d7a"
+    },
+    {
+      "id": "gate",
+      "group": "gate",
+      "type": "portal",
+      "position": [-830, 9, 400],
+      "target": "portal-test/door"
+    },
+    {
       "id": "spawn",
       "type": "spawn",
       "position": [-845, 15, 420],

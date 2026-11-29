@@ -281,6 +281,10 @@ export function terrainLines(lines: THREE.BufferGeometry, widthPx: number, color
   return setTint(fat, color);
 }
 
+/** Thickness of a portal's view box (> 2× the camera near plane). */
+export const PORTAL_DEPTH = 0.3;
+const PORTAL_COLOR = 0x9d7bff;
+
 export function estimateEntityBounds(defs: Iterable<Entity>, out = new THREE.Box3()) {
   const tmp = new THREE.Box3();
   for (const def of defs) {
@@ -375,6 +379,17 @@ export class ZoneRuntime {
 
   get sky() {
     return this.zoneMeta.sky;
+  }
+
+  /** Other zones this zone's portals lead to (kept loaded while the player is here). */
+  linkedZones(): string[] {
+    const out = new Set<string>();
+    for (const def of [...[...this.entities.values()].map((e) => e.def), ...this.pending]) {
+      if (def.type !== 'portal' || !def.target.includes('/')) continue;
+      const z = def.target.slice(0, def.target.indexOf('/'));
+      if (z !== this.id) out.add(z);
+    }
+    return [...out];
   }
 
   get neighbours(): readonly string[] {
@@ -898,6 +913,30 @@ export class ZoneRuntime {
         const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0.6 });
         if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: 'default' });
         return { def, object: place(mesh), body, shapes: shape >= 0 ? [shape] : [] };
+      }
+      case 'portal': {
+        // The view mesh (a thin box so the camera passing through the plane never clips it) is shown and
+        // textured by PortalRenderer each frame; the editor sees an outline with an arrow out of the front (-Z).
+        const [w, h] = def.size;
+        const group = new THREE.Group();
+        const view = new THREE.Mesh(new THREE.BoxGeometry(w, h, PORTAL_DEPTH), sharedGlowSurface());
+        view.name = 'portal-view';
+        view.userData.portalView = true;
+        view.visible = false;
+        view.frustumCulled = false;
+        group.add(view);
+        const outline = new THREE.Group();
+        outline.userData.editorOnly = true;
+        outline.visible = this._editorView;
+        const pts = [
+          [-w / 2, -h / 2, 0], [w / 2, -h / 2, 0], [w / 2, -h / 2, 0], [w / 2, h / 2, 0], [w / 2, h / 2, 0], [-w / 2, h / 2, 0],
+          [-w / 2, h / 2, 0], [-w / 2, -h / 2, 0], [0, 0, 0], [0, 0, -Math.min(w, h) / 2], [0, -h / 2, 0], [0, -h / 2, -0.6],
+        ].flat();
+        const lineGeo = new THREE.BufferGeometry();
+        lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+        outline.add(new THREE.LineSegments(lineGeo, cachedMat('portalLine', () => new THREE.LineBasicMaterial({ color: PORTAL_COLOR, toneMapped: false }))));
+        group.add(outline);
+        return { def, object: place(group), shapes: [] };
       }
       case 'jumpPad': {
         const color = colorNumber(def.color);

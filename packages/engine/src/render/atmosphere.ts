@@ -181,6 +181,19 @@ function push() {
   u.sunDir.value.set(-Math.sin(yaw) * Math.cos(el), Math.sin(el), -Math.cos(yaw) * Math.cos(el));
 }
 
+/** Render something under another sky (portal views): its values without blending, then back. */
+export function withSky(sky: SkySettings, fn: () => void) {
+  const saved = { ...current };
+  Object.assign(current, sky);
+  push();
+  try {
+    fn();
+  } finally {
+    Object.assign(current, saved);
+    push();
+  }
+}
+
 /** Fog distance multiplier (the editor sees further). */
 export function setSkyViewScale(s: number) {
   u.viewScale.value = s;

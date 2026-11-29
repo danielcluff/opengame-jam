@@ -7,7 +7,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics, type Hit } from '@game/box3d-wasm';
-import { pickupVisual, type Entity, type ZoneSet } from '@game/engine';
+import { pickupVisual, type Entity, type PortalIndex, type ZoneSet } from '@game/engine';
 import { capsule, type Player } from '../pmove';
 import { Health, HEALTH_RULES } from './health';
 import { CombatHud } from './hud';
@@ -141,6 +141,8 @@ export class Combat {
   private gunLock = 0;
   private hitSoundT = 0;
   private projectiles: Projectile[] = [];
+  /** See-through portals projectiles fly through. */
+  portals?: PortalIndex;
   private flames: Flame[] = [];
   private patches: Patch[] = [];
   private dummies = new Map<string, DummyState>();
@@ -686,7 +688,9 @@ export class Combat {
       const step = p.vel.clone().multiplyScalar(dt);
       const len = step.length();
       const dir = step.clone().divideScalar(len || 1);
-      const hit = this.cast(p.pos, dir, len);
+      // Through a portal: only the part up to the portal can hit anything this tick
+      const crossing = this.portals?.cross(p.pos, p.pos.clone().add(step)) ?? null;
+      const hit = this.cast(p.pos, dir, crossing ? len * crossing.t : len);
       p.life -= dt;
 
       if (hit || p.life <= 0) {
@@ -706,6 +710,10 @@ export class Combat {
         continue;
       }
       p.pos.add(step);
+      if (crossing) {
+        p.pos.applyMatrix4(crossing.link.xf);
+        p.vel.applyQuaternion(crossing.link.turn);
+      }
       p.mesh.position.copy(p.pos);
     }
   }

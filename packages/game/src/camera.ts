@@ -8,6 +8,7 @@
 
 import * as THREE from 'three/webgpu';
 import type { Physics, Vec3 } from '@game/box3d-wasm';
+import type { PortalIndex, PortalLink } from '@game/engine';
 
 export const cameraTuning = {
   /** Orbit pivot and camera height above the feet at pitch 0 (character is 1.8 m tall). */
@@ -39,6 +40,13 @@ export class ThirdPersonCamera {
   shoulder = 0;
   /** Collision mask for the spring-arm probe (exclude enemies so they don't shove the camera). */
   mask = 0xffffffff;
+  /** See-through portals: the camera arm can pass through one (the camera then sits on the far side). */
+  portals?: PortalIndex;
+  /**
+   * The portal the arm passed through this frame (null: none). The camera is then in the exit's space, looking back
+   * at the player through it: render that view's zone and sky.
+   */
+  through: PortalLink | null = null;
   /** Weapon stowed: frame the character in the screen center, camera directly behind. */
   centered = false;
   /** Current horizontal framing (eases toward frameX, or 0 when centered). */
@@ -52,6 +60,7 @@ export class ThirdPersonCamera {
   private back = new THREE.Vector3();
   private right = new THREE.Vector3();
   private pivot = new THREE.Vector3();
+  private end = new THREE.Vector3();
   private euler = new THREE.Euler(0, 0, 0, 'YXZ');
 
   constructor(
@@ -100,10 +109,24 @@ export class ThirdPersonCamera {
     const arm = this.back.multiplyScalar(d).addScaledVector(this.right, -s);
 
     // Spring arm: pull in toward the pivot if the camera would end up inside geometry.
-    const hit = this.physics.shapeCast(this.pivot, { c1: ORIGIN, c2: ORIGIN, radius: t.probeRadius }, arm, this.mask);
-    const f = hit && Number.isFinite(hit.fraction) ? Math.max(hit.fraction - 0.02, 0) : 1;
-    cam.position.copy(this.pivot).addScaledVector(arm, f);
+    this.through = null;
+    const crossing = this.portals?.cross(this.pivot, this.end.copy(this.pivot).add(arm));
+    const reach = crossing ? crossing.t : 1;
+    const hit = this.physics.shapeCast(this.pivot, { c1: ORIGIN, c2: ORIGIN, radius: t.probeRadius }, this.end.copy(arm).multiplyScalar(reach), this.mask);
+    const blocked = !!hit && Number.isFinite(hit.fraction);
+    const fr = blocked ? hit!.fraction * reach : 1;
     cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+    if (crossing && !blocked) {
+      // The arm goes through a portal: the rest of it continues from the exit, in the exit's space
+      const link = crossing.link;
+      const at = this.end.copy(this.pivot).addScaledVector(arm, reach).applyMatrix4(link.xf);
+      const rest = arm.clone().multiplyScalar(1 - reach).applyQuaternion(link.turn);
+      const hit2 = this.physics.shapeCast(at, { c1: ORIGIN, c2: ORIGIN, radius: t.probeRadius }, rest, this.mask);
+      const f2 = hit2 && Number.isFinite(hit2.fraction) ? Math.max(hit2.fraction - 0.02 / (1 - reach), 0) : 1;
+      cam.position.copy(at).addScaledVector(rest, f2);
+      cam.quaternion.premultiply(link.turn);
+      this.through = link;
+    } else cam.position.copy(this.pivot).addScaledVector(arm, blocked ? Math.max(fr - 0.02, 0) : 1);
     if (cam.fov !== fov) {
       cam.fov = fov;
       cam.updateProjectionMatrix();

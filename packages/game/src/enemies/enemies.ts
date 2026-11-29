@@ -18,7 +18,8 @@ import droneModelUrl from '../../../../art/characters/enemy-sentinel-game.glb?ur
 import crimsonModelUrl from '../../../../art/characters/crimson-sentinel-game.glb?url';
 import spiderModelUrl from '../../../../art/characters/crimson-sentinel-spider-game.glb?url';
 import tripodModelUrl from '../../../../art/characters/crimson-tripod-sentinel-game.glb?url';
-import type { Entity, EnemyKind, ZoneSet } from '@game/engine';
+import type { Entity, EnemyKind, PortalIndex, ZoneSet } from '@game/engine';
+import { yawOf } from '../pads';
 import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
 import { capsule, type Player } from '../pmove';
 import { KNOCKBACK_PER_DAMAGE, WEAPONS, type ProjectileDef } from '../combat/weapons';
@@ -336,6 +337,8 @@ function mulberry32(seed: number) {
 
 export class EnemySystem {
   readonly enemies = new Map<string, Enemy>();
+  /** See-through portals enemies and their bolts pass through. */
+  portals?: PortalIndex;
   /** Counters for tests and tuning. */
   stats = { spawned: 0, killed: 0, exploded: 0, boltsFired: 0, boltHits: 0, damageToPlayer: 0, drops: 0 };
 
@@ -829,6 +832,7 @@ export class EnemySystem {
     this.syncPlaced(false);
     const playerCenter = new THREE.Vector3(this.player.position.x, this.player.position.y + 0.9, this.player.position.z);
     for (const e of [...this.enemies.values()]) {
+      const before = e.pos.clone();
       if (e.frozen) e.vel.set(0, 0, 0);
       else if (flies(e.kind)) this.drone(e, playerCenter, dt);
       else this.crawler(e, playerCenter, dt);
@@ -836,6 +840,13 @@ export class EnemySystem {
       if (e.pos.y < -60) {
         this.remove(e.id); // fell out of the world
         continue;
+      }
+      // Walked or flew through a portal: carried to the far side, turned with it
+      const crossing = this.portals?.cross(before, e.pos);
+      if (crossing) {
+        e.pos.applyMatrix4(crossing.link.xf);
+        e.vel.applyQuaternion(crossing.link.turn);
+        e.yaw += yawOf(crossing.link.turn);
       }
       // Drones turn their wing box with them (the sphere doesn't care)
       if (flies(e.kind)) {
@@ -1203,7 +1214,8 @@ export class EnemySystem {
         this.removeBolt(i);
         continue;
       }
-      const hit = this.physics.raycast(b.pos, step, NO_ENEMIES);
+      const crossing = this.portals?.cross(b.pos, b.pos.clone().add(step)) ?? null;
+      const hit = this.physics.raycast(b.pos, crossing ? step.clone().multiplyScalar(crossing.t) : step, NO_ENEMIES);
       if (hit || b.life <= 0) {
         if (hit) {
           const at = new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z).addScaledVector(new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z), 0.05);
@@ -1214,6 +1226,10 @@ export class EnemySystem {
         continue;
       }
       b.pos.add(step);
+      if (crossing) {
+        b.pos.applyMatrix4(crossing.link.xf);
+        b.vel.applyQuaternion(crossing.link.turn);
+      }
       b.mesh.position.copy(b.pos);
     }
   }

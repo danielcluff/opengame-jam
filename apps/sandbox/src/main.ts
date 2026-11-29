@@ -4,7 +4,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { BossKind, EnemyKind, parseEnemyDefaults, DevBridge, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
+import { BossKind, EnemyKind, parseEnemyDefaults, DevBridge, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
 import { BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -61,9 +61,11 @@ async function main() {
     if (z === skyZone && key === skyKey) return;
     const first = skyZone === undefined;
     const zoneChanged = z !== skyZone;
+    // Through a portal the view is continuous, so its sky switches at once too
+    const viaPortal = !!z && !!skyZone && portals.links.some((l) => (l.zone === skyZone!.id && l.exitZone === z.id) || (l.zone === z.id && l.exitZone === skyZone!.id));
     skyZone = z;
     skyKey = key;
-    setSky(resolveSky(z?.sky), first || !zoneChanged ? 0 : 1.5); // edits apply at once
+    setSky(resolveSky(z?.sky), first || !zoneChanged || viaPortal ? 0 : 1.5); // edits apply at once
   };
   const sun = new THREE.DirectionalLight(0xffffff, 1.5);
   sun.position.set(30, 60, 20);
@@ -115,6 +117,11 @@ async function main() {
   };
   const rig = new ThirdPersonCamera(camera, physics);
   rig.mask = NO_ENEMIES;
+  // See-through portals: one index (refreshed per tick and frame) shared by everything that can cross them
+  const portals = new PortalIndex(world);
+  const portalViews = new PortalRenderer(renderer, scene);
+  pads.portals = portals;
+  rig.portals = portals;
   let deaths = 0;
   const flash = document.getElementById('flash')!;
   /** Player died (kill plane, own rockets, ...): respawn with a fresh loadout and a short flash. */
@@ -162,6 +169,8 @@ async function main() {
   combat.respawn();
   combat.onPlayerDeath = (reason) => die(reason);
   const enemies = new EnemySystem(physics, world, player, combat, scene);
+  combat.portals = portals;
+  enemies.portals = portals;
   const defaultsResponse = await fetch('enemies.json', { cache: 'no-store' });
   if (!defaultsResponse.ok) throw new Error(`Enemy defaults failed to load (${defaultsResponse.status})`);
   const { profiles, sentinelSkinColor, bosses: bossProfiles } = parseEnemyDefaults(await defaultsResponse.json());
@@ -301,6 +310,7 @@ async function main() {
   let peakSpeed = 0;
   /** `live`: real play (scripted runs and benchmarks don't advance the tutorial or touch its save). */
   function tick(input: Input, live = false) {
+    portals.refresh();
     player.tick(input, TICK);
     props.tick(TICK);
     combat.tick(TICK, !!input.fire, !!input.melee);
@@ -338,6 +348,9 @@ async function main() {
       bosses.preview(lastFrameDt);
       enemies.syncPlaced(true);
       enemies.render(lastFrameDt);
+      portals.refresh();
+      for (const l of portals.links) l.mesh.visible = false;
+      for (const z of world.zones.values()) z.root.visible = true;
       post.render(editor.camera);
       return;
     }
@@ -352,7 +365,12 @@ async function main() {
     const cap = player.capsule;
     playerMesh.geometry = playerOutline.geometry = player.crouched ? crouchGeo : standGeo;
     playerMesh.position.set(ip.x, ip.y + (cap.c1.y + cap.c2.y) / 2, ip.z);
+    portals.refresh();
     rig.update(ip, player.horizontalSpeed);
+    // The zone the camera is looking from: across a portal while the arm reaches through one
+    const viewZone = (rig.through ? world.zones.get(rig.through.exitZone) : null) ?? world.current;
+    applyAmbient(viewZone);
+    applySky(viewZone);
     stage.render(lastFrameDt, ip, dialogue.current?.line ?? null, dialogue.playerName); // conversation camera
     companion.update(lastFrameDt, ip, rig.yaw, camera, player.velocity);
     combat.sfx.setListener({ x: ip.x, y: ip.y + cap.c2.y, z: ip.z }, camera.getWorldDirection(sfxForward)); // positional sound: heard at the player's head
@@ -361,6 +379,9 @@ async function main() {
     bosses.render(lastFrameDt);
     document.body.classList.toggle('stowed', combat.stowed);
     document.body.classList.toggle('underwater', world.waterAt(camera.position) !== null);
+    // Zones only reachable through a portal from here aren't drawn directly (they're seen through it)
+    const hidden = new Set(viewZone ? portals.links.filter((l) => l.zone === viewZone.id && l.exitZone !== viewZone.id && !viewZone.neighbours.includes(l.exitZone)).map((l) => l.exitZone) : []);
+    portalViews.update(camera, portals.links, world.zones.values(), (z) => !hidden.has(z.id), (id) => resolveSky(world.zones.get(id)?.sky));
     post.render(camera);
   }
 
@@ -525,6 +546,11 @@ async function main() {
     const zeroSize = renderer.domElement.width === 0; // hidden tab: nothing renders at 0×0
     if (zeroSize) renderer.setSize(640, 360, false);
     const cleanup = buildWarmup({ scene, camera, combat, enemies, bosses, props });
+    const portalWarm = portalViews.warmupMeshes();
+    for (const m of portalWarm) {
+      m.position.copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(3));
+      scene.add(m);
+    }
     world.syncDynamics();
     // Draw everything loaded, not just what's in view (helpers, the rest of the level, neighbour zones)
     const culled: THREE.Object3D[] = [];
@@ -536,6 +562,7 @@ async function main() {
     });
     post.render(camera);
     cleanup();
+    for (const m of portalWarm) m.removeFromParent();
     post.render(camera);
     for (const o of culled) o.frustumCulled = true;
     post.render(camera); // and the level as the player first sees it
@@ -567,8 +594,10 @@ async function main() {
     // Streaming follows the player, or the editor camera while editing
     if (editor?.active) world.updateEditor(editor.camera.position, editor.loadRange, [editZoneId]);
     else world.update(player.position);
-    applyAmbient(editor?.active ? zone() : world.current);
-    applySky(editor?.active ? zone() : world.current);
+    if (editor?.active) {
+      applyAmbient(zone());
+      applySky(zone());
+    }
     updateSky(frameDt);
     // See as far as the fog does
     const far = Math.max(500, currentSky().fogFar * 1.1);

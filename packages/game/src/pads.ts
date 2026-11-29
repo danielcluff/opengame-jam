@@ -2,7 +2,7 @@
 // volume), teleporters (capsule entering the cube) and kill planes (feet passing down through the plane).
 
 import * as THREE from 'three/webgpu';
-import { eulerQuat, jumpPadLaunch, type Entity, type ZoneSet } from '@game/engine';
+import { eulerQuat, jumpPadLaunch, type Entity, type PortalIndex, type PortalLink, type ZoneSet } from '@game/engine';
 import type { Player } from './pmove';
 
 const tmp = new THREE.Vector3();
@@ -20,6 +20,9 @@ export class PadSystem {
   /** A teleporter's target is in a zone that isn't loaded: the game travels there (then calls arrive()). */
   onTravel?: (from: TeleporterDef, targetKey: string) => void;
 
+  /** See-through portals the player can walk through (onTeleport reports the turn, keys are the two portals). */
+  portals?: PortalIndex;
+
   constructor(
     private world: ZoneSet,
     private gravity: () => number,
@@ -27,6 +30,16 @@ export class PadSystem {
 
   /** Returns 'killed' if the player passed through a kill plane this tick. */
   tick(player: Player, dt: number): 'killed' | null {
+    // Portals first: the rest of this tick happens on the far side
+    const lift = (player.capsule.c1.y + player.capsule.c2.y) / 2;
+    const crossing = this.portals?.cross(
+      { x: player.prevPosition.x, y: player.prevPosition.y + lift, z: player.prevPosition.z },
+      { x: player.position.x, y: player.position.y + lift, z: player.position.z },
+    );
+    if (crossing) {
+      const yaw = portalMove(player, crossing.link, lift);
+      this.onTeleport?.(yaw, crossing.link.key, crossing.link.exitKey);
+    }
     const feet = player.position;
     const now = new Set<string>();
     /** Teleporter arrived at this tick (it mustn't fire back in the same pass). */
@@ -124,6 +137,28 @@ export class PadSystem {
   arrive(key: string) {
     this.touching.add(key);
   }
+}
+
+/**
+ * Carry the player through a portal link: the capsule center maps through the link (the capsule stays upright),
+ * velocity turns with it, movement state carries over. Returns the yaw change.
+ */
+export function portalMove(player: Player, link: PortalLink, lift: number) {
+  const p = player.position;
+  const c = new THREE.Vector3(p.x, p.y + lift, p.z).applyMatrix4(link.xf);
+  const v = new THREE.Vector3(player.velocity.x, player.velocity.y, player.velocity.z).applyQuaternion(link.turn);
+  player.position = { x: c.x, y: c.y - lift, z: c.z };
+  player.prevPosition = { ...player.position }; // no interpolation smear across the jump
+  player.velocity = { x: v.x, y: v.y, z: v.z };
+  player.groundShape = -1;
+  player.groundNormal = null;
+  return yawOf(link.turn);
+}
+
+/** How a rotation turns the horizontal forward direction (radians). */
+export function yawOf(turn: THREE.Quaternion) {
+  const f = new THREE.Vector3(0, 0, -1).applyQuaternion(turn);
+  return Math.atan2(-f.x, -f.z);
 }
 
 export type TeleporterDef = { position: [number, number, number]; rotation: [number, number, number]; size: number };

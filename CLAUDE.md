@@ -22,6 +22,14 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   sun disc with optional stripes) and one fog node (distance fog fading to the sky color in that direction, plus a low
   haze below `lowTop`). Per zone via zone.json `sky` (all fields optional; editor: select the zone row → "sky & fog");
   the game blends to the current zone's sky. All uniforms: never add per-zone shader variants. Camera far follows `fogFar`.
+- Portals (`portal` entity; `zone/portal.ts` = links + crossing, `render/portals.ts` = views): an invisible w×h
+  rectangle linked by `target` (id or `zone/id`, link both ways) to another portal; maps A's local frame onto B's.
+  Each visible portal (nearest 2) renders the exit zone only, from the camera carried through the link, with an
+  oblique near plane on the exit and the exit zone's sky; its view box samples that at screen UV. Player (pads.ts),
+  projectiles, drone bolts and enemies cross; the camera arm can reach through (`rig.through`: render from the
+  exit side, view zone = exit zone). Portal targets stay loaded (no `neighbours` needed); zones only reachable by a
+  portal from the view zone are hidden in the main view. Keep the space just past each portal plane walkable.
+  Different from teleporters (pads). Test: `?zone=portal-test` (door → `synth-conduit/gate`).
 - Terrain (`terrain` entity, `zone/terrain.ts`): synthwave valley + mountains + main/cross chasms, `scale`, `lineWidth`
   (px, fat lines via `fatLineMaterial`). Test zone `synth-conduit` (x -800).
 - Shader warm-up (`packages/game/src/warmup.ts`): during the loading screen one of every visual is rendered through
