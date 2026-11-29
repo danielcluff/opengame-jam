@@ -39,6 +39,9 @@ export interface TerrainParams {
   crossAt: number;
   crossWidth: number;
   crossWander: number;
+  crossErosion: number;
+  erosionNoise: number;
+  scale: number;
   chasmDepth: number;
   chasmFloor: boolean;
   diagonalAngle: number;
@@ -131,6 +134,25 @@ export function terrainFields(p: TerrainParams) {
     return best;
   };
 
+  const ws = Math.max(p.chasmWanderScale, 1);
+  /** Distance from the cross chasm's edge (before the jagged edge noise); > 0 outside it. */
+  const crossDist = (x: number, z: number) => {
+    const cz = crossZ + p.crossWander * fbm(x / ws, 7.5, s + 50, 2);
+    const ch = (p.crossWidth / 2) * (1 + p.chasmWidthVar * fbm(x / (ws * 0.4), 9.5, s + 60, 2));
+    return Math.abs(z - cz) - ch;
+  };
+
+  /**
+   * Erosion along the cross chasm: the mountains wear down toward its edge over `crossErosion` m (a noisy
+   * distance, so some spurs reach further than others), leaving a low bank instead of a sheer mountain-high cliff.
+   */
+  const erosion = (x: number, z: number) => {
+    if (!p.cross || p.crossErosion <= 0) return 1;
+    const reach = p.crossErosion * (1 + p.erosionNoise * fbm(x / (p.crossErosion * 0.7), z / (p.crossErosion * 0.7), s + 80, 3));
+    const t = smoothstep(0, Math.max(reach, 1), crossDist(x, z));
+    return 0.08 + 0.92 * t * t;
+  };
+
   const height = (x: number, z: number) => {
     const ax = Math.abs(x);
     let valley = p.valleyRise * smoothstep(0, Math.max(hw, 0.01), ax) ** 2;
@@ -138,20 +160,15 @@ export function terrainFields(p: TerrainParams) {
     valley = terrace(valley);
     const m = mask(x);
     const detail = m * p.mountainDetail * fbm(x / 25, z / 25, s + 20, 2);
-    return valley + peaks(x, z) + m * p.mountainHeight * 0.15 + detail;
+    return valley + (peaks(x, z) + m * p.mountainHeight * 0.15 + detail) * erosion(x, z);
   };
 
   /** > 0 on the ground, < 0 in a chasm (roughly meters from the edge). */
   const chasm = (x: number, z: number) => {
-    const ws = Math.max(p.chasmWanderScale, 1);
     const cx = p.chasmWander * fbm(z / ws, 0.5, s + 30, 2);
     const half = (p.chasmWidth / 2) * (1 + p.chasmWidthVar * fbm(z / (ws * 0.4), 3.5, s + 40, 2));
     let d = Math.abs(x - cx) - half;
-    if (p.cross) {
-      const cz = crossZ + p.crossWander * fbm(x / ws, 7.5, s + 50, 2);
-      const ch = (p.crossWidth / 2) * (1 + p.chasmWidthVar * fbm(x / (ws * 0.4), 9.5, s + 60, 2));
-      d = Math.min(d, Math.abs(z - cz) - ch);
-    }
+    if (p.cross) d = Math.min(d, crossDist(x, z));
     return d + p.jag * fbm(x / p.jagScale, z / p.jagScale, s + 70, 2);
   };
 
@@ -349,6 +366,10 @@ export function buildTerrain(p: TerrainParams) {
     skirt(at(N, j), at(N, j + 1), 1, 0);
   }
 
+  if (p.scale !== 1) {
+    for (let k = 0; k < pos.length; k++) pos[k] *= p.scale;
+    for (let k = 0; k < lines.length; k++) lines[k] *= p.scale;
+  }
   const vertices = new Float32Array(pos);
   const render = new THREE.BufferGeometry();
   render.setAttribute('position', new THREE.BufferAttribute(vertices, 3));

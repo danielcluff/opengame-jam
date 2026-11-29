@@ -275,7 +275,7 @@ export function estimateEntityBounds(defs: Iterable<Entity>, out = new THREE.Box
     if (def.type === 'killPlane' || def.type === 'waypoint' || def.type === 'patrolVolume') continue;
     const half =
       def.type === 'terrain'
-        ? Math.max(def.width, def.length) / 2
+        ? (Math.max(def.width, def.length) / 2) * def.scale
         : def.type === 'curveRamp'
         ? Math.max(...def.points.flatMap((pt) => pt.p.map(Math.abs)))
         : 'size' in def && Array.isArray(def.size)

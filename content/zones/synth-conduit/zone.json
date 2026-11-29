@@ -7,19 +7,20 @@
     {
       "id": "terrain",
       "type": "terrain",
-      "position": [-800, 0, 0]
+      "position": [-800, 0, 0],
+      "scale": 1.5
     },
     {
       "id": "spawn",
       "type": "spawn",
-      "position": [-830, 12, 280],
+      "position": [-845, 15, 420],
       "rotation": [0, 0, 0]
     },
     {
       "id": "kill",
       "type": "killPlane",
-      "position": [-800, -80, 0],
-      "size": [300, 700]
+      "position": [-800, -110, 0],
+      "size": [450, 1050]
     }
   ]
 }

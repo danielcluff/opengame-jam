@@ -136,6 +136,8 @@ export const AccelZoneEntity = z.object({
 export const TerrainEntity = z.object({
   ...base,
   type: z.literal('terrain'),
+  /** Uniform scale of the whole terrain (every length and height setting below is before scaling). */
+  scale: z.number().positive().default(1),
   width: z.number().positive().default(240),
   length: z.number().positive().default(600),
   /** Grid cell (m). Smaller = finer facets, more triangles. */
@@ -175,6 +177,9 @@ export const TerrainEntity = z.object({
   crossAt: z.number().min(0).max(1).default(0.5),
   crossWidth: z.number().min(0).default(18),
   crossWander: z.number().min(0).default(14),
+  /** Mountains wear down toward the cross chasm over this distance (m, 0 = sheer cliffs); `erosionNoise` varies it along the edge. */
+  crossErosion: z.number().min(0).default(60),
+  erosionNoise: z.number().min(0).max(1).default(0.6),
   /** Chasm floor depth below the valley (m); `chasmFloor: false` leaves the chasm bottomless (add a kill plane). */
   chasmDepth: z.number().positive().default(60),
   chasmFloor: z.boolean().default(true),
