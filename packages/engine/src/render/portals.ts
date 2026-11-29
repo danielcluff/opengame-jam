@@ -1,6 +1,8 @@
 // See-through portals: before the main render, each visible portal (nearest first, up to maxViews) renders its
 // target from a virtual camera (the main camera carried through the link) into a render target:
-//   - an oblique near plane on the exit portal's plane cuts away whatever sits between the virtual camera and it
+//   - a clip plane on the exit portal's plane cuts away whatever sits between the virtual camera and it (a hardware
+//     clip distance where the GPU has them; not an oblique near plane: that moves far depth values away from 0, where
+//     the reversed float depth buffer is precise, and lines behind ridges showed through)
 //   - only the exit zone is drawn (other zones hidden), under the exit zone's sky and fog
 // The portal's view box then samples that texture at screen coordinates, so it lines up pixel for pixel with the
 // main view. The views are linear HDR, so bloom and tone mapping in the main pass treat them like the rest.
@@ -47,16 +49,15 @@ const projView = new THREE.Matrix4();
 const center = new THREE.Vector3();
 const plane = new THREE.Plane();
 const normal = new THREE.Vector3();
-const q = new THREE.Vector4();
-const c = new THREE.Vector4();
+/** The scene's one clip plane (world space): keeps everything except while a portal view renders. */
+const clipPlane = new THREE.Plane();
+const KEEP_ALL = () => clipPlane.set(new THREE.Vector3(0, 1, 0), 1e9);
 
 export const portalTuning = {
   /** Portal views rendered per frame (nearest visible first). Others show nothing. */
   maxViews: 2,
   /** Resolution of the portal views relative to the screen. */
   resolution: 1,
-  /** Closer than this (m) to the exit plane a view isn't cut at the plane (see virtualCamera). */
-  obliqueMin: 0.6,
 };
 
 export class PortalRenderer {
@@ -69,6 +70,10 @@ export class PortalRenderer {
     private scene: THREE.Scene,
   ) {
     for (let i = 0; i < 2; i++) this.slots.push(this.makeSlot());
+    // The whole scene is a clipping group with one plane, always: every material compiles once with it (the warm-up
+    // covers that), and a portal view only moves the plane. Outside portal views it keeps everything.
+    KEEP_ALL();
+    Object.assign(scene, { isClippingGroup: true, enabled: true, clippingPlanes: [clipPlane], clipIntersection: false, clipShadows: false });
     this.distant = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
     this.distant.colorNode = fadeColor;
     this.distant.fog = false;
@@ -149,11 +154,13 @@ export class PortalRenderer {
       beforeView?.(vcam, link);
       const shown = viewZones(link.exitZone);
       for (const z of zoneList) z.root.visible = z.id !== link.zone && shown.has(z.id);
+      this.exitPlane(link, vcam);
       withSky(sky, () => {
         newView(this.renderer);
         this.renderer.setRenderTarget(slot.rt);
         this.renderer.render(this.scene, vcam);
       });
+      KEEP_ALL();
       link.mesh.material = slot.material;
       const cap = link.mesh.userData.cap as THREE.Mesh | undefined;
       if (cap) cap.material = slot.material;
@@ -200,7 +207,7 @@ export class PortalRenderer {
     out.zoom = cam.zoom;
     out.coordinateSystem = cam.coordinateSystem;
     // Same depth convention as the main camera (set before building the projection: the renderer would otherwise
-    // flip it and rebuild the matrix, losing the oblique near plane)
+    // flip it and rebuild the matrix)
     (out as unknown as { _reversedDepth: boolean })._reversedDepth = cam.reversedDepth;
     out.matrixWorld.multiplyMatrices(link.xf, cam.matrixWorld);
     out.matrixWorld.decompose(out.position, out.quaternion, out.scale);
@@ -210,55 +217,17 @@ export class PortalRenderer {
     out.matrix.copy(out.matrixWorld);
     out.updateProjectionMatrix();
 
-    // Exit plane, its normal pointing away from the virtual camera (what's beyond it stays)
+    return out;
+  }
+
+  /** Clip the view at the exit portal's plane: keep the side away from the virtual camera. */
+  private exitPlane(link: PortalLink, vcam: THREE.Camera) {
     const exitMatrix = link.xf.clone().multiply(link.matrix);
     normal.set(0, 0, 1).transformDirection(exitMatrix);
     center.setFromMatrixPosition(exitMatrix);
-    const dist = normal.dot(center.clone().sub(out.position));
-    // Right at the portal the oblique frustum degenerates (depth precision collapses: things show through each
-    // other, or everything is cut). That close, nothing fits between the camera and the plane anyway: skip the cut.
-    if (Math.abs(dist) < portalTuning.obliqueMin) return out;
-    if (dist < 0) normal.negate();
-    plane.setFromNormalAndCoplanarPoint(normal, center).applyMatrix4(out.matrixWorldInverse);
-    // Kept side: n·x + d > 0, nudged a little toward the camera so the frame's inner faces aren't cut
-    obliqueNear(
-      out.projectionMatrix,
-      new THREE.Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant + 0.02),
-      out.far,
-      out.reversedDepth ? 'reversed' : out.coordinateSystem === THREE.WebGPUCoordinateSystem ? 'zeroToOne' : 'minusOneToOne',
-    );
-    out.projectionMatrixInverse.copy(out.projectionMatrix).invert();
-    return out;
-  }
-}
-
-/**
- * Replace the projection's near plane with a view-space clip plane (Lengyel's oblique frustum). `plane4`: plane with
- * the kept side positive and the camera on the negative side. Depth conventions: 0..1 (WebGPU), -1..1 (WebGL), or
- * reversed (near = 1, far = 0: the depth row is the w row minus the 0..1 one).
- */
-function obliqueNear(m: THREE.Matrix4, plane4: THREE.Vector4, far: number, depth: 'zeroToOne' | 'minusOneToOne' | 'reversed') {
-  const e = m.elements;
-  // The far corner of the frustum (view space, w scaled so it's on the far plane in any convention)
-  q.set((Math.sign(plane4.x) + e[8]) / e[0], (Math.sign(plane4.y) + e[9]) / e[5], -1, 1 / far);
-  const dot = plane4.dot(q);
-  if (depth === 'reversed') {
-    c.copy(plane4).multiplyScalar(1 / dot);
-    e[2] = -c.x;
-    e[6] = -c.y;
-    e[10] = -1 - c.z;
-    e[14] = -c.w;
-  } else if (depth === 'zeroToOne') {
-    c.copy(plane4).multiplyScalar(1 / dot);
-    e[2] = c.x;
-    e[6] = c.y;
-    e[10] = c.z;
-    e[14] = c.w;
-  } else {
-    c.copy(plane4).multiplyScalar(2 / dot);
-    e[2] = c.x;
-    e[6] = c.y;
-    e[10] = c.z + 1;
-    e[14] = c.w;
+    if (normal.dot(center.clone().sub(vcam.position)) < 0) normal.negate();
+    // Nudged a little toward the camera so the frame's inner faces aren't cut
+    clipPlane.setFromNormalAndCoplanarPoint(normal, center);
+    clipPlane.constant += 0.02;
   }
 }
