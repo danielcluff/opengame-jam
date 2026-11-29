@@ -4,7 +4,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
+import { BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
 import { Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -444,6 +444,7 @@ async function main() {
     doorways.show(viewZone?.id, sameSide);
     applyAmbient(viewZone);
     backdrop.render(camera, viewZone ? world.backdropOf(viewZone.id) : undefined, currentSky(), zoneList, mainVisible);
+    newView(renderer); // this view's ambient and posed bodies, not the last portal view's
     post.render(camera);
     doorways.restore();
   }

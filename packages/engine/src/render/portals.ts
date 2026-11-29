@@ -23,6 +23,17 @@ const CAP_DEPTH = 0.15;
 /** Share of `viewDistance` over which a view fades out. */
 const FADE_BAND = 0.2;
 
+/**
+ * Start a new view within the frame. three refreshes per-frame node data (light colors, instance matrices) once per
+ * animation frame, not per render: without this, the first view of a frame (a portal view, lit like its zone) would
+ * leave its ambient light and moved instances in every later view, the main one included. Call before each render of
+ * the scene once lights or instances changed for it.
+ */
+export function newView(renderer: THREE.WebGPURenderer) {
+  const nodes = (renderer as unknown as { _nodes?: { nodeFrame: { frameId: number } } })._nodes;
+  if (nodes) nodes.nodeFrame.frameId++;
+}
+
 interface Slot {
   rt: THREE.RenderTarget;
   material: THREE.MeshBasicNodeMaterial;
@@ -139,6 +150,7 @@ export class PortalRenderer {
       const shown = viewZones(link.exitZone);
       for (const z of zoneList) z.root.visible = z.id !== link.zone && shown.has(z.id);
       withSky(sky, () => {
+        newView(this.renderer);
         this.renderer.setRenderTarget(slot.rt);
         this.renderer.render(this.scene, vcam);
       });

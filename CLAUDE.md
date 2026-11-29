@@ -36,7 +36,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   projectiles, drone bolts and enemies cross; the camera arm can reach through (`rig.through`: render from the
   exit side, view zone = exit zone; right at a portal its panel gets a box behind it so the near plane can't cut it;
   views within 0.6 m of the exit skip the oblique cut; the renderer uses a reversed float depth buffer; portal/backdrop targets have float depth too; portal views are
-  lit with the exit zone's ambient). Anything standing in a portal (player, enemies incl. rigs and
+  lit with the exit zone's ambient; three refreshes light colors and instance matrices once per animation frame, so call
+  `newView(renderer)` before each extra render of the scene that changed them). Anything standing in a portal (player, enemies incl. rigs and
   instances, projectiles, orbs, flames, bolts) is moved through it for views of the far side only (`doorways.ts`:
   systems list their `portalBodies`; new projectile models are covered if they use `objectBody`). Build the frames on both sides the same shape and depth (each view shows half of each). Portal targets stay loaded (no `neighbours` needed); zones only reachable by a
   portal from the view zone are hidden in the main view. Keep the space just past each portal plane walkable.

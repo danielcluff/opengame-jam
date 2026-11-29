@@ -8,6 +8,7 @@ import * as THREE from 'three/webgpu';
 import type { ZoneBackdrop } from '../zone/schema';
 import type { ZoneRuntime } from '../zone/runtime';
 import { backdropTarget, setBackdropOn, withSky, type SkySettings } from './atmosphere';
+import { newView } from './portals';
 
 const size = new THREE.Vector2();
 const tmp = new THREE.Vector3();
@@ -60,6 +61,7 @@ export class BackdropRenderer {
     };
     const prev = this.renderer.getRenderTarget();
     withSky(miniSky, () => {
+      newView(this.renderer);
       this.renderer.setRenderTarget(backdropTarget);
       this.renderer.render(this.scene, cam);
     });
