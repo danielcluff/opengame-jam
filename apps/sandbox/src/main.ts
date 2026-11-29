@@ -4,7 +4,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, DevBridge, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
+import { BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
 import { Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -135,6 +135,7 @@ async function main() {
   const portals = new PortalIndex(world);
   const portalViews = new PortalRenderer(renderer, scene);
   const backdrop = new BackdropRenderer(renderer, scene); // 3D skyboxes (zone.json `backdrop`)
+  Object.assign(window, { __portalViews: portalViews, __portalTuning: portalTuning }); // (debugging)
   pads.portals = portals;
   rig.portals = portals;
   let deaths = 0;
@@ -398,6 +399,13 @@ async function main() {
     const viewZone = (rig.through ? world.zones.get(rig.through.exitZone) : null) ?? world.current;
     applyAmbient(viewZone);
     applySky(viewZone);
+    // See as far as the fog does. Here, after this frame's sky is chosen: set before it, the frame the camera crossed
+    // a portal would still have the old zone's view distance (far mountains clipped for a frame: a flash)
+    const far = Math.max(500, currentSky().fogFar * 1.1);
+    if (Math.abs(camera.far - far) > 1) {
+      camera.far = far;
+      camera.updateProjectionMatrix();
+    }
     stage.render(lastFrameDt, ip, dialogue.current?.line ?? null, dialogue.playerName); // conversation camera
     companion.update(lastFrameDt, ip, rig.yaw, camera, player.velocity);
     combat.sfx.setListener({ x: ip.x, y: ip.y + cap.c2.y, z: ip.z }, camera.getWorldDirection(sfxForward)); // positional sound: heard at the player's head
@@ -658,12 +666,6 @@ async function main() {
       applySky(zone());
     }
     updateSky(frameDt);
-    // See as far as the fog does
-    const far = Math.max(500, currentSky().fogFar * 1.1);
-    if (Math.abs(camera.far - far) > 1) {
-      camera.far = far;
-      camera.updateProjectionMatrix();
-    }
     physMs = physMs * 0.9 + (performance.now() - ps) * 0.1;
 
     if (!firstFrameMs) loadTimes.firstRenderStart = performance.now();

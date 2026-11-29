@@ -20,8 +20,6 @@ const fadeColor: N = (uniform(new THREE.Color()) as N).onObjectUpdate(({ object 
 const fadeAmount: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.portalFade as number | undefined) ?? 0);
 /** Depth of the box behind a portal panel while the camera is right at it (> the near plane's corner distance). */
 const CAP_DEPTH = 0.15;
-/** Below this distance (m) from the exit plane a view isn't cut at the plane (see virtualCamera). */
-const OBLIQUE_MIN = 0.6;
 /** Share of `viewDistance` over which a view fades out. */
 const FADE_BAND = 0.2;
 
@@ -46,6 +44,8 @@ export const portalTuning = {
   maxViews: 2,
   /** Resolution of the portal views relative to the screen. */
   resolution: 1,
+  /** Closer than this (m) to the exit plane a view isn't cut at the plane (see virtualCamera). */
+  obliqueMin: 0.6,
 };
 
 export class PortalRenderer {
@@ -205,7 +205,7 @@ export class PortalRenderer {
     const dist = normal.dot(center.clone().sub(out.position));
     // Right at the portal the oblique frustum degenerates (depth precision collapses: things show through each
     // other, or everything is cut). That close, nothing fits between the camera and the plane anyway: skip the cut.
-    if (Math.abs(dist) < OBLIQUE_MIN) return out;
+    if (Math.abs(dist) < portalTuning.obliqueMin) return out;
     if (dist < 0) normal.negate();
     plane.setFromNormalAndCoplanarPoint(normal, center).applyMatrix4(out.matrixWorldInverse);
     // Kept side: n·x + d > 0, nudged a little toward the camera so the frame's inner faces aren't cut
