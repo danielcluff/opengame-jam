@@ -47,7 +47,7 @@
       "group": "gate",
       "type": "box",
       "position": [-832.4, 9.5, 400],
-      "size": [0.8, 7, 0.8],
+      "size": [0.8, 7, 0.6],
       "color": "#ff2d7a"
     },
     {
@@ -55,7 +55,7 @@
       "group": "gate",
       "type": "box",
       "position": [-827.6, 9.5, 400],
-      "size": [0.8, 7, 0.8],
+      "size": [0.8, 7, 0.6],
       "color": "#ff2d7a"
     },
     {
@@ -63,7 +63,7 @@
       "group": "gate",
       "type": "box",
       "position": [-830, 12.4, 400],
-      "size": [5.6, 0.8, 0.8],
+      "size": [5.6, 0.8, 0.6],
       "color": "#ff2d7a"
     },
     {

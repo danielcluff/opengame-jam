@@ -18,6 +18,8 @@ const BLACK = new THREE.Color(0, 0, 0);
 /** Per portal mesh: the color its view fades to (the target's horizon) and how far it has faded (0..1). */
 const fadeColor: N = (uniform(new THREE.Color()) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.portalColor as THREE.Color | undefined) ?? BLACK);
 const fadeAmount: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.portalFade as number | undefined) ?? 0);
+/** Below this distance (m) from the exit plane a view isn't cut at the plane (see virtualCamera). */
+const OBLIQUE_MIN = 0.6;
 /** Share of `viewDistance` over which a view fades out. */
 const FADE_BAND = 0.2;
 
@@ -159,7 +161,11 @@ export class PortalRenderer {
     const exitMatrix = link.xf.clone().multiply(link.matrix);
     normal.set(0, 0, 1).transformDirection(exitMatrix);
     center.setFromMatrixPosition(exitMatrix);
-    if (normal.dot(center.clone().sub(out.position)) < 0) normal.negate();
+    const dist = normal.dot(center.clone().sub(out.position));
+    // Right at the portal the oblique frustum degenerates (depth precision collapses: things show through each
+    // other, or everything is cut). That close, nothing fits between the camera and the plane anyway: skip the cut.
+    if (Math.abs(dist) < OBLIQUE_MIN) return out;
+    if (dist < 0) normal.negate();
     plane.setFromNormalAndCoplanarPoint(normal, center).applyMatrix4(out.matrixWorldInverse);
     // Kept side: n·x + d > 0, nudged a little toward the camera so the frame's inner faces aren't cut
     obliqueNear(out.projectionMatrix, new THREE.Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant + 0.02), out.coordinateSystem === THREE.WebGPUCoordinateSystem);

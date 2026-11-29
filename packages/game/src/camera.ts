@@ -8,7 +8,7 @@
 
 import * as THREE from 'three/webgpu';
 import type { Physics, Vec3 } from '@game/box3d-wasm';
-import type { PortalIndex, PortalLink } from '@game/engine';
+import { PORTAL_CLEARANCE, type PortalIndex, type PortalLink } from '@game/engine';
 
 export const cameraTuning = {
   /** Orbit pivot and camera height above the feet at pitch 0 (character is 1.8 m tall). */
@@ -127,6 +127,14 @@ export class ThirdPersonCamera {
       cam.quaternion.premultiply(link.turn);
       this.through = link;
     } else cam.position.copy(this.pivot).addScaledVector(arm, blocked ? Math.max(fr - 0.02, 0) : 1);
+    // Never rest on a portal's plane: its view panel would be cut by the near plane (a flash of what's behind it)
+    for (const link of this.portals?.links ?? []) {
+      const local = this.end.copy(cam.position).applyMatrix4(link.inverse);
+      const [w, h] = link.def.size;
+      if (Math.abs(local.z) >= PORTAL_CLEARANCE || Math.abs(local.x) > w / 2 + 0.5 || Math.abs(local.y) > h / 2 + 0.5) continue;
+      local.z = local.z < 0 ? -PORTAL_CLEARANCE : PORTAL_CLEARANCE;
+      cam.position.copy(local.applyMatrix4(link.matrix));
+    }
     if (cam.fov !== fov) {
       cam.fov = fov;
       cam.updateProjectionMatrix();

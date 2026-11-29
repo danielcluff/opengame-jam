@@ -33,7 +33,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   Each visible portal (nearest 2) renders the exit zone only, from the camera carried through the link, with an
   oblique near plane on the exit and the exit zone's sky; its view box samples that at screen UV. Player (pads.ts),
   projectiles, drone bolts and enemies cross; the camera arm can reach through (`rig.through`: render from the
-  exit side, view zone = exit zone). Portal targets stay loaded (no `neighbours` needed); zones only reachable by a
+  exit side, view zone = exit zone; the rig keeps `PORTAL_CLEARANCE` off portal planes; views within 0.6 m of the
+  exit skip the oblique cut). While the player stands in a portal a copy is drawn on the other side, each shown only
+  in views of its side. Build the frames on both sides the same shape and depth (each view shows half of each). Portal targets stay loaded (no `neighbours` needed); zones only reachable by a
   portal from the view zone are hidden in the main view. Keep the space just past each portal plane walkable.
   Hitscan and beams follow rays through portals (`Combat.castPath`; the aim maps the crosshair point back).
   `viewDistance` (default 100 m): beyond it the opening is a flat fill in the target's horizon color (fades over

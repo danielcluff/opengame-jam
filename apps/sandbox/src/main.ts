@@ -4,7 +4,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, DevBridge, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
+import { BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, DevBridge, backdropTarget, setBackdropOn, PortalIndex, type PortalLink, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
 import { BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -217,6 +217,14 @@ async function main() {
   const playerOutline = outlineMesh(standGeo, 0.03);
   playerMesh.add(playerOutline);
   scene.add(playerMesh);
+  // While the player stands in a portal, a copy is drawn at the other side (each view shows the half on its side;
+  // without it the part of the body in front of the far portal would be cut out of the view through it)
+  const playerClone = playerMesh.clone();
+  playerClone.matrixAutoUpdate = false;
+  playerClone.visible = false;
+  scene.add(playerClone);
+  /** The portal the player is standing in this frame, or null. */
+  let doorway: PortalLink | null = null;
 
   // Crates and RMB boxes: mass, health, pushing, buoyancy
   const props = new PropSystem(physics, world, player, combat, scene, () => tuning.gravity);
@@ -386,6 +394,25 @@ async function main() {
     const cap = player.capsule;
     playerMesh.geometry = playerOutline.geometry = player.crouched ? crouchGeo : standGeo;
     playerMesh.position.set(ip.x, ip.y + (cap.c1.y + cap.c2.y) / 2, ip.z);
+    playerMesh.updateMatrixWorld();
+    doorway = null;
+    for (const link of portals.links) {
+      const local = playerMesh.position.clone().applyMatrix4(link.inverse);
+      const [w, h] = link.def.size;
+      const r = cap.radius + 0.1;
+      const half = (cap.c2.y - cap.c1.y) / 2 + r;
+      if (Math.abs(local.z) < r && Math.abs(local.x) < w / 2 + r && Math.abs(local.y) < h / 2 + half) {
+        doorway = link;
+        break;
+      }
+    }
+    if (doorway) {
+      playerClone.matrix.multiplyMatrices(doorway.xf, playerMesh.matrixWorld);
+      playerClone.matrixWorldNeedsUpdate = true;
+      (playerClone as THREE.Mesh).geometry = playerMesh.geometry;
+      (playerClone.children[0] as THREE.Mesh).geometry = playerMesh.geometry;
+      playerClone.userData.flash = playerMesh.userData.flash;
+    }
     portals.refresh();
     rig.update(ip, player.horizontalSpeed);
     // The zone the camera is looking from: across a portal while the arm reaches through one
@@ -416,9 +443,17 @@ async function main() {
     const mainVisible = (z: ZoneRuntime) => !hidden.has(z.id);
     const zoneList = [...world.zones.values()];
     const skyOfZone = (id: string) => resolveSky(lookOf(world.zones.get(id)).sky);
-    portalViews.update(camera, portals.links, zoneList, mainVisible, skyOfZone, joined, (vcam, link) =>
-      backdrop.render(vcam, world.backdropOf(link.exitZone), skyOfZone(link.exitZone), zoneList, mainVisible),
-    );
+    // Player and its doorway copy: each is drawn only in views of its own side
+    const sameSide = (a: string, b: string) => a === b || joined(a).has(b);
+    const showPlayer = (viewSide: string | undefined) => {
+      playerMesh.visible = !doorway || !viewSide || sameSide(viewSide, doorway.zone);
+      playerClone.visible = !!doorway && !!viewSide && sameSide(viewSide, doorway.exitZone) && !sameSide(viewSide, doorway.zone);
+    };
+    portalViews.update(camera, portals.links, zoneList, mainVisible, skyOfZone, joined, (vcam, link) => {
+      showPlayer(link.exitZone);
+      backdrop.render(vcam, world.backdropOf(link.exitZone), skyOfZone(link.exitZone), zoneList, mainVisible);
+    });
+    showPlayer(viewZone?.id);
     backdrop.render(camera, viewZone ? world.backdropOf(viewZone.id) : undefined, currentSky(), zoneList, mainVisible);
     post.render(camera);
   }
