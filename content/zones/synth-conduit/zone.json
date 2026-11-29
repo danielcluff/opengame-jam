@@ -24,8 +24,8 @@
     "fogFar": 1000,
     "fogStrength": 0.85,
     "lowColor": "#ff4f8a",
-    "lowTop": -5,
-    "lowBottom": -70,
+    "lowTop": -1,
+    "lowBottom": -25,
     "lowStrength": 0.9
   },
   "entities": [
@@ -33,7 +33,18 @@
       "id": "terrain",
       "type": "terrain",
       "position": [-800, 0, 0],
-      "scale": 1.5
+      "scale": 1.5,
+      "length": 2400,
+      "cell": 10,
+      "seed": 2,
+      "crossWidth": 40,
+      "crossWander": 15,
+      "crossErosion": 10,
+      "chasmFloor": false,
+      "lineWidth": 3,
+      "lake": true,
+      "lakeLevel": -10,
+      "lakeGlow": 1.4
     },
     {
       "id": "gate-floor",
@@ -76,8 +87,7 @@
     {
       "id": "spawn",
       "type": "spawn",
-      "position": [-845, 15, 420],
-      "rotation": [0, 0, 0]
+      "position": [-845, 15, 420]
     },
     {
       "id": "kill",
