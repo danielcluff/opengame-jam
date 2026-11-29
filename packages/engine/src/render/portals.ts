@@ -65,8 +65,12 @@ export class PortalRenderer {
   }
 
   private makeSlot(): Slot {
-    // Same multisampling as the main pass: fat lines smooth their edges with alpha-to-coverage, which needs MSAA
-    const rt = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.renderer.samples });
+    // Not antialiased itself: the post-processing AA pass smooths the whole composited frame, portal views included
+    const rt = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType });
+    // 32-bit float depth: with the camera's 5 cm near plane, 24-bit depth can't separate faces and lines on far
+    // mountains (lines behind ridges showed through)
+    rt.depthTexture = new THREE.DepthTexture(1, 1);
+    rt.depthTexture.type = THREE.FloatType;
     const material = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
     material.colorNode = mix(texture(rt.texture, screenUV), fadeColor, fadeAmount);
     material.fog = false;

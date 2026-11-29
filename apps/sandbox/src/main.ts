@@ -4,7 +4,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, DevBridge, backdropTarget, setBackdropOn, setBackdropSamples, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
+import { BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, DevBridge, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
 import { Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -29,7 +29,8 @@ async function main() {
 
   // ---------- renderer / scene ----------
   loadingStep('starting the renderer');
-  const renderer = new THREE.WebGPURenderer({ antialias: true });
+  // Antialiasing is a post-processing pass (PostFx: SMAA, or ?aa=fxaa / ?aa=off), not MSAA
+  const renderer = new THREE.WebGPURenderer({ antialias: false });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -40,7 +41,6 @@ async function main() {
 
   const scene = new THREE.Scene();
   installAtmosphere(scene); // sky + fog nodes (per-zone values: zone.json `sky`)
-  setBackdropSamples(renderer.samples);
   const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 500);
   const DEFAULT_AMBIENT = { sky: 0x6688ff, ground: 0x110022 };
   const ambient = new THREE.HemisphereLight(DEFAULT_AMBIENT.sky, DEFAULT_AMBIENT.ground, 1.2);
@@ -89,7 +89,8 @@ async function main() {
   scene.add(grid);
 
   // Bloom + tone mapping (?post=0 renders without post-processing, for comparisons)
-  const post = new PostFx(renderer, scene, camera);
+  const aaParam = params.get('aa');
+  const post = new PostFx(renderer, scene, camera, aaParam === 'fxaa' || aaParam === 'off' ? aaParam : 'smaa');
   post.enabled = params.get('post') !== '0';
 
   addEventListener('resize', () => {

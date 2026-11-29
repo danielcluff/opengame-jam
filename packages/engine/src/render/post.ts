@@ -1,10 +1,17 @@
-// Post-processing: scene pass + bloom (the neon glow), then the renderer's tone mapping and color space.
+// Post-processing: scene pass + bloom (the neon glow), antialiasing, then tone mapping and color space.
 // One RenderPipeline for both the game camera and the editor camera (render(camera) swaps the pass camera).
 // Bloom is three's BloomNode (mip-chain blur), cheap enough to leave on; `enabled = false` renders directly.
+// Antialiasing is a pass over the finished frame (not MSAA), so portal views and backdrops composited into it are
+// smoothed the same way: SMAA (default; on linear color, before tone mapping) or FXAA (cheaper, softer on thin
+// lines; after conversion to sRGB, as it expects).
 
 import * as THREE from 'three/webgpu';
-import { pass } from 'three/tsl';
+import { pass, renderOutput } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { smaa } from 'three/addons/tsl/display/SMAANode.js';
+import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
+
+export type Antialias = 'smaa' | 'fxaa' | 'off';
 
 /** Live-tunable look (MCP tuning_set { post: {...} }). */
 export const postTuning = {
@@ -29,6 +36,7 @@ export class PostFx {
     private renderer: THREE.WebGPURenderer,
     private scene: THREE.Scene,
     camera: THREE.Camera,
+    antialias: Antialias = 'smaa',
   ) {
     this.scenePass = pass(scene, camera);
     const color = this.scenePass.getTextureNode('output');
@@ -38,7 +46,12 @@ export class PostFx {
     (this.scenePass as { updateBeforeType: string }).updateBeforeType = 'render';
     (this.bloomNode as unknown as { updateBeforeType: string }).updateBeforeType = 'render';
     this.pipeline = new THREE.RenderPipeline(renderer);
-    this.pipeline.outputNode = color.add(this.bloomNode);
+    const lit = color.add(this.bloomNode);
+    if (antialias === 'smaa') this.pipeline.outputNode = smaa(lit);
+    else if (antialias === 'fxaa') {
+      this.pipeline.outputColorTransform = false; // FXAA wants display colors: tone map + sRGB first
+      this.pipeline.outputNode = fxaa(renderOutput(lit));
+    } else this.pipeline.outputNode = lit;
   }
 
   get enabled() {
