@@ -14,3 +14,4 @@ export * from './progress';
 export * from './warmup';
 export * from './dialogue';
 export * from './tutorial';
+export * from './doorways';

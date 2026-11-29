@@ -9,6 +9,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, type Physics, type Hit } from '@game/box3d-wasm';
 import { pickupVisual, type Entity, type PortalIndex, type ZoneSet } from '@game/engine';
 import { capsule, type Player } from '../pmove';
+import { objectBody, type PortalBody } from '../doorways';
 import { Health, HEALTH_RULES } from './health';
 import { CombatHud } from './hud';
 import { Sfx } from './sfx';
@@ -406,6 +407,12 @@ export class Combat {
       remaining -= len + 0.01;
       toStart.multiply(new THREE.Matrix4().copy(crossing.link.xf).invert());
     }
+  }
+
+  /** Projectiles, orbs and flames that can stand in a portal, as drawn this frame (see Doorways). */
+  portalBodies(out: PortalBody[]) {
+    for (const p of this.projectiles) out.push(objectBody(p.mesh));
+    for (const f of this.flames) out.push(objectBody(f.mesh));
   }
 
   private shapeOwner(shape: number): string | 'dead' | null {

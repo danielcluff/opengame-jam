@@ -20,6 +20,7 @@ import spiderModelUrl from '../../../../art/characters/crimson-sentinel-spider-g
 import tripodModelUrl from '../../../../art/characters/crimson-tripod-sentinel-game.glb?url';
 import type { Entity, EnemyKind, PortalIndex, ZoneSet } from '@game/engine';
 import { yawOf } from '../pads';
+import { instanceBody, objectBody, type PortalBody } from '../doorways';
 import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
 import { capsule, type Player } from '../pmove';
 import { KNOCKBACK_PER_DAMAGE, WEAPONS, type ProjectileDef } from '../combat/weapons';
@@ -352,6 +353,8 @@ export class EnemySystem {
   /** Rigged model templates (ground sentinels) and the clones in play; kinds with a template skip the instanced placeholder. */
   private templates = new Map<EnemyKind, RigTemplate>();
   private rigs = new Map<string, Rig>();
+  /** Instance slot each un-rigged enemy was drawn in this frame (render()). */
+  private slotOf = new Map<string, number>();
   /** Kinds whose instanced placeholder has been swapped for the real model. */
   private modelReady = new Set<EnemyKind>();
   private skins = new Map<EnemyKind, { material: THREE.MeshStandardNodeMaterial; applied: number }>();
@@ -1326,6 +1329,7 @@ export class EnemySystem {
   render(dt: number) {
     this.updateSkinColors();
     const counts = Object.fromEntries(ALL_KINDS.map((k) => [k, 0])) as Record<EnemyKind, number>;
+    this.slotOf.clear();
     for (const e of this.enemies.values()) {
       const fl = flies(e.kind);
       const base = tuningOf(e.kind);
@@ -1372,6 +1376,7 @@ export class EnemySystem {
       const m = this.meshes[e.kind];
       const i = counts[e.kind]++;
       if (i >= CAPACITY) continue;
+      this.slotOf.set(e.id, i);
       this.dummy.position.copy(e.pos);
       if (fl) {
         // Bank a little into its sideways drift
@@ -1398,6 +1403,20 @@ export class EnemySystem {
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
     }
     this.drawHitboxes();
+  }
+
+  /** Everything of ours that can stand in a portal, as drawn this frame (see Doorways). Call after render(). */
+  portalBodies(out: PortalBody[]) {
+    for (const e of this.enemies.values()) {
+      const r = radiusOf(e.kind) * 1.5 * (authored[e.kind]?.scale ?? 1); // models reach past the hit sphere
+      const rig = this.rigs.get(e.id);
+      if (rig) out.push(objectBody(rig.root, r));
+      else {
+        const i = this.slotOf.get(e.id);
+        if (i !== undefined) out.push(instanceBody(this.meshes[e.kind], i, e.pos, r));
+      }
+    }
+    for (const b of this.bolts) out.push(objectBody(b.mesh));
   }
 
   // ---------------------------------------------------------------------------------------------
