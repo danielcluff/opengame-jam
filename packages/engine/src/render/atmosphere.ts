@@ -131,6 +131,10 @@ let installed = false;
  * switches it on; the sky background then shows it instead of the gradient.
  */
 export const backdropTarget = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType });
+/** Match the main pass's multisampling (call once the renderer exists). */
+export function setBackdropSamples(samples: number) {
+  backdropTarget.samples = samples;
+}
 const backdropOn = uniform(0);
 /** Bound instead of the backdrop while it's off: a pass can't sample the target it's drawing into. */
 const noBackdrop = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);

@@ -281,8 +281,6 @@ export function terrainLines(lines: THREE.BufferGeometry, widthPx: number, color
   return setTint(fat, color);
 }
 
-/** The camera stays at least this far from a portal's plane (it would cut the flat view panel with its near plane). */
-export const PORTAL_CLEARANCE = 0.2;
 const PORTAL_COLOR = 0x9d7bff;
 
 export function estimateEntityBounds(defs: Iterable<Entity>, out = new THREE.Box3()) {
@@ -930,8 +928,9 @@ export class ZoneRuntime {
         return { def, object: place(mesh), body, shapes: shape >= 0 ? [shape] : [] };
       }
       case 'portal': {
-        // The view mesh (a flat panel in the portal's plane; the camera rig keeps PORTAL_CLEARANCE away from it) is
-        // shown and textured by PortalRenderer each frame; the editor sees an outline with an arrow out of the front (-Z).
+        // The view mesh (a flat panel in the portal's plane; PortalRenderer gives it depth behind the plane while the
+        // camera is right at it) is shown and textured by PortalRenderer each frame; the editor sees an outline with an
+        // arrow out of the front (-Z).
         const [w, h] = def.size;
         const group = new THREE.Group();
         const view = new THREE.Mesh(new THREE.PlaneGeometry(w, h), sharedGlowSurface());

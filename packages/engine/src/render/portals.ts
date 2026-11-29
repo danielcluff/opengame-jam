@@ -18,6 +18,8 @@ const BLACK = new THREE.Color(0, 0, 0);
 /** Per portal mesh: the color its view fades to (the target's horizon) and how far it has faded (0..1). */
 const fadeColor: N = (uniform(new THREE.Color()) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.portalColor as THREE.Color | undefined) ?? BLACK);
 const fadeAmount: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.portalFade as number | undefined) ?? 0);
+/** Depth of the box behind a portal panel while the camera is right at it (> the near plane's corner distance). */
+const CAP_DEPTH = 0.15;
 /** Below this distance (m) from the exit plane a view isn't cut at the plane (see virtualCamera). */
 const OBLIQUE_MIN = 0.6;
 /** Share of `viewDistance` over which a view fades out. */
@@ -63,7 +65,8 @@ export class PortalRenderer {
   }
 
   private makeSlot(): Slot {
-    const rt = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType });
+    // Same multisampling as the main pass: fat lines smooth their edges with alpha-to-coverage, which needs MSAA
+    const rt = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.renderer.samples });
     const material = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
     material.colorNode = mix(texture(rt.texture, screenUV), fadeColor, fadeAmount);
     material.fog = false;
@@ -112,6 +115,7 @@ export class PortalRenderer {
       ud.portalFade = THREE.MathUtils.smoothstep(d, link.def.viewDistance * (1 - FADE_BAND), link.def.viewDistance);
       link.mesh.material = this.distant;
       link.mesh.visible = true;
+      this.updateCap(link, camera);
       if (d < link.def.viewDistance) visible.push({ link, d, sky });
     }
     visible.sort((x, y) => x.d - y.d);
@@ -135,10 +139,40 @@ export class PortalRenderer {
         this.renderer.render(this.scene, vcam);
       });
       link.mesh.material = slot.material;
+      const cap = link.mesh.userData.cap as THREE.Mesh | undefined;
+      if (cap) cap.material = slot.material;
     }
     this.renderer.setRenderTarget(prevTarget);
     for (const z of zoneList) z.root.visible = mainVisible(z);
     for (const { link } of visible) link.mesh.visible = true;
+  }
+
+  /**
+   * Right at the plane (closer than the near plane's reach), the flat panel would be cut by the camera's near plane
+   * and flash what's behind it. Then the panel gets a box behind it (away from the camera), showing the same view.
+   */
+  private updateCap(link: PortalLink, camera: THREE.Camera) {
+    const local = center.copy(camera.position).applyMatrix4(link.inverse);
+    const [w, h] = link.def.size;
+    const near = Math.abs(local.z) < CAP_DEPTH && Math.abs(local.x) < w / 2 + CAP_DEPTH && Math.abs(local.y) < h / 2 + CAP_DEPTH;
+    let cap = link.mesh.userData.cap as THREE.Mesh | undefined;
+    if (!near) {
+      if (cap) cap.visible = false;
+      return;
+    }
+    if (!cap || cap.userData.w !== w || cap.userData.h !== h) {
+      cap?.geometry.dispose();
+      cap?.removeFromParent();
+      // Open toward the camera (no face in the plane itself: the panel is there)
+      cap = new THREE.Mesh(new THREE.BoxGeometry(w, h, CAP_DEPTH), this.distant);
+      cap.frustumCulled = false;
+      cap.userData = { w, h };
+      link.mesh.add(cap);
+      link.mesh.userData.cap = cap;
+    }
+    cap.position.z = local.z < 0 ? CAP_DEPTH / 2 : -CAP_DEPTH / 2;
+    cap.material = link.mesh.material;
+    cap.visible = true;
   }
 
   /** The main camera carried through the link, with its near plane on the exit portal's plane. */
