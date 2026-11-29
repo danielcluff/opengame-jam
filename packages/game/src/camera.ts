@@ -30,6 +30,10 @@ export const cameraTuning = {
 };
 
 const ORIGIN = { x: 0, y: 0, z: 0 };
+/** The camera never ends closer than this (m) past a portal's plane it reached through (see update). */
+const PORTAL_MARGIN = 0.05;
+const PORTAL_NORMAL = new THREE.Vector3();
+const TMP = new THREE.Vector3();
 
 export class ThirdPersonCamera {
   yaw = 0;
@@ -116,6 +120,7 @@ export class ThirdPersonCamera {
     const blocked = !!hit && Number.isFinite(hit.fraction);
     const fr = blocked ? hit!.fraction * reach : 1;
     cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+    let placed = false;
     if (crossing && !blocked) {
       // The arm goes through a portal: the rest of it continues from the exit, in the exit's space
       const link = crossing.link;
@@ -123,10 +128,25 @@ export class ThirdPersonCamera {
       const rest = arm.clone().multiplyScalar(1 - reach).applyQuaternion(link.turn);
       const hit2 = this.physics.shapeCast(at, { c1: ORIGIN, c2: ORIGIN, radius: t.probeRadius }, rest, this.mask);
       const f2 = hit2 && Number.isFinite(hit2.fraction) ? Math.max(hit2.fraction - 0.02 / (1 - reach), 0) : 1;
-      cam.position.copy(at).addScaledVector(rest, f2);
-      cam.quaternion.premultiply(link.turn);
-      this.through = link;
-    } else cam.position.copy(this.pivot).addScaledVector(arm, blocked ? Math.max(fr - 0.02, 0) : 1);
+      // How far past the plane that leaves the camera. Blocked right after it (the frame), the camera would sit on
+      // the plane itself, where which side it's on is a rounding error: a view from the wrong side (the room seen
+      // from outside, the far zone's other side). Then it stays on this side, just short of the plane.
+      const nz = Math.abs(PORTAL_NORMAL.set(0, 0, 1).transformDirection(link.matrix).dot(arm) / arm.length());
+      const past = arm.length() * (1 - reach) * f2 * nz;
+      if (past >= PORTAL_MARGIN) {
+        cam.position.copy(at).addScaledVector(rest, f2);
+        cam.quaternion.premultiply(link.turn);
+        this.through = link;
+        placed = true;
+      } else {
+        // Where the arm meets the plane, stepped off it toward the pivot's side
+        const cross = this.end.copy(this.pivot).addScaledVector(arm, reach);
+        const side = PORTAL_NORMAL.dot(TMP.copy(this.pivot).sub(cross)) < 0 ? -1 : 1;
+        cam.position.copy(cross).addScaledVector(PORTAL_NORMAL, side * PORTAL_MARGIN);
+        placed = true;
+      }
+    }
+    if (!placed) cam.position.copy(this.pivot).addScaledVector(arm, blocked ? Math.max(fr - 0.02, 0) : 1);
     if (cam.fov !== fov) {
       cam.fov = fov;
       cam.updateProjectionMatrix();
