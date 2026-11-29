@@ -6,6 +6,7 @@ import { buildCurveRamp } from './curve';
 import { buildTerrain } from './terrain';
 import { LineSegments2 } from 'three/addons/lines/webgpu/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { hazeSurface } from '../render/atmosphere';
 import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, sharedNeonSurface, toonMaterial } from '../render/materials';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
 import { colorNumber, parseEntity, parseZone, ZoneSky as ZoneSkySchema, ZoneBackdrop as ZoneBackdropSchema, type Entity, type Zone, type ZoneSky } from './schema';
@@ -929,6 +930,15 @@ export class ZoneRuntime {
           lake.name = 'terrain-lake';
           lake.position.y = def.lakeLevel * sc;
           mesh.add(lake);
+          // Below the surface the ravine is closed: the lake's underside (facing down) and, in a bottomless chasm, a
+          // floor at the bottom of the walls. Both in the sky's low-haze color, like the hazed walls at any lake level.
+          const closed = (y: number, down: boolean) => {
+            const m = new THREE.Mesh(new THREE.PlaneGeometry(def.width * sc, def.length * sc).rotateX(down ? Math.PI / 2 : -Math.PI / 2), hazeSurface());
+            m.position.y = y;
+            mesh.add(m);
+          };
+          closed(def.lakeLevel * sc - 0.01, true);
+          if (!def.chasmFloor && def.chasmDepth > -def.lakeLevel) closed(-def.chasmDepth * sc, false);
         }
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0.6 });

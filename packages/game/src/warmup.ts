@@ -18,6 +18,7 @@ import {
   rampGeometry,
   setGlow,
   sharedGlowSurface,
+  hazeSurface,
   sharedHologramSurface,
   sharedNeonSurface,
   sharedWaterMaterial,
@@ -106,6 +107,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
   add(new THREE.Mesh(flowBox, sharedNeonSurface({ skate: true, plain: true })));
   add(setGlow(new THREE.Mesh(cyl, sharedGlowSurface()), 0xffffff, 2));
   add(setGlow(new THREE.Mesh(box, sharedGlowSurface()), 0xffffff, 2));
+  add(new THREE.Mesh(box, hazeSurface())); // terrain lake: the closed ravine below it
   add(setGlow(new THREE.Mesh(box, sharedHologramSurface()), 0xffffff, 1));
   const waterGeo = geo(new THREE.BufferGeometry());
   waterGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 1, 1, 0, 0], 3));

@@ -143,6 +143,20 @@ export function setBackdropOn(on: boolean) {
   backdropTex.value = on ? backdropTarget.texture : noBackdrop;
 }
 
+let haze: THREE.MeshBasicNodeMaterial | null = null;
+/**
+ * Unlit surface in the current low-haze color (the sky's `lowColor` uniform: follows sky blends and portal views):
+ * closes a hazed space (a ravine under a terrain lake) so it matches the fully hazed walls at any height. Shared.
+ */
+export function hazeSurface() {
+  if (!haze) {
+    haze = new THREE.MeshBasicNodeMaterial();
+    haze.colorNode = u.colors.lowColor;
+    haze.userData.shared = true;
+  }
+  return haze;
+}
+
 /** Put the sky and fog on the scene (once, before shader warm-up). */
 export function installAtmosphere(scene: THREE.Scene) {
   installed = true;
