@@ -26,6 +26,8 @@ export const cameraTuning = {
   probeRadius: 0.2,
   /** How fast the framing eases between over-the-shoulder and centered (per second). */
   frameEase: 6,
+  /** How fast the spring arm lets back out after being pulled in (per second). Pulling in is instant. */
+  armEaseOut: 5,
   sensitivity: 0.0022,
 };
 
@@ -33,7 +35,6 @@ const ORIGIN = { x: 0, y: 0, z: 0 };
 /** The camera never ends closer than this (m) past a portal's plane it reached through (see update). */
 const PORTAL_MARGIN = 0.05;
 const PORTAL_NORMAL = new THREE.Vector3();
-const TMP = new THREE.Vector3();
 
 export class ThirdPersonCamera {
   yaw = 0;
@@ -61,6 +62,9 @@ export class ThirdPersonCamera {
   private crouchOffset = 0;
   private crouchTarget = 0;
   private lastUpdate = 0;
+  /** Current spring-arm length along its path (m): snaps shorter, eases longer. */
+  private armLength = Infinity;
+  private portalMargin = 0;
   private back = new THREE.Vector3();
   private right = new THREE.Vector3();
   private pivot = new THREE.Vector3();
@@ -112,41 +116,53 @@ export class ThirdPersonCamera {
     this.right.set(1, 0, 0).applyEuler(this.euler.set(0, this.yaw, 0));
     const arm = this.back.multiplyScalar(d).addScaledVector(this.right, -s);
 
-    // Spring arm: pull in toward the pivot if the camera would end up inside geometry.
+    // Spring arm: pull in toward the pivot if the camera would end up inside geometry. The arm's free length is
+    // measured along its path (through a portal it continues from the exit). It pulls in at once (never into a
+    // wall) and lets out over time (armEaseOut), so the camera doesn't jump back when the arm clears an edge.
     this.through = null;
+    const L = arm.length();
     const crossing = this.portals?.cross(this.pivot, this.end.copy(this.pivot).add(arm));
     const reach = crossing ? crossing.t : 1;
     const hit = this.physics.shapeCast(this.pivot, { c1: ORIGIN, c2: ORIGIN, radius: t.probeRadius }, this.end.copy(arm).multiplyScalar(reach), this.mask);
     const blocked = !!hit && Number.isFinite(hit.fraction);
-    const fr = blocked ? hit!.fraction * reach : 1;
     cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
-    let placed = false;
+    let free = blocked ? Math.max(hit!.fraction * reach - 0.02, 0) * L : L;
+    // Through a portal: the length before the plane, and the last spot on this side that keeps PORTAL_MARGIN off it
+    let link: PortalLink | null = null;
+    let atPlane = 0;
+    let nearSide = 0;
+    let at: THREE.Vector3 | null = null;
+    let restDir: THREE.Vector3 | null = null;
     if (crossing && !blocked) {
-      // The arm goes through a portal: the rest of it continues from the exit, in the exit's space
-      const link = crossing.link;
-      const at = this.end.copy(this.pivot).addScaledVector(arm, reach).applyMatrix4(link.xf);
+      link = crossing.link;
+      atPlane = reach * L;
+      // How far past the plane the camera is, per meter along the arm. Closer than PORTAL_MARGIN to the plane, which
+      // side the camera is on is a rounding error (a view from the wrong side: the room seen from outside, the far
+      // zone's other side), so the camera stays on this side, short of the plane, until it can be that far past it.
+      const nz = Math.max(Math.abs(PORTAL_NORMAL.set(0, 0, 1).transformDirection(link.matrix).dot(arm) / Math.max(L, 1e-6)), 1e-3);
+      const margin = PORTAL_MARGIN / nz;
+      nearSide = Math.max(atPlane - margin, 0);
+      at = this.end.copy(this.pivot).addScaledVector(arm, reach).applyMatrix4(link.xf);
       const rest = arm.clone().multiplyScalar(1 - reach).applyQuaternion(link.turn);
       const hit2 = this.physics.shapeCast(at, { c1: ORIGIN, c2: ORIGIN, radius: t.probeRadius }, rest, this.mask);
-      const f2 = hit2 && Number.isFinite(hit2.fraction) ? Math.max(hit2.fraction - 0.02 / (1 - reach), 0) : 1;
-      // How far past the plane that leaves the camera. Blocked right after it (the frame), the camera would sit on
-      // the plane itself, where which side it's on is a rounding error: a view from the wrong side (the room seen
-      // from outside, the far zone's other side). Then it stays on this side, just short of the plane.
-      const nz = Math.abs(PORTAL_NORMAL.set(0, 0, 1).transformDirection(link.matrix).dot(arm) / arm.length());
-      const past = arm.length() * (1 - reach) * f2 * nz;
-      if (past >= PORTAL_MARGIN) {
-        cam.position.copy(at).addScaledVector(rest, f2);
-        cam.quaternion.premultiply(link.turn);
-        this.through = link;
-        placed = true;
-      } else {
-        // Where the arm meets the plane, stepped off it toward the pivot's side
-        const cross = this.end.copy(this.pivot).addScaledVector(arm, reach);
-        const side = PORTAL_NORMAL.dot(TMP.copy(this.pivot).sub(cross)) < 0 ? -1 : 1;
-        cam.position.copy(cross).addScaledVector(PORTAL_NORMAL, side * PORTAL_MARGIN);
-        placed = true;
-      }
+      const f2 = hit2 && Number.isFinite(hit2.fraction) ? Math.max(hit2.fraction - 0.02 / Math.max((1 - reach) * L, 1e-6), 0) : 1;
+      const beyond = (1 - reach) * L * f2;
+      free = beyond >= margin ? atPlane + beyond : nearSide;
+      restDir = rest.normalize();
+      this.portalMargin = margin;
     }
-    if (!placed) cam.position.copy(this.pivot).addScaledVector(arm, blocked ? Math.max(fr - 0.02, 0) : 1);
+    // Ease out, snap in
+    if (!(this.armLength <= free) || !Number.isFinite(this.armLength)) this.armLength = free;
+    else this.armLength += (free - this.armLength) * Math.min(1, dt * t.armEaseOut);
+    const len = this.armLength;
+    if (link && at && restDir && len >= atPlane + this.portalMargin) {
+      cam.position.copy(at).addScaledVector(restDir, len - atPlane);
+      cam.quaternion.premultiply(link.turn);
+      this.through = link;
+    } else {
+      const along = link ? Math.min(len, nearSide) : len;
+      cam.position.copy(this.pivot).addScaledVector(arm, along / Math.max(L, 1e-6));
+    }
     if (cam.fov !== fov) {
       cam.fov = fov;
       cam.updateProjectionMatrix();
