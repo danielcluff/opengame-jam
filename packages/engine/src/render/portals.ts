@@ -10,7 +10,7 @@ import * as THREE from 'three/webgpu';
 import { mix, screenUV, texture, uniform } from 'three/tsl';
 import type { PortalLink } from '../zone/portal';
 import type { ZoneRuntime } from '../zone/runtime';
-import { withSky, type SkySettings } from './atmosphere';
+import { viewFar, withSky, type SkySettings } from './atmosphere';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -145,7 +145,7 @@ export class PortalRenderer {
       const slot = this.slots[i];
       if (slot.rt.width !== size.x || slot.rt.height !== size.y) slot.rt.setSize(Math.max(1, size.x), Math.max(1, size.y));
       const { sky } = visible[i];
-      const vcam = this.virtualCamera(slot.camera, camera, link, sky.fogFar);
+      const vcam = this.virtualCamera(slot.camera, camera, link, sky);
       beforeView?.(vcam, link);
       const shown = viewZones(link.exitZone);
       for (const z of zoneList) z.root.visible = z.id !== link.zone && shown.has(z.id);
@@ -192,11 +192,11 @@ export class PortalRenderer {
   }
 
   /** The main camera carried through the link, with its near plane on the exit portal's plane. */
-  private virtualCamera(out: THREE.PerspectiveCamera, cam: THREE.PerspectiveCamera, link: PortalLink, fogFar: number) {
+  private virtualCamera(out: THREE.PerspectiveCamera, cam: THREE.PerspectiveCamera, link: PortalLink, sky: SkySettings) {
     out.fov = cam.fov;
     out.aspect = cam.aspect;
     out.near = cam.near;
-    out.far = Math.max(500, fogFar * 1.1);
+    out.far = viewFar(sky);
     out.zoom = cam.zoom;
     out.coordinateSystem = cam.coordinateSystem;
     // Same depth convention as the main camera (set before building the projection: the renderer would otherwise

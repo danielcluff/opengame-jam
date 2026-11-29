@@ -28,7 +28,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
 - Sky and fog (`packages/engine/src/render/atmosphere.ts`): one TSL sky (`scene.backgroundNode`: gradient, horizon glow,
   sun disc with optional stripes) and one fog node (distance fog fading to the sky color in that direction, plus a low
   haze below `lowTop`). Per zone via zone.json `sky` (all fields optional; editor: select the zone row → "sky & fog");
-  the game blends to the current zone's sky. All uniforms: never add per-zone shader variants. Camera far follows `fogFar`.
+  the game blends to the current zone's sky. All uniforms: never add per-zone shader variants. Camera far: `viewFar(sky)` (just past `fogFar` when fog is opaque,
+  6 km when `fogStrength` < 1 so nothing visible is clipped; portal views use the same).
 - Portals (`portal` entity; `zone/portal.ts` = links + crossing, `render/portals.ts` = views): an invisible w×h
   rectangle linked by `target` (id or `zone/id`, link both ways) to another portal; maps A's local frame onto B's.
   Each visible portal (nearest 2) renders the exit zone only, from the camera carried through the link, with an

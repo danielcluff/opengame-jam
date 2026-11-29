@@ -216,6 +216,17 @@ export function setSkyViewScale(s: number) {
   u.viewScale.value = s;
 }
 
+/**
+ * Camera far plane for a sky (m). Opaque fog hides everything past fogFar, so the far plane sits just beyond it. Fog
+ * that stays see-through (fogStrength < 1) never hides the distance: then nothing in the world is cut off. Portal views
+ * use the same distance; their tilted near plane moves the far plane, so a cut there wouldn't match the direct view.
+ */
+export function viewFar(sky: Pick<SkySettings, 'fogFar' | 'fogStrength'>) {
+  return sky.fogStrength >= 0.999 ? Math.max(500, sky.fogFar * 1.1) : Math.max(VIEW_FAR_OPEN, sky.fogFar * 4);
+}
+/** Far plane while the fog is see-through: farther than anything in a zone group (reversed float depth keeps precision). */
+const VIEW_FAR_OPEN = 6000;
+
 /** Current (blended) settings, e.g. for the camera's far plane. */
 export function currentSky(): Readonly<SkySettings> {
   return current;
