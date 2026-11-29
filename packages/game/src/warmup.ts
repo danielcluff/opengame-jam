@@ -94,6 +94,8 @@ export function buildWarmup(s: WarmupSystems): () => void {
   add(new THREE.Mesh(curve.render, sharedNeonSurface()));
   add(new THREE.Mesh(curve.render, sharedNeonSurface({ skate: true })));
   add(new THREE.Mesh(geo(rampGeometry(2, 1, 50).render), sharedNeonSurface()));
+  // Terrain: non-indexed position + normal on the plain surface (its lines use the shared edge material)
+  add(new THREE.Mesh(geo(rampGeometry(2, 1, 50).render), sharedNeonSurface({ plain: true })));
   // Cylinders (position, normal, indexed), neon and glowing; glowing boxes (light strips)
   const cyl = geo(cylinderGeometry(1, 0.5, 1, 270, 16).render);
   add(new THREE.Mesh(cyl, sharedNeonSurface()));

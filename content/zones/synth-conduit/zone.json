@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "id": "synth-conduit",
+  "name": "Synth Conduit (terrain test)",
+  "neighbours": [],
+  "entities": [
+    {
+      "id": "terrain",
+      "type": "terrain",
+      "position": [-800, 0, 0]
+    },
+    {
+      "id": "spawn",
+      "type": "spawn",
+      "position": [-830, 12, 280],
+      "rotation": [0, 0, 0]
+    },
+    {
+      "id": "kill",
+      "type": "killPlane",
+      "position": [-800, -80, 0],
+      "size": [300, 700]
+    }
+  ]
+}

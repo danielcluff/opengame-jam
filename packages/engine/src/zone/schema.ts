@@ -126,6 +126,63 @@ export const AccelZoneEntity = z.object({
   color: Color.default(0x00ff88),
 });
 
+/**
+ * Synthwave terrain (conduit levels): a low-poly heightfield centered on `position`, `width` across local X and
+ * `length` along local Z. A valley down the middle (y = 0 at `position`) rises into mountains on both sides; a
+ * wandering chasm runs the full length, and an optional cross chasm runs across it at `crossAt` of the length.
+ * Chasm walls drop to a floor `chasmDepth` below. Faces are dark, the polygon edges glow in `color`.
+ * Generator: zone/terrain.ts.
+ */
+export const TerrainEntity = z.object({
+  ...base,
+  type: z.literal('terrain'),
+  width: z.number().positive().default(240),
+  length: z.number().positive().default(600),
+  /** Grid cell (m). Smaller = finer facets, more triangles. */
+  cell: z.number().min(1).max(50).default(6),
+  seed: z.number().int().default(1),
+  /** Random offset of the grid vertices (fraction of a cell): the hand-drawn wobble in the lines. */
+  jitter: z.number().min(0).max(0.9).default(0.35),
+  /** Full width of the valley floor (mountains start rising past it). */
+  valleyWidth: z.number().min(0).default(110),
+  /** How much the valley floor rises from the middle to its edges (m). */
+  valleyRise: z.number().default(4),
+  /** Valley floor bumps (m) and their size (m). */
+  floorNoise: z.number().min(0).default(3),
+  floorScale: z.number().positive().default(60),
+  /** Valley floor terraces: step height (m), 0 = smooth. */
+  terrace: z.number().min(0).default(1.5),
+  /** Fraction of each terrace step that is slope (the rest is flat). */
+  terraceSlope: z.number().min(0.01).max(1).default(0.35),
+  mountainHeight: z.number().min(0).default(70),
+  /** Distance over which the mountains grow in past the valley edge (m). */
+  mountainRamp: z.number().min(0).default(40),
+  /** Average distance between peaks (m). */
+  peakSpacing: z.number().positive().default(40),
+  /** Noise on the mountain slopes (m). */
+  mountainDetail: z.number().min(0).default(6),
+  chasmWidth: z.number().min(0).default(22),
+  /** Width variation along the chasm (fraction). */
+  chasmWidthVar: z.number().min(0).max(0.9).default(0.4),
+  /** How far the chasm meanders off the center line (m), and the length of its bends (m). */
+  chasmWander: z.number().min(0).default(30),
+  chasmWanderScale: z.number().positive().default(110),
+  /** Jagged chasm edges: amplitude (m) and size (m) of the edge noise. */
+  jag: z.number().min(0).default(2.5),
+  jagScale: z.number().positive().default(9),
+  /** Cross chasm (across the width): on/off, where along the length (0..1), width and meander (m). */
+  cross: z.boolean().default(true),
+  crossAt: z.number().min(0).max(1).default(0.5),
+  crossWidth: z.number().min(0).default(18),
+  crossWander: z.number().min(0).default(14),
+  /** Chasm floor depth below the valley (m); `chasmFloor: false` leaves the chasm bottomless (add a kill plane). */
+  chasmDepth: z.number().positive().default(60),
+  chasmFloor: z.boolean().default(true),
+  /** Quad diagonals get a line where the surface bends more than this (degrees): facets on slopes, a grid on flats. */
+  diagonalAngle: z.number().min(0).max(90).default(12),
+  color: Color.default('#ff2d7a'),
+});
+
 /** Bézier anchor for curve ramps. `in`/`out` are handle offsets from `p`; zero handles = straight. */
 export const CurvePoint = z.object({
   p: Vec3,
@@ -476,6 +533,7 @@ export const Entity = z.discriminatedUnion('type', [
   CylinderEntity,
   RampEntity,
   CurveRampEntity,
+  TerrainEntity,
   JumpPadEntity,
   AccelZoneEntity,
   SpawnEntity,

@@ -50,6 +50,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'cylinder', label: 'Cylinder' },
   { type: 'ramp', label: 'Surf ramp' },
   { type: 'curveRamp', label: 'Curve ramp' },
+  { type: 'terrain', label: 'Terrain' },
   { type: 'jumpPad', label: 'Jump pad' },
   { type: 'accelZone', label: 'Accel zone' },
   { type: 'dynamicBox', label: 'Crate' },
@@ -735,6 +736,10 @@ export class Editor {
             { p: [30, 12, -70], in: [-12, -2, 4] },
           ],
         };
+        break;
+      case 'terrain':
+        // A whole conduit level: 240 x 600 m, the valley at the click point, running along the view
+        def = { position: at(), rotation: [0, yawDeg, 0] };
         break;
       case 'jumpPad': {
         const ahead = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).multiplyScalar(15).add(p);

@@ -3,7 +3,8 @@
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
 import { buildCurveRamp } from './curve';
-import { PROP_SURFACE, edgeLines, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, sharedNeonSurface, toonMaterial } from '../render/materials';
+import { buildTerrain } from './terrain';
+import { PROP_SURFACE, edgeLines, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, sharedNeonSurface, toonMaterial } from '../render/materials';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
 import { colorNumber, parseEntity, parseZone, type Entity, type Zone } from './schema';
 import { trimEdges, unionSolid, type UnionDef } from './union';
@@ -273,7 +274,9 @@ export function estimateEntityBounds(defs: Iterable<Entity>, out = new THREE.Box
   for (const def of defs) {
     if (def.type === 'killPlane' || def.type === 'waypoint' || def.type === 'patrolVolume') continue;
     const half =
-      def.type === 'curveRamp'
+      def.type === 'terrain'
+        ? Math.max(def.width, def.length) / 2
+        : def.type === 'curveRamp'
         ? Math.max(...def.points.flatMap((pt) => pt.p.map(Math.abs)))
         : 'size' in def && Array.isArray(def.size)
           ? Math.max(...def.size) / 2
@@ -866,6 +869,17 @@ export class ZoneRuntime {
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0 });
         if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: def.surface });
+        return { def, object: place(mesh), body, shapes: shape >= 0 ? [shape] : [] };
+      }
+      case 'terrain': {
+        const color = colorNumber(def.color);
+        const g = buildTerrain(def);
+        const mesh = new THREE.Mesh(g.render, sharedNeonSurface({ plain: true }));
+        setTint(mesh, color);
+        mesh.add(setTint(new THREE.LineSegments(g.lines, sharedEdgeMaterial()), color));
+        const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
+        const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0.6 });
+        if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: 'default' });
         return { def, object: place(mesh), body, shapes: shape >= 0 ? [shape] : [] };
       }
       case 'jumpPad': {

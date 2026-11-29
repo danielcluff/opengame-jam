@@ -7,3 +7,4 @@ export * from './render/post';
 export * from './render/materials';
 export * from './zone/water';
 export * from './zone/union';
+export * from './zone/terrain';
