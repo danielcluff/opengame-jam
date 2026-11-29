@@ -188,6 +188,16 @@ export const TerrainEntity = z.object({
   /** Line thickness in pixels (≤ 1 = plain 1 px lines). */
   lineWidth: z.number().min(0.5).max(12).default(1.5),
   color: Color.default('#ff2d7a'),
+  /**
+   * False floor: a flat glowing surface at `lakeLevel` (m relative to the valley middle, before scaling; negative =
+   * below it) under the whole terrain, seen only where the chasms open: a glowing river or lake. Visual only (no
+   * collider: add a kill plane). Pair it with the zone sky's low haze (`lowTop` just below the valley floor).
+   */
+  lake: z.boolean().default(false),
+  lakeLevel: z.number().default(-20),
+  lakeColor: Color.default('#ff4f8a'),
+  /** Brightness of the lake surface (× its color). */
+  lakeGlow: z.number().min(0).default(1.5),
 });
 
 /**

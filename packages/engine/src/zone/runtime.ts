@@ -922,6 +922,14 @@ export class ZoneRuntime {
         const mesh = new THREE.Mesh(g.render, sharedNeonSurface({ plain: true, matte: true }));
         setTint(mesh, color);
         mesh.add(terrainLines(g.lines, def.lineWidth, color));
+        if (def.lake) {
+          // Under the whole footprint: the terrain hides it except down the chasms
+          const sc = def.scale;
+          const lake = setGlow(new THREE.Mesh(new THREE.PlaneGeometry(def.width * sc, def.length * sc).rotateX(-Math.PI / 2), sharedGlowSurface()), colorNumber(def.lakeColor), def.lakeGlow) as THREE.Mesh;
+          lake.name = 'terrain-lake';
+          lake.position.y = def.lakeLevel * sc;
+          mesh.add(lake);
+        }
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0.6 });
         if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: 'default' });

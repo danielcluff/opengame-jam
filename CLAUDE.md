@@ -48,7 +48,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   the last 20%). A portal view draws the exit zone and its `neighbours` (a joined group); those stay loaded too.
   Different from teleporters (pads). Test: `?zone=portal-test` (door → `synth-conduit/gate`).
 - Terrain (`terrain` entity, `zone/terrain.ts`, matte Lambert surface: no specular): synthwave valley + mountains + main/cross chasms, `scale`, `lineWidth`
-  (px, fat lines via `fatLineMaterial`). Test zone `synth-conduit` (x -800).
+  (px, fat lines via `fatLineMaterial`), optional `lake` (glowing false floor at `lakeLevel` under the
+  footprint, seen down the chasms; no collider; pair with the sky's low haze `lowTop`/`lowBottom`). Test zone `synth-conduit` (x -800).
 - Shader warm-up (`packages/game/src/warmup.ts`): during the loading screen one of every visual is rendered through
   the real post pipeline (whole scene, culling off), so nothing compiles mid-game. Rules that keep it working:
   material colors are uniforms (never `color()` constants); level/prop meshes share one material per variant and
