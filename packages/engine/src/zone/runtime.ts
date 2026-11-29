@@ -939,6 +939,25 @@ export class ZoneRuntime {
           };
           closed(def.lakeLevel * sc - 0.01, true);
           if (!def.chasmFloor && def.chasmDepth > -def.lakeLevel) closed(-def.chasmDepth * sc, false);
+          // The chasms run out of the terrain's edges: seal the four sides between the lake and the chasm bottom
+          // (facing in; elsewhere the terrain and its skirts hide them)
+          const top = def.lakeLevel * sc;
+          const bottom = -def.chasmDepth * sc;
+          if (top > bottom) {
+            const w = def.width * sc;
+            const l = def.length * sc;
+            for (const [len, x, z, yaw] of [
+              [w, 0, -l / 2, 0],
+              [w, 0, l / 2, Math.PI],
+              [l, -w / 2, 0, Math.PI / 2],
+              [l, w / 2, 0, -Math.PI / 2],
+            ] as const) {
+              const side = new THREE.Mesh(new THREE.PlaneGeometry(len, top - bottom), hazeSurface());
+              side.position.set(x, (top + bottom) / 2, z);
+              side.rotation.y = yaw;
+              mesh.add(side);
+            }
+          }
         }
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0.6 });
