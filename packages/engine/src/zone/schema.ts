@@ -185,6 +185,8 @@ export const TerrainEntity = z.object({
   chasmFloor: z.boolean().default(true),
   /** Quad diagonals get a line where the surface bends more than this (degrees): facets on slopes, a grid on flats. */
   diagonalAngle: z.number().min(0).max(90).default(12),
+  /** Line thickness in pixels (≤ 1 = plain 1 px lines). */
+  lineWidth: z.number().min(0.5).max(12).default(1.5),
   color: Color.default('#ff2d7a'),
 });
 
@@ -562,6 +564,42 @@ export type Entity = z.infer<typeof Entity>;
 export type EntityInput = z.input<typeof Entity>;
 export type EntityType = Entity['type'];
 
+/**
+ * Zone sky and fog (render/atmosphere.ts). Every field is optional: unset ones keep the default look (near-black,
+ * black fog 60–220 m, no sun). Colors: hex. Angles: degrees. The game blends to a zone's sky when you enter it.
+ */
+export const ZoneSky = z.object({
+  /** Sky gradient: straight up, at the horizon, below the horizon. */
+  zenith: Color.optional(),
+  horizon: Color.optional(),
+  ground: Color.optional(),
+  /** Bright band right at the horizon (0..). */
+  horizonGlow: z.number().min(0).optional(),
+  /** How high (0..1, 1 = straight up) the gradient reaches `zenith`. */
+  zenithHeight: z.number().min(0).max(1).optional(),
+  /** Sun disc: top and bottom colors, direction (yaw like entities: 0 = toward -Z), angular radius (0 = none). */
+  sunTop: Color.optional(),
+  sunBottom: Color.optional(),
+  sunYaw: z.number().optional(),
+  sunElevation: z.number().min(-90).max(90).optional(),
+  sunSize: z.number().min(0).max(80).optional(),
+  sunBrightness: z.number().min(0).optional(),
+  /** Halo around the sun (also tints the fog that way). */
+  sunGlow: z.number().min(0).optional(),
+  /** Horizontal gaps in the lower half of the sun (0 = a plain disc). */
+  sunStripes: z.number().min(0).max(40).optional(),
+  /** Distance fog (fades to the sky color in that direction): start, full, max opacity (0..1). */
+  fogNear: z.number().min(0).optional(),
+  fogFar: z.number().positive().optional(),
+  fogStrength: z.number().min(0).max(1).optional(),
+  /** Low haze: below `lowTop` (world y) surfaces fade toward `lowColor`, fully (× lowStrength) at `lowBottom`. */
+  lowColor: Color.optional(),
+  lowTop: z.number().optional(),
+  lowBottom: z.number().optional(),
+  lowStrength: z.number().min(0).max(1).optional(),
+});
+export type ZoneSky = z.infer<typeof ZoneSky>;
+
 export const Zone = z.object({
   version: z.literal(1),
   id: z.string().regex(/^[a-z0-9-]+$/),
@@ -580,6 +618,7 @@ export const Zone = z.object({
   grid: z.boolean().default(true),
   /** Ambient (hemisphere) light while the player is in this zone. Omitted: the default blue sky / purple ground. */
   ambient: z.object({ sky: Color, ground: Color }).optional(),
+  sky: ZoneSky.optional(),
   entities: z.array(Entity),
 });
 export type Zone = z.infer<typeof Zone>;
@@ -646,7 +685,7 @@ export function serializeZone(zone: Zone): string {
     return out;
   });
   const json = JSON.stringify(
-    { version: zone.version, id: zone.id, name: zone.name, neighbours: zone.neighbours, bounds: zone.bounds, grid: zone.grid === false ? false : undefined, ambient: zone.ambient, entities },
+    { version: zone.version, id: zone.id, name: zone.name, neighbours: zone.neighbours, bounds: zone.bounds, grid: zone.grid === false ? false : undefined, ambient: zone.ambient, sky: zone.sky, entities },
     null,
     2,
   );

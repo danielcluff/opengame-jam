@@ -263,6 +263,24 @@ export function sharedEdgeMaterial() {
   return sharedEdges;
 }
 
+const fatLineMats = new Map<number, THREE.Line2NodeMaterial>();
+
+/**
+ * Lines with a width in pixels (terrain): three's fat lines (screen-space quads per segment). One material per
+ * width (rounded to 0.25 px; same shader for every width), color per object via setTint like the edge lines.
+ */
+export function fatLineMaterial(widthPx: number) {
+  const w = Math.max(0.25, Math.round(widthPx * 4) / 4);
+  let m = fatLineMats.get(w);
+  if (!m) {
+    m = new THREE.Line2NodeMaterial({ linewidth: w });
+    m.lineColorNode = objectTint();
+    m.userData.shared = true;
+    fatLineMats.set(w, m);
+  }
+  return m;
+}
+
 /** Edge lines for a mesh (shared material, tinted). */
 export function edgeLines(geometry: THREE.BufferGeometry, hex: number, thresholdAngle = 20) {
   return setTint(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, thresholdAngle), sharedEdgeMaterial()), hex) as THREE.LineSegments;

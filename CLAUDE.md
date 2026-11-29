@@ -18,6 +18,12 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   both the game and editor cameras; `?post=0` turns it off. TSL materials: `neonSurface` (level geometry: dark base,
   world-space glowing grid, skate pulse), `toonMaterial` + `outlineMesh` (characters; `userData.flash` for hits).
   Live tuning: MCP `tuning_set { post: {...}, look: {...} }`.
+- Sky and fog (`packages/engine/src/render/atmosphere.ts`): one TSL sky (`scene.backgroundNode`: gradient, horizon glow,
+  sun disc with optional stripes) and one fog node (distance fog fading to the sky color in that direction, plus a low
+  haze below `lowTop`). Per zone via zone.json `sky` (all fields optional; editor: select the zone row → "sky & fog");
+  the game blends to the current zone's sky. All uniforms: never add per-zone shader variants. Camera far follows `fogFar`.
+- Terrain (`terrain` entity, `zone/terrain.ts`): synthwave valley + mountains + main/cross chasms, `scale`, `lineWidth`
+  (px, fat lines via `fatLineMaterial`). Test zone `synth-conduit` (x -800).
 - Shader warm-up (`packages/game/src/warmup.ts`): during the loading screen one of every visual is rendered through
   the real post pipeline (whole scene, culling off), so nothing compiles mid-game. Rules that keep it working:
   material colors are uniforms (never `color()` constants); level/prop meshes share one material per variant and

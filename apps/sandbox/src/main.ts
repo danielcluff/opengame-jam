@@ -4,7 +4,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { BossKind, EnemyKind, parseEnemyDefaults, DevBridge, PostFx, World, colorNumber, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
+import { BossKind, EnemyKind, parseEnemyDefaults, DevBridge, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
 import { BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -39,8 +39,7 @@ async function main() {
   const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x05060a);
-  scene.fog = new THREE.Fog(0x05060a, 60, 220);
+  installAtmosphere(scene); // sky + fog nodes (per-zone values: zone.json `sky`)
   const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 500);
   const DEFAULT_AMBIENT = { sky: 0x6688ff, ground: 0x110022 };
   const ambient = new THREE.HemisphereLight(DEFAULT_AMBIENT.sky, DEFAULT_AMBIENT.ground, 1.2);
@@ -53,6 +52,18 @@ async function main() {
     const a = z?.ambient;
     ambient.color.setHex(a ? colorNumber(a.sky) : DEFAULT_AMBIENT.sky);
     ambient.groundColor.setHex(a ? colorNumber(a.ground) : DEFAULT_AMBIENT.ground);
+  };
+  let skyZone: ZoneRuntime | null | undefined;
+  let skyKey = '';
+  /** Zones set their own sky and fog (zone.json `sky`); blends when the zone changes, at once on the first frame. */
+  const applySky = (z: ZoneRuntime | null | undefined) => {
+    const key = JSON.stringify(z?.sky ?? null);
+    if (z === skyZone && key === skyKey) return;
+    const first = skyZone === undefined;
+    const zoneChanged = z !== skyZone;
+    skyZone = z;
+    skyKey = key;
+    setSky(resolveSky(z?.sky), first || !zoneChanged ? 0 : 1.5); // edits apply at once
   };
   const sun = new THREE.DirectionalLight(0xffffff, 1.5);
   sun.position.set(30, 60, 20);
@@ -557,6 +568,14 @@ async function main() {
     if (editor?.active) world.updateEditor(editor.camera.position, editor.loadRange, [editZoneId]);
     else world.update(player.position);
     applyAmbient(editor?.active ? zone() : world.current);
+    applySky(editor?.active ? zone() : world.current);
+    updateSky(frameDt);
+    // See as far as the fog does
+    const far = Math.max(500, currentSky().fogFar * 1.1);
+    if (Math.abs(camera.far - far) > 1) {
+      camera.far = far;
+      camera.updateProjectionMatrix();
+    }
     physMs = physMs * 0.9 + (performance.now() - ps) * 0.1;
 
     if (!firstFrameMs) loadTimes.firstRenderStart = performance.now();

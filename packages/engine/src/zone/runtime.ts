@@ -4,9 +4,11 @@ import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
 import { buildCurveRamp } from './curve';
 import { buildTerrain } from './terrain';
-import { PROP_SURFACE, edgeLines, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, sharedNeonSurface, toonMaterial } from '../render/materials';
+import { LineSegments2 } from 'three/addons/lines/webgpu/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, sharedNeonSurface, toonMaterial } from '../render/materials';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
-import { colorNumber, parseEntity, parseZone, type Entity, type Zone } from './schema';
+import { colorNumber, parseEntity, parseZone, ZoneSky as ZoneSkySchema, type Entity, type Zone, type ZoneSky } from './schema';
 import { trimEdges, unionSolid, type UnionDef } from './union';
 
 export interface EntityInstance {
@@ -269,6 +271,16 @@ const PENDING_PAD = 20;
  * known by their position and size, so each gets a generous box. Over-estimating is safe: the streamer
  * only finishes building or loads a zone a little early.
  */
+/** Terrain lines: 1 px or less = plain GL lines (cheapest), wider = fat lines `widthPx` wide. */
+export function terrainLines(lines: THREE.BufferGeometry, widthPx: number, color: number): THREE.Object3D {
+  if (widthPx <= 1) return setTint(new THREE.LineSegments(lines, sharedEdgeMaterial()), color);
+  const geo = new LineSegmentsGeometry().setPositions(lines.getAttribute('position').array as Float32Array);
+  lines.dispose();
+  const fat = new LineSegments2(geo, fatLineMaterial(widthPx));
+  fat.raycast = () => {}; // picking goes through physics; fat-line raycasts need a camera
+  return setTint(fat, color);
+}
+
 export function estimateEntityBounds(defs: Iterable<Entity>, out = new THREE.Box3()) {
   const tmp = new THREE.Box3();
   for (const def of defs) {
@@ -361,13 +373,18 @@ export class ZoneRuntime {
     return this.zoneMeta.ambient;
   }
 
+  get sky() {
+    return this.zoneMeta.sky;
+  }
+
   get neighbours(): readonly string[] {
     return this.zoneMeta.neighbours;
   }
 
   /** Change the zone's name or neighbours (editor). */
-  setMeta(patch: { name?: string; neighbours?: string[] }) {
+  setMeta(patch: { name?: string; neighbours?: string[]; sky?: ZoneSky }) {
     if (patch.name !== undefined) this.zoneMeta.name = patch.name;
+    if (patch.sky !== undefined) this.zoneMeta.sky = Object.keys(patch.sky).length ? ZoneSkySchema.parse(patch.sky) : undefined;
     if (patch.neighbours !== undefined) {
       if (patch.neighbours.includes(this.id)) throw new Error('a zone cannot be its own neighbour');
       for (const n of patch.neighbours) if (!/^[a-z0-9-]+$/.test(n)) throw new Error(`invalid zone id "${n}"`);
@@ -876,7 +893,7 @@ export class ZoneRuntime {
         const g = buildTerrain(def);
         const mesh = new THREE.Mesh(g.render, sharedNeonSurface({ plain: true }));
         setTint(mesh, color);
-        mesh.add(setTint(new THREE.LineSegments(g.lines, sharedEdgeMaterial()), color));
+        mesh.add(terrainLines(g.lines, def.lineWidth, color));
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0.6 });
         if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: 'default' });

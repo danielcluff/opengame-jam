@@ -22,6 +22,7 @@ import {
   sharedNeonSurface,
   sharedWaterMaterial,
   toonMaterial,
+  terrainLines,
 } from '@game/engine';
 import type { BossSystem } from './bosses/bosses';
 import type { Combat } from './combat/combat';
@@ -96,6 +97,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
   add(new THREE.Mesh(geo(rampGeometry(2, 1, 50).render), sharedNeonSurface()));
   // Terrain: non-indexed position + normal on the plain surface (its lines use the shared edge material)
   add(new THREE.Mesh(geo(rampGeometry(2, 1, 50).render), sharedNeonSurface({ plain: true })));
+  add(terrainLines(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)]), 1.5, 0xffffff));
   // Cylinders (position, normal, indexed), neon and glowing; glowing boxes (light strips)
   const cyl = geo(cylinderGeometry(1, 0.5, 1, 270, 16).render);
   add(new THREE.Mesh(cyl, sharedNeonSurface()));

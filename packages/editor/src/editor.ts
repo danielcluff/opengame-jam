@@ -8,7 +8,7 @@
 
 import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
-import { BossKind, bossNames, parseEntity, parseZone, type Entity, type EntityInstance, type EntityType, type World, type ZoneChange, type ZoneRuntime } from '@game/engine';
+import { BossKind, bossNames, DEFAULT_SKY, SKY_COLOR_KEYS, parseEntity, resolveSky, setSkyViewScale, type ZoneSky, parseZone, type Entity, type EntityInstance, type EntityType, type World, type ZoneChange, type ZoneRuntime } from '@game/engine';
 import { CurveTool } from './curve-tool';
 import { createEnemyDrawer, createBossDrawer, type EnemyEditorHost, type BossEditorHost } from './enemy-drawer';
 import { Gizmo } from './gizmo';
@@ -153,8 +153,6 @@ export class Editor {
   private refreshQueued = false;
   private persistT = 0;
   private placeInspector = () => {};
-  /** Game fog range, restored when the editor closes (the editor sees VIEW_DISTANCE_SCALE times further). */
-  private gameFog: { near: number; far: number } | null = null;
   private ui!: {
     root: HTMLDivElement;
     list: HTMLDivElement;
@@ -286,12 +284,7 @@ export class Editor {
       z.editorView = true;
       this.slopes.apply(z);
     }
-    const fog = this.host.scene.fog;
-    if (fog instanceof THREE.Fog) {
-      this.gameFog = { near: fog.near, far: fog.far };
-      fog.near *= VIEW_DISTANCE_SCALE;
-      fog.far *= VIEW_DISTANCE_SCALE;
-    }
+    setSkyViewScale(VIEW_DISTANCE_SCALE);
     this.ui.root.style.display = '';
     this.boundaries.root.visible = true;
     this.rangeRing.visible = true;
@@ -319,12 +312,7 @@ export class Editor {
       for (const z of this.allZones()) this.slopes.apply(z);
       this.slopes.enabled = true;
     }
-    const fog = this.host.scene.fog;
-    if (fog instanceof THREE.Fog && this.gameFog) {
-      fog.near = this.gameFog.near;
-      fog.far = this.gameFog.far;
-      this.gameFog = null;
-    }
+    setSkyViewScale(1);
     this.curve.drawing = false;
     this.curve.sync(null);
     this.gizmo.enabled = false;
@@ -1673,6 +1661,55 @@ export class Editor {
       ),
       err,
     );
+    this.renderSkySection(el, zone);
+  }
+
+  /**
+   * Zone sky and fog (zone.json `sky`): every setting live. A set value shows bold; × clears it back to the
+   * default. Changes apply at once and mark the zone unsaved.
+   */
+  private renderSkySection(el: HTMLElement, zone: ZoneRuntime) {
+    const mk = (tag: string, cls: string, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+    el.append(mk('div', 'ed-insp-type', 'sky & fog'));
+    const set = (key: string, value: number | string | undefined) => {
+      const sky: Record<string, unknown> = { ...(zone.sky ?? {}) };
+      if (value === undefined) delete sky[key];
+      else sky[key] = value;
+      zone.setMeta({ sky: sky as ZoneSky });
+    };
+    const FINE = new Set(['fogStrength', 'lowStrength', 'zenithHeight', 'sunBrightness', 'sunGlow', 'horizonGlow']);
+    const resolved = resolveSky(zone.sky);
+    for (const key of Object.keys(DEFAULT_SKY) as (keyof typeof DEFAULT_SKY)[]) {
+      const own = (zone.sky as Record<string, unknown> | undefined)?.[key];
+      const row = mk('div', 'ed-row');
+      const label = mk('div', 'ed-label', key);
+      if (own !== undefined) label.style.fontWeight = 'bold';
+      const input = document.createElement('input');
+      if (SKY_COLOR_KEYS.includes(key)) {
+        input.type = 'color';
+        input.value = '#' + resolved[key].toString(16).padStart(6, '0');
+        input.oninput = () => set(key, input.value);
+      } else {
+        input.type = 'number';
+        input.step = FINE.has(key) ? '0.05' : '1';
+        input.value = String(+resolved[key].toFixed(3));
+        input.oninput = () => {
+          const v = parseFloat(input.value);
+          if (Number.isFinite(v)) set(key, v);
+        };
+      }
+      input.addEventListener('input', () => (label.style.fontWeight = 'bold'));
+      const clear = mk('button', '', '×') as HTMLButtonElement;
+      clear.title = 'Back to the default';
+      clear.onclick = () => {
+        set(key, undefined);
+        this.renderZoneInspector(el);
+      };
+      const f = mk('div', 'ed-field');
+      f.append(input, clear);
+      row.append(label, f);
+      el.append(row);
+    }
   }
 
   private renderGroupInspector(el: HTMLElement, name: string) {

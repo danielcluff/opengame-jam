@@ -8,3 +8,4 @@ export * from './render/materials';
 export * from './zone/water';
 export * from './zone/union';
 export * from './zone/terrain';
+export * from './render/atmosphere';
