@@ -30,7 +30,9 @@ async function main() {
   // ---------- renderer / scene ----------
   loadingStep('starting the renderer');
   // Antialiasing is a post-processing pass (PostFx: SMAA, or ?aa=fxaa / ?aa=off), not MSAA
-  const renderer = new THREE.WebGPURenderer({ antialias: false });
+  // Reversed depth (near = 1, far = 0) with float depth buffers: precise all the way out (distant ridges and their
+  // lines no longer fight, also in portal views with the camera's 5 cm near plane)
+  const renderer = new THREE.WebGPURenderer({ antialias: false, reversedDepthBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -51,14 +53,12 @@ async function main() {
     const src = world.zones.get(z.skyFrom) ?? world.zoneData(z.skyFrom);
     return { id: z.skyFrom, sky: src?.sky, ambient: src?.ambient };
   };
-  let ambientKey: string | undefined; // starts with the default light
-  /** Zones can set their own ambient light (zone.json `ambient`, or their sky group's). */
+  /**
+   * Zones can set their own ambient light (zone.json `ambient`, or their sky group's). Set per view: portal views
+   * are lit like the zone they show.
+   */
   const applyAmbient = (z: ZoneRuntime | null | undefined) => {
-    const look = lookOf(z);
-    const key = JSON.stringify(look.ambient ?? null);
-    if (key === ambientKey) return;
-    ambientKey = key;
-    const a = look.ambient;
+    const a = lookOf(z).ambient;
     ambient.color.setHex(a ? colorNumber(a.sky) : DEFAULT_AMBIENT.sky);
     ambient.groundColor.setHex(a ? colorNumber(a.ground) : DEFAULT_AMBIENT.ground);
   };
@@ -430,9 +430,11 @@ async function main() {
     doorways.collect(portals, bodies);
     portalViews.update(camera, portals.links, zoneList, mainVisible, skyOfZone, joined, (vcam, link) => {
       doorways.show(link.exitZone, sameSide);
+      applyAmbient(world.zones.get(link.exitZone));
       backdrop.render(vcam, world.backdropOf(link.exitZone), skyOfZone(link.exitZone), zoneList, mainVisible);
     });
     doorways.show(viewZone?.id, sameSide);
+    applyAmbient(viewZone);
     backdrop.render(camera, viewZone ? world.backdropOf(viewZone.id) : undefined, currentSky(), zoneList, mainVisible);
     post.render(camera);
     doorways.restore();

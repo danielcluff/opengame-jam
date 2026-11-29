@@ -112,6 +112,8 @@ export interface NeonSurfaceOptions {
   grid?: [number, number];
   /** No grid lines and a neutral base: just the dark surface and the wall rim (edge lines still outline the shapes). */
   plain?: boolean;
+  /** Diffuse only (Lambert): no specular highlights (terrain: its faces should read flat, the lines carry the look). */
+  matte?: boolean;
 }
 
 /** Skate surface pulses: one every `spacing` meters, moving at `speed` m/s along the surface's flow. */
@@ -122,12 +124,14 @@ export const SKATE_PULSE = { spacing: 14, speed: 8.4 };
  * (distance along the surface in meters; see boxFlow / buildCurveRamp).
  */
 export function neonSurface(tint: number | null, opts: NeonSurfaceOptions = {}) {
-  const m = new THREE.MeshStandardNodeMaterial();
+  const m = opts.matte ? new THREE.MeshLambertNodeMaterial() : new THREE.MeshStandardNodeMaterial();
   const c = tint === null ? objectTint() : tintNode(tint);
   // Plain surfaces: a neutral base (the grid look's base is a cool blue-black)
   m.colorNode = mix(opts.plain ? vec3(0.024, 0.024, 0.024) : vec3(0.018, 0.02, 0.032), c, 0.04);
-  m.roughness = opts.skate ? 0.3 : 0.5;
-  m.metalness = opts.skate ? 0.4 : 0.25;
+  if (m instanceof THREE.MeshStandardNodeMaterial) {
+    m.roughness = opts.skate ? 0.3 : 0.5;
+    m.metalness = opts.skate ? 0.4 : 0.25;
+  }
   const [minor, major] = opts.grid ?? [2, 10];
   const local = !!opts.local;
   // Rim on walls and slopes only: floors seen at a grazing angle would otherwise glow all over
@@ -140,7 +144,7 @@ export function neonSurface(tint: number | null, opts: NeonSurfaceOptions = {}) 
     const s: N = fract(flow.div(SKATE_PULSE.spacing).sub(time.mul(SKATE_PULSE.speed / SKATE_PULSE.spacing)));
     glow = glow.add(smoothstep(0.84, 0.97, s).mul(float(1).sub(smoothstep(0.97, 1.0, s))).mul(neonLook.pulse));
   }
-  m.emissiveNode = c.mul(glow);
+  (m as THREE.MeshStandardNodeMaterial).emissiveNode = c.mul(glow); // NodeMaterial reads it for Lambert too (typings only declare it on Standard)
   return m;
 }
 
@@ -152,7 +156,7 @@ const shared = new Map<string, THREE.Material>();
  * each mesh's `userData.tint`: call setTint(mesh, hex).
  */
 export function sharedNeonSurface(opts: NeonSurfaceOptions = {}) {
-  const key = `${!!opts.skate}:${!!opts.local}:${opts.grid?.join(',') ?? ''}:${!!opts.plain}`;
+  const key = `${!!opts.skate}:${!!opts.local}:${opts.grid?.join(',') ?? ''}:${!!opts.plain}:${!!opts.matte}`;
   let m = shared.get(key);
   if (!m) {
     m = neonSurface(null, opts);

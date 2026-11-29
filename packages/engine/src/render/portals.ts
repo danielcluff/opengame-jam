@@ -187,6 +187,9 @@ export class PortalRenderer {
     out.far = Math.max(500, fogFar * 1.1);
     out.zoom = cam.zoom;
     out.coordinateSystem = cam.coordinateSystem;
+    // Same depth convention as the main camera (set before building the projection: the renderer would otherwise
+    // flip it and rebuild the matrix, losing the oblique near plane)
+    (out as unknown as { _reversedDepth: boolean })._reversedDepth = cam.reversedDepth;
     out.matrixWorld.multiplyMatrices(link.xf, cam.matrixWorld);
     out.matrixWorld.decompose(out.position, out.quaternion, out.scale);
     out.matrixWorldInverse.copy(out.matrixWorld).invert();
@@ -206,21 +209,34 @@ export class PortalRenderer {
     if (dist < 0) normal.negate();
     plane.setFromNormalAndCoplanarPoint(normal, center).applyMatrix4(out.matrixWorldInverse);
     // Kept side: n·x + d > 0, nudged a little toward the camera so the frame's inner faces aren't cut
-    obliqueNear(out.projectionMatrix, new THREE.Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant + 0.02), out.coordinateSystem === THREE.WebGPUCoordinateSystem);
+    obliqueNear(
+      out.projectionMatrix,
+      new THREE.Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant + 0.02),
+      out.far,
+      out.reversedDepth ? 'reversed' : out.coordinateSystem === THREE.WebGPUCoordinateSystem ? 'zeroToOne' : 'minusOneToOne',
+    );
     out.projectionMatrixInverse.copy(out.projectionMatrix).invert();
     return out;
   }
 }
 
 /**
- * Replace the projection's near plane with a view-space clip plane (Lengyel's oblique frustum). `c`: plane with
- * the kept side positive and the camera on the negative side. `zeroToOne`: depth range 0..1 (WebGPU) vs -1..1.
+ * Replace the projection's near plane with a view-space clip plane (Lengyel's oblique frustum). `plane4`: plane with
+ * the kept side positive and the camera on the negative side. Depth conventions: 0..1 (WebGPU), -1..1 (WebGL), or
+ * reversed (near = 1, far = 0: the depth row is the w row minus the 0..1 one).
  */
-function obliqueNear(m: THREE.Matrix4, plane4: THREE.Vector4, zeroToOne: boolean) {
+function obliqueNear(m: THREE.Matrix4, plane4: THREE.Vector4, far: number, depth: 'zeroToOne' | 'minusOneToOne' | 'reversed') {
   const e = m.elements;
-  q.set((Math.sign(plane4.x) + e[8]) / e[0], (Math.sign(plane4.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
+  // The far corner of the frustum (view space, w scaled so it's on the far plane in any convention)
+  q.set((Math.sign(plane4.x) + e[8]) / e[0], (Math.sign(plane4.y) + e[9]) / e[5], -1, 1 / far);
   const dot = plane4.dot(q);
-  if (zeroToOne) {
+  if (depth === 'reversed') {
+    c.copy(plane4).multiplyScalar(1 / dot);
+    e[2] = -c.x;
+    e[6] = -c.y;
+    e[10] = -1 - c.z;
+    e[14] = -c.w;
+  } else if (depth === 'zeroToOne') {
     c.copy(plane4).multiplyScalar(1 / dot);
     e[2] = c.x;
     e[6] = c.y;

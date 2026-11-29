@@ -1,3 +1,5 @@
 packages:
   - packages/*
   - apps/*
+patchedDependencies:
+  three@0.184.0: patches/three@0.184.0.patch

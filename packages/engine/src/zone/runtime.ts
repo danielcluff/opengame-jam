@@ -919,7 +919,7 @@ export class ZoneRuntime {
       case 'terrain': {
         const color = colorNumber(def.color);
         const g = buildTerrain(def);
-        const mesh = new THREE.Mesh(g.render, sharedNeonSurface({ plain: true }));
+        const mesh = new THREE.Mesh(g.render, sharedNeonSurface({ plain: true, matte: true }));
         setTint(mesh, color);
         mesh.add(terrainLines(g.lines, def.lineWidth, color));
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);

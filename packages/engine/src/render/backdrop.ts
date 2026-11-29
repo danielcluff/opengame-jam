@@ -38,6 +38,7 @@ export class BackdropRenderer {
     cam.aspect = camera.aspect;
     cam.zoom = camera.zoom;
     cam.coordinateSystem = camera.coordinateSystem;
+    (cam as unknown as { _reversedDepth: boolean })._reversedDepth = camera.reversedDepth;
     camera.getWorldPosition(tmp);
     cam.position.set(ox + (tmp.x - ax) / s, oy + (tmp.y - ay) / s, oz + (tmp.z - az) / s);
     camera.getWorldQuaternion(cam.quaternion);

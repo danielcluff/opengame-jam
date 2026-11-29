@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  three@0.184.0: fc91367cb78666caacc65c3a0851e30ecfeadea194ea41a694a05b0daf26fe91
+
 importers:
 
   .:
@@ -28,7 +31,7 @@ importers:
         version: link:../../packages/game
       three:
         specifier: 0.184.0
-        version: 0.184.0
+        version: 0.184.0(patch_hash=fc91367cb78666caacc65c3a0851e30ecfeadea194ea41a694a05b0daf26fe91)
     devDependencies:
       '@game/editor':
         specifier: workspace:*
@@ -55,7 +58,7 @@ importers:
         version: link:../engine
       three:
         specifier: 0.184.0
-        version: 0.184.0
+        version: 0.184.0(patch_hash=fc91367cb78666caacc65c3a0851e30ecfeadea194ea41a694a05b0daf26fe91)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -80,7 +83,7 @@ importers:
         version: 2.4.0
       three:
         specifier: 0.184.0
-        version: 0.184.0
+        version: 0.184.0(patch_hash=fc91367cb78666caacc65c3a0851e30ecfeadea194ea41a694a05b0daf26fe91)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -102,7 +105,7 @@ importers:
         version: 2.4.0
       three:
         specifier: 0.184.0
-        version: 0.184.0
+        version: 0.184.0(patch_hash=fc91367cb78666caacc65c3a0851e30ecfeadea194ea41a694a05b0daf26fe91)
     devDependencies:
       '@types/three':
         specifier: 0.184.0
@@ -1618,7 +1621,7 @@ snapshots:
 
   statuses@2.0.2: {}
 
-  three@0.184.0: {}
+  three@0.184.0(patch_hash=fc91367cb78666caacc65c3a0851e30ecfeadea194ea41a694a05b0daf26fe91): {}
 
   tinyglobby@0.2.17:
     dependencies:

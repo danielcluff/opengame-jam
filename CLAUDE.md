@@ -35,7 +35,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   oblique near plane on the exit and the exit zone's sky; its view box samples that at screen UV. Player (pads.ts),
   projectiles, drone bolts and enemies cross; the camera arm can reach through (`rig.through`: render from the
   exit side, view zone = exit zone; right at a portal its panel gets a box behind it so the near plane can't cut it;
-  views within 0.6 m of the exit skip the oblique cut; portal/backdrop targets have float depth: 24-bit isn't enough with a 5 cm near plane). Anything standing in a portal (player, enemies incl. rigs and
+  views within 0.6 m of the exit skip the oblique cut; the renderer uses a reversed float depth buffer; portal/backdrop targets have float depth too; portal views are
+  lit with the exit zone's ambient). Anything standing in a portal (player, enemies incl. rigs and
   instances, projectiles, orbs, flames, bolts) is moved through it for views of the far side only (`doorways.ts`:
   systems list their `portalBodies`; new projectile models are covered if they use `objectBody`). Build the frames on both sides the same shape and depth (each view shows half of each). Portal targets stay loaded (no `neighbours` needed); zones only reachable by a
   portal from the view zone are hidden in the main view. Keep the space just past each portal plane walkable.
@@ -43,7 +44,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `viewDistance` (default 100 m): beyond it the opening is a flat fill in the target's horizon color (fades over
   the last 20%). A portal view draws the exit zone and its `neighbours` (a joined group); those stay loaded too.
   Different from teleporters (pads). Test: `?zone=portal-test` (door → `synth-conduit/gate`).
-- Terrain (`terrain` entity, `zone/terrain.ts`): synthwave valley + mountains + main/cross chasms, `scale`, `lineWidth`
+- Terrain (`terrain` entity, `zone/terrain.ts`, matte Lambert surface: no specular): synthwave valley + mountains + main/cross chasms, `scale`, `lineWidth`
   (px, fat lines via `fatLineMaterial`). Test zone `synth-conduit` (x -800).
 - Shader warm-up (`packages/game/src/warmup.ts`): during the loading screen one of every visual is rendered through
   the real post pipeline (whole scene, culling off), so nothing compiles mid-game. Rules that keep it working:
@@ -127,6 +128,8 @@ on frame rate or a hidden tab. Prefer it to wall-clock checks.
 ## Rules for agents
 - **Never deploy or publish to OpenGame without explicit approval from the user** (jam rule).
 - Pin three.js to **r184** (required by the particle-fluids library). Write custom shaders in **TSL**, not GLSL.
+  three is patched (`patches/three@0.184.0.patch`, pnpm `patchedDependencies`): fat lines trim at the real near plane
+  (the stock estimate breaks with reversed depth and oblique projections). After changing it, restart `pnpm dev`.
 - Player movement is a kinematic custom controller (Quake pmove), never a Box3D rigid body.
 - All third-party code and assets must be licensed for browser distribution. Record them in `THIRD_PARTY_NOTICES.md`.
 - Performance is a judging criterion: ≥45 fps median at 1080p, <50 MB before first playable frame, first frame <30 s.
