@@ -86,6 +86,8 @@ export class PortalRenderer {
     skyOf: (zoneId: string) => SkySettings,
     /** Zones drawn in a view of this exit zone (it and the zones physically joined to it). */
     viewZones: (exitZone: string) => Set<string>,
+    /** Called with each view's camera before it renders (the exit zone's backdrop). */
+    beforeView?: (vcam: THREE.PerspectiveCamera, link: PortalLink) => void,
   ) {
     for (const link of links) link.mesh.visible = false;
     const zoneList = [...zones];
@@ -123,6 +125,7 @@ export class PortalRenderer {
       if (slot.rt.width !== size.x || slot.rt.height !== size.y) slot.rt.setSize(Math.max(1, size.x), Math.max(1, size.y));
       const { sky } = visible[i];
       const vcam = this.virtualCamera(slot.camera, camera, link, sky.fogFar);
+      beforeView?.(vcam, link);
       const shown = viewZones(link.exitZone);
       for (const z of zoneList) z.root.visible = z.id !== link.zone && shown.has(z.id);
       withSky(sky, () => {

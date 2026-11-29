@@ -1696,6 +1696,27 @@ export class Editor {
       el.append(mk('div', 'ed-muted', `Uses ${zone.skyFrom}'s sky: edit it there.`));
       return;
     }
+    {
+      // 3D skybox: JSON {zone, origin, anchor, scale?, fogScale?}; empty = none
+      const row = mk('div', 'ed-row');
+      const input = Object.assign(document.createElement('input'), {
+        type: 'text',
+        value: zone.backdrop ? JSON.stringify(zone.backdrop) : '',
+        placeholder: '{"zone": "...", "origin": [x,y,z], "anchor": [x,y,z], "scale": 16}',
+        title: 'Backdrop (3D skybox): a miniature zone drawn behind this one, `scale` times bigger. anchor (here) = origin (there).',
+      });
+      input.onchange = () => {
+        try {
+          zone.setMeta({ backdrop: input.value.trim() ? JSON.parse(input.value) : null });
+        } catch (e) {
+          this.toast(String(e), true);
+        }
+      };
+      const f = mk('div', 'ed-field');
+      f.append(input);
+      row.append(mk('div', 'ed-label', 'backdrop'), f);
+      el.append(row);
+    }
     const set = (key: string, value: number | string | undefined) => {
       const sky: Record<string, unknown> = { ...(zone.sky ?? {}) };
       if (value === undefined) delete sky[key];

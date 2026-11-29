@@ -4,7 +4,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { BossKind, EnemyKind, parseEnemyDefaults, DevBridge, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
+import { BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, DevBridge, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
 import { BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -132,6 +132,7 @@ async function main() {
   // See-through portals: one index (refreshed per tick and frame) shared by everything that can cross them
   const portals = new PortalIndex(world);
   const portalViews = new PortalRenderer(renderer, scene);
+  const backdrop = new BackdropRenderer(renderer, scene); // 3D skyboxes (zone.json `backdrop`)
   pads.portals = portals;
   rig.portals = portals;
   let deaths = 0;
@@ -370,6 +371,7 @@ async function main() {
       portals.refresh();
       for (const l of portals.links) l.mesh.visible = false;
       for (const z of world.zones.values()) z.root.visible = true;
+      setBackdropOn(false); // the editor sees backdrop zones where they are
       post.render(editor.camera);
       return;
     }
@@ -406,7 +408,18 @@ async function main() {
       for (const l of portals.links) if (l.zone === viewZone.id) for (const id of joined(l.exitZone)) hidden.add(id);
       for (const id of joined(viewZone.id)) hidden.delete(id);
     }
-    portalViews.update(camera, portals.links, world.zones.values(), (z) => !hidden.has(z.id), (id) => resolveSky(lookOf(world.zones.get(id)).sky), joined);
+    // Backdrop zones (3D skybox miniatures) are only drawn through their backdrop pass
+    for (const z of world.zones.values()) {
+      const bd = world.backdropOf(z.id);
+      if (bd) hidden.add(bd.zone);
+    }
+    const mainVisible = (z: ZoneRuntime) => !hidden.has(z.id);
+    const zoneList = [...world.zones.values()];
+    const skyOfZone = (id: string) => resolveSky(lookOf(world.zones.get(id)).sky);
+    portalViews.update(camera, portals.links, zoneList, mainVisible, skyOfZone, joined, (vcam, link) =>
+      backdrop.render(vcam, world.backdropOf(link.exitZone), skyOfZone(link.exitZone), zoneList, mainVisible),
+    );
+    backdrop.render(camera, viewZone ? world.backdropOf(viewZone.id) : undefined, currentSky(), zoneList, mainVisible);
     post.render(camera);
   }
 
@@ -586,6 +599,10 @@ async function main() {
       }
     });
     post.render(camera);
+    // Portal views and backdrops render into half-float targets of their own: compile those pipelines too
+    renderer.setRenderTarget(backdropTarget);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
     cleanup();
     for (const m of portalWarm) m.removeFromParent();
     post.render(camera);

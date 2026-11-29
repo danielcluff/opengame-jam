@@ -621,6 +621,22 @@ export const ZoneSky = z.object({
 });
 export type ZoneSky = z.infer<typeof ZoneSky>;
 
+/**
+ * 3D skybox (Source-style): miniature scenery in another zone, drawn behind this zone as if `scale` times bigger
+ * and far away. The point `anchor` (world, in this zone) corresponds to `origin` (in the backdrop zone); the camera
+ * moves through the miniature 1/scale as fast, so it barely shifts. Fog distances apply in full-size meters
+ * (× `fogScale` to see further into the backdrop). Shared by `skyFrom` groups. The backdrop zone is never drawn
+ * directly: build it out of the way, at any size.
+ */
+export const ZoneBackdrop = z.object({
+  zone: z.string().regex(/^[a-z0-9-]+$/),
+  origin: Vec3,
+  anchor: Vec3,
+  scale: z.number().positive().default(16),
+  fogScale: z.number().positive().default(1),
+});
+export type ZoneBackdrop = z.infer<typeof ZoneBackdrop>;
+
 export const Zone = z.object({
   version: z.literal(1),
   id: z.string().regex(/^[a-z0-9-]+$/),
@@ -645,6 +661,7 @@ export const Zone = z.object({
    * arena): its id. Walking between zones with the same sky changes nothing.
    */
   skyFrom: z.string().regex(/^[a-z0-9-]+$/).optional(),
+  backdrop: ZoneBackdrop.optional(),
   entities: z.array(Entity),
 });
 export type Zone = z.infer<typeof Zone>;
@@ -711,7 +728,7 @@ export function serializeZone(zone: Zone): string {
     return out;
   });
   const json = JSON.stringify(
-    { version: zone.version, id: zone.id, name: zone.name, neighbours: zone.neighbours, bounds: zone.bounds, grid: zone.grid === false ? false : undefined, ambient: zone.ambient, sky: zone.sky, skyFrom: zone.skyFrom, entities },
+    { version: zone.version, id: zone.id, name: zone.name, neighbours: zone.neighbours, bounds: zone.bounds, grid: zone.grid === false ? false : undefined, ambient: zone.ambient, sky: zone.sky, skyFrom: zone.skyFrom, backdrop: zone.backdrop, entities },
     null,
     2,
   );

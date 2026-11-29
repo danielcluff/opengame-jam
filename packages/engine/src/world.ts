@@ -12,7 +12,7 @@
 import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
 import { ZoneRuntime, estimateZoneBounds, type EntityInstance, type SurfaceInfo, type ZoneChange } from './zone/runtime';
-import type { Zone } from './zone/schema';
+import type { Zone, ZoneBackdrop } from './zone/schema';
 
 /** Key of an entity that `fromKey` refers to by `target`: "<zone>/<id>" as is, a bare id in fromKey's zone. */
 export function keyOfTarget(fromKey: string, target: string) {
@@ -231,11 +231,25 @@ export class World implements ZoneSet {
    */
   neighboursOf(z: ZoneRuntime) {
     const out = new Set(z.neighbours);
+    const bd = this.backdropOf(z.id);
+    if (bd) out.add(bd.zone);
     for (const l of z.linkedZones()) {
       out.add(l);
+      const lb = this.backdropOf(l);
+      if (lb) out.add(lb.zone);
       for (const n of this.zones.get(l)?.neighbours ?? this.zoneData(l)?.neighbours ?? []) if (n !== z.id) out.add(n);
     }
+    out.delete(z.id);
     return [...out];
+  }
+
+  /** A zone's backdrop (3D skybox): its own, or its `skyFrom` zone's. */
+  backdropOf(id: string): ZoneBackdrop | undefined {
+    const z = this.zones.get(id) ?? this.zoneData(id);
+    if (!z) return undefined;
+    if (z.backdrop) return z.backdrop;
+    if (!z.skyFrom) return undefined;
+    return (this.zones.get(z.skyFrom) ?? this.zoneData(z.skyFrom))?.backdrop;
   }
 
   private enter(zone: ZoneRuntime) {

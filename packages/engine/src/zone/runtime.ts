@@ -8,7 +8,7 @@ import { LineSegments2 } from 'three/addons/lines/webgpu/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, sharedNeonSurface, toonMaterial } from '../render/materials';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
-import { colorNumber, parseEntity, parseZone, ZoneSky as ZoneSkySchema, type Entity, type Zone, type ZoneSky } from './schema';
+import { colorNumber, parseEntity, parseZone, ZoneSky as ZoneSkySchema, ZoneBackdrop as ZoneBackdropSchema, type Entity, type Zone, type ZoneSky } from './schema';
 import { trimEdges, unionSolid, type UnionDef } from './union';
 
 export interface EntityInstance {
@@ -385,6 +385,10 @@ export class ZoneRuntime {
     return this.zoneMeta.skyFrom;
   }
 
+  get backdrop() {
+    return this.zoneMeta.backdrop;
+  }
+
   /** Other zones this zone's portals lead to (kept loaded while the player is here). */
   linkedZones(): string[] {
     const out = new Set<string>();
@@ -401,7 +405,8 @@ export class ZoneRuntime {
   }
 
   /** Change the zone's name or neighbours (editor). */
-  setMeta(patch: { name?: string; neighbours?: string[]; sky?: ZoneSky; skyFrom?: string | null }) {
+  setMeta(patch: { name?: string; neighbours?: string[]; sky?: ZoneSky; skyFrom?: string | null; backdrop?: unknown }) {
+    if (patch.backdrop !== undefined) this.zoneMeta.backdrop = patch.backdrop === null ? undefined : ZoneBackdropSchema.parse(patch.backdrop);
     if (patch.skyFrom !== undefined) {
       const id = patch.skyFrom?.trim() || undefined;
       if (id && !/^[a-z0-9-]+$/.test(id)) throw new Error(`invalid zone id "${id}"`);

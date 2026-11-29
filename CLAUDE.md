@@ -18,6 +18,11 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   both the game and editor cameras; `?post=0` turns it off. TSL materials: `neonSurface` (level geometry: dark base,
   world-space glowing grid, skate pulse), `toonMaterial` + `outlineMesh` (characters; `userData.flash` for hits).
   Live tuning: MCP `tuning_set { post: {...}, look: {...} }`.
+- Backdrops / 3D skyboxes (`render/backdrop.ts`, zone.json `backdrop {zone, origin, anchor, scale=16, fogScale=1}`):
+  miniature scenery in its own zone, rendered from the camera mapped into it (origin + (cam - anchor)/scale) into
+  `backdropTarget` before each view (main and portal views), shown as the sky background. Backdrop zones are never
+  drawn directly and stay loaded with the zones using them (`World.backdropOf`, shared by `skyFrom`). Fog distances
+  are in full-size meters. Starter: `gc-backdrop` (x -2000, crushers + data streams, not wired to a zone yet).
 - Sky groups: a zone's `skyFrom: "<zone id>"` uses that zone's sky and ambient light (joined zones sharing one look).
 - Sky and fog (`packages/engine/src/render/atmosphere.ts`): one TSL sky (`scene.backgroundNode`: gradient, horizon glow,
   sun disc with optional stripes) and one fog node (distance fog fading to the sky color in that direction, plus a low

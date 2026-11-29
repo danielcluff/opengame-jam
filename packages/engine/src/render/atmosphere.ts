@@ -6,7 +6,7 @@
 // Everything is uniforms: zones switch skies (zone.json `sky`) by blending values, never by recompiling shaders.
 
 import * as THREE from 'three/webgpu';
-import { Fn, abs, acos, cameraPosition, clamp, dot, exp, float, fract, max, mix, normalWorldGeometry, output, positionWorld, smoothstep, step, uniform, vec3, vec4 } from 'three/tsl';
+import { Fn, abs, acos, screenUV, texture, cameraPosition, clamp, dot, exp, float, fract, max, mix, normalWorldGeometry, output, positionWorld, smoothstep, step, uniform, vec3, vec4 } from 'three/tsl';
 import { rangeFogFactor } from 'three/tsl';
 import { colorNumber, type ZoneSky } from '../zone/schema';
 
@@ -126,12 +126,27 @@ const skyColor = (dir: N): N => {
 
 let installed = false;
 
+/**
+ * 3D skybox: render/backdrop.ts draws the backdrop scene into this each frame (before each view that has one) and
+ * switches it on; the sky background then shows it instead of the gradient.
+ */
+export const backdropTarget = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType });
+const backdropOn = uniform(0);
+/** Bound instead of the backdrop while it's off: a pass can't sample the target it's drawing into. */
+const noBackdrop = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+noBackdrop.needsUpdate = true;
+const backdropTex: N = texture(noBackdrop, screenUV);
+export function setBackdropOn(on: boolean) {
+  backdropOn.value = on ? 1 : 0;
+  backdropTex.value = on ? backdropTarget.texture : noBackdrop;
+}
+
 /** Put the sky and fog on the scene (once, before shader warm-up). */
 export function installAtmosphere(scene: THREE.Scene) {
   installed = true;
   scene.background = null;
   scene.fog = null;
-  scene.backgroundNode = skyColor(normalWorldGeometry.normalize());
+  scene.backgroundNode = mix(skyColor(normalWorldGeometry.normalize()), backdropTex.rgb, backdropOn);
   const fogNode = Fn(() => {
     const n = u.numbers;
     const dir: N = positionWorld.sub(cameraPosition).normalize();
