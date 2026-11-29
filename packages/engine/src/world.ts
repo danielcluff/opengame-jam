@@ -20,11 +20,6 @@ export function keyOfTarget(fromKey: string, target: string) {
 }
 
 /** Read access to entities in every loaded zone. */
-/** Zones kept loaded with this one: its `neighbours` and the zones its portals lead to. */
-function neighboursOf(z: ZoneRuntime) {
-  return [...z.neighbours, ...z.linkedZones()];
-}
-
 export interface ZoneSet {
   entities(): Iterable<EntityInstance>;
   get(key: string): EntityInstance | undefined;
@@ -227,7 +222,20 @@ export class World implements ZoneSet {
   }
 
   private requestNeighbours() {
-    for (const n of this.current ? neighboursOf(this.current) : []) void this.load(n);
+    for (const n of this.current ? this.neighboursOf(this.current) : []) void this.load(n);
+  }
+
+  /**
+   * Zones kept loaded with this one: its `neighbours`, the zones its portals lead to, and their neighbours (a
+   * portal view shows the target zone and the zones joined to it).
+   */
+  neighboursOf(z: ZoneRuntime) {
+    const out = new Set(z.neighbours);
+    for (const l of z.linkedZones()) {
+      out.add(l);
+      for (const n of this.zones.get(l)?.neighbours ?? this.zoneData(l)?.neighbours ?? []) if (n !== z.id) out.add(n);
+    }
+    return [...out];
   }
 
   private enter(zone: ZoneRuntime) {
@@ -272,7 +280,7 @@ export class World implements ZoneSet {
       }
     }
 
-    const needed = new Set<string>(this.current ? [this.current.id, ...neighboursOf(this.current)] : []);
+    const needed = new Set<string>(this.current ? [this.current.id, ...this.neighboursOf(this.current)] : []);
     for (const [id, slot] of this.slots) if (slot.zone.bounds().containsPoint(p)) needed.add(id);
     // Neighbours that aren't loaded (e.g. unloaded while the editor was open) load again
     for (const id of needed) if (!this.zones.has(id) && !this.fetching.has(id)) void this.load(id);

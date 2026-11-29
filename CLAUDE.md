@@ -18,6 +18,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   both the game and editor cameras; `?post=0` turns it off. TSL materials: `neonSurface` (level geometry: dark base,
   world-space glowing grid, skate pulse), `toonMaterial` + `outlineMesh` (characters; `userData.flash` for hits).
   Live tuning: MCP `tuning_set { post: {...}, look: {...} }`.
+- Sky groups: a zone's `skyFrom: "<zone id>"` uses that zone's sky and ambient light (joined zones sharing one look).
 - Sky and fog (`packages/engine/src/render/atmosphere.ts`): one TSL sky (`scene.backgroundNode`: gradient, horizon glow,
   sun disc with optional stripes) and one fog node (distance fog fading to the sky color in that direction, plus a low
   haze below `lowTop`). Per zone via zone.json `sky` (all fields optional; editor: select the zone row → "sky & fog");
@@ -29,6 +30,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   projectiles, drone bolts and enemies cross; the camera arm can reach through (`rig.through`: render from the
   exit side, view zone = exit zone). Portal targets stay loaded (no `neighbours` needed); zones only reachable by a
   portal from the view zone are hidden in the main view. Keep the space just past each portal plane walkable.
+  Hitscan and beams follow rays through portals (`Combat.castPath`; the aim maps the crosshair point back).
+  `viewDistance` (default 100 m): beyond it the opening is a flat fill in the target's horizon color (fades over
+  the last 20%). A portal view draws the exit zone and its `neighbours` (a joined group); those stay loaded too.
   Different from teleporters (pads). Test: `?zone=portal-test` (door → `synth-conduit/gate`).
 - Terrain (`terrain` entity, `zone/terrain.ts`): synthwave valley + mountains + main/cross chasms, `scale`, `lineWidth`
   (px, fat lines via `fatLineMaterial`). Test zone `synth-conduit` (x -800).

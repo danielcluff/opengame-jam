@@ -343,8 +343,10 @@ export class Combat {
     // Start the aim ray level with the player: ignore things between the shoulder camera and the player
     const skip = Math.max(0, muzzle.clone().sub(origin).dot(camDir));
     const from = origin.clone().addScaledVector(camDir, skip);
-    const hit = this.cast(from, camDir, 500);
-    let target = hit ? v3(hit.point) : from.clone().addScaledVector(camDir, 500);
+    // Through a portal, the point under the crosshair is mapped back to this side: the shot aims at where it
+    // appears, then follows the same bend through the portal
+    const path = this.castPath(from, camDir, 500);
+    let target = path.end.clone().applyMatrix4(path.toStart);
     // Zero Day cores aren't physics shapes, so the crosshair ray goes straight through them. If it
     // passes through one, aim at it: otherwise the shot (which leaves the shoulder, not the camera)
     // crosses the orb off-center because of parallax, and only hits when aiming at its left side.
@@ -374,6 +376,36 @@ export class Combat {
       remaining -= step;
     }
     return null;
+  }
+
+  /**
+   * `cast` that follows the ray through portals: up to a portal it's a normal cast; past it, the ray continues from
+   * the exit, turned with it. Returns the stopping hit, the segments travelled (tracers), the final direction (push),
+   * the end point and `toStart`, which maps points at the end back to the start's side of the portals.
+   */
+  private castPath(origin: THREE.Vector3, dir: THREE.Vector3, range: number, visit?: (hit: Hit, target: string | null) => 'stop' | 'continue') {
+    const o = origin.clone();
+    const d = dir.clone();
+    const segs: [THREE.Vector3, THREE.Vector3][] = [];
+    const toStart = new THREE.Matrix4();
+    let remaining = range;
+    for (let k = 0; ; k++) {
+      const crossing = k < 4 ? (this.portals?.cross(o, o.clone().addScaledVector(d, remaining)) ?? null) : null;
+      const len = crossing ? remaining * crossing.t : remaining;
+      const hit = this.cast(o, d, len, visit);
+      if (hit || !crossing) {
+        const end = hit ? v3(hit.point) : o.clone().addScaledVector(d, len);
+        segs.push([o.clone(), end.clone()]);
+        return { hit, segs, dir: d, end, toStart };
+      }
+      const at = o.clone().addScaledVector(d, len);
+      segs.push([o.clone(), at.clone()]);
+      o.copy(at).applyMatrix4(crossing.link.xf);
+      d.applyQuaternion(crossing.link.turn);
+      o.addScaledVector(d, 0.01); // just past the exit plane, so it doesn't cross straight back
+      remaining -= len + 0.01;
+      toStart.multiply(new THREE.Matrix4().copy(crossing.link.xf).invert());
+    }
   }
 
   private shapeOwner(shape: number): string | 'dead' | null {
@@ -604,7 +636,7 @@ export class Combat {
     const dir = this.spread(aimDir, w.spread);
     const pierced: string[] = [];
     const piercedHits: Hit[] = [];
-    const hit = this.cast(muzzle, dir, w.range, (h, target) => {
+    const path = this.castPath(muzzle, dir, w.range, (h, target) => {
       if (target && w.pierce) {
         pierced.push(target);
         piercedHits.push(h);
@@ -612,25 +644,27 @@ export class Combat {
       }
       return 'stop';
     });
-    const end = hit ? v3(hit.point) : muzzle.clone().addScaledVector(dir, w.range);
+    const { hit, end } = path;
     if (w.pierce) {
-      // Railgun through a Zero Day core: combo detonation
-      const orb = this.orbOnRay(muzzle, dir, end.distanceTo(muzzle));
-      if (orb) this.detonateBfg(orb.p, orb.p.pos.clone(), true);
+      // Railgun through a Zero Day core: combo detonation (each straight piece of the path)
+      for (const [a, b] of path.segs) {
+        const orb = this.orbOnRay(a, b.clone().sub(a).normalize(), b.distanceTo(a));
+        if (orb) this.detonateBfg(orb.p, orb.p.pos.clone(), true);
+      }
     }
     if (w.pierce) {
       // Push every body the beam passed through (before damage: breaking a prop destroys its body)
-      for (const h of piercedHits) this.pushBody(h, dir, w.push);
+      for (const h of piercedHits) this.pushBody(h, path.dir, w.push);
       for (const id of pierced) this.damage(id, w.damage);
     }
     if (hit) {
       const target = this.targetOfHit(hit);
       // Push first: props are targets too, and a hit that breaks one destroys its body
-      this.pushBody(hit, dir, w.push);
+      this.pushBody(hit, path.dir, w.push);
       if (target) this.damage(target, w.damage);
       else this.vfx.burst(end, 0.25, w.color, 0.15);
     }
-    this.vfx.line(muzzle, end, w.color, w.pierce ? 0.7 : 0.06, w.pierce ? 1 : 0.6);
+    for (const [a, b] of path.segs) this.vfx.line(a, b, w.color, w.pierce ? 0.7 : 0.06, w.pierce ? 1 : 0.6);
     this.sfx.play(w.pierce ? 'heavy' : 'shoot');
   }
 
@@ -795,9 +829,8 @@ export class Combat {
 
   private beam(w: BeamDef) {
     const { muzzle, dir } = this.aim(w);
-    const hit = this.cast(muzzle, dir, w.range);
-    const end = hit ? v3(hit.point) : muzzle.clone().addScaledVector(dir, w.range);
-    this.vfx.line(muzzle, end, w.color, 0.06);
+    const { hit, segs } = this.castPath(muzzle, dir, w.range);
+    for (const [a, b] of segs) this.vfx.line(a, b, w.color, 0.06);
     const first = hit ? this.targetOfHit(hit) : null;
     if (!first) return;
     this.damage(first, w.damage);

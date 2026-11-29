@@ -203,6 +203,11 @@ export const PortalEntity = z.object({
   type: z.literal('portal'),
   size: z.tuple([z.number().positive(), z.number().positive()]).default([4, 6]),
   target: z.string().default(''),
+  /**
+   * Farther than this (m) the far side isn't rendered: the opening shows the target zone's horizon color, like
+   * fully fogged distance. The view fades into that over the last fifth of the distance.
+   */
+  viewDistance: z.number().positive().default(100),
 });
 
 /** Bézier anchor for curve ramps. `in`/`out` are handle offsets from `p`; zero handles = straight. */
@@ -635,6 +640,11 @@ export const Zone = z.object({
   /** Ambient (hemisphere) light while the player is in this zone. Omitted: the default blue sky / purple ground. */
   ambient: z.object({ sky: Color, ground: Color }).optional(),
   sky: ZoneSky.optional(),
+  /**
+   * Use another zone's sky and ambient light (a group of joined zones sharing one look, e.g. an area and its boss
+   * arena): its id. Walking between zones with the same sky changes nothing.
+   */
+  skyFrom: z.string().regex(/^[a-z0-9-]+$/).optional(),
   entities: z.array(Entity),
 });
 export type Zone = z.infer<typeof Zone>;
@@ -701,7 +711,7 @@ export function serializeZone(zone: Zone): string {
     return out;
   });
   const json = JSON.stringify(
-    { version: zone.version, id: zone.id, name: zone.name, neighbours: zone.neighbours, bounds: zone.bounds, grid: zone.grid === false ? false : undefined, ambient: zone.ambient, sky: zone.sky, entities },
+    { version: zone.version, id: zone.id, name: zone.name, neighbours: zone.neighbours, bounds: zone.bounds, grid: zone.grid === false ? false : undefined, ambient: zone.ambient, sky: zone.sky, skyFrom: zone.skyFrom, entities },
     null,
     2,
   );

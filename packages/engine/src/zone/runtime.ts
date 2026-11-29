@@ -381,6 +381,10 @@ export class ZoneRuntime {
     return this.zoneMeta.sky;
   }
 
+  get skyFrom() {
+    return this.zoneMeta.skyFrom;
+  }
+
   /** Other zones this zone's portals lead to (kept loaded while the player is here). */
   linkedZones(): string[] {
     const out = new Set<string>();
@@ -397,7 +401,13 @@ export class ZoneRuntime {
   }
 
   /** Change the zone's name or neighbours (editor). */
-  setMeta(patch: { name?: string; neighbours?: string[]; sky?: ZoneSky }) {
+  setMeta(patch: { name?: string; neighbours?: string[]; sky?: ZoneSky; skyFrom?: string | null }) {
+    if (patch.skyFrom !== undefined) {
+      const id = patch.skyFrom?.trim() || undefined;
+      if (id && !/^[a-z0-9-]+$/.test(id)) throw new Error(`invalid zone id "${id}"`);
+      if (id === this.id) throw new Error('a zone cannot take its sky from itself');
+      this.zoneMeta.skyFrom = id;
+    }
     if (patch.name !== undefined) this.zoneMeta.name = patch.name;
     if (patch.sky !== undefined) this.zoneMeta.sky = Object.keys(patch.sky).length ? ZoneSkySchema.parse(patch.sky) : undefined;
     if (patch.neighbours !== undefined) {

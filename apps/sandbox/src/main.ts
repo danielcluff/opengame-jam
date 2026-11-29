@@ -44,28 +44,40 @@ async function main() {
   const DEFAULT_AMBIENT = { sky: 0x6688ff, ground: 0x110022 };
   const ambient = new THREE.HemisphereLight(DEFAULT_AMBIENT.sky, DEFAULT_AMBIENT.ground, 1.2);
   scene.add(ambient);
-  let ambientZone: ZoneRuntime | null | undefined; // starts with the default light
-  /** Zones can set their own ambient light (zone.json `ambient`). */
+  /** Where a zone's look (sky, fog, ambient light) comes from: itself, or the zone named by its `skyFrom` (a group). */
+  const lookOf = (z: ZoneRuntime | null | undefined) => {
+    if (!z?.skyFrom) return { id: z?.id ?? null, sky: z?.sky, ambient: z?.ambient };
+    const src = world.zones.get(z.skyFrom) ?? world.zoneData(z.skyFrom);
+    return { id: z.skyFrom, sky: src?.sky, ambient: src?.ambient };
+  };
+  let ambientKey: string | undefined; // starts with the default light
+  /** Zones can set their own ambient light (zone.json `ambient`, or their sky group's). */
   const applyAmbient = (z: ZoneRuntime | null | undefined) => {
-    if (z === ambientZone) return;
-    ambientZone = z;
-    const a = z?.ambient;
+    const look = lookOf(z);
+    const key = JSON.stringify(look.ambient ?? null);
+    if (key === ambientKey) return;
+    ambientKey = key;
+    const a = look.ambient;
     ambient.color.setHex(a ? colorNumber(a.sky) : DEFAULT_AMBIENT.sky);
     ambient.groundColor.setHex(a ? colorNumber(a.ground) : DEFAULT_AMBIENT.ground);
   };
   let skyZone: ZoneRuntime | null | undefined;
   let skyKey = '';
   /** Zones set their own sky and fog (zone.json `sky`); blends when the zone changes, at once on the first frame. */
+  let skySource: string | null = null;
   const applySky = (z: ZoneRuntime | null | undefined) => {
-    const key = JSON.stringify(z?.sky ?? null);
-    if (z === skyZone && key === skyKey) return;
-    const first = skyZone === undefined;
-    const zoneChanged = z !== skyZone;
-    // Through a portal the view is continuous, so its sky switches at once too
-    const viaPortal = !!z && !!skyZone && portals.links.some((l) => (l.zone === skyZone!.id && l.exitZone === z.id) || (l.zone === z.id && l.exitZone === skyZone!.id));
+    const look = lookOf(z);
+    const key = JSON.stringify(look.sky ?? null);
+    const prev = skyZone;
     skyZone = z;
+    if (prev !== undefined && look.id === skySource && key === skyKey) return;
+    const first = prev === undefined;
+    const edit = look.id === skySource; // same sky edited (or a zone of the same group): at once
+    // Through a portal the view is continuous, so its sky switches at once too
+    const viaPortal = !!z && !!prev && portals.links.some((l) => (l.zone === prev.id && l.exitZone === z.id) || (l.zone === z.id && l.exitZone === prev.id));
+    skySource = look.id;
     skyKey = key;
-    setSky(resolveSky(z?.sky), first || !zoneChanged || viaPortal ? 0 : 1.5); // edits apply at once
+    setSky(resolveSky(look.sky), first || edit || viaPortal ? 0 : 1.5);
   };
   const sun = new THREE.DirectionalLight(0xffffff, 1.5);
   sun.position.set(30, 60, 20);
@@ -158,7 +170,14 @@ async function main() {
       ray: () => {
         rig.update(player.position, player.horizontalSpeed);
         camera.updateMatrixWorld();
-        return { origin: camera.position.clone(), dir: camera.getWorldDirection(new THREE.Vector3()) };
+        const origin = camera.position.clone();
+        const dir = camera.getWorldDirection(new THREE.Vector3());
+        if (rig.through) {
+          // The camera looks back at the player through a portal: aim from the player's side of it
+          origin.applyMatrix4(rig.through.xf.clone().invert());
+          dir.applyQuaternion(rig.through.turn.clone().invert());
+        }
+        return { origin, dir };
       },
       pitch: () => rig.pitch,
     },
@@ -380,8 +399,14 @@ async function main() {
     document.body.classList.toggle('stowed', combat.stowed);
     document.body.classList.toggle('underwater', world.waterAt(camera.position) !== null);
     // Zones only reachable through a portal from here aren't drawn directly (they're seen through it)
-    const hidden = new Set(viewZone ? portals.links.filter((l) => l.zone === viewZone.id && l.exitZone !== viewZone.id && !viewZone.neighbours.includes(l.exitZone)).map((l) => l.exitZone) : []);
-    portalViews.update(camera, portals.links, world.zones.values(), (z) => !hidden.has(z.id), (id) => resolveSky(world.zones.get(id)?.sky));
+    // (and the zones joined to those: a portal leads into a whole group)
+    const joined = (id: string) => new Set([id, ...(world.zones.get(id)?.neighbours ?? [])]);
+    const hidden = new Set<string>();
+    if (viewZone) {
+      for (const l of portals.links) if (l.zone === viewZone.id) for (const id of joined(l.exitZone)) hidden.add(id);
+      for (const id of joined(viewZone.id)) hidden.delete(id);
+    }
+    portalViews.update(camera, portals.links, world.zones.values(), (z) => !hidden.has(z.id), (id) => resolveSky(lookOf(world.zones.get(id)).sky), joined);
     post.render(camera);
   }
 

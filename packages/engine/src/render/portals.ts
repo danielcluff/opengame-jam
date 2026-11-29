@@ -7,10 +7,19 @@
 // One level deep: portals inside a portal view are not drawn.
 
 import * as THREE from 'three/webgpu';
-import { screenUV, texture } from 'three/tsl';
+import { mix, screenUV, texture, uniform } from 'three/tsl';
 import type { PortalLink } from '../zone/portal';
 import type { ZoneRuntime } from '../zone/runtime';
 import { withSky, type SkySettings } from './atmosphere';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type N = any;
+const BLACK = new THREE.Color(0, 0, 0);
+/** Per portal mesh: the color its view fades to (the target's horizon) and how far it has faded (0..1). */
+const fadeColor: N = (uniform(new THREE.Color()) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.portalColor as THREE.Color | undefined) ?? BLACK);
+const fadeAmount: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.portalFade as number | undefined) ?? 0);
+/** Share of `viewDistance` over which a view fades out. */
+const FADE_BAND = 0.2;
 
 interface Slot {
   rt: THREE.RenderTarget;
@@ -37,18 +46,24 @@ export const portalTuning = {
 
 export class PortalRenderer {
   private slots: Slot[] = [];
+  /** Portals too far to render, or past maxViews: a flat fill in the target's horizon color. */
+  private distant: THREE.MeshBasicNodeMaterial;
 
   constructor(
     private renderer: THREE.WebGPURenderer,
     private scene: THREE.Scene,
   ) {
     for (let i = 0; i < 2; i++) this.slots.push(this.makeSlot());
+    this.distant = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
+    this.distant.colorNode = fadeColor;
+    this.distant.fog = false;
+    this.distant.userData.shared = true;
   }
 
   private makeSlot(): Slot {
     const rt = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType });
     const material = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
-    material.colorNode = texture(rt.texture, screenUV);
+    material.colorNode = mix(texture(rt.texture, screenUV), fadeColor, fadeAmount);
     material.fog = false;
     material.userData.shared = true;
     return { rt, material, camera: new THREE.PerspectiveCamera() };
@@ -56,7 +71,7 @@ export class PortalRenderer {
 
   /** A mesh per view material, for shader warm-up. */
   warmupMeshes() {
-    return this.slots.map((s) => new THREE.Mesh(new THREE.PlaneGeometry(1, 1), s.material));
+    return [...this.slots.map((s) => s.material), this.distant].map((m) => new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m));
   }
 
   /**
@@ -69,6 +84,8 @@ export class PortalRenderer {
     zones: Iterable<ZoneRuntime>,
     mainVisible: (zone: ZoneRuntime) => boolean,
     skyOf: (zoneId: string) => SkySettings,
+    /** Zones drawn in a view of this exit zone (it and the zones physically joined to it). */
+    viewZones: (exitZone: string) => Set<string>,
   ) {
     for (const link of links) link.mesh.visible = false;
     const zoneList = [...zones];
@@ -78,17 +95,25 @@ export class PortalRenderer {
     camera.updateMatrixWorld();
     projView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(projView, camera.coordinateSystem);
-    const visible: { link: PortalLink; d: number }[] = [];
+    const visible: { link: PortalLink; d: number; sky: SkySettings }[] = [];
     for (const link of links) {
       if (!link.mesh.parent?.parent?.visible) continue; // its zone isn't drawn in this view
       const [w, h] = link.def.size;
       box.setFromCenterAndSize(center.set(0, 0, 0), new THREE.Vector3(w, h, 0.4)).applyMatrix4(link.matrix);
       if (!frustum.intersectsBox(box)) continue;
-      visible.push({ link, d: box.distanceToPoint(camera.position) });
+      const d = box.distanceToPoint(camera.position);
+      const sky = skyOf(link.exitZone);
+      const ud = link.mesh.userData;
+      ((ud.portalColor as THREE.Color | undefined) ?? (ud.portalColor = new THREE.Color())).setHex(sky.horizon);
+      ud.portalFade = THREE.MathUtils.smoothstep(d, link.def.viewDistance * (1 - FADE_BAND), link.def.viewDistance);
+      link.mesh.material = this.distant;
+      link.mesh.visible = true;
+      if (d < link.def.viewDistance) visible.push({ link, d, sky });
     }
     visible.sort((x, y) => x.d - y.d);
     const n = Math.min(visible.length, portalTuning.maxViews, this.slots.length);
     if (n === 0) return;
+    for (const { link } of visible) link.mesh.visible = false; // not in each other's views
 
     this.renderer.getDrawingBufferSize(size).multiplyScalar(portalTuning.resolution).floor();
     const prevTarget = this.renderer.getRenderTarget();
@@ -96,9 +121,10 @@ export class PortalRenderer {
       const { link } = visible[i];
       const slot = this.slots[i];
       if (slot.rt.width !== size.x || slot.rt.height !== size.y) slot.rt.setSize(Math.max(1, size.x), Math.max(1, size.y));
-      const sky = skyOf(link.exitZone);
+      const { sky } = visible[i];
       const vcam = this.virtualCamera(slot.camera, camera, link, sky.fogFar);
-      for (const z of zoneList) z.root.visible = z.id === link.exitZone;
+      const shown = viewZones(link.exitZone);
+      for (const z of zoneList) z.root.visible = z.id !== link.zone && shown.has(z.id);
       withSky(sky, () => {
         this.renderer.setRenderTarget(slot.rt);
         this.renderer.render(this.scene, vcam);
@@ -107,7 +133,7 @@ export class PortalRenderer {
     }
     this.renderer.setRenderTarget(prevTarget);
     for (const z of zoneList) z.root.visible = mainVisible(z);
-    for (let i = 0; i < n; i++) visible[i].link.mesh.visible = true;
+    for (const { link } of visible) link.mesh.visible = true;
   }
 
   /** The main camera carried through the link, with its near plane on the exit portal's plane. */

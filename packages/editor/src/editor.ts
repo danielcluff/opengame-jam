@@ -1676,6 +1676,26 @@ export class Editor {
   private renderSkySection(el: HTMLElement, zone: ZoneRuntime) {
     const mk = (tag: string, cls: string, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
     el.append(mk('div', 'ed-insp-type', 'sky & fog'));
+    {
+      const row = mk('div', 'ed-row');
+      const input = Object.assign(document.createElement('input'), { type: 'text', value: zone.skyFrom ?? '', placeholder: '(its own)', title: 'Share another zone\'s sky and ambient light (a group of joined zones): its id' });
+      input.onchange = () => {
+        try {
+          zone.setMeta({ skyFrom: input.value || null });
+          this.renderZoneInspector(el);
+        } catch (e) {
+          this.toast(String(e), true);
+        }
+      };
+      const f = mk('div', 'ed-field');
+      f.append(input);
+      row.append(mk('div', 'ed-label', 'sky from'), f);
+      el.append(row);
+    }
+    if (zone.skyFrom) {
+      el.append(mk('div', 'ed-muted', `Uses ${zone.skyFrom}'s sky: edit it there.`));
+      return;
+    }
     const set = (key: string, value: number | string | undefined) => {
       const sky: Record<string, unknown> = { ...(zone.sky ?? {}) };
       if (value === undefined) delete sky[key];
