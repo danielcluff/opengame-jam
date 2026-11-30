@@ -82,6 +82,11 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   gates open, teleporters appear, triggers fire once met. A teleporter `target` of `zone/id` in an unloaded zone
   travels there (arena-1's `exit-hub` → `hub/return-pad`). Saved in localStorage (`ogj-save-v1`): completed arenas,
   fired once-only triggers, the Ink story state. `?save=off` / `?save=new`. MCP: progress_state/set/reset.
+- Checkpoints (`packages/game/src/checkpoints.ts`): `checkpoint` = invisible box (editor-only, green) whose `spawn` is a
+  `checkpointSpawn` id in its zone; walking in makes it active and deaths respawn there (its yaw). Last one walked
+  through wins; entering a zone with its own `spawn` (`World.checkpoint`) falls back to that spawn until a checkpoint
+  there is reached (coming back restores it). Not saved across reloads. Palette "Checkpoint" adds a linked pair.
+  `__sandbox.checkpoints`, MCP `player_state.checkpoint`.
 - Tutorial prompts (`packages/game/src/tutorial/`): keycap + label overlay (`keycaps("WASD")`, `"1-8 / Wheel"`, `LMB`/`RMB`/
   `Wheel`/`Mouse` icons). The `START` sequence plays at game start, 2 at a time; each goes away when done (or times out).
   `PROMPTS` holds the definitions; keep their keys in step with the input handlers in `apps/sandbox/src/main.ts`. Teach

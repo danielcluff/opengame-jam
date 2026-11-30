@@ -57,6 +57,8 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'accelZone', label: 'Accel zone' },
   { type: 'dynamicBox', label: 'Crate' },
   { type: 'spawn', label: 'Spawn' },
+  { type: 'checkpoint', label: 'Checkpoint' },
+  { type: 'checkpointSpawn', label: 'Checkpoint spawn' },
   { type: 'killPlane', label: 'Kill plane' },
   { type: 'dummy', label: 'Dummy' },
   { type: 'pickup', label: 'Pickup' },
@@ -783,8 +785,23 @@ export class Editor {
         def = { position: at(0.5) };
         break;
       case 'spawn':
+      case 'checkpointSpawn':
         def = { position: at(0.05), rotation: [0, yawDeg, 0] };
         break;
+      case 'checkpoint': {
+        // The trigger box plus its respawn point a few meters ahead of it, facing on (move either one after)
+        const spawnId = zone.uniqueId(`${id}-spawn`);
+        const ahead = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).multiplyScalar(5).add(p);
+        const box = parseEntity({ id, type, position: at(2), rotation: [0, yawDeg, 0], spawn: spawnId });
+        const spawn = parseEntity({ id: spawnId, type: 'checkpointSpawn', position: [r2(ahead.x), r2(ahead.y + 0.05), r2(ahead.z)], rotation: [0, yawDeg, 0] });
+        this.history.apply([
+          { kind: 'set', id, before: null, after: box },
+          { kind: 'set', id: spawnId, before: null, after: spawn },
+        ]);
+        this.select(id);
+        this.toast(`Added ${id} → ${spawnId}`);
+        return;
+      }
       case 'dummy':
         def = { position: at(0.02), rotation: [0, yawDeg + 180, 0] };
         break;

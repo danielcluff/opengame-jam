@@ -1,0 +1,93 @@
+// Checkpoints (zone entities): walking into a `checkpoint` box makes it the active one, and dying respawns
+// the player at its linked `checkpointSpawn` (or `spawn`). The last checkpoint walked through wins.
+// Zones with their own `spawn` are checkpoints too (World.checkpoint, set when entering one): a checkpoint
+// entity only counts while the zone checkpoint is still the one it was reached under, so walking on into
+// the next zone with a spawn goes back to that zone's spawn, and coming back restores it.
+
+import * as THREE from 'three/webgpu';
+import { eulerQuat, type Entity, type World } from '@game/engine';
+import type { Player } from './pmove';
+
+type CheckpointDef = Extract<Entity, { type: 'checkpoint' }>;
+
+const tmp = new THREE.Vector3();
+
+export class Checkpoints {
+  /** Key of the active checkpoint ("<zone>/<id>") and the zone checkpoint it was reached under. */
+  active: { key: string; zoneCheckpoint: string | null } | null = null;
+  private inside = new Set<string>();
+  private warned = new Set<string>();
+  /** A new checkpoint became active (HUD notice). */
+  onReached?: (key: string) => void;
+
+  constructor(
+    private world: World,
+    private player: Player,
+  ) {}
+
+  tick() {
+    const p = this.player.position;
+    const c = this.player.capsule;
+    const now = new Set<string>();
+    for (const { key, def } of this.world.entities()) {
+      if (def.type !== 'checkpoint') continue;
+      // Capsule center in checkpoint space, against the box grown by the capsule (as dialogue triggers)
+      tmp.set(p.x - def.position[0], p.y + (c.c1.y + c.c2.y) / 2 - def.position[1], p.z - def.position[2]).applyQuaternion(eulerQuat(def.rotation).invert());
+      const [w, h, l] = def.size;
+      const r = c.radius;
+      if (Math.abs(tmp.x) > w / 2 + r || Math.abs(tmp.y) > h / 2 + 0.9 || Math.abs(tmp.z) > l / 2 + r) continue;
+      now.add(key);
+      if (this.inside.has(key)) continue;
+      if (!this.spawnOf(key, def)) continue; // not linked to a spawn: nothing to respawn at
+      const fresh = this.active?.key !== key || this.active.zoneCheckpoint !== this.zoneCheckpoint();
+      this.active = { key, zoneCheckpoint: this.zoneCheckpoint() };
+      if (fresh) this.onReached?.(key);
+    }
+    this.inside = now;
+  }
+
+  /** Where to respawn: the active checkpoint's spawn, or null (use the zone's spawn). */
+  spawnPoint(): { position: THREE.Vector3; yaw: number } | null {
+    const a = this.active;
+    if (!a || a.zoneCheckpoint !== this.zoneCheckpoint()) return null;
+    const def = this.defOf(a.key);
+    const spawn = def?.type === 'checkpoint' ? this.spawnOf(a.key, def) : undefined;
+    if (!spawn) return null;
+    return { position: new THREE.Vector3(...spawn.position), yaw: THREE.MathUtils.degToRad(spawn.rotation[1]) };
+  }
+
+  /** Forget the active checkpoint (travel, new game). */
+  reset() {
+    this.active = null;
+    this.inside.clear();
+  }
+
+  state() {
+    return { active: this.active?.key ?? null, inUse: this.spawnPoint() !== null, zoneCheckpoint: this.zoneCheckpoint() };
+  }
+
+  private zoneCheckpoint() {
+    return this.world.checkpoint?.id ?? null;
+  }
+
+  /** Current definition of an entity by key, loaded or not (streamed-out zones keep their data). */
+  private defOf(key: string): Entity | undefined {
+    const loaded = this.world.get(key);
+    if (loaded) return loaded.def;
+    const slash = key.indexOf('/');
+    return this.world.zoneData(key.slice(0, slash))?.entities.find((e) => e.id === key.slice(slash + 1));
+  }
+
+  private spawnOf(key: string, def: CheckpointDef) {
+    if (!def.spawn) return this.warn(key, `checkpoint ${key} has no spawn`);
+    const target = this.defOf(`${key.slice(0, key.indexOf('/'))}/${def.spawn}`);
+    if (!target || (target.type !== 'checkpointSpawn' && target.type !== 'spawn')) return this.warn(key, `checkpoint ${key}: no checkpointSpawn "${def.spawn}" in its zone`);
+    return target;
+  }
+
+  private warn(key: string, msg: string): undefined {
+    if (!this.warned.has(key)) console.warn(`[checkpoints] ${msg}`);
+    this.warned.add(key);
+    return undefined;
+  }
+}

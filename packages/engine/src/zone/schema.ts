@@ -274,6 +274,26 @@ export const SpawnEntity = z.object({
   type: z.literal('spawn'),
 });
 
+/**
+ * Checkpoint: an invisible box (centered on position, `size` = full extents, rotated). When the player walks in,
+ * it becomes the active checkpoint: from then on dying respawns them at its `spawn` (the id of a
+ * `checkpointSpawn` or `spawn` in the same zone), facing that spawn's direction. The last checkpoint walked
+ * through wins. Entering another zone with its own `spawn` goes back to that zone's spawn until a checkpoint
+ * there is reached.
+ */
+export const CheckpointEntity = z.object({
+  ...base,
+  type: z.literal('checkpoint'),
+  spawn: z.string().default(''),
+  size: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]).default([6, 4, 6]),
+});
+
+/** Where a checkpoint respawns the player (feet on position, facing its yaw). Not a zone's start point. */
+export const CheckpointSpawnEntity = z.object({
+  ...base,
+  type: z.literal('checkpointSpawn'),
+});
+
 /** Weapon ids (shared by pickups here and the weapon definitions in packages/game). */
 export const WEAPON_IDS = [
   'disintegrator',
@@ -570,6 +590,8 @@ export const Entity = z.discriminatedUnion('type', [
   JumpPadEntity,
   AccelZoneEntity,
   SpawnEntity,
+  CheckpointEntity,
+  CheckpointSpawnEntity,
   KillPlaneEntity,
   DummyEntity,
   PickupEntity,

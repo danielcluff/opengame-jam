@@ -206,6 +206,9 @@ export type ZoneChange =
 // it's first drawn (a hitch when a zone streams in), and these come from a small palette.
 /** Editor color of patrol helpers (waypoints, patrol volumes, their links). */
 const PATROL_COLOR = 0xffaa33;
+/** Editor color of checkpoints and checkpoint spawns. */
+const CHECKPOINT_COLOR = 0x40ff90;
+const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 const matCache = new Map<string, THREE.Material>();
 function cachedMat<T extends THREE.Material>(key: string, make: () => T): T {
@@ -491,7 +494,7 @@ export class ZoneRuntime {
     this._bounds = undefined;
     this.waterDirty = true;
     const t = this.entities.get(c.id)?.def.type;
-    if (t === 'waypoint' || t === 'patrolVolume' || t === 'enemySpawn' || t === 'enemy' || t === 'boss' || this.patrolIds.has(c.id) || (c.kind === 'rename' && this.patrolIds.has(c.from))) this.updatePatrolLinks();
+    if (t === 'waypoint' || t === 'patrolVolume' || t === 'checkpoint' || t === 'checkpointSpawn' || t === 'spawn' || t === 'enemySpawn' || t === 'enemy' || t === 'boss' || this.patrolIds.has(c.id) || (c.kind === 'rename' && this.patrolIds.has(c.from))) this.updatePatrolLinks();
     for (const fn of this.listeners) fn(c);
   }
 
@@ -792,15 +795,16 @@ export class ZoneRuntime {
     }
     this.patrolIds.clear();
     const pts: number[] = [];
-    const link = (from: Entity, to: string) => {
+    const link = (from: Entity, to: string, types: readonly string[] = ['waypoint', 'patrolVolume']) => {
       const target = to ? this.entities.get(to)?.def : undefined;
-      if (!target || (target.type !== 'waypoint' && target.type !== 'patrolVolume')) return;
+      if (!target || !types.includes(target.type)) return;
       pts.push(...from.position, ...target.position);
       this.patrolIds.add(from.id).add(to);
     };
     for (const { def } of this.entities.values()) {
       if (def.type === 'waypoint') link(def, def.next);
       else if (def.type === 'enemySpawn' || def.type === 'enemy' || def.type === 'boss') link(def, def.patrol);
+      else if (def.type === 'checkpoint') link(def, def.spawn, ['checkpointSpawn', 'spawn']);
     }
     if (!pts.length) return;
     const geo = new THREE.BufferGeometry();
@@ -1014,6 +1018,34 @@ export class ZoneRuntime {
             group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), chevronMat));
           }
         }
+        return { def, object: place(group), shapes: [] };
+      }
+      case 'checkpointSpawn': {
+        // Editor-only: a green ring with an arrow along the facing (local -Z)
+        const color = CHECKPOINT_COLOR;
+        const group = new THREE.Group();
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.6, 32).rotateX(-Math.PI / 2), cachedMat('cpRing', () => new THREE.MeshBasicMaterial({ color, toneMapped: false })));
+        ring.position.y = 0.02;
+        const arrow = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([v3(0, 0.03, 0), v3(0, 0.03, -1.4), v3(-0.3, 0.03, -1.05), v3(0, 0.03, -1.4), v3(0.3, 0.03, -1.05)]),
+          cachedMat('cpLine', () => new THREE.LineBasicMaterial({ color, toneMapped: false })),
+        );
+        group.add(ring, arrow);
+        group.userData.editorOnly = true;
+        group.visible = this._editorView;
+        return { def, object: place(group), shapes: [] };
+      }
+      case 'checkpoint': {
+        // Editor-only: the trigger volume
+        const color = CHECKPOINT_COLOR;
+        const [w, h, l] = def.size;
+        const box = new THREE.BoxGeometry(w, h, l);
+        const group = new THREE.Group();
+        const volume = new THREE.Mesh(box, cachedMat('cpVolume', () => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));
+        volume.add(new THREE.LineSegments(new THREE.EdgesGeometry(box), cachedMat('cpLine', () => new THREE.LineBasicMaterial({ color, toneMapped: false }))));
+        group.add(volume);
+        group.userData.editorOnly = true;
+        group.visible = this._editorView;
         return { def, object: place(group), shapes: [] };
       }
       case 'spawn': {

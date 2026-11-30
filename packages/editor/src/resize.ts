@@ -34,6 +34,7 @@ export function sizeSpec(def: Entity): SizeSpec | null {
     case 'dynamicBox':
     case 'accelZone':
     case 'patrolVolume':
+    case 'checkpoint':
     case 'dialogueTrigger': {
       const [w, h, l] = def.size;
       return {

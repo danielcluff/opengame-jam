@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { Checkpoints, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 
 const TICK = 1 / 120;
@@ -157,8 +157,16 @@ async function main() {
   // Companion: lazily keeps company in a ring around the player; conversations stage it (dialogue/stage.ts)
   const companion = new Companion(physics, NO_ENEMIES);
   scene.add(companion.object);
+  // Checkpoints: the last `checkpoint` box walked through sets where dying respawns you (packages/game/src/checkpoints.ts)
+  const checkpoints = new Checkpoints(world, player);
+  const checkpointNote = document.getElementById('checkpoint-note')!;
+  checkpoints.onReached = () => {
+    checkpointNote.classList.remove('show');
+    void checkpointNote.offsetWidth; // restart the CSS animation
+    checkpointNote.classList.add('show');
+  };
   const respawn = () => {
-    const s = world.spawnPoint();
+    const s = checkpoints.spawnPoint() ?? world.spawnPoint();
     player.teleport(s.position);
     rig.yaw = s.yaw;
     companion.snap(player.position, rig.yaw);
@@ -345,6 +353,7 @@ async function main() {
     bosses.tick(TICK);
     dialogue.tick(TICK);
     if (storyOn) triggers.tick();
+    checkpoints.tick();
     gates.tick();
     barks.tick();
     meleePress = false;
@@ -563,6 +572,7 @@ async function main() {
   /** Start over in another zone: unloads everything else. The caller places the player. */
   async function travelTo(id: string) {
     await world.start(id);
+    checkpoints.reset();
     editZoneId = id;
     editor?.attachZone(zone(), true);
     editor?.zonesChanged();
@@ -700,6 +710,7 @@ async function main() {
     airAccel: player.airAccelNow,
     yaw: rig.yaw,
     pitch: rig.pitch,
+    checkpoint: checkpoints.state(),
   });
 
   const combatState = () => ({
@@ -1005,6 +1016,7 @@ async function main() {
       rig,
       tuning,
       world,
+      checkpoints,
       get zone() {
         return zone();
       },
