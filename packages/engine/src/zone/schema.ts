@@ -266,6 +266,11 @@ export const SurfRampEntity = v.object({
    * bends the view on its own (a lens per tile). lines: thin stripes along the ramp. clear: just the warped sheet.
    */
   texture: v.optional(v.picklist(['hex', 'hexLens', 'lines', 'clear']), 'hex'),
+  /**
+   * Glass only (sheet textures): how fast the distortion drifts on its own. 0 = fixed to the glass, so it only
+   * shifts as you move past it.
+   */
+  drift: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
   color: v.optional(Color, 0xff00ff),
 });
 

@@ -3,8 +3,8 @@
 // sheen. The edges are separate glowing rails (sharedGlowSurface).
 //
 // Distortion: by default the glass is one sheet: the view behind shifts with the face's tilt plus a smooth,
-// low-frequency warp (Perlin noise over the surface), so it wobbles as you move past, the same everywhere on the
-// sheet. The pattern is painted on and doesn't bend the view. `hexLens` instead makes every hex tile its own lens.
+// low-frequency warp (Perlin noise over the surface), fixed to the glass so it wobbles as you move past, the same
+// everywhere on the sheet (a ramp's `drift` > 0 also animates it). The pattern is painted on and doesn't bend the view. `hexLens` instead makes every hex tile its own lens.
 //
 // How: the material is transparent, so it draws after every opaque thing; its first draw in a render copies the
 // color buffer drawn so far (three's viewportTexture: one copy per render target per render; every variant samples
@@ -57,8 +57,6 @@ export const glassLook = {
   warp: uniform(0.8),
   /** Sheet glass: size of the warp's ripples (m). */
   warpSize: uniform(5),
-  /** Sheet glass: how fast the warp drifts (0 = still; it still shimmers as you move). */
-  warpSpeed: uniform(0.15),
   /** hexLens: how strongly each tile bends the view. */
   lens: uniform(0.7),
   /** Fraction of the light behind that gets through (the rest is the tinted body). */
@@ -138,7 +136,9 @@ export function sharedGlassSurface(opts: { skate?: boolean; texture?: GlassTextu
     } else {
       // One sheet: tilt plus a smooth two-octave warp over the surface
       const q: N = uvq.div(glassLook.warpSize);
-      const t: N = time.mul(glassLook.warpSpeed);
+      // Drift per ramp (surfRamp `drift`, userData.glassDrift; 0 = fixed to the glass, it only shifts as you move)
+      const drift: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.glassDrift as number | undefined) ?? 0);
+      const t: N = time.mul(drift);
       const w: N = mx_noise_vec3(vec3(q.x, q.y, t)).xy.add(mx_noise_vec3(vec3(q.x.mul(2.3), q.y.mul(2.3), t.add(7.1))).xy.mul(0.4));
       dir = normalView.xy.mul(0.4).add(w.mul(glassLook.warp));
       if (texture === 'hex') {

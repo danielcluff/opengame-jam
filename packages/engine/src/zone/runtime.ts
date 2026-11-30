@@ -933,6 +933,7 @@ export class ZoneRuntime {
         if (def.shader === 'glass') {
           // Glass body (see render/glass.ts) with glowing rails along its edges; edge lines outline the end caps
           mesh = this.withEdges(new THREE.Mesh(g.render, sharedGlassSurface({ skate, texture: def.texture })), color);
+          mesh.userData.glassDrift = def.drift;
           const rails = setGlow(new THREE.Mesh(g.rails, sharedGlowSurface()), color, RAIL_GLOW);
           rails.raycast = () => {};
           mesh.add(rails);
