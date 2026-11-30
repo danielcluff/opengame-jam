@@ -73,6 +73,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'dialogueTrigger', label: 'Dialogue' },
   { type: 'teleporter', label: 'Teleporter' },
   { type: 'portal', label: 'Portal' },
+  { type: 'sun', label: 'Sun' },
   { type: 'gate', label: 'Gate' },
   { type: 'door', label: 'Door' },
   { type: 'switch', label: 'Switch' },
@@ -875,6 +876,10 @@ export class Editor {
       case 'portal':
         // Standing on the floor, facing the view. Set `target` ("zone/id") to its partner, and the partner's to this.
         def = { position: at(3), rotation: [0, yawDeg, 0], size: [4, 6] };
+        break;
+      case 'sun':
+        // Facing the view, a little ahead. Put a portal in its middle with `fade: clear`.
+        def = { position: at(40), rotation: [0, yawDeg, 0] };
         break;
       case 'teleporter': {
         // A linked pair, side by side (move the second one where it should go). Same facing, so you exit as you entered.

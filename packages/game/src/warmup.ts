@@ -21,6 +21,8 @@ import {
   sharedGlassSurface,
   sharedGlowSurface,
   hazeSurface,
+  setSun,
+  sunMaterial,
   sharedHologramSurface,
   sharedNeonSurface,
   sharedWaterMaterial,
@@ -118,6 +120,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
   add(setGlow(new THREE.Mesh(cyl, sharedGlowSurface()), 0xffffff, 2));
   add(setGlow(new THREE.Mesh(box, sharedGlowSurface()), 0xffffff, 2));
   add(new THREE.Mesh(box, hazeSurface())); // terrain lake: the closed ravine below it
+  add(setSun(new THREE.Mesh(box, sunMaterial()), { top: 0xffffff, bottom: 0xffffff, glow: 1, stripes: 4 })); // zone `sun` discs
   add(setGlow(new THREE.Mesh(box, sharedHologramSurface()), 0xffffff, 1));
   add(new THREE.Mesh(triGeo, sharedWaterMaterial()));
 

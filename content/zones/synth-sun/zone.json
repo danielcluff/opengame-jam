@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "id": "synth-sun",
+  "name": "Synth Conduit (sun test)",
+  "neighbours": [],
+  "ambient": {
+    "sky": "#ff6aa8",
+    "ground": "#1a0016"
+  },
+  "sky": {
+    "zenith": "#12061f",
+    "horizon": "#b02a68",
+    "ground": "#2a0a1e",
+    "horizonGlow": 0.6,
+    "zenithHeight": 0.45,
+    "sunTop": "#ff8a5c",
+    "sunBottom": "#ff2d7a",
+    "sunYaw": 0,
+    "sunElevation": 9,
+    "sunSize": 0,
+    "sunBrightness": 0.95,
+    "sunGlow": 0,
+    "fogNear": 120,
+    "fogFar": 1000,
+    "fogStrength": 0.85,
+    "lowColor": "#ff4f8a",
+    "lowTop": -1,
+    "lowBottom": -25,
+    "lowStrength": 0.9
+  },
+  "entities": [
+    {
+      "id": "terrain",
+      "type": "terrain",
+      "position": [-3200, 0, 0],
+      "scale": 1.5,
+      "length": 2400,
+      "cell": 10,
+      "seed": 2,
+      "crossWidth": 40,
+      "crossWander": 15,
+      "crossErosion": 10,
+      "chasmFloor": false,
+      "lineWidth": 3,
+      "lake": true,
+      "lakeLevel": -10,
+      "lakeGlow": 1.4
+    },
+    {
+      "id": "hub",
+      "type": "portal",
+      "position": [-3200.25, 100, 1595.25],
+      "size": [10, 8],
+      "target": "hub/hub-canyon",
+      "viewAngle": 45,
+      "fade": "clear"
+    },
+    {
+      "id": "spawn",
+      "type": "spawn",
+      "position": [-3245, 15, 420]
+    },
+    {
+      "id": "kill",
+      "type": "killPlane",
+      "position": [-3200, -110, 0],
+      "size": [450, 1050]
+    },
+    {
+      "id": "surf-ramp",
+      "type": "surfRamp",
+      "position": [-3200.5, 20.25, 1599.25],
+      "points": [
+        { "p": [0, 70, 0], "in": [0, 20.333, 3], "out": [0, -20.333, -3] },
+        { "p": [9.75, -8.75, -29], "in": [-10.25, 10.25, 16], "out": [10.25, -10.25, -16] },
+        { "p": [70.25, -5.25, -145], "in": [-2.5, -0.583, 47.5], "out": [2.5, 0.583, -47.5] },
+        { "p": [23, 4.5, -215.5], "in": [21.75, -3.25, 10.25], "out": [-21.75, 3.25, -10.25] }
+      ],
+      "texture": "clear",
+      "color": "#90a6fe"
+    },
+    {
+      "id": "surf-ramp-2",
+      "group": "group",
+      "type": "surfRamp",
+      "position": [-3240.76, -3.25, 1363.984],
+      "rotation": [0, 25, 0],
+      "points": [
+        { "p": [0, 14, 0], "in": [8.875, 4.25, 34.092], "out": [-8.875, -4.25, -34.092] },
+        { "p": [21.515, 13.5, -72.151], "in": [-16.956, -4.25, 13.884], "out": [16.956, 4.25, -13.884] },
+        { "p": [118.317, 34.25, -102.869], "in": [-28.058, -1.75, 12.846], "out": [28.058, 1.75, -12.846] }
+      ],
+      "profile": "oneSided",
+      "side": "right",
+      "texture": "clear",
+      "color": "#d9d9d9"
+    },
+    {
+      "id": "accel-zone",
+      "group": "group",
+      "type": "accelZone",
+      "position": [-3240.89, 15.092, 1357.404],
+      "rotation": [-7.49, 39.15, -59.85],
+      "size": [12, 4, 10],
+      "speed": 40
+    },
+    {
+      "id": "sun",
+      "type": "sun",
+      "position": [-3200, 70, -1700],
+      "radius": 60
+    },
+    {
+      "id": "sun-gate",
+      "type": "portal",
+      "position": [-3200, 70, -1699.7],
+      "rotation": [0, 180, 0],
+      "size": [10, 8],
+      "target": "portal-test/door",
+      "viewDistance": 150,
+      "viewAngle": 40,
+      "fade": "clear"
+    }
+  ]
+}

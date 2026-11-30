@@ -28,7 +28,7 @@ export class PadSystem {
     private gravity: () => number,
   ) {}
 
-  /** Returns 'killed' if the player passed through a kill plane this tick. */
+  /** Returns 'killed' if the player passed through a kill plane (or a burning sun) this tick. */
   tick(player: Player, dt: number): 'killed' | null {
     // Portals first: the rest of this tick happens on the far side
     const lift = (player.capsule.c1.y + player.capsule.c2.y) / 2;
@@ -57,6 +57,19 @@ export class PadSystem {
           const x = a.x + (b.x - a.x) * t,
             z = a.z + (b.z - a.z) * t;
           if (Math.abs(x) <= def.size[0] / 2 && Math.abs(z) <= def.size[1] / 2) return 'killed';
+        }
+        continue;
+      }
+      if (def.type === 'sun') {
+        // Burning up: the body's center passed through the disc (crossing a portal in it happened first, above)
+        if (!def.burn) continue;
+        const qInv = eulerQuat(def.rotation).invert();
+        const origin = new THREE.Vector3(...def.position);
+        const a = new THREE.Vector3(player.prevPosition.x, player.prevPosition.y + lift, player.prevPosition.z).sub(origin).applyQuaternion(qInv);
+        const b = new THREE.Vector3(feet.x, feet.y + lift, feet.z).sub(origin).applyQuaternion(qInv);
+        if (a.z !== b.z && a.z > 0 !== b.z > 0) {
+          const t = a.z / (a.z - b.z);
+          if (Math.hypot(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t) <= def.radius) return 'killed';
         }
         continue;
       }

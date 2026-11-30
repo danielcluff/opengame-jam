@@ -8,6 +8,7 @@ import { FLAG_PATTERN } from './conditions';
 import { LineSegments2 } from 'three/addons/lines/webgpu/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { hazeSurface } from '../render/atmosphere';
+import { setSun, sunMaterial } from '../render/sun';
 import { RAIL_GLOW, sharedGlassSurface } from '../render/glass';
 import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, sharedNeonSurface, toonMaterial } from '../render/materials';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
@@ -941,10 +942,21 @@ export class ZoneRuntime {
           g.rails.dispose();
           mesh = this.withEdges(new THREE.Mesh(g.render, this.material(color, skate)), color);
         }
+        if (!def.solid) return { def, object: place(mesh), shapes: [] };
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0 });
         if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: def.surface });
         return { def, object: place(mesh), body, shapes: shape >= 0 ? [shape] : [] };
+      }
+      case 'sun': {
+        // No collider: the game burns a player who passes through it (pads.ts)
+        const mesh = setSun(new THREE.Mesh(new THREE.CircleGeometry(def.radius, 96), sunMaterial()), {
+          top: colorNumber(def.top),
+          bottom: colorNumber(def.bottom),
+          glow: def.glow,
+          stripes: def.stripes,
+        });
+        return { def, object: place(mesh), shapes: [] };
       }
       case 'terrain': {
         const color = colorNumber(def.color);

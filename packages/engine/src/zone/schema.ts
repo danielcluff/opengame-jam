@@ -219,6 +219,35 @@ export const PortalEntity = v.object({
    * fully fogged distance. The view fades into that over the last fifth of the distance.
    */
   viewDistance: v.optional(v.pipe(v.number(), v.gtValue(0)), 100),
+  /**
+   * Seen more than this many degrees off straight on, the opening fades out (over the last 10°): looking at a
+   * floating window from far below or the side shows the fade instead of the far zone at a steep angle. 90 = never.
+   */
+  viewAngle: v.optional(v.pipe(v.number(), v.minValue(10), v.maxValue(90)), 90),
+  /**
+   * What a faded opening (too far, or past viewAngle) shows: horizon = the target zone's horizon color, color =
+   * `fadeColor`, clear = nothing (whatever is behind the portal shows through, e.g. a `sun` disc).
+   */
+  fade: v.optional(v.picklist(['horizon', 'color', 'clear']), 'horizon'),
+  fadeColor: v.optional(Color, 0xff8a5c),
+});
+
+/**
+ * Sun: a glowing striped disc in the world (local XY plane, facing -Z and +Z), like the sky's sun but with real
+ * size and parallax: put a portal in its middle (portal `fade: clear`) for a doorway that looks like it's in the sun.
+ * Not lit, not fogged. `burn`: a player passing through the disc dies and respawns (the portal is crossed first).
+ */
+export const SunEntity = v.object({
+  ...base,
+  type: v.literal('sun'),
+  radius: v.optional(v.pipe(v.number(), v.gtValue(0)), 40),
+  top: v.optional(Color, 0xff8a5c),
+  bottom: v.optional(Color, 0xff2d7a),
+  /** Brightness (× colors; > 1 blooms). */
+  glow: v.optional(v.pipe(v.number(), v.minValue(0)), 1.3),
+  /** Horizontal gaps across the lower half, wider toward the bottom (0 = none). */
+  stripes: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(20)), 6),
+  burn: v.optional(v.boolean(), true),
 });
 
 /** Bézier anchor for surf ramps. `in`/`out` are handle offsets from `p`; zero handles = straight. */
@@ -271,6 +300,8 @@ export const SurfRampEntity = v.object({
    * shifts as you move past it.
    */
   drift: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
+  /** false = no collider: seen but passed through (a ledge you can't land on). */
+  solid: v.optional(v.boolean(), true),
   color: v.optional(Color, 0xff00ff),
 });
 
@@ -635,6 +666,7 @@ export const Entity = v.variant('type', [
   DialogueTriggerEntity,
   TeleporterEntity,
   PortalEntity,
+  SunEntity,
   GateEntity,
   DoorEntity,
   SwitchEntity,

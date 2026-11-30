@@ -12,6 +12,7 @@ import * as THREE from 'three/webgpu';
 import { mix, screenUV, texture, uniform } from 'three/tsl';
 import type { PortalLink } from '../zone/portal';
 import type { ZoneRuntime } from '../zone/runtime';
+import { colorNumber } from '../zone/schema';
 import { viewFar, withSky, type SkySettings } from './atmosphere';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -24,6 +25,8 @@ const fadeAmount: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: T
 const CAP_DEPTH = 0.15;
 /** Share of `viewDistance` over which a view fades out. */
 const FADE_BAND = 0.2;
+/** Degrees over which a view fades out before its `viewAngle`. */
+const ANGLE_BAND = 10;
 
 /**
  * Start a new view within the frame. three refreshes per-frame node data (light colors, instance matrices) once per
@@ -39,6 +42,8 @@ export function newView(renderer: THREE.WebGPURenderer) {
 interface Slot {
   rt: THREE.RenderTarget;
   material: THREE.MeshBasicNodeMaterial;
+  /** The same view for portals that fade to clear: see-through as it fades. */
+  clear: THREE.MeshBasicNodeMaterial;
   camera: THREE.PerspectiveCamera;
 }
 
@@ -91,12 +96,17 @@ export class PortalRenderer {
     material.colorNode = mix(texture(rt.texture, screenUV), fadeColor, fadeAmount);
     material.fog = false;
     material.userData.shared = true;
-    return { rt, material, camera: new THREE.PerspectiveCamera() };
+    const clear = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false });
+    clear.colorNode = texture(rt.texture, screenUV);
+    clear.opacityNode = (fadeAmount as N).oneMinus();
+    clear.fog = false;
+    clear.userData.shared = true;
+    return { rt, material, clear, camera: new THREE.PerspectiveCamera() };
   }
 
   /** A mesh per view material, for shader warm-up. */
   warmupMeshes() {
-    return [...this.slots.map((s) => s.material), this.distant].map((m) => new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m));
+    return [...this.slots.flatMap((s) => [s.material, s.clear]), this.distant].map((m) => new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m));
   }
 
   /**
@@ -131,12 +141,23 @@ export class PortalRenderer {
       const d = box.distanceToPoint(camera.position);
       const sky = skyOf(link.exitZone);
       const ud = link.mesh.userData;
-      ((ud.portalColor as THREE.Color | undefined) ?? (ud.portalColor = new THREE.Color())).setHex(sky.horizon);
-      ud.portalFade = THREE.MathUtils.smoothstep(d, link.def.viewDistance * (1 - FADE_BAND), link.def.viewDistance);
+      const def = link.def;
+      ((ud.portalColor as THREE.Color | undefined) ?? (ud.portalColor = new THREE.Color())).setHex(def.fade === 'color' ? colorNumber(def.fadeColor) : sky.horizon);
+      // Faded by distance, and by how far off straight on it's seen (viewAngle)
+      let fade = THREE.MathUtils.smoothstep(d, def.viewDistance * (1 - FADE_BAND), def.viewDistance);
+      if (def.viewAngle < 90) {
+        normal.set(0, 0, 1).transformDirection(link.matrix);
+        center.setFromMatrixPosition(link.matrix).sub(camera.position);
+        const off = THREE.MathUtils.radToDeg(Math.acos(Math.min(1, Math.abs(normal.dot(center)) / Math.max(center.length(), 1e-6))));
+        fade = Math.max(fade, THREE.MathUtils.smoothstep(off, def.viewAngle - ANGLE_BAND, def.viewAngle));
+      }
+      ud.portalFade = fade;
+      // Fading to clear: nothing shows until its view is rendered (then it's drawn see-through as it fades)
+      ud.portalClear = def.fade === 'clear';
       link.mesh.material = this.distant;
-      link.mesh.visible = true;
+      link.mesh.visible = !ud.portalClear;
       this.updateCap(link, camera);
-      if (d < link.def.viewDistance) visible.push({ link, d, sky });
+      if (fade < 1) visible.push({ link, d, sky });
     }
     visible.sort((x, y) => x.d - y.d);
     const n = Math.min(visible.length, portalTuning.maxViews, this.slots.length);
@@ -161,13 +182,20 @@ export class PortalRenderer {
         this.renderer.render(this.scene, vcam);
       });
       KEEP_ALL();
-      link.mesh.material = slot.material;
+      const view = link.mesh.userData.portalClear ? slot.clear : slot.material;
+      link.mesh.material = view;
+      link.mesh.userData.portalRendered = true;
       const cap = link.mesh.userData.cap as THREE.Mesh | undefined;
-      if (cap) cap.material = slot.material;
+      if (cap) cap.material = view;
     }
     this.renderer.setRenderTarget(prevTarget);
     for (const z of zoneList) z.root.visible = mainVisible(z);
-    for (const { link } of visible) link.mesh.visible = true;
+    // Past maxViews: a flat fill, or nothing for portals that fade to clear
+    for (const { link } of visible) {
+      const ud = link.mesh.userData;
+      link.mesh.visible = !!ud.portalRendered || !ud.portalClear;
+      ud.portalRendered = false;
+    }
   }
 
   /**
