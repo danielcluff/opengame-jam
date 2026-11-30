@@ -11,10 +11,16 @@
 //   - It stays out of the middle of the view: spots there are avoided, and if it sits in the center of the screen
 //     for a moment it moves aside. If it still fills a big part of the screen (camera swings past it) it fades out,
 //     and moves aside if that lasts.
+//
+// Portals: it lives in the player's frame, as if portals weren't there (so it keeps its place beside you). When a
+// portal lies between it and the player, it is drawn on the far side of that portal (portalBody, see doorways.ts),
+// and its line of sight follows the portal. When the player walks through, it's carried through with them (carry).
 
 import * as THREE from 'three/webgpu';
 import { assets } from './assets';
-import { pbrCharacterMaterial } from '@game/engine';
+import { pbrCharacterMaterial, type PortalIndex, type PortalLink } from '@game/engine';
+import { objectBody, type PortalBody } from './doorways';
+import { yawOf } from './pads';
 import modelUrl from '../../../art/characters/companion-sentinel-game.glb?url';
 import type { Physics, Vec3 } from '@game/box3d-wasm';
 
@@ -112,6 +118,10 @@ export class Companion {
   private dodgeLeft = 0;
   /** Player velocity, smoothed (so a jump or strafe flick doesn't yank it). */
   private playerVel = new THREE.Vector3();
+  /** Player's chest this frame (what it's anchored to across portals). */
+  private anchor = new THREE.Vector3();
+  /** See-through portals (line of sight follows them). */
+  portals?: PortalIndex;
 
   constructor(
     private physics?: Physics,
@@ -193,12 +203,54 @@ export class Companion {
   }
 
   /**
+   * The player went through a portal: take it along (everything maps through the link, so it keeps its place
+   * relative to the player; if it was still on the near side it now shows through the portal behind them).
+   */
+  carry(link: PortalLink) {
+    this.position.applyMatrix4(link.xf);
+    this.velocity.applyQuaternion(link.turn);
+    this.playerVel.applyQuaternion(link.turn);
+    const turn = yawOf(link.turn);
+    this.yaw += turn;
+    this.frameYaw += turn;
+    if (this.hold) {
+      this.hold.pos.applyMatrix4(link.xf);
+      this.hold.yaw += turn;
+    }
+    this.object.position.copy(this.position);
+    this.object.rotation.set(0, this.yaw, 0);
+  }
+
+  /** For Doorways (after update): drawn through a portal when one lies between it and the player. */
+  portalBody(): PortalBody {
+    const body = objectBody(this.object, MODEL_WIDTH * 0.6);
+    body.center.y += HEAD_Y;
+    body.anchor = this.anchor;
+    return body;
+  }
+
+  /** Nothing solid between a and b, following the ray through a portal on the way. */
+  private clear(a: THREE.Vector3, b: THREE.Vector3) {
+    if (!this.physics) return true;
+    const crossing = this.portals?.cross(a, b);
+    const ray = new THREE.Vector3();
+    if (!crossing) return !this.physics.raycast(a, ray.copy(b).sub(a), this.mask);
+    const at = a.clone().lerp(b, crossing.t);
+    if (this.physics.raycast(a, ray.copy(at).sub(a), this.mask)) return false;
+    const to = b.clone().applyMatrix4(crossing.link.xf);
+    const from = at.applyMatrix4(crossing.link.xf);
+    from.addScaledVector(ray.copy(to).sub(from).normalize(), 0.01); // just past the exit plane
+    return !this.physics.raycast(from, ray.copy(to).sub(from), this.mask);
+  }
+
+  /**
    * Per rendered frame (real time: it keeps floating while a conversation pauses the game).
    * `playerVel` is the player's velocity; `camera` the game camera (for staying out of view and fading).
    */
   update(dt: number, feet: Vec3, viewYaw: number, camera?: THREE.PerspectiveCamera, playerVel?: Vec3) {
     const c = companionTuning;
     this.t += dt;
+    this.anchor.set(feet.x, feet.y + 1, feet.z);
     if (!this.placed) this.snap(feet, viewYaw);
     if (playerVel) this.playerVel.lerp(tmp.set(playerVel.x, 0, playerVel.z), 1 - Math.exp(-4 * dt));
     const k = 1 - Math.exp(-c.accel * dt);
@@ -363,11 +415,7 @@ export class Companion {
         const dc = world.distanceTo(camera.position);
         if (dc < 3) score -= 4 * (1 - dc / 3); // right by the camera: it would fill the screen
       }
-      if (this.physics) {
-        const headPos = world.clone().setY(world.y + HEAD_Y);
-        const ray = headPos.sub(eye);
-        if (this.physics.raycast(eye, ray, this.mask)) continue; // a wall between them
-      }
+      if (!this.clear(eye, world.clone().setY(world.y + HEAD_Y))) continue; // a wall between them
       if (score > bestScore) {
         bestScore = score;
         best = cand;

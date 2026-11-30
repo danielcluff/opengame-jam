@@ -144,9 +144,12 @@ async function main() {
   const pads = new PadSystem(world, () => tuning.gravity);
   const doors = new DoorSystem(world); // sliding doors + wall switches (E)
   // Teleporters turn the view with the player (exit facing = entry facing relative to the teleporter)
-  pads.onTeleport = (yawDelta) => {
+  pads.onTeleport = (yawDelta, from, to) => {
     rig.yaw += yawDelta;
-    companion.snap(player.position, rig.yaw);
+    // Through a see-through portal the companion comes along (keeps its place beside you); teleporters snap it
+    const link = portals.links.find((l) => l.key === from && l.exitKey === to);
+    if (link) companion.carry(link);
+    else companion.snap(player.position, rig.yaw);
   };
   const rig = new ThirdPersonCamera(camera, physics);
   rig.mask = NO_ENEMIES;
@@ -175,7 +178,19 @@ async function main() {
   };
   // Companion: lazily keeps company in a ring around the player; conversations stage it (dialogue/stage.ts)
   const companion = new Companion(physics, NO_ENEMIES);
+  companion.portals = portals;
   scene.add(companion.object);
+  /** The game camera carried back through `link` (camera arm reaching through it) to the player's side. */
+  const backCam = new THREE.PerspectiveCamera();
+  backCam.matrixAutoUpdate = false;
+  const throughCamera = (cam: THREE.PerspectiveCamera, link: { xf: THREE.Matrix4 }) => {
+    cam.updateMatrixWorld();
+    backCam.copy(cam);
+    backCam.matrixWorld.copy(link.xf).invert().multiply(cam.matrixWorld);
+    backCam.matrixWorld.decompose(backCam.position, backCam.quaternion, backCam.scale);
+    backCam.matrixWorldInverse.copy(backCam.matrixWorld).invert();
+    return backCam;
+  };
   // Checkpoints: the last `checkpoint` box walked through sets where dying respawns you (packages/game/src/checkpoints.ts)
   const checkpoints = new Checkpoints(world, player);
   const checkpointNote = document.getElementById('checkpoint-note')!;
@@ -436,7 +451,9 @@ async function main() {
       camera.updateProjectionMatrix();
     }
     stage.render(lastFrameDt, ip, dialogue.current?.line ?? null, dialogue.playerName); // conversation camera
-    companion.update(lastFrameDt, ip, rig.yaw, camera, player.velocity);
+    // While the camera arm reaches through a portal, the companion (in the player's frame) judges the view from the
+    // camera carried back to the player's side
+    companion.update(lastFrameDt, ip, rig.yaw, rig.through ? throughCamera(camera, rig.through) : camera, player.velocity);
     combat.sfx.setListener({ x: ip.x, y: ip.y + cap.c2.y, z: ip.z }, camera.getWorldDirection(sfxForward)); // positional sound: heard at the player's head
     combat.render(lastFrameDt, camera);
     enemies.render(lastFrameDt);
@@ -462,7 +479,7 @@ async function main() {
     const skyOfZone = (id: string) => resolveSky(lookOf(world.zones.get(id)).sky);
     // Things standing in a portal: each view sees them on its side of it
     const sameSide = (a: string, b: string) => a === b || joined(a).has(b);
-    const bodies: PortalBody[] = [objectBody(playerMesh, (cap.c2.y - cap.c1.y) / 2 + cap.radius)];
+    const bodies: PortalBody[] = [objectBody(playerMesh, (cap.c2.y - cap.c1.y) / 2 + cap.radius), companion.portalBody()];
     combat.portalBodies(bodies);
     enemies.portalBodies(bodies);
     doorways.collect(portals, bodies);
