@@ -25,27 +25,36 @@
     {
       "id": "ramp-a",
       "name": "Main surf ramp",
-      "type": "ramp",
+      "type": "surfRamp",
       "position": [0, 0, -60],
-      "length": 80,
+      "points": [
+        { "p": [0, 0, -40] },
+        { "p": [0, 0, 40] }
+      ],
       "halfWidth": 6,
       "color": "#ff00ff"
     },
     {
       "id": "ramp-b",
       "name": "Raised surf ramp",
-      "type": "ramp",
+      "type": "surfRamp",
       "position": [30, 8, -60],
-      "length": 80,
+      "points": [
+        { "p": [0, 0, -40] },
+        { "p": [0, 0, 40] }
+      ],
       "halfWidth": 6,
       "color": "#00ffff"
     },
     {
       "id": "ramp-c",
-      "type": "ramp",
+      "type": "surfRamp",
       "position": [-30, 0, -40],
       "rotation": [0, 30, 0],
-      "length": 60,
+      "points": [
+        { "p": [0, 0, -30] },
+        { "p": [0, 0, 30] }
+      ],
       "halfWidth": 4,
       "angle": 50,
       "color": "#ffaa00"
@@ -53,7 +62,7 @@
     {
       "id": "curve-surf",
       "name": "Curved surf ramp: drop, turn, rise",
-      "type": "curveRamp",
+      "type": "surfRamp",
       "position": [82.5, 0, -12.25],
       "rotation": [0, -90, 0],
       "points": [
@@ -66,7 +75,7 @@
     {
       "id": "curve-path",
       "name": "Banked flat path",
-      "type": "curveRamp",
+      "type": "surfRamp",
       "position": [-60, 0, -20],
       "points": [
         { "p": [0, 6, 0], "out": [0, 0, -10] },
@@ -273,7 +282,7 @@
     },
     {
       "id": "curve-ramp",
-      "type": "curveRamp",
+      "type": "surfRamp",
       "position": [-40.75, -2.5, 0.5],
       "rotation": [0, 96.85, 0],
       "points": [
@@ -448,7 +457,7 @@
     {
       "id": "halfpipe",
       "name": "Skate halfpipe",
-      "type": "curveRamp",
+      "type": "surfRamp",
       "position": [-100, 0.5, 0],
       "points": [
         { "p": [0, 0, 20] },
@@ -503,7 +512,7 @@
     },
     {
       "id": "curve-ramp-2",
-      "type": "curveRamp",
+      "type": "surfRamp",
       "position": [-74, -2.75, 133.5],
       "rotation": [0, 45.67, 0],
       "points": [

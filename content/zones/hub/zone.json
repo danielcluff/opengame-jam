@@ -809,7 +809,7 @@
     {
       "id": "surf-lower",
       "group": "surf-lower",
-      "type": "curveRamp",
+      "type": "surfRamp",
       "position": [500, 64, 99.1],
       "points": [
         { "p": [-20.78, 0, -72], "out": [9.24, 0, -16] },
@@ -906,7 +906,7 @@
     {
       "id": "surf-upper",
       "group": "surf-upper",
-      "type": "curveRamp",
+      "type": "surfRamp",
       "position": [500, 100, 99.1],
       "points": [
         { "p": [-12.12, 0, -39], "out": [5.39, 0, -9.33] },

@@ -121,7 +121,7 @@ export const SKATE_PULSE = { spacing: 14, speed: 8.4 };
 
 /**
  * Level geometry material. `tint` is the entity's color. Skate surfaces need a `flow` vertex attribute
- * (distance along the surface in meters; see boxFlow / buildCurveRamp).
+ * (distance along the surface in meters; see boxFlow / buildSurfRamp).
  */
 export function neonSurface(tint: number | null, opts: NeonSurfaceOptions = {}) {
   const m = opts.matte ? new THREE.MeshLambertNodeMaterial() : new THREE.MeshStandardNodeMaterial();

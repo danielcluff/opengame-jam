@@ -1,4 +1,4 @@
-// Curve ramps: a chain of cubic Bézier segments (Figma-pen style anchors with in/out handles),
+// Surf ramps: a chain of cubic Bézier segments (Figma-pen style anchors with in/out handles),
 // with a cross-section swept along it.
 //
 // Frames: tangent T along the curve, right R = T × worldUp, up U = R × T, then banked by the
@@ -21,7 +21,7 @@ export interface CurvePointDef {
   roll: number;
 }
 
-export interface CurveRampParams {
+export interface SurfRampParams {
   points: CurvePointDef[];
   profile: 'surf' | 'oneSided' | 'flat' | 'halfpipe';
   side: 'left' | 'right';
@@ -171,7 +171,7 @@ export function sampleCurve(points: CurvePointDef[], resolution: number, closed 
 }
 
 /** Cross-section in (right, up) coordinates, ordered so swept quads face outward. */
-function profilePoints(p: CurveRampParams): [number, number][] {
+function profilePoints(p: SurfRampParams): [number, number][] {
   const hw = p.halfWidth;
   if (p.profile === 'flat') {
     return [
@@ -230,7 +230,7 @@ function profilePoints(p: CurveRampParams): [number, number][] {
  * Build the render geometry (hard edges between profile faces, smooth along the curve) and the
  * collision mesh (welded, CCW outward) in the entity's local space.
  */
-export function buildCurveRamp(p: CurveRampParams) {
+export function buildSurfRamp(p: SurfRampParams) {
   const loop = segmentCount(p.points, p.closed) === p.points.length;
   const samples = sampleCurve(p.points, p.resolution, p.closed);
   const S = samples.length;

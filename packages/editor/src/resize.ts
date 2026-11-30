@@ -2,8 +2,8 @@
 // opposite face stays put. Alt: both faces move (resize around the center). Ctrl: no snapping (default snaps
 // sizes to 0.25 m). Teleporters are always cubes, so any handle resizes all three axes.
 //
-// Supported: box, cylinder (height), door, crate (dynamicBox), ramp (width, length, and height via the side angle), accel zone,
-// dialogue trigger, kill plane (width and length), teleporter. Curve ramps use their own pen tool.
+// Supported: box, cylinder (height), door, crate (dynamicBox), accel zone,
+// dialogue trigger, kill plane (width and length), teleporter. Surf ramps use their own pen tool.
 
 import * as THREE from 'three/webgpu';
 import { eulerQuat, type Entity } from '@game/engine';
@@ -89,24 +89,6 @@ export function sizeSpec(def: Entity): SizeSpec | null {
         uniform: true,
         minSize: 1.5,
         fields: (a, b) => ({ size: r3(b.x - a.x) }),
-        origin: (a, b) => center(a, b).setY(a.y),
-      };
-    }
-    case 'ramp': {
-      const hw = def.halfWidth;
-      const h = hw * Math.tan(THREE.MathUtils.degToRad(def.angle));
-      return {
-        min: v(-hw, 0, -def.length / 2),
-        max: v(hw, h, def.length / 2),
-        axes: [0, 1, 2],
-        minSize: 0.25,
-        // Width keeps the side angle (so surfability doesn't change); the height handle changes the angle
-        fields: (a, b) => {
-          const halfWidth = (b.x - a.x) / 2;
-          const height = b.y - a.y;
-          const angle = height !== h ? THREE.MathUtils.radToDeg(Math.atan2(height, halfWidth)) : def.angle;
-          return { halfWidth: r3(halfWidth), length: r3(b.z - a.z), angle: Math.round(Math.min(89, Math.max(1, angle)) * 100) / 100 };
-        },
         origin: (a, b) => center(a, b).setY(a.y),
       };
     }

@@ -48,8 +48,7 @@ const SESSION_KEY = 'game-editor';
 const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'box', label: 'Box' },
   { type: 'cylinder', label: 'Cylinder' },
-  { type: 'ramp', label: 'Surf ramp' },
-  { type: 'curveRamp', label: 'Curve ramp' },
+  { type: 'surfRamp', label: 'Surf ramp' },
   { type: 'terrain', label: 'Terrain' },
   { type: 'jumpPad', label: 'Jump pad' },
   { type: 'accelZone', label: 'Accel zone' },
@@ -404,7 +403,7 @@ export class Editor {
   select(id: string | null) {
     if (id && !this.host.zone().entities.has(id)) throw new Error(`No entity "${id}"`);
     if (id !== null && id === this.selected && this.curve.hasControl) {
-      // Clicking the curve ramp itself while editing a point goes back to editing the whole ramp
+      // Clicking the surf ramp itself while editing a point goes back to editing the whole ramp
       this.curve.selectControl(null);
       return;
     }
@@ -711,10 +710,7 @@ export class Editor {
         // innerRadius > 0 makes a ring wall, arc < 360 a section of one (centered on its facing)
         def = { radius: 4, height: 1, position: at(0.5), rotation: [0, yawDeg, 0] };
         break;
-      case 'ramp':
-        def = { length: 30, halfWidth: 5, angle: 60, position: at(), rotation: [0, yawDeg, 0] };
-        break;
-      case 'curveRamp':
+      case 'surfRamp':
         // A drop, a turn and a rise: a starting shape to edit
         def = {
           position: at(),
@@ -1223,7 +1219,7 @@ export class Editor {
       if (hit) this.finishPick(new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z));
       return;
     }
-    if (this.curve.pick(this.raycaster)) return; // curve anchor/handle of the selected curve ramp
+    if (this.curve.pick(this.raycaster)) return; // curve anchor/handle of the selected surf ramp
     const zones = this.allZones();
     const hits = this.raycaster.intersectObjects(zones.map((z) => z.root), true);
     for (const h of hits) {
@@ -1614,7 +1610,7 @@ export class Editor {
       }
       el.append(row);
     }
-    if (def?.type === 'curveRamp') this.curve.renderSection(el);
+    if (def?.type === 'surfRamp') this.curve.renderSection(el);
   }
 
   private renderZoneInspector(el: HTMLElement) {

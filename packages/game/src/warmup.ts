@@ -10,12 +10,11 @@
 import * as THREE from 'three/webgpu';
 import {
   PROP_SURFACE,
-  buildCurveRamp,
+  buildSurfRamp,
   cylinderGeometry,
   edgeLines,
   outlineMesh,
   pickupVisual,
-  rampGeometry,
   setGlow,
   sharedGlowSurface,
   hazeSurface,
@@ -86,18 +85,20 @@ export function buildWarmup(s: WarmupSystems): () => void {
   dashed.computeLineDistances();
   add(dashed);
   add(new THREE.Mesh(geo(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)), sharedWaterMaterial()));
-  // Vertex layouts of the level's custom geometry (a pipeline depends on the attributes too): curve ramps
-  // (position, normal, flow), straight ramps (non-indexed position, normal), water (position, normal)
-  const curve = buildCurveRamp({
+  // Vertex layouts of the level's custom geometry (a pipeline depends on the attributes too): surf ramps
+  // (position, normal, flow), terrain and water (non-indexed position, normal)
+  const curve = buildSurfRamp({
     points: [{ p: [0, 0, 0], in: [0, 0, 0], out: [0, 0, 0], roll: 0 }, { p: [0, 0, -2], in: [0, 0, 0], out: [0, 0, 0], roll: 0 }],
     profile: 'flat', side: 'left', depth: 1, halfWidth: 1, angle: 45, thickness: 0.2, resolution: 1,
   });
   geo(curve.render);
   add(new THREE.Mesh(curve.render, sharedNeonSurface()));
   add(new THREE.Mesh(curve.render, sharedNeonSurface({ skate: true })));
-  add(new THREE.Mesh(geo(rampGeometry(2, 1, 50).render), sharedNeonSurface()));
+  const triGeo = geo(new THREE.BufferGeometry());
+  triGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 1, 1, 0, 0], 3));
+  triGeo.computeVertexNormals();
   // Terrain: non-indexed position + normal on the plain surface (its lines use the shared edge material)
-  add(new THREE.Mesh(geo(rampGeometry(2, 1, 50).render), sharedNeonSurface({ plain: true, matte: true })));
+  add(new THREE.Mesh(triGeo, sharedNeonSurface({ plain: true, matte: true })));
   add(terrainLines(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)]), 1.5, 0xffffff));
   // Cylinders (position, normal, indexed), neon and glowing; glowing boxes (light strips)
   const cyl = geo(cylinderGeometry(1, 0.5, 1, 270, 16).render);
@@ -109,10 +110,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
   add(setGlow(new THREE.Mesh(box, sharedGlowSurface()), 0xffffff, 2));
   add(new THREE.Mesh(box, hazeSurface())); // terrain lake: the closed ravine below it
   add(setGlow(new THREE.Mesh(box, sharedHologramSurface()), 0xffffff, 1));
-  const waterGeo = geo(new THREE.BufferGeometry());
-  waterGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 1, 1, 0, 0], 3));
-  waterGeo.computeVertexNormals();
-  add(new THREE.Mesh(waterGeo, sharedWaterMaterial()));
+  add(new THREE.Mesh(triGeo, sharedWaterMaterial()));
 
   // Translucent double-sided volumes (accel zones) with plain edge lines
   const vol = add(new THREE.Mesh(box, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));

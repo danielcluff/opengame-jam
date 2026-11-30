@@ -155,7 +155,7 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
   }
 
   // Derived hints
-  if (def.type === 'ramp') {
+  if (def.type === 'surfRamp' && (def.profile === 'surf' || def.profile === 'oneSided')) {
     const normalY = Math.cos((def.angle * Math.PI) / 180);
     el.append(
       div(

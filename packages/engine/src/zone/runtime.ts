@@ -2,7 +2,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
-import { buildCurveRamp } from './curve';
+import { buildSurfRamp } from './curve';
 import { buildTerrain } from './terrain';
 import { LineSegments2 } from 'three/addons/lines/webgpu/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
@@ -42,23 +42,6 @@ export function eulerQuat(rot: [number, number, number]) {
 }
 
 /** Triangular prism along Z. Sides rise at `angleDeg` from the ground to an apex ridge. */
-export function rampGeometry(length: number, halfWidth: number, angleDeg: number) {
-  const h = halfWidth * Math.tan(deg(angleDeg));
-  const L = length / 2;
-  const vertices = new Float32Array([
-    -halfWidth, 0, -L, 0, h, -L, halfWidth, 0, -L,
-    -halfWidth, 0, L, 0, h, L, halfWidth, 0, L,
-  ]);
-  // CCW seen from outside
-  const indices = new Int32Array([0, 3, 4, 0, 4, 1, 2, 1, 4, 2, 4, 5, 0, 1, 2, 3, 5, 4, 0, 2, 5, 0, 5, 3]);
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
-  geo.setIndex(new THREE.BufferAttribute(new Uint32Array(indices), 1));
-  const render = geo.toNonIndexed();
-  render.computeVertexNormals();
-  return { render, vertices, indices };
-}
-
 /**
  * Cylinder / ring / arc (see CylinderEntity), centered on the origin, axis Y. Render geometry has hard edges
  * between the caps and walls (smooth around the walls); the collider is the same surface with welded vertices.
@@ -291,13 +274,11 @@ export function estimateEntityBounds(defs: Iterable<Entity>, out = new THREE.Box
     const half =
       def.type === 'terrain'
         ? (Math.max(def.width, def.length) / 2) * def.scale
-        : def.type === 'curveRamp'
+        : def.type === 'surfRamp'
         ? Math.max(...def.points.flatMap((pt) => pt.p.map(Math.abs)))
         : 'size' in def && Array.isArray(def.size)
           ? Math.max(...def.size) / 2
-          : 'length' in def
-            ? def.length / 2
-            : 0;
+          : 0;
     const r = PENDING_PAD + half;
     tmp.min.fromArray(def.position).subScalar(r);
     tmp.max.fromArray(def.position).addScalar(r);
@@ -899,18 +880,9 @@ export class ZoneRuntime {
         if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: 'default' });
         return { def, object: place(mesh), body, shapes: shape >= 0 ? [shape] : [] };
       }
-      case 'ramp': {
+      case 'surfRamp': {
         const color = colorNumber(def.color);
-        const g = rampGeometry(def.length, def.halfWidth, def.angle);
-        const mesh = this.withEdges(new THREE.Mesh(g.render, this.material(color)), color);
-        const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
-        const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0 });
-        this.surfaces.set(shape, { entityId: def.id, surface: 'default' });
-        return { def, object: place(mesh), body, shapes: [shape] };
-      }
-      case 'curveRamp': {
-        const color = colorNumber(def.color);
-        const g = buildCurveRamp({ ...def, reverseFlow: def.flow === 'reverse' });
+        const g = buildSurfRamp({ ...def, reverseFlow: def.flow === 'reverse' });
         const mesh = this.withEdges(new THREE.Mesh(g.render, this.material(color, def.surface === 'skate')), color);
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0 });

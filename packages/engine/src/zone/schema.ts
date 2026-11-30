@@ -76,16 +76,6 @@ export const CylinderEntity = z.object({
   union: z.string().min(1).optional(),
 });
 
-/** Surf ramp: triangular prism along local Z. Sides at `angle` degrees; > ~46° is surfable. */
-export const RampEntity = z.object({
-  ...base,
-  type: z.literal('ramp'),
-  length: z.number().positive(),
-  halfWidth: z.number().positive(),
-  angle: z.number().gt(0).lt(90).default(60),
-  color: Color.default(0xff00ff),
-});
-
 /**
  * Jump pad. Modes:
  *   target: launches the player to land on `target` (world space), peaking `apex` meters above the
@@ -220,7 +210,7 @@ export const PortalEntity = z.object({
   viewDistance: z.number().positive().default(100),
 });
 
-/** Bézier anchor for curve ramps. `in`/`out` are handle offsets from `p`; zero handles = straight. */
+/** Bézier anchor for surf ramps. `in`/`out` are handle offsets from `p`; zero handles = straight. */
 export const CurvePoint = z.object({
   p: Vec3,
   in: Vec3.default([0, 0, 0]),
@@ -230,7 +220,7 @@ export const CurvePoint = z.object({
 });
 
 /**
- * Curve ramp: a cross-section swept along a chain of cubic Bézier segments (local space).
+ * Surf ramp: a cross-section swept along a chain of cubic Bézier segments (local space).
  * profile "surf": wedge with its base on the curve, sides at `angle` (> ~46° is surfable).
  * profile "oneSided": a single sloped slab (only one surfable face), `side` says which side of the
  *   curve direction it faces; the high edge runs along the curve, `thickness` is the slab depth.
@@ -238,9 +228,9 @@ export const CurvePoint = z.object({
  * profile "halfpipe": U channel with its floor on the curve: `halfWidth` to each lip, curved
  *   transitions of radius `depth` (walls are as tall as `depth`), `thickness` shell.
  */
-export const CurveRampEntity = z.object({
+export const SurfRampEntity = z.object({
   ...base,
-  type: z.literal('curveRamp'),
+  type: z.literal('surfRamp'),
   points: z.array(CurvePoint).min(2),
   profile: z.enum(['surf', 'oneSided', 'flat', 'halfpipe']).default('surf'),
   /** oneSided only: which side (relative to the curve direction) the surfable face is on. */
@@ -568,8 +558,7 @@ export const SwitchEntity = z.object({
 export const Entity = z.discriminatedUnion('type', [
   BoxEntity,
   CylinderEntity,
-  RampEntity,
-  CurveRampEntity,
+  SurfRampEntity,
   TerrainEntity,
   JumpPadEntity,
   AccelZoneEntity,

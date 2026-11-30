@@ -221,7 +221,7 @@ const loop = (id: string, a: number, rho: number, y: number, color: string, acce
     pts.push({ p: [r2(tIn[0]), 0, r2(tIn[1])], out: [r2(eIn.d[0] * k), 0, r2(eIn.d[1] * k)] });
     pts.push({ p: [r2(tOut[0]), 0, r2(tOut[1])], in: [r2(-eOut.d[0] * k), 0, r2(-eOut.d[1] * k)] });
   });
-  out.push({ id, group: id, type: 'curveRamp', position: [C[0], y, C[1]], points: pts, profile: 'surf', halfWidth: HW, angle: ANGLE, closed: true, color });
+  out.push({ id, group: id, type: 'surfRamp', position: [C[0], y, C[1]], points: pts, profile: 'surf', halfWidth: HW, angle: ANGLE, closed: true, color });
   // Accel zones spread along each straight, pushing along the travel direction.
   const half = Math.sqrt(3) * (a - rho); // half the straight's length
   edges.forEach((e) => {

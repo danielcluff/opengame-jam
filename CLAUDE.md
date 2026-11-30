@@ -95,8 +95,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   Multi-select: ⌘/Ctrl-click (outliner or viewport; Shift-click in the viewport too) toggles, Shift-click in the outliner
   selects a range; the gizmo moves them together, Group (⌘G) puts them in a `group` (⇧⌘G ungroups a selected group).
   MCP `editor_view` opens it and aims its camera, so `screenshot` can show a build from any angle.
-  Curve ramps (`curveRamp`): select one, click anchors/handles to edit, N = draw mode (click to add, drag for handles),
-  Alt-drag breaks a handle's mirror. "Close loop" joins the ends (`closed`). Resize handles (`resize.ts`, white cubes on the faces) on box, crate, ramp, accel zone,
+  Surf ramps (`surfRamp`, the only ramp type; glass body + glowing edge rails): select one, click anchors/handles to edit, N = draw mode (click to add, drag for handles),
+  Alt-drag breaks a handle's mirror. "Close loop" joins the ends (`closed`). Resize handles (`resize.ts`, white cubes on the faces) on box, crate, accel zone,
   dialogue trigger, kill plane and teleporter (always a cube): drag a face, the opposite face stays; Alt = both sides. End (or Snap ↓) drops the selection onto
   the surface below. Water (`water` entity, `zone/water.ts`): flood fill from its position at the surface height. Teleporters (`teleporter`,
   logic in `packages/game/src/pads.ts`): a cube (`size` = one edge, so it stays a cube) linked by `target` id; the

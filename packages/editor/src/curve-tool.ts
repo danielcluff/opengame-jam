@@ -1,6 +1,6 @@
-// Pen-style editing for curve ramps (Figma-like).
+// Pen-style editing for surf ramps (Figma-like).
 //
-//   - Selecting a curve ramp shows its anchors (white squares), handles (magenta dots) and spine.
+//   - Selecting a surf ramp shows its anchors (white squares), handles (magenta dots) and spine.
 //   - Click an anchor or handle to select it; the gizmo then moves just that control.
 //     Handles mirror their partner unless Alt is held (Alt breaks the tangent).
 //   - Draw mode (N): click to append an anchor, click-and-drag to pull out its handles.
@@ -21,7 +21,7 @@ import {
 import type { History } from './history';
 import { button } from './inspector';
 
-type CurveDef = Extract<Entity, { type: 'curveRamp' }>;
+type CurveDef = Extract<Entity, { type: 'surfRamp' }>;
 type Part = 'p' | 'in' | 'out';
 type Vec3 = [number, number, number];
 
@@ -68,7 +68,7 @@ export class CurveTool {
 
   private get def(): CurveDef | null {
     const d = this.entityId ? this.host.zone().entities.get(this.entityId)?.def : undefined;
-    return d?.type === 'curveRamp' ? d : null;
+    return d?.type === 'surfRamp' ? d : null;
   }
 
   private matrix(def: CurveDef) {
@@ -78,7 +78,7 @@ export class CurveTool {
   /** Call when the editor selection changes or the selected entity was edited. */
   sync(selected: string | null) {
     const def = selected ? this.host.zone().entities.get(selected)?.def : undefined;
-    const isCurve = def?.type === 'curveRamp';
+    const isCurve = def?.type === 'surfRamp';
     if (!isCurve || selected !== this.entityId) {
       this.control = null;
       if (!isCurve) this.drawing = false;
@@ -317,7 +317,7 @@ export class CurveTool {
     return true;
   }
 
-  /** Keyboard shortcuts while a curve ramp is selected. Returns true if handled. */
+  /** Keyboard shortcuts while a surf ramp is selected. Returns true if handled. */
   onKey(e: KeyboardEvent): boolean {
     if (!this.def) return false;
     if (e.code === 'KeyN') {
