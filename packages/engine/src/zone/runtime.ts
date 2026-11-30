@@ -7,6 +7,7 @@ import { buildTerrain } from './terrain';
 import { LineSegments2 } from 'three/addons/lines/webgpu/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { hazeSurface } from '../render/atmosphere';
+import { RAIL_GLOW, sharedGlassSurface } from '../render/glass';
 import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, sharedNeonSurface, toonMaterial } from '../render/materials';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
 import { colorNumber, parseEntity, parseZone, ZoneSky as ZoneSkySchema, ZoneBackdrop as ZoneBackdropSchema, type Entity, type Zone, type ZoneSky } from './schema';
@@ -883,7 +884,11 @@ export class ZoneRuntime {
       case 'surfRamp': {
         const color = colorNumber(def.color);
         const g = buildSurfRamp({ ...def, reverseFlow: def.flow === 'reverse' });
-        const mesh = this.withEdges(new THREE.Mesh(g.render, this.material(color, def.surface === 'skate')), color);
+        // Glass body (see render/glass.ts) with glowing rails along its edges; edge lines outline the end caps
+        const mesh = this.withEdges(new THREE.Mesh(g.render, sharedGlassSurface({ skate: def.surface === 'skate' })), color);
+        const rails = setGlow(new THREE.Mesh(g.rails, sharedGlowSurface()), color, RAIL_GLOW);
+        rails.raycast = () => {};
+        mesh.add(rails);
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0 });
         if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: def.surface });

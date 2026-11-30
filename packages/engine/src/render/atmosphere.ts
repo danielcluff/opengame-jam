@@ -157,6 +157,18 @@ export function hazeSurface() {
   return haze;
 }
 
+/**
+ * How much fog (distance fog and low haze combined, 0..1) covers the current fragment: for materials that do
+ * their own fogging (fog: false), e.g. glass, whose see-through part is already fogged in the scene behind it.
+ */
+export const fogAmount: N = Fn(() => {
+  const n = u.numbers;
+  const fd: N = (rangeFogFactor as N)(n.fogNear.mul(u.viewScale), n.fogFar.mul(u.viewScale)).mul(n.fogStrength);
+  const fh: N = smoothstep(n.lowTop, n.lowBottom, positionWorld.y).mul(n.lowStrength);
+  return float(1).sub(float(1).sub(fd).mul(float(1).sub(fh)));
+})();
+
+
 /** Put the sky and fog on the scene (once, before shader warm-up). */
 export function installAtmosphere(scene: THREE.Scene) {
   installed = true;

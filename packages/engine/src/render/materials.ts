@@ -50,7 +50,7 @@ const WHITE = new THREE.Color(1, 1, 1);
  * material serve every color, so a zone with new colors builds no new materials (shader generation per new
  * material is a few ms of CPU on the frame it first appears). Set it with setTint().
  */
-function objectTint(): N {
+export function objectTint(): N {
   // (typings say the callback returns void; UniformNode assigns its return value)
   const u: N = uniform(new THREE.Color(1, 1, 1));
   return u.onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.tint as THREE.Color | undefined) ?? WHITE);
@@ -88,7 +88,7 @@ function surfaceGrid(spacing: number, px: number, local: boolean): N {
   return gridLines(p.zy, px).mul(w.x).add(gridLines(p.xz, px).mul(w.y)).add(gridLines(p.xy, px).mul(w.z)).div(sum);
 }
 
-function fresnel(power = 3) {
+export function fresnel(power = 3) {
   const view = cameraPosition.sub(positionWorld).normalize();
   return pow(float(1).sub(abs(dot(normalWorld, view))), power);
 }

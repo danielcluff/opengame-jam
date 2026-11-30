@@ -304,17 +304,26 @@ export function buildSurfRamp(p: SurfRampParams) {
   const renderRings = loop ? S + 1 : S; // loops: ring S repeats ring 0
   const rv: number[] = [];
   const rf: number[] = [];
+  const ru: number[] = []; // uv in meters: (along the curve, around the profile)
   const ri: number[] = [];
   const seamPairs: [number, number][] = []; // (ring 0 vertex, ring S vertex) for loops
   for (const run of runs) {
     const base = rv.length / 3;
     const m = run.length;
+    const around = [0];
+    for (let j = 1; j < m; j++) {
+      const a = prof[run[j - 1]],
+        b = prof[run[j]];
+      around.push(around[j - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]));
+    }
     for (let r = 0; r < renderRings; r++) {
       const smp = samples[r % S];
-      const f = flowOf(r === S ? total : along[r]);
-      for (const k of run) {
-        rv.push(...ring(smp, prof[k]).toArray());
+      const d = r === S ? total : along[r];
+      const f = flowOf(d);
+      for (let j = 0; j < m; j++) {
+        rv.push(...ring(smp, prof[run[j]]).toArray());
         rf.push(f);
+        ru.push(d, around[j]);
       }
     }
     if (loop) for (let j = 0; j < m; j++) seamPairs.push([base + j, base + S * m + j]);
@@ -336,6 +345,7 @@ export function buildSurfRamp(p: SurfRampParams) {
     for (const q of prof) {
       rv.push(...ring(samples[ringIndex], q).toArray());
       rf.push(flowOf(along[ringIndex]));
+      ru.push(q[0], q[1]); // caps: the profile plane
     }
     for (const [a, b, c] of forward) {
       if (back) ri.push(base + a, base + c, base + b);
@@ -345,6 +355,7 @@ export function buildSurfRamp(p: SurfRampParams) {
   const render = new THREE.BufferGeometry();
   render.setAttribute('position', new THREE.Float32BufferAttribute(rv, 3));
   render.setAttribute('flow', new THREE.Float32BufferAttribute(rf, 1));
+  render.setAttribute('uv', new THREE.Float32BufferAttribute(ru, 2));
   render.setIndex(ri);
   render.computeVertexNormals();
   // The duplicate seam ring has its own vertices: share normals across the seam so it stays smooth
@@ -355,5 +366,58 @@ export function buildSurfRamp(p: SurfRampParams) {
     nrm.setXYZ(b, n.x, n.y, n.z);
   }
 
-  return { render, vertices: new Float32Array(cv), indices: new Int32Array(ci), samples };
+  return { render, rails: railGeometry(samples, prof, sharp, loop), vertices: new Float32Array(cv), indices: new Int32Array(ci), samples };
+}
+
+/** Half the thickness of the glowing edge rails (m). */
+export const RAIL_HALF = 0.09;
+
+/**
+ * Edge rails: a thin square tube along every sharp corner of the profile (the glass ramp's glowing edges).
+ * Indexed position + normal (smooth, so the tubes read round), all corners in one geometry.
+ */
+function railGeometry(samples: CurveSample[], prof: [number, number][], sharp: boolean[], loop: boolean) {
+  const S = samples.length;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const sq: [number, number][] = [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ];
+  const p = new THREE.Vector3();
+  for (let k = 0; k < prof.length; k++) {
+    if (!sharp[k]) continue;
+    const base = pos.length / 3;
+    for (const smp of samples) {
+      for (const [x, y] of sq) {
+        p.copy(smp.pos)
+          .addScaledVector(smp.right, prof[k][0] + x * RAIL_HALF)
+          .addScaledVector(smp.up, prof[k][1] + y * RAIL_HALF);
+        pos.push(p.x, p.y, p.z);
+      }
+    }
+    const joins = loop ? S : S - 1;
+    for (let r = 0; r < joins; r++) {
+      const r2 = (r + 1) % S;
+      for (let j = 0; j < 4; j++) {
+        const a = base + r * 4 + j,
+          b = base + r * 4 + ((j + 1) % 4);
+        const a2 = base + r2 * 4 + j,
+          b2 = base + r2 * 4 + ((j + 1) % 4);
+        idx.push(a, b2, b, a, a2, b2);
+      }
+    }
+    if (!loop) {
+      const e = base + (S - 1) * 4;
+      idx.push(base, base + 1, base + 2, base, base + 2, base + 3); // start cap faces back
+      idx.push(e, e + 2, e + 1, e, e + 3, e + 2); // end cap faces forward
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
 }

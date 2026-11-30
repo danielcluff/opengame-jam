@@ -5,6 +5,7 @@ export * from './zone/curve';
 export * from './world';
 export * from './render/post';
 export * from './render/materials';
+export * from './render/glass';
 export * from './zone/water';
 export * from './zone/union';
 export * from './zone/terrain';

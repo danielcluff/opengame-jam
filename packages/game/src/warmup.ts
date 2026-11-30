@@ -16,6 +16,8 @@ import {
   outlineMesh,
   pickupVisual,
   setGlow,
+  setTint,
+  sharedGlassSurface,
   sharedGlowSurface,
   hazeSurface,
   sharedHologramSurface,
@@ -86,7 +88,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
   add(dashed);
   add(new THREE.Mesh(geo(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)), sharedWaterMaterial()));
   // Vertex layouts of the level's custom geometry (a pipeline depends on the attributes too): surf ramps
-  // (position, normal, flow), terrain and water (non-indexed position, normal)
+  // (position, normal, flow, uv), terrain and water (non-indexed position, normal)
   const curve = buildSurfRamp({
     points: [{ p: [0, 0, 0], in: [0, 0, 0], out: [0, 0, 0], roll: 0 }, { p: [0, 0, -2], in: [0, 0, 0], out: [0, 0, 0], roll: 0 }],
     profile: 'flat', side: 'left', depth: 1, halfWidth: 1, angle: 45, thickness: 0.2, resolution: 1,
@@ -94,6 +96,11 @@ export function buildWarmup(s: WarmupSystems): () => void {
   geo(curve.render);
   add(new THREE.Mesh(curve.render, sharedNeonSurface()));
   add(new THREE.Mesh(curve.render, sharedNeonSurface({ skate: true })));
+  // Surf ramps: glass (transparent, samples a copy of the frame drawn so far) and their glowing rails
+  geo(curve.rails);
+  add(setTint(new THREE.Mesh(curve.render, sharedGlassSurface()), 0xffffff));
+  add(setTint(new THREE.Mesh(curve.render, sharedGlassSurface({ skate: true })), 0xffffff));
+  add(setGlow(new THREE.Mesh(curve.rails, sharedGlowSurface()), 0xffffff, 2));
   const triGeo = geo(new THREE.BufferGeometry());
   triGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 1, 1, 0, 0], 3));
   triGeo.computeVertexNormals();
