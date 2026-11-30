@@ -93,10 +93,10 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   fired once-only triggers, the Ink story state. `?save=off` / `?save=new`. MCP: progress_state/set/reset.
 - Flags and difficulty (`packages/game/src/flags.ts`, engine `zone/conditions.ts`): any entity's `when` ("hard",
   "!hard", "arena-1:done", "returnPath !hard": all terms must hold) decides whether it exists; unset = always. Flags:
-  `easy`/`hard` (difficulty, asked on a new save, `?difficulty=`), `<zone>:done` (arena completed), custom ones set by
+  `normal`/`hard` (difficulty, asked on a new save, `?difficulty=`), `<zone>:done` (arena completed), custom ones set by
   `flagTrigger` boxes or zone.json `completeFlags`. Saved in `ogj-save-v1` (`flags`, `difficulty`). Unmet entities are
   `hidden` (no body, not drawn) via `World.setShown`, and `World.entities()`/`get()` skip them, so systems needn't check.
-  Editor: toolbar "show: all/easy/hard" previews a difficulty (hidden rows dimmed; Play here switches the game to it).
+  Editor: toolbar "show: all/normal/hard" previews a difficulty (hidden rows dimmed; Play here switches the game to it).
   MCP: progress_set { flag, value } / { difficulty }.
 - Checkpoints (`packages/game/src/checkpoints.ts`): `checkpoint` = invisible box (editor-only, green) whose `spawn` is a
   `checkpointSpawn` id in its zone; walking in makes it active and deaths respawn there (its yaw). Last one walked
@@ -114,6 +114,13 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   mutes `combat.sfx`. `opengame.json` (repo root): build command/output, `requires.renderer: "webgpu"`; the title is a
   placeholder. Deploy is `opengame deploy .` with the OpenGame CLI: every deploy starts a review (5 deploys a day), so
   only with the user's approval. Production builds start in `wake-chamber`.
+- Main menu (`packages/game/src/menu/`): `MainMenu` = panel on the left (Continue/Start, New game → Normal / Hard →
+  first empty save slot or pick one to replace, Load game, Options); `MenuScene` = the 3D scene behind it, empty for now
+  (design it there; it renders straight to the screen, no post). Shown at startup in builds (not with `?zone=`); in dev
+  only with `?menu` (`?menu=off` skips it). While it's open the game is paused and not drawn. `play(slot, difficulty?)`
+  in main.ts resets everything to that save and travels to its `zone` (new game: `START_ZONE`, wake-chamber).
+  Saves: `SLOTS` (3) slots in `ogj-save-v1:<n>`, last played in `ogj-save-last` (the old single save became slot 1).
+  Options (`settings.ts`, `ogj-settings-v1`): mouse sensitivity, invert Y, FOV, volume. Difficulty is `normal`/`hard`.
 - `packages/mcp-server`: MCP server `game` (registered in `.mcp.json`). File tools work without the game running.
   Live tools need `pnpm dev` with the page open (HUD shows "mcp connected"). Live edits persist only after `zone_save`.
 - `packages/editor`: in-game level editor (dev builds only, toggle with the backquote key). Fly camera, gizmos,

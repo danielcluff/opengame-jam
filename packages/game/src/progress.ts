@@ -7,8 +7,10 @@
 //   dialogueTrigger  doesn't fire until met (the companion's lines when you come back to the hub)
 // Defeated bosses stay defeated (completed zones don't rebuild them).
 //
-// Saved in localStorage: completed arenas, fired once-only dialogue triggers, the Ink story state (choices,
-// flags, which lines played) and finished tutorial prompts. `?save=off` plays without loading or saving; `?save=new` starts over.
+// Saved in localStorage, in one of SLOTS save slots (`ogj-save-v1:<slot>`; the last one played is `ogj-save-last`):
+// completed arenas, fired once-only dialogue triggers, the Ink story state (choices, flags, which lines played),
+// finished tutorial prompts, flags and difficulty, and the zone to continue in. `?save=off` plays without loading or
+// saving; `?save=new` starts the current slot over.
 
 import type { Difficulty, Entity, ZoneSet } from '@game/engine';
 
@@ -24,31 +26,67 @@ export interface SaveData {
   /** Custom flags that are set (flags.ts); difficulty once chosen. */
   flags?: string[];
   difficulty?: Difficulty;
+  /** Zone to continue in (the last one entered that has a spawn). */
+  zone?: string;
   savedAt: number;
 }
 
+/** Number of save slots (1..SLOTS). */
+export const SLOTS = 3;
+
 type Requirement = { requires?: string[]; requiresCount?: number };
 
-const KEY = 'ogj-save-v1';
+const LEGACY_KEY = 'ogj-save-v1'; // the single save before slots: becomes slot 1
+const LAST_KEY = 'ogj-save-last';
+const keyOf = (slot: number) => `ogj-save-v1:${slot}`;
 
 export class Progress {
   readonly completed = new Set<string>();
   /** Loaded save (for restoring the story and triggers), or null. */
   loaded: SaveData | null = null;
   /** Gathers the rest of the save (story state, fired triggers) when saving. */
-  collect?: () => Partial<Pick<SaveData, 'fired' | 'story' | 'tutorial' | 'flags' | 'difficulty'>>;
+  collect?: () => Partial<Pick<SaveData, 'fired' | 'story' | 'tutorial' | 'flags' | 'difficulty' | 'zone'>>;
   /** An arena was just completed. */
   onComplete?: (zone: string) => void;
   lastSaved = 0;
+
+  /** The save slot being played (1..SLOTS). */
+  slot = 1;
 
   constructor(
     /** false: nothing is read or written (testing). */
     readonly persist = true,
     fresh = false,
   ) {
+    migrateLegacy();
+    this.use(Progress.lastSlot(), fresh);
+  }
+
+  /** Play `slot`: load it (or wipe it first, `fresh` = a new game there). */
+  use(slot: number, fresh = false) {
+    this.slot = slot;
+    this.completed.clear();
     if (fresh) this.clearStorage();
-    if (persist) this.loaded = read();
+    this.loaded = this.persist ? read(keyOf(slot)) : null;
     for (const z of this.loaded?.completed ?? []) this.completed.add(z);
+    if (this.persist) store(LAST_KEY, String(slot));
+  }
+
+  /** Every slot's save (null = empty), for the menu. */
+  static slots(): (SaveData | null)[] {
+    migrateLegacy();
+    return Array.from({ length: SLOTS }, (_, i) => read(keyOf(i + 1)));
+  }
+
+  /** The slot played last (1 if none). */
+  static lastSlot() {
+    let n = 1;
+    try {
+      n = Number(localStorage.getItem(LAST_KEY)) || 1;
+    } catch {
+      /* storage blocked */
+    }
+    return Math.min(SLOTS, Math.max(1, n));
   }
 
   get count() {
@@ -83,7 +121,7 @@ export class Progress {
     if (!this.persist) return;
     const data: SaveData = { version: 1, completed: [...this.completed], fired: [], story: null, tutorial: [], ...this.collect?.(), savedAt: Date.now() };
     try {
-      localStorage.setItem(KEY, JSON.stringify(data));
+      localStorage.setItem(keyOf(this.slot), JSON.stringify(data));
       this.lastSaved = data.savedAt;
     } catch (e) {
       console.warn('[save] could not write', e);
@@ -99,25 +137,47 @@ export class Progress {
 
   private clearStorage() {
     try {
-      localStorage.removeItem(KEY);
+      localStorage.removeItem(keyOf(this.slot));
     } catch {
       /* storage blocked */
     }
   }
 
   state() {
-    return { persist: this.persist, completed: [...this.completed], lastSaved: this.lastSaved ? new Date(this.lastSaved).toISOString() : null };
+    return { persist: this.persist, slot: this.slot, completed: [...this.completed], lastSaved: this.lastSaved ? new Date(this.lastSaved).toISOString() : null };
   }
 }
 
-function read(): SaveData | null {
+function read(key: string): SaveData | null {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return null;
     const d = JSON.parse(raw) as SaveData;
-    return d && d.version === 1 && Array.isArray(d.completed) ? { ...d, fired: d.fired ?? [], story: d.story ?? null, tutorial: d.tutorial ?? [] } : null;
+    if (!d || d.version !== 1 || !Array.isArray(d.completed)) return null;
+    const difficulty = (d.difficulty as string) === 'easy' ? 'normal' : d.difficulty; // renamed
+    return { ...d, difficulty, fired: d.fired ?? [], story: d.story ?? null, tutorial: d.tutorial ?? [] };
   } catch {
     return null;
+  }
+}
+
+function store(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* storage blocked */
+  }
+}
+
+/** The save from before slots becomes slot 1 (once). */
+function migrateLegacy() {
+  try {
+    const old = localStorage.getItem(LEGACY_KEY);
+    if (old === null) return;
+    if (localStorage.getItem(keyOf(1)) === null) localStorage.setItem(keyOf(1), old);
+    localStorage.removeItem(LEGACY_KEY);
+  } catch {
+    /* storage blocked */
   }
 }
 

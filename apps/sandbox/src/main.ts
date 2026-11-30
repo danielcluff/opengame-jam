@@ -4,9 +4,9 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type Zone, type ZoneRuntime } from '@game/engine';
+import { BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, makeWarmer, setModelWarmer, ZoneAssets, Checkpoints, Flags, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, saveSettings, Checkpoints, Flags, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 import { og } from '@opengamehq/sdk';
 
@@ -14,8 +14,13 @@ const TICK = 1 / 120;
 const hud = document.getElementById('hud')!;
 const loadingStep = (text: string) => (document.getElementById('loading-step')!.textContent = text);
 const params = new URLSearchParams(location.search);
-// Builds start where the game starts (the wake-up room); dev starts on the movement test map
-const zoneId = params.get('zone') ?? (import.meta.env.DEV ? 'movement-test' : 'wake-chamber');
+/** Where a new game starts (the wake-up room). */
+const START_ZONE = 'wake-chamber';
+// Builds start where the game starts; dev starts on the movement test map
+const zoneId = params.get('zone') ?? (import.meta.env.DEV ? 'movement-test' : START_ZONE);
+// Main menu at startup: builds (unless ?zone= jumps straight into a zone); dev only with ?menu. ?menu=off skips it.
+const menuParam = params.get('menu');
+const menuOn = menuParam !== null ? menuParam !== 'off' : !import.meta.env.DEV && !params.has('zone');
 
 async function fetchZone(id: string) {
   const res = await fetch(`zones/${id}/zone.json`, { cache: 'no-store' });
@@ -554,6 +559,10 @@ async function main() {
     if (e.kind === 'entered' && e.from) barks.enteredZone(e.zone.id);
   });
 
+  // ---------- settings (Options menu; localStorage, apart from the saves) ----------
+  const settings = loadSettings();
+  applySettings(settings, combat.sfx);
+
   // ---------- progress + save (localStorage; ?save=off to not load/save, ?save=new to start over) ----------
   const saveParam = params.get('save');
   const progress = new Progress(saveParam !== 'off', saveParam === 'new');
@@ -566,7 +575,7 @@ async function main() {
   const flags = new Flags(world, progress);
   flags.load(progress.loaded);
   const difficultyParam = params.get('difficulty');
-  if (difficultyParam === 'easy' || difficultyParam === 'hard') flags.setDifficulty(difficultyParam);
+  if (difficultyParam === 'normal' || difficultyParam === 'hard') flags.setDifficulty(difficultyParam);
   flags.apply();
   respawn(); // the start zone's spawn may depend on the difficulty
   flags.onChange = () => progress.save();
@@ -576,6 +585,7 @@ async function main() {
     tutorial: [...tutorial.finished],
     flags: [...flags.custom],
     difficulty: flags.chosen ? flags.difficulty : undefined,
+    zone: world.checkpoint?.id ?? world.current?.id, // continue here (the last zone entered with a spawn)
   });
   if (progress.loaded) {
     if (progress.loaded.story) dialogue.loadState(progress.loaded.story);
@@ -587,7 +597,7 @@ async function main() {
     dialogue.set('completedArenas', progress.count);
     flags.arenaCompleted(zone); // <zone>:done and the zone's completeFlags
   };
-  /** New game without a chosen difficulty: ask (Easy / Hard). With ?save=off it stays easy, no prompt. */
+  /** New game without a chosen difficulty: ask (Normal / Hard). With ?save=off it stays normal, no prompt. */
   const difficultyPrompt = document.getElementById('difficulty')!;
   const askDifficulty = () => {
     if (flags.chosen || !progress.persist) return;
@@ -596,7 +606,7 @@ async function main() {
   };
   for (const b of difficultyPrompt.querySelectorAll<HTMLButtonElement>('button[data-difficulty]')) {
     b.onclick = () => {
-      flags.setDifficulty(b.dataset.difficulty as 'easy' | 'hard');
+      flags.setDifficulty(b.dataset.difficulty as 'normal' | 'hard');
       difficultyPrompt.classList.remove('show');
       respawn();
     };
@@ -642,6 +652,55 @@ async function main() {
       })
       .finally(() => (traveling = false));
   };
+
+  // ---------- main menu and game sessions ----------
+  // The menu (packages/game/src/menu) shows over its own 3D scene; the game waits behind it, paused and not drawn.
+  const menuScene = new MenuScene();
+  /** Play a save slot: everything resets to that save (or to a new game in it), then you continue where it was. */
+  async function play(slot: number, newDifficulty?: Difficulty) {
+    menu?.hide();
+    progress.use(slot, newDifficulty !== undefined);
+    flags.reset();
+    dialogue.resetState();
+    triggers.reset();
+    tutorial.reset();
+    flags.load(progress.loaded);
+    if (progress.loaded) {
+      if (progress.loaded.story) dialogue.loadState(progress.loaded.story);
+      for (const k of progress.loaded.fired) triggers.fired.add(k);
+      for (const id of progress.loaded.tutorial) tutorial.finished.add(id);
+    }
+    dialogue.set('completedArenas', progress.count);
+    if (newDifficulty) flags.setDifficulty(newDifficulty);
+    traveling = true;
+    try {
+      await travelTo(progress.loaded?.zone ?? START_ZONE);
+    } catch (err) {
+      console.error('[menu] could not load the saved zone, starting over at the start zone', err);
+      await travelTo(START_ZONE);
+    } finally {
+      traveling = false;
+    }
+    flags.apply();
+    respawn();
+    combat.respawn();
+    progress.save();
+    tutorial.begin();
+  }
+  const menu = menuOn
+    ? new MainMenu(
+        {
+          continueGame: (slot) => void play(slot),
+          newGame: (slot, difficulty) => void play(slot, difficulty),
+          settingsChanged: (next) => {
+            applySettings(next, combat.sfx);
+            saveSettings(next);
+          },
+          zoneName: (id) => world.zoneData(id)?.name,
+        },
+        settings,
+      )
+    : null;
 
   // ---------- shader warm-up (loading screen) ----------
   // Compile every pipeline the game can need now, so the first shot / enemy / zone doesn't hitch (see warmup.ts).
@@ -693,8 +752,11 @@ async function main() {
   }
   loadTimes.warmedUp = performance.now();
   document.getElementById('loading')!.classList.add('done');
-  askDifficulty();
-  tutorial.begin(); // the start sequence (skips prompts finished in the save)
+  if (menu) menu.show();
+  else {
+    askDifficulty();
+    tutorial.begin(); // the start sequence (skips prompts finished in the save)
+  }
   void ogStarted.then(() => {
     og.onPause((paused) => (hostPaused = paused)); // the OpenGame page paused the game (tab hidden, its menu)
     og.audio.onHostMute((muted) => (combat.sfx.muted = muted));
@@ -708,7 +770,7 @@ async function main() {
     acc += frameDt;
     const ps = performance.now();
     dialogueUI.update(frameDt); // typewriter and bark timing (real time, also while paused)
-    if (dialogue.active || traveling || hostPaused) acc = 0; // conversations pause the game; so do loading a zone and the host page
+    if (dialogue.active || traveling || hostPaused || menu?.open) acc = 0; // conversations pause the game; so do loading a zone and the host page
     if (editor?.active) {
       acc = 0; // simulation paused while editing
       editor.update(frameDt);
@@ -729,7 +791,10 @@ async function main() {
     physMs = physMs * 0.9 + (performance.now() - ps) * 0.1;
 
     if (!firstFrameMs) loadTimes.firstRenderStart = performance.now();
-    render();
+    if (menu?.open) {
+      menuScene.update(frameDt, innerWidth / Math.max(1, innerHeight));
+      menuScene.render(renderer);
+    } else render();
     if (!firstFrameMs) {
       firstFrameMs = loadTimes.firstFrame = performance.now();
       void ogStarted.then(() => og.ready()); // playable from here (the difficulty choice is the first input)
@@ -1052,7 +1117,7 @@ async function main() {
         }
         for (const [k, v] of Object.entries(cam ?? {})) {
           if (!(k in cameraTuning)) throw new Error(`Unknown camera tuning "${k}"`);
-          (cameraTuning as Record<string, number>)[k] = Number(v);
+          (cameraTuning as Record<string, number | boolean>)[k] = typeof cameraTuning[k as keyof typeof cameraTuning] === 'boolean' ? Boolean(v) : Number(v);
         }
         if (movement?.gravity !== undefined) physics.setGravity({ x: 0, y: -tuning.gravity, z: 0 });
         return { movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, enemySkinColors: { ...enemySkinColors }, conversation: { ...convCameraTuning }, sfx: { ...sfxTuning }, ...lookState() };

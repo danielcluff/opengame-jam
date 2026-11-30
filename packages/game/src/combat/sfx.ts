@@ -22,8 +22,17 @@ export const sfxTuning = {
 export class Sfx {
   private ctx?: AudioContext;
   private master?: GainNode;
-  volume = 0.25;
+  private _volume = 0.25;
   private _muted = false;
+
+  /** Master volume (settings). */
+  get volume() {
+    return this._volume;
+  }
+  set volume(v: number) {
+    this._volume = v;
+    this.muted = this._muted; // re-apply the gain
+  }
 
   /** Muted by the host page (OpenGame's mute button). */
   get muted() {

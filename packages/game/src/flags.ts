@@ -1,5 +1,5 @@
 // Flags: what decides which entities exist (their `when` conditions, engine zone/conditions.ts).
-//   easy / hard      the difficulty (chosen at the start of a new game, saved)
+//   normal / hard    the difficulty (chosen at the start of a new game, saved)
 //   <zone>:done      that arena's boss was defeated (Progress)
 //   anything else    custom flags: set by `flagTrigger` boxes or an arena's zone.json `completeFlags`, saved
 // Any change re-applies the conditions to every zone (World.setShown). While the editor is open it shows its
@@ -14,7 +14,7 @@ const tmp = new THREE.Vector3();
 
 export class Flags {
   readonly custom = new Set<string>();
-  difficulty: Difficulty = 'easy';
+  difficulty: Difficulty = 'normal';
   /** The difficulty was picked (or came from the save / URL): no start prompt needed. */
   chosen = false;
   /** Editor open: it controls which entities show (its difficulty preview). */
@@ -28,7 +28,7 @@ export class Flags {
   ) {}
 
   has(flag: string): boolean {
-    if (flag === 'easy' || flag === 'hard') return this.difficulty === flag;
+    if (flag === 'normal' || flag === 'hard') return this.difficulty === flag;
     if (flag.endsWith(':done')) return this.progress.isComplete(flag.slice(0, -5));
     return this.custom.has(flag);
   }
@@ -39,7 +39,7 @@ export class Flags {
   set(flag: string, value = true) {
     if ((DIFFICULTIES as readonly string[]).includes(flag)) {
       if (value) this.setDifficulty(flag as Difficulty);
-      else this.setDifficulty(flag === 'hard' ? 'easy' : 'hard');
+      else this.setDifficulty(flag === 'hard' ? 'normal' : 'hard');
       return;
     }
     if (this.custom.has(flag) === value) return;

@@ -351,13 +351,13 @@ server.registerTool(
   {
     description:
       'Mark an arena zone completed (or not, with completed: false). Opens/closes gates and locked teleporters, sets the story VAR completedArenas, removes/restores that arena\'s boss. ' +
-      'Also sets flags (entity `when` conditions): `flag` + `value` (default true) for a custom flag, `difficulty` easy|hard. Each part is optional. Saved.',
+      'Also sets flags (entity `when` conditions): `flag` + `value` (default true) for a custom flag, `difficulty` normal|hard. Each part is optional. Saved.',
     inputSchema: {
       zone: z.string().optional(),
       completed: z.boolean().optional(),
       flag: z.string().optional(),
       value: z.boolean().optional(),
-      difficulty: z.enum(['easy', 'hard']).optional(),
+      difficulty: z.enum(['normal', 'hard']).optional(),
     },
   },
   (p) => attempt(async () => text(await bridge.call('progress.set', p))),

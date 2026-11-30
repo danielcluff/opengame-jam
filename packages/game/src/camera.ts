@@ -29,6 +29,8 @@ export const cameraTuning = {
   /** How fast the spring arm lets back out after being pulled in (per second). Pulling in is instant. */
   armEaseOut: 5,
   sensitivity: 0.0022,
+  /** Mouse up looks down (settings). */
+  invertY: false,
 };
 
 const ORIGIN = { x: 0, y: 0, z: 0 };
@@ -87,7 +89,7 @@ export class ThirdPersonCamera {
 
   look(dx: number, dy: number) {
     this.yaw -= dx * cameraTuning.sensitivity;
-    this.pitch = THREE.MathUtils.clamp(this.pitch - dy * cameraTuning.sensitivity, -1.4, 1.2);
+    this.pitch = THREE.MathUtils.clamp(this.pitch - (cameraTuning.invertY ? -dy : dy) * cameraTuning.sensitivity, -1.4, 1.2);
   }
 
   update(feet: Vec3, horizontalSpeed: number) {

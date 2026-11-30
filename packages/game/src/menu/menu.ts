@@ -1,0 +1,265 @@
+// Main menu: a panel on the left over the menu's 3D scene (menu/scene.ts).
+//   Continue (Start when there's no save)  the last played save; Start goes to New game
+//   New game   difficulty (Normal / Hard), then the first empty save slot (all full: pick one to overwrite)
+//   Load game  the save slots
+//   Options    mouse sensitivity, invert Y, field of view, volume (settings.ts)
+// Keyboard: arrows move, Enter picks, Esc goes back.
+
+import type { Difficulty } from '@game/engine';
+import { Progress, SLOTS, type SaveData } from '../progress';
+import { SETTING_RANGES, defaultSettings, type Settings } from '../settings';
+
+export interface MenuCallbacks {
+  /** Play a save slot as saved. */
+  continueGame(slot: number): void;
+  /** Start a new game in `slot` (its old save is replaced). */
+  newGame(slot: number, difficulty: Difficulty): void;
+  /** Options changed (apply and save them). */
+  settingsChanged(s: Settings): void;
+  /** Display name of a zone id (for save summaries). */
+  zoneName?(id: string): string | undefined;
+}
+
+type Screen = 'main' | 'difficulty' | 'overwrite' | 'load' | 'options';
+
+const DIFFICULTY_TEXT: Record<Difficulty, { name: string; text: string }> = {
+  normal: { name: 'Normal', text: 'The game as intended.' },
+  hard: { name: 'Hard', text: 'Harder enemies and harder platforming.' },
+};
+
+export class MainMenu {
+  readonly root = document.createElement('div');
+  private panel = document.createElement('div');
+  private screen: Screen = 'main';
+  private pendingDifficulty: Difficulty = 'normal';
+  private _open = false;
+
+  constructor(
+    private cb: MenuCallbacks,
+    private settings: Settings,
+    /** Game title shown above the menu (placeholder until there's a name and a logo). */
+    private title = 'Neon Synapse',
+  ) {
+    injectStyle();
+    this.root.id = 'main-menu';
+    this.panel.className = 'mm-panel';
+    this.root.append(this.panel);
+    document.body.append(this.root);
+    addEventListener('keydown', this.onKey, true);
+  }
+
+  get open() {
+    return this._open;
+  }
+
+  show() {
+    this._open = true;
+    this.root.classList.add('show');
+    document.body.classList.add('in-menu');
+    if (document.pointerLockElement) document.exitPointerLock();
+    this.go('main');
+  }
+
+  hide() {
+    this._open = false;
+    this.root.classList.remove('show');
+    document.body.classList.remove('in-menu');
+  }
+
+  // ---------------------------------------------------------------------------------------------
+
+  private go(screen: Screen) {
+    this.screen = screen;
+    this.panel.replaceChildren();
+    this.panel.append(el('div', 'mm-title', this.title));
+    const body = el('div', 'mm-body');
+    this.panel.append(body);
+    if (screen === 'main') this.mainScreen(body);
+    else if (screen === 'difficulty') this.difficultyScreen(body);
+    else if (screen === 'overwrite') this.overwriteScreen(body);
+    else if (screen === 'load') this.loadScreen(body);
+    else this.optionsScreen(body);
+    this.panel.querySelector<HTMLElement>('button:not(:disabled), input')?.focus();
+  }
+
+  private mainScreen(body: HTMLElement) {
+    const saves = Progress.slots();
+    const last = Progress.lastSlot();
+    // Continue the last played save, or else the most recent one
+    const resume = saves[last - 1]
+      ? last
+      : saves.reduce<number>((best, s, i) => (s && (!saves[best - 1] || s.savedAt > saves[best - 1]!.savedAt) ? i + 1 : best), 0);
+    if (resume) {
+      body.append(item('Continue', this.summary(saves[resume - 1]!), () => this.cb.continueGame(resume)));
+    } else {
+      body.append(item('Start', '', () => this.go('difficulty')));
+    }
+    body.append(item('New game', '', () => this.go('difficulty')));
+    const load = item('Load game', '', () => this.go('load'));
+    load.disabled = !saves.some(Boolean);
+    body.append(load);
+    body.append(item('Options', '', () => this.go('options')));
+  }
+
+  private difficultyScreen(body: HTMLElement) {
+    body.append(el('div', 'mm-heading', 'New game'));
+    for (const d of ['normal', 'hard'] as const) {
+      const b = item(DIFFICULTY_TEXT[d].name, DIFFICULTY_TEXT[d].text, () => this.startNew(d));
+      b.classList.add(`mm-${d}`);
+      body.append(b);
+    }
+    body.append(back(() => this.go('main')));
+  }
+
+  private startNew(d: Difficulty) {
+    const saves = Progress.slots();
+    const empty = saves.findIndex((s) => !s);
+    if (empty >= 0) return this.cb.newGame(empty + 1, d);
+    this.pendingDifficulty = d;
+    this.go('overwrite');
+  }
+
+  private overwriteScreen(body: HTMLElement) {
+    body.append(el('div', 'mm-heading', 'Every save is in use. Replace one?'));
+    Progress.slots().forEach((s, i) => {
+      const b = item(`Save ${i + 1}`, this.summary(s!), () => {
+        if (!b.classList.contains('mm-armed')) {
+          b.classList.add('mm-armed'); // second press confirms
+          b.querySelector('.mm-sub')!.textContent = 'Press again to replace this save';
+          return;
+        }
+        this.cb.newGame(i + 1, this.pendingDifficulty);
+      });
+      body.append(b);
+    });
+    body.append(back(() => this.go('difficulty')));
+  }
+
+  private loadScreen(body: HTMLElement) {
+    body.append(el('div', 'mm-heading', 'Load game'));
+    Progress.slots().forEach((s, i) => {
+      const b = item(`Save ${i + 1}`, s ? this.summary(s) : 'Empty', () => this.cb.continueGame(i + 1));
+      b.disabled = !s;
+      body.append(b);
+    });
+    body.append(back(() => this.go('main')));
+  }
+
+  private optionsScreen(body: HTMLElement) {
+    body.append(el('div', 'mm-heading', 'Options'));
+    const s = this.settings;
+    const changed = () => this.cb.settingsChanged(s);
+    const slider = (key: 'sensitivity' | 'fov' | 'volume', label: string, fmt: (v: number) => string) => {
+      const r = SETTING_RANGES[key];
+      const row = el('label', 'mm-option');
+      const value = el('span', 'mm-value', fmt(s[key]));
+      const input = Object.assign(document.createElement('input'), { type: 'range', min: String(r.min), max: String(r.max), step: String(r.step), value: String(s[key]) });
+      input.oninput = () => {
+        s[key] = Number(input.value);
+        value.textContent = fmt(s[key]);
+        changed();
+      };
+      row.append(el('span', 'mm-label', label), input, value);
+      body.append(row);
+    };
+    slider('sensitivity', 'Mouse sensitivity', (v) => v.toFixed(2) + '×');
+    const invert = el('label', 'mm-option');
+    const box = Object.assign(document.createElement('input'), { type: 'checkbox', checked: s.invertY });
+    box.onchange = () => {
+      s.invertY = box.checked;
+      changed();
+    };
+    invert.append(el('span', 'mm-label', 'Invert mouse Y'), box);
+    body.append(invert);
+    slider('fov', 'Field of view', (v) => `${v}°`);
+    slider('volume', 'Volume', (v) => `${v}%`);
+    const reset = item('Reset to defaults', '', () => {
+      Object.assign(s, defaultSettings());
+      changed();
+      this.go('options');
+    });
+    reset.classList.add('mm-back');
+    body.append(reset);
+    body.append(back(() => this.go('main')));
+  }
+
+  private summary(s: SaveData) {
+    const parts = [s.difficulty === 'hard' ? 'Hard' : 'Normal'];
+    if (s.completed.length) parts.push(`${s.completed.length} arena${s.completed.length > 1 ? 's' : ''} done`);
+    if (s.zone) parts.push(this.cb.zoneName?.(s.zone) ?? prettify(s.zone));
+    parts.push(new Date(s.savedAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
+    return parts.join(' · ');
+  }
+
+  private onKey = (e: KeyboardEvent) => {
+    if (!this._open) return;
+    const focusables = [...this.panel.querySelectorAll<HTMLElement>('button:not(:disabled), input')];
+    const i = focusables.indexOf(document.activeElement as HTMLElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const n = focusables.length;
+      focusables[(i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n]?.focus();
+    } else if (e.key === 'Escape' && this.screen !== 'main') {
+      e.preventDefault();
+      this.go(this.screen === 'overwrite' ? 'difficulty' : 'main');
+    }
+    e.stopPropagation(); // the game doesn't see keys while the menu is open
+  };
+}
+
+// -----------------------------------------------------------------------------------------------
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = '') {
+  const e = document.createElement(tag);
+  e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+
+function item(label: string, sub: string, onClick: () => void) {
+  const b = el('button', 'mm-item');
+  b.append(el('span', 'mm-name', label));
+  if (sub) b.append(el('span', 'mm-sub', sub));
+  b.onclick = onClick;
+  return b;
+}
+
+function back(onClick: () => void) {
+  const b = item('Back', '', onClick);
+  b.classList.add('mm-back');
+  return b;
+}
+
+const prettify = (id: string) => id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+
+let styled = false;
+function injectStyle() {
+  if (styled) return;
+  styled = true;
+  const style = document.createElement('style');
+  style.textContent = `
+#main-menu { position: fixed; inset: 0; z-index: 45; display: none; }
+#main-menu.show { display: block; }
+body.in-menu #hud, body.in-menu #help, body.in-menu #crosshair, body.in-menu #combat-hud { display: none; }
+.mm-panel { position: absolute; left: 0; top: 0; bottom: 0; width: min(460px, 42vw); box-sizing: border-box;
+  padding: 0 32px 0 max(32px, 6vw); display: flex; flex-direction: column; justify-content: center; gap: 28px;
+  background: linear-gradient(90deg, rgba(3, 4, 10, 0.88) 55%, rgba(3, 4, 10, 0)); }
+.mm-title { color: #cff; font-size: 30px; letter-spacing: 0.35em; text-transform: uppercase; text-shadow: 0 0 14px #0ff; }
+.mm-body { display: flex; flex-direction: column; gap: 6px; }
+.mm-heading { color: #6cc; letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 8px; }
+.mm-item { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px;
+  border-left: 2px solid transparent; color: #9ff; font: 18px/1.3 ui-monospace, monospace; letter-spacing: 0.2em; text-transform: uppercase; }
+.mm-item:hover, .mm-item:focus-visible, .mm-item:focus { border-left-color: #0ff; background: linear-gradient(90deg, rgba(0, 255, 255, 0.14), transparent);
+  color: #eff; text-shadow: 0 0 10px #0ff; }
+.mm-item:disabled { cursor: default; color: #355; text-shadow: none; background: none; border-left-color: transparent; }
+.mm-sub { font-size: 12px; letter-spacing: 0.05em; text-transform: none; color: #4a8; text-shadow: none; }
+.mm-hard .mm-name { color: #fcd; } .mm-hard:hover, .mm-hard:focus { border-left-color: #f2a; background: linear-gradient(90deg, rgba(255, 30, 140, 0.16), transparent); }
+.mm-armed { border-left-color: #f2a; } .mm-armed .mm-sub { color: #f6a; }
+.mm-back { margin-top: 14px; font-size: 14px; color: #6aa; }
+.mm-option { display: grid; grid-template-columns: 1fr 140px 64px; align-items: center; gap: 10px; padding: 6px 14px; color: #9ff; letter-spacing: 0.05em; }
+.mm-option input[type=range] { accent-color: #0ff; width: 100%; }
+.mm-option input[type=checkbox] { accent-color: #0ff; justify-self: start; width: 18px; height: 18px; }
+.mm-value { color: #6cc; text-align: right; }
+`;
+  document.head.append(style);
+}

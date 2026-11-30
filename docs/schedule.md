@@ -46,7 +46,7 @@ as buffer (re-submissions are allowed until close, and each one goes back throug
 - [ ] Audio: SFX, music per zone, companion VO (optional ElevenLabs)
 - [ ] Final area + ending(s)
 - [ ] Perf pass: quality presets, auto res-scale, memory check, 5 resolutions
-- [ ] Title screen, settings (sensitivity, FOV, volume, quality), pause, controls screen
+- [~] Title screen, settings (sensitivity, FOV, volume, quality), pause, controls screen (main menu, save slots and options done; menu scene, quality, pause and controls screen open)
 
 ## Ship (Wed Dec 16 – Fri Dec 18)
 - [ ] Bug bash, smoke test on clean browsers (Chrome, Edge, Firefox, Safari)

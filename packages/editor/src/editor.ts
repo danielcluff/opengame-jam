@@ -33,7 +33,7 @@ export interface EditorHost {
   /** Every loaded zone (picking, editor-only helpers, Slopes view). Defaults to [zone()]. */
   zones?(): ZoneRuntime[];
   /** Switch the game to a difficulty ("Play here" with the difficulty preview set). */
-  setDifficulty?(d: 'easy' | 'hard'): void;
+  setDifficulty?(d: 'normal' | 'hard'): void;
   /** Edit another loaded zone. The host switches and calls attachZone(). */
   setEditZone?(id: string): void;
   /** The streaming world: zone catalog, loading zones on demand, data of zones that aren't loaded. */
@@ -127,10 +127,10 @@ export class Editor {
    */
   loadRange = DEFAULT_LOAD_RANGE;
   /**
-   * Difficulty preview: which entities show while editing. 'all' = everything; easy/hard = what that difficulty
+   * Difficulty preview: which entities show while editing. 'all' = everything; normal/hard = what that difficulty
    * sees (entities whose `when` needs the other difficulty are hidden; other flags count as met).
    */
-  preview: 'all' | 'easy' | 'hard' = 'all';
+  preview: 'all' | 'normal' | 'hard' = 'all';
   private rangeRing = (() => {
     const pts: THREE.Vector3[] = [];
     for (let i = 0; i <= 128; i++) {
@@ -1157,7 +1157,7 @@ export class Editor {
   private applyPreview() {
     const d = this.preview;
     const shown =
-      d === 'all' ? undefined : (def: Entity) => conditionMet(def.when, (f) => (f === 'easy' || f === 'hard' ? f === d : undefined));
+      d === 'all' ? undefined : (def: Entity) => conditionMet(def.when, (f) => (f === 'normal' || f === 'hard' ? f === d : undefined));
     if (this.host.world) this.host.world.setShown(shown);
     else for (const z of this.allZones()) z.setShown(shown);
     this.reattach();
@@ -1631,7 +1631,7 @@ export class Editor {
     const previewSelect = document.createElement('select');
     previewSelect.className = 'ed-zone';
     previewSelect.title = 'Difficulty preview: show only what that difficulty sees (entities whose "when" needs the other difficulty are hidden). Play here switches the game to it';
-    for (const v of ['all', 'easy', 'hard'] as const) previewSelect.append(Object.assign(document.createElement('option'), { value: v, textContent: `show: ${v}` }));
+    for (const v of ['all', 'normal', 'hard'] as const) previewSelect.append(Object.assign(document.createElement('option'), { value: v, textContent: `show: ${v}` }));
     previewSelect.value = this.preview;
     previewSelect.onchange = () => {
       previewSelect.blur();
@@ -2181,7 +2181,7 @@ export class Editor {
       this.multi = Array.isArray(s.multi) && s.multi.length > 1 ? s.multi : [];
       this.expandedGroups = new Set(s.expandedGroups ?? []);
       this.slopes.enabled = Boolean(s.slopeView);
-      if (s.preview === 'easy' || s.preview === 'hard') this.preview = s.preview;
+      if (s.preview === 'normal' || s.preview === 'hard') this.preview = s.preview;
       if (typeof s.loadRange === 'number' && s.loadRange > 0) this.loadRange = s.loadRange;
       return Boolean(s.open);
     } catch {

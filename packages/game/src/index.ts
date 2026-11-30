@@ -18,3 +18,6 @@ export * from './dialogue';
 export * from './tutorial';
 export * from './doorways';
 export * from './assets';
+export * from './settings';
+export * from './menu/menu';
+export * from './menu/scene';
