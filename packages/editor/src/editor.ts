@@ -8,7 +8,8 @@
 
 import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
-import { BossKind, bossNames, DEFAULT_SKY, SKY_COLOR_KEYS, parseEntity, resolveSky, setSkyViewScale, type ZoneSky, parseZone, type Entity, type EntityInstance, type EntityType, type World, type ZoneChange, type ZoneRuntime } from '@game/engine';
+import { BossKind, bossNames, DEFAULT_SKY, SKY_COLOR_KEYS, parseEntity, resolveSky, setSkyViewScale, type ZoneSky, parseZone, type Entity, type EntityInstance, type EntityType, type World, type Zone, type ZoneChange, type ZoneRuntime } from '@game/engine';
+import { deleteDraft, fetchZoneFile, readDrafts, writeDraft } from './drafts';
 import { CurveTool } from './curve-tool';
 import { createEnemyDrawer, createBossDrawer, type EnemyEditorHost, type BossEditorHost } from './enemy-drawer';
 import { Gizmo } from './gizmo';
@@ -40,6 +41,8 @@ export interface EditorHost {
   /** Leave the editor and play from this spot. */
   play(position: { x: number; y: number; z: number }, yaw: number): void;
   onOpenChange?(open: boolean): void;
+  /** Replace a zone's data live (loaded or not), as when its file is rewritten. Defaults to world.reload(). */
+  reloadZone?(data: Zone): void;
 }
 
 type Vec3 = [number, number, number];
@@ -102,6 +105,14 @@ export class Editor {
   private savedEnemyRevision = 0;
   private saving = false;
   private dirtyZones = new Set<string>();
+  /**
+   * Hash of each zone's file as it was on disk when its current edits started (null = no file): the base
+   * a localStorage draft is checked against on the next load (drafts.ts). Missing while it's being fetched.
+   */
+  private bases = new Map<string, string | null>();
+  private baseFetch = new Map<string, Promise<void>>();
+  private draftTimer = 0;
+  private draftWarned = false;
   /** The runtime attachZone() was last called with. */
   attached?: ZoneRuntime;
   private boundaries = new ZoneBoundaries();
@@ -227,6 +238,10 @@ export class Editor {
     this.restoreOpen = this.restoreSession();
     this.ui.range.value = String(this.loadRange);
     this.attachZone(host.zone());
+    for (const z of this.allZones()) this.fetchBase(z.id);
+    host.world?.on((e) => e.kind === 'loaded' && this.fetchBase(e.zone.id));
+    addEventListener('pagehide', () => this.writeDrafts());
+    void this.restoreDrafts();
 
     canvas.addEventListener('pointerdown', this.onPointerDown);
     addEventListener('pointermove', this.onPointerMove);
@@ -260,7 +275,10 @@ export class Editor {
     zone.editorView = this.active;
     if (this.active) this.slopes.apply(zone);
     this.history.clear();
-    if (reloaded) this.dirtyZones.delete(zone.id);
+    if (reloaded) {
+      this.dirtyZones.delete(zone.id);
+      this.fetchBase(zone.id, true); // its file may have been rewritten
+    }
     if (this.selected && !zone.entities.has(this.selected)) this.selected = null;
     if (this.selectedGroup && this.selectedGroup !== ZONE_SEL && !groupMembers(zone, this.selectedGroup).length) this.selectedGroup = null;
     this.multi = this.multi.filter((id) => zone.entities.has(id));
@@ -943,6 +961,8 @@ export class Editor {
         const body = await res.json();
         if (!res.ok) throw new Error(body.error ?? res.statusText);
         this.dirtyZones.delete(zone.id);
+        deleteDraft(zone.id);
+        this.fetchBase(zone.id, true); // the file just written is the base of further edits
         saved.push(body.path);
       } catch (e) {
         this.toast(`Save of ${zone.id} failed: ${e instanceof Error ? e.message : e}`, true);
@@ -951,6 +971,124 @@ export class Editor {
     }
     this.updateToolbar();
     if (saved.length) this.toast(`Saved ${saved.join(', ')}`);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Drafts: unsaved edits kept in localStorage across reloads (drafts.ts)
+
+  /** Read the hash of a zone's file on disk now (`force`: again, after it was written). */
+  private fetchBase(id: string, force = false) {
+    if (!force && (this.bases.has(id) || this.baseFetch.has(id))) return;
+    this.bases.delete(id);
+    const p = fetchZoneFile(id)
+      .then((f) => {
+        if (this.baseFetch.get(id) === p) this.bases.set(id, f?.hash ?? null);
+      })
+      .catch(() => {
+        /* dev endpoint unavailable: no drafts for this zone */
+      })
+      .finally(() => {
+        if (this.baseFetch.get(id) === p) this.baseFetch.delete(id);
+      });
+    this.baseFetch.set(id, p);
+  }
+
+  private scheduleDrafts() {
+    clearTimeout(this.draftTimer);
+    this.draftTimer = window.setTimeout(() => this.writeDrafts(), 400);
+  }
+
+  /** Write a draft of every zone with unsaved edits (whose base is known; the rest follow once it is). */
+  private writeDrafts() {
+    clearTimeout(this.draftTimer);
+    const loaded = new Map(this.allZones().map((z) => [z.id, z]));
+    for (const id of this.dirtyZones) {
+      if (!this.bases.has(id)) {
+        void this.baseFetch.get(id)?.then(() => this.scheduleDrafts());
+        continue;
+      }
+      const zone = loaded.get(id)?.toJSON() ?? this.host.world?.zoneData(id);
+      if (!zone) continue;
+      if (!writeDraft(id, { base: this.bases.get(id)!, savedAt: Date.now(), zone }) && !this.draftWarned) {
+        this.draftWarned = true;
+        this.toast("Couldn't back up unsaved edits to localStorage (full?): save soon", true);
+      }
+    }
+  }
+
+  private reloadZone(data: Zone) {
+    if (this.host.reloadZone) this.host.reloadZone(data);
+    else this.host.world?.reload(data);
+  }
+
+  /**
+   * Bring back drafts from a previous page load whose zone file is unchanged on disk; drop the others
+   * (the file was saved since, e.g. on another computer: start over from it).
+   */
+  private async restoreDrafts() {
+    const restored: string[] = [];
+    const dropped: string[] = [];
+    for (const [id, draft] of readDrafts()) {
+      let file;
+      try {
+        file = await fetchZoneFile(id);
+      } catch {
+        continue; // can't tell: keep the draft for next time
+      }
+      if ((file?.hash ?? null) !== draft.base) {
+        deleteDraft(id);
+        dropped.push(id);
+        continue;
+      }
+      let zone: Zone;
+      try {
+        zone = parseZone(draft.zone);
+        if (file && JSON.stringify(parseZone(JSON.parse(file.text))) === JSON.stringify(zone)) {
+          deleteDraft(id); // nothing different from the file
+          continue;
+        }
+      } catch (e) {
+        console.warn(`[editor] dropping invalid draft of ${id}`, e);
+        deleteDraft(id);
+        continue;
+      }
+      if (!this.host.world && id !== this.host.zone().id) continue;
+      this.reloadZone(zone);
+      this.baseFetch.delete(id);
+      this.bases.set(id, draft.base);
+      this.dirtyZones.add(id);
+      restored.push(`${id} (${ago(draft.savedAt)})`);
+    }
+    this.updateToolbar();
+    this.queueRefresh();
+    if (restored.length) this.toast(`Restored unsaved edits: ${restored.join(', ')}. Save to keep them, Revert to drop them.`);
+    else if (dropped.length) this.toast(`Dropped unsaved edits of ${dropped.join(', ')}: the zone file changed since`);
+    if (restored.length && dropped.length) console.info(`[editor] dropped drafts (file changed): ${dropped.join(', ')}`);
+  }
+
+  /** Throw away unsaved zone edits: reload those zones from their files. */
+  async revert() {
+    const ids = [...this.dirtyZones];
+    if (!ids.length) return this.toast('No unsaved zone edits');
+    if (!confirm(`Discard unsaved edits to ${ids.join(', ')}? This can't be undone.`)) return;
+    for (const id of ids) {
+      try {
+        const file = await fetchZoneFile(id);
+        if (!file) throw new Error('no zone file');
+        this.reloadZone(parseZone(JSON.parse(file.text)));
+        this.baseFetch.delete(id);
+        this.bases.set(id, file.hash);
+      } catch (e) {
+        this.toast(`Revert of ${id} failed: ${e instanceof Error ? e.message : e}`, true);
+        continue;
+      }
+      this.dirtyZones.delete(id);
+      deleteDraft(id);
+    }
+    this.history.clear();
+    this.updateToolbar();
+    this.queueRefresh();
+    this.toast(`Reverted ${ids.join(', ')}`);
   }
 
   private allZones() {
@@ -1059,7 +1197,10 @@ export class Editor {
   // Zone sync
 
   private onZoneChange(c: ZoneChange) {
-    if (!(c.kind === 'spawn' && c.initial)) this.dirtyZones.add(this.host.zone().id);
+    if (!(c.kind === 'spawn' && c.initial)) {
+      this.dirtyZones.add(this.host.zone().id);
+      this.scheduleDrafts();
+    }
     if (this.slopes.enabled && this.active) this.slopes.apply(this.host.zone());
     if (c.kind === 'rename' && c.from === this.selected) this.selected = c.id;
     if (c.kind === 'remove' && c.id === this.selected) this.selected = null;
@@ -1396,7 +1537,8 @@ export class Editor {
       });
     };
     bar.append(zoneSelect);
-    const save = add('save', 'Save', 'Save zone edits and enemy defaults (⌘S)', () => void this.save());
+    const save = add('save', 'Save', 'Save zone edits and enemy defaults (⌘S). Unsaved zone edits are also kept in localStorage until saved', () => void this.save());
+    add('revert', 'Revert', 'Discard unsaved zone edits: reload them from their files', () => void this.revert());
     add('ground', 'Snap ↓', 'Snap to ground: drop the selection onto the surface below (End)', () => this.snapToGround());
     add('play', 'Play here', 'Play from the camera position (P)', () => this.playHere());
     add('close', 'Close', 'Close editor (`)', () => this.close());
@@ -1850,6 +1992,7 @@ export class Editor {
     const unsaved = this.dirtyZones.size > 0 || this.savedEnemyRevision !== this.enemyRevision;
     this.ui.save.textContent = unsaved ? 'Save •' : 'Save';
     this.ui.save.classList.toggle('ed-dirty', unsaved);
+    b.revert.disabled = this.dirtyZones.size === 0;
     const sel = this.ui.zoneSelect;
     const ids = this.zoneIds();
     const loadedIds = new Set(this.allZones().map((z) => z.id));
@@ -1922,4 +2065,12 @@ export class Editor {
       return false;
     }
   }
+}
+
+function ago(t: number) {
+  const s = Math.max(0, (Date.now() - t) / 1000);
+  if (s < 90) return `${Math.round(s)} s ago`;
+  if (s < 5400) return `${Math.round(s / 60)} min ago`;
+  if (s < 129600) return `${Math.round(s / 3600)} h ago`;
+  return `${Math.round(s / 86400)} days ago`;
 }

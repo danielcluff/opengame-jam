@@ -94,6 +94,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   outliner, schema-driven inspector, palette, undo/redo, save (⌘S) via a Vite dev endpoint, "Play here" (P).
   Multi-select: ⌘/Ctrl-click (outliner or viewport; Shift-click in the viewport too) toggles, Shift-click in the outliner
   selects a range; the gizmo moves them together, Group (⌘G) puts them in a `group` (⇧⌘G ungroups a selected group).
+  Unsaved zone edits are backed up to localStorage (`drafts.ts`, `ogj-editor-draft-v1:<zone>`) with a hash of the zone
+  file they started from; on load a draft comes back only if the file is unchanged, else it's dropped. Save deletes
+  it; toolbar Revert reloads dirty zones from their files.
   MCP `editor_view` opens it and aims its camera, so `screenshot` can show a build from any angle.
   Surf ramps (`surfRamp`, the only ramp type): `shader` glass (default) or neon (opaque grid); glass `texture` hex | hexLens | lines | clear. Glass (`render/glass.ts`): transparent, samples one copy of the frame drawn so far via `viewportTexture` (every variant `.sample()`s the same base node: still one copy), one smoothly warped sheet with the pattern painted on (hexLens: a lens per tile), fogs itself; `glassLook` uniforms + glowing edge rails (`rails` from `buildSurfRamp`, `sharedGlowSurface`). Select one, click anchors/handles to edit, N = draw mode (click to add, drag for handles),
   Alt-drag breaks a handle's mirror. "Close loop" joins the ends (`closed`). Resize handles (`resize.ts`, white cubes on the faces) on box, crate, accel zone,

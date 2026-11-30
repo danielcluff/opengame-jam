@@ -4,7 +4,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type ZoneRuntime } from '@game/engine';
+import { BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
 import { Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -761,6 +761,17 @@ async function main() {
     return { dataUrl: out.toDataURL('image/jpeg', quality), width: out.width, height: out.height };
   }
 
+  /** Replace a zone's data live (zone file rewritten, editor draft restored or reverted). False if it isn't loaded. */
+  function reloadZone(next: Zone) {
+    if (!world.reload(next)) return false;
+    if (next.id === zone().id) editor?.attachZone(zone(), true);
+    editor?.zonesChanged();
+    enemies.reset();
+    bosses.reset();
+    if (next.id === world.current?.id) respawn();
+    return true;
+  }
+
   if (import.meta.env.DEV) {
     const { Editor } = await import('@game/editor');
     editor = new Editor({
@@ -773,6 +784,7 @@ async function main() {
       zone,
       zones: () => [...world.zones.values()],
       world,
+      reloadZone,
       setEditZone: (id) => {
         editZoneId = zoneById(id).id;
         editor!.attachZone(zone());
@@ -844,12 +856,7 @@ async function main() {
       .on('zone.load', ({ zone: data }) => {
         // A zone file was rewritten: replace it live if it's loaded (otherwise the next load reads it)
         const next = parseZone(data);
-        if (!world.reload(next)) return { zone: next.id, loaded: false };
-        if (next.id === zone().id) editor?.attachZone(zone(), true);
-        editor?.zonesChanged();
-        enemies.reset();
-        bosses.reset();
-        if (next.id === world.current?.id) respawn();
+        if (!reloadZone(next)) return { zone: next.id, loaded: false };
         return { zone: next.id, loaded: true, entities: world.zones.get(next.id)!.entities.size };
       })
       .on('world.state', () => world.state())
