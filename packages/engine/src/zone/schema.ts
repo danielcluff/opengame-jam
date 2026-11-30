@@ -248,6 +248,13 @@ export const SurfRampEntity = z.object({
   resolution: z.number().positive().max(8).default(1),
   /** Closed loop: the last point joins back to the first (no end caps). Needs 3+ points. */
   closed: z.boolean().default(false),
+  /** glass: see-through, refracts the world behind it, glowing edge rails. neon: opaque dark surface with a grid. */
+  shader: z.enum(['glass', 'neon']).default('glass'),
+  /**
+   * Glass only: what's on the glass. hex: hex seams painted on one smoothly warped sheet. hexLens: every hex tile
+   * bends the view on its own (a lens per tile). lines: thin stripes along the ramp. clear: just the warped sheet.
+   */
+  texture: z.enum(['hex', 'hexLens', 'lines', 'clear']).default('hex'),
   color: Color.default(0xff00ff),
 });
 

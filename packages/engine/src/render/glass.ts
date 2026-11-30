@@ -1,16 +1,20 @@
-// Glass (surf ramps): see-through panels of hexagonal tiles, like a glass race track. The world behind shows
-// through, shifted a little per tile (each tile bends it like a weak lens) and by the face's angle, with a faint
-// tint, hex seams and a fresnel sheen in the ramp's color. The edges are separate glowing rails (sharedGlowSurface).
+// Glass (surf ramps): a see-through track surface like a glass race track. The world behind shows through,
+// slightly distorted, with a faint tint in the ramp's color, a pattern on the glass (the `texture`) and a fresnel
+// sheen. The edges are separate glowing rails (sharedGlowSurface).
+//
+// Distortion: by default the glass is one sheet: the view behind shifts with the face's tilt plus a smooth,
+// low-frequency warp (Perlin noise over the surface), so it wobbles as you move past, the same everywhere on the
+// sheet. The pattern is painted on and doesn't bend the view. `hexLens` instead makes every hex tile its own lens.
 //
 // How: the material is transparent, so it draws after every opaque thing; its first draw in a render copies the
-// color buffer drawn so far (three's viewportTexture: one copy per render target per render, shared by every
-// glass mesh because they all use this one node), and each glass pixel samples that copy at an offset. No extra
-// scene render. Works the same in portal views (their own target, their own copy) and with post off.
+// color buffer drawn so far (three's viewportTexture: one copy per render target per render; every variant samples
+// the same base node, so they all share that one copy), and each glass pixel samples that copy at an offset. No
+// extra scene render. Works the same in portal views (their own target, their own copy) and with post off.
 // Limits of a single copy: glass seen through glass shows only what's behind both (its rails stay visible), and
 // other transparent effects drawn later aren't refracted.
 //
 // Fog: the copy behind the glass is already fogged, so the material fogs itself (fog: false): its own tint and
-// lines fade out with the fog amount at the glass, the see-through part is left alone.
+// pattern fade out with the fog amount at the glass, the see-through part is left alone.
 
 import * as THREE from 'three/webgpu';
 import {
@@ -24,6 +28,7 @@ import {
   max,
   mix,
   mod,
+  mx_noise_vec3,
   normalView,
   positionView,
   screenUV,
@@ -41,11 +46,20 @@ import { SKATE_PULSE, fresnel, neonLook, objectTint } from './materials';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
-/** Glass look (live: MCP tuning_set { glass: {...} } or edit `.value`). */
+export type GlassTexture = 'hex' | 'hexLens' | 'lines' | 'clear';
+export const GLASS_TEXTURES: readonly GlassTexture[] = ['hex', 'hexLens', 'lines', 'clear'];
+
+/** Glass look (live: edit the uniforms' `.value`). */
 export const glassLook = {
   /** How far the scene behind is shifted (meters at the glass; shrinks with distance on screen). */
   refraction: uniform(0.35),
-  /** Share of the shift that comes from the tile lens (the rest from the face's angle to the view). */
+  /** Sheet glass: strength of the smooth warp (the rest of the shift comes from the face's tilt). */
+  warp: uniform(0.8),
+  /** Sheet glass: size of the warp's ripples (m). */
+  warpSize: uniform(5),
+  /** Sheet glass: how fast the warp drifts (0 = still; it still shimmers as you move). */
+  warpSpeed: uniform(0.15),
+  /** hexLens: how strongly each tile bends the view. */
   lens: uniform(0.7),
   /** Fraction of the light behind that gets through (the rest is the tinted body). */
   transmit: uniform(0.82),
@@ -53,7 +67,9 @@ export const glassLook = {
   tint: uniform(0.3),
   /** Hex tile size (m, flat to flat). */
   cell: uniform(2),
-  /** Hex seam brightness. */
+  /** Stripe spacing for `lines` (m). */
+  lineSpacing: uniform(1.5),
+  /** Pattern brightness (hex seams, stripes). */
   seams: uniform(0.4),
   /** Fresnel sheen brightness (grazing angles). */
   sheen: uniform(0.45),
@@ -78,32 +94,29 @@ function hexCell(p: N): { gv: N; d: N } {
   return { gv, d };
 }
 
-/**
- * The scene behind, sampled at the refracted screen position. One node for every glass material, so a render
- * copies the color buffer once however many glass meshes and variants it draws.
- */
-let behind: N = null;
-function sceneBehind(): N {
-  if (!behind) {
-    const uvq: N = attribute('uv', 'vec2');
-    const { gv } = hexCell(uvq.div(glassLook.cell));
-    // Lens: tiles push the view outward from their centers (a convex tile), plus the face's tilt to the view.
-    const dir: N = mix(normalView.xy.mul(0.5), gv.mul(2), glassLook.lens);
-    const depth: N = max(positionView.z.negate(), 1);
-    const offset: N = clamp(dir.mul(glassLook.refraction).div(depth), vec2(-0.06, -0.06), vec2(0.06, 0.06));
-    behind = viewportTexture(clamp(screenUV.add(offset), vec2(0.001, 0.001), vec2(0.999, 0.999)));
-  }
-  return behind;
+/** Anti-aliased line ~1.5 px wide where `d` reaches `at`, fading where the pattern gets too fine to read. */
+function aaLine(dist: N): N {
+  const fw: N = max(fwidth(dist), 1e-4);
+  const line: N = float(1).sub(smoothstep(fw.mul(0.5), fw.mul(2), dist));
+  return line.mul(float(1).sub(smoothstep(0.08, 0.25, fw)));
+}
+
+/** The one copy of the frame behind the glass; variants sample it at their own uv (still one copy per render). */
+let grab: N = null;
+function sceneAt(screen: N): N {
+  if (!grab) grab = viewportTexture();
+  return grab.sample(clamp(screen, vec2(0.001, 0.001), vec2(0.999, 0.999)));
 }
 
 const glassMats = new Map<string, THREE.MeshBasicNodeMaterial>();
 
 /**
  * Glass for surf ramps. Needs `uv` (meters: along the ramp, around the profile) and, for skate, `flow` (see
- * buildSurfRamp). Color per mesh: setTint(mesh, hex). One material per variant (skate or not), shared.
+ * buildSurfRamp). Color per mesh: setTint(mesh, hex). One material per variant (texture × skate), shared.
  */
-export function sharedGlassSurface(opts: { skate?: boolean } = {}) {
-  const key = opts.skate ? 'skate' : 'default';
+export function sharedGlassSurface(opts: { skate?: boolean; texture?: GlassTexture } = {}) {
+  const texture = opts.texture ?? 'hex';
+  const key = `${texture}:${!!opts.skate}`;
   let m = glassMats.get(key);
   if (!m) {
     m = new THREE.MeshBasicNodeMaterial();
@@ -113,15 +126,35 @@ export function sharedGlassSurface(opts: { skate?: boolean } = {}) {
     m.fog = false; // fogs itself (see top)
     const tint: N = objectTint();
     const uvq: N = attribute('uv', 'vec2');
-    const { d } = hexCell(uvq.div(glassLook.cell));
-    const fw: N = max(fwidth(d), 1e-4);
-    // Seam line ~1.5 px wide, fading where tiles get too small on screen to read
-    const seam: N = float(1).sub(smoothstep(fw.mul(0.5), fw.mul(2), float(0.5).sub(d)));
-    const seamFade: N = float(1).sub(smoothstep(0.08, 0.25, fw));
-    // A soft bevel toward each seam (reads as tiles even far away, where seams fade)
-    const bevel: N = smoothstep(0.36, 0.5, d).mul(0.15);
+
+    // Direction to shift the view (screen space, before scaling by distance)
+    let dir: N;
+    let pattern: N = float(0);
+    if (texture === 'hexLens') {
+      const { gv, d } = hexCell(uvq.div(glassLook.cell));
+      // Tiles push the view outward from their centers (a convex tile), plus the face's tilt to the view
+      dir = mix(normalView.xy.mul(0.5), gv.mul(2), glassLook.lens);
+      pattern = aaLine(float(0.5).sub(d)).add(smoothstep(0.36, 0.5, d).mul(0.15));
+    } else {
+      // One sheet: tilt plus a smooth two-octave warp over the surface
+      const q: N = uvq.div(glassLook.warpSize);
+      const t: N = time.mul(glassLook.warpSpeed);
+      const w: N = mx_noise_vec3(vec3(q.x, q.y, t)).xy.add(mx_noise_vec3(vec3(q.x.mul(2.3), q.y.mul(2.3), t.add(7.1))).xy.mul(0.4));
+      dir = normalView.xy.mul(0.4).add(w.mul(glassLook.warp));
+      if (texture === 'hex') {
+        const { d } = hexCell(uvq.div(glassLook.cell));
+        pattern = aaLine(float(0.5).sub(d)).add(smoothstep(0.36, 0.5, d).mul(0.12));
+      } else if (texture === 'lines') {
+        // Stripes along the ramp (constant distance around the profile): reads speed, like lane markings
+        // (distance to the nearest stripe, in spacings)
+        pattern = aaLine(abs(fract(uvq.y.div(glassLook.lineSpacing).add(0.5)).sub(0.5)));
+      }
+    }
+    const depth: N = max(positionView.z.negate(), 1);
+    const offset: N = clamp(dir.mul(glassLook.refraction).div(depth), vec2(-0.06, -0.06), vec2(0.06, 0.06));
+
     const fres: N = fresnel(4);
-    let glow: N = seam.mul(seamFade).add(bevel).mul(glassLook.seams).add(fres.mul(glassLook.sheen)).add(glassLook.base);
+    let glow: N = pattern.mul(glassLook.seams).add(fres.mul(glassLook.sheen)).add(glassLook.base);
     if (opts.skate) {
       const flow: N = attribute('flow', 'float');
       const s: N = fract(flow.div(SKATE_PULSE.spacing).sub(time.mul(SKATE_PULSE.speed / SKATE_PULSE.spacing)));
@@ -131,7 +164,7 @@ export function sharedGlassSurface(opts: { skate?: boolean } = {}) {
     const filter: N = mix(vec3(1, 1, 1), tint, glassLook.tint).mul(glassLook.transmit);
     // Less shows through at grazing angles (reflection takes over), so the surface reads as a surface
     const through: N = filter.mul(float(1).sub(fres.mul(0.5)));
-    const seen: N = sceneBehind().rgb.mul(mix(through, vec3(1, 1, 1), fog));
+    const seen: N = sceneAt(screenUV.add(offset)).rgb.mul(mix(through, vec3(1, 1, 1), fog));
     m.colorNode = seen.add(tint.mul(glow).mul(float(1).sub(fog)));
     m.userData.shared = true;
     glassMats.set(key, m);

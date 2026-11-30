@@ -72,6 +72,7 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
 
   for (const [key, prop] of Object.entries(schema.properties ?? {})) {
     if (key === 'type' || (key === 'skinColor' && def.type === 'enemy' && !supportsEnemySkin(def.enemy))) continue;
+    if (key === 'texture' && def.type === 'surfRamp' && def.shader !== 'glass') continue; // glass only
     const stringList = prop.type === 'array' && prop.items?.type === 'string';
     if (prop.type === 'array' && !prop.prefixItems && !stringList) continue; // lists of objects get custom UIs (e.g. curve points)
     const value = (def as Record<string, unknown>)[key];

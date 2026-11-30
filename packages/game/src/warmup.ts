@@ -9,6 +9,7 @@
 
 import * as THREE from 'three/webgpu';
 import {
+  GLASS_TEXTURES,
   PROP_SURFACE,
   buildSurfRamp,
   cylinderGeometry,
@@ -98,8 +99,9 @@ export function buildWarmup(s: WarmupSystems): () => void {
   add(new THREE.Mesh(curve.render, sharedNeonSurface({ skate: true })));
   // Surf ramps: glass (transparent, samples a copy of the frame drawn so far) and their glowing rails
   geo(curve.rails);
-  add(setTint(new THREE.Mesh(curve.render, sharedGlassSurface()), 0xffffff));
-  add(setTint(new THREE.Mesh(curve.render, sharedGlassSurface({ skate: true })), 0xffffff));
+  for (const texture of GLASS_TEXTURES) {
+    for (const skate of [false, true]) add(setTint(new THREE.Mesh(curve.render, sharedGlassSurface({ skate, texture })), 0xffffff));
+  }
   add(setGlow(new THREE.Mesh(curve.rails, sharedGlowSurface()), 0xffffff, 2));
   const triGeo = geo(new THREE.BufferGeometry());
   triGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 1, 1, 0, 0], 3));

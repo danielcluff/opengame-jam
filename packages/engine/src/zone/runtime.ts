@@ -884,11 +884,18 @@ export class ZoneRuntime {
       case 'surfRamp': {
         const color = colorNumber(def.color);
         const g = buildSurfRamp({ ...def, reverseFlow: def.flow === 'reverse' });
-        // Glass body (see render/glass.ts) with glowing rails along its edges; edge lines outline the end caps
-        const mesh = this.withEdges(new THREE.Mesh(g.render, sharedGlassSurface({ skate: def.surface === 'skate' })), color);
-        const rails = setGlow(new THREE.Mesh(g.rails, sharedGlowSurface()), color, RAIL_GLOW);
-        rails.raycast = () => {};
-        mesh.add(rails);
+        const skate = def.surface === 'skate';
+        let mesh: THREE.Mesh;
+        if (def.shader === 'glass') {
+          // Glass body (see render/glass.ts) with glowing rails along its edges; edge lines outline the end caps
+          mesh = this.withEdges(new THREE.Mesh(g.render, sharedGlassSurface({ skate, texture: def.texture })), color);
+          const rails = setGlow(new THREE.Mesh(g.rails, sharedGlowSurface()), color, RAIL_GLOW);
+          rails.raycast = () => {};
+          mesh.add(rails);
+        } else {
+          g.rails.dispose();
+          mesh = this.withEdges(new THREE.Mesh(g.render, this.material(color, skate)), color);
+        }
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0 });
         if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: def.surface });
