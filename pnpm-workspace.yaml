@@ -1,5 +1,8 @@
 packages:
   - packages/*
   - apps/*
+  - vendor/*
+allowBuilds:
+  esbuild: false # only the vendored libraries' dev tools (tsx) use it; Vite 8 runs on rolldown
 patchedDependencies:
   three@0.184.0: patches/three@0.184.0.patch

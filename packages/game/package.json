@@ -11,6 +11,7 @@
   "dependencies": {
     "@game/box3d-wasm": "workspace:*",
     "@game/engine": "workspace:*",
+    "elate-particles": "workspace:*",
     "inkjs": "2.4.0",
     "three": "0.184.0"
   },

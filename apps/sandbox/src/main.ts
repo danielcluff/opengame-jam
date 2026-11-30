@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, Checkpoints, Flags, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, Checkpoints, Flags, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 import { og } from '@opengamehq/sdk';
 
@@ -106,6 +106,10 @@ async function main() {
   const aaParam = params.get('aa');
   const post = new PostFx(renderer, scene, camera, aaParam === 'fxaa' || aaParam === 'off' ? aaParam : 'smaa');
   post.enabled = params.get('post') !== '0';
+
+  // Particle effects (packages/game/src/particles.ts): one world, effects from content/effects/*.fx.json
+  const particles = createParticles(renderer);
+  scene.add(particles.object);
 
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight;
@@ -437,6 +441,7 @@ async function main() {
     combat.render(lastFrameDt, camera);
     enemies.render(lastFrameDt);
     bosses.render(lastFrameDt);
+    particles.update(dialogue.active || traveling || hostPaused ? 0 : lastFrameDt, camera); // after everything moved
     document.body.classList.toggle('stowed', combat.stowed);
     document.body.classList.toggle('underwater', world.waterAt(camera.position) !== null);
     // Zones only reachable through a portal from here aren't drawn directly (they're seen through it)
@@ -724,6 +729,7 @@ async function main() {
     const zeroSize = renderer.domElement.width === 0; // hidden tab: nothing renders at 0×0
     if (zeroSize) renderer.setSize(640, 360, false);
     const cleanup = buildWarmup({ scene, camera, combat, enemies, bosses, props });
+    const particlesCleanup = warmupParticles(particles, camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(12)), camera);
     const portalWarm = portalViews.warmupMeshes();
     for (const m of portalWarm) {
       m.position.copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(3));
@@ -744,6 +750,7 @@ async function main() {
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
     cleanup();
+    particlesCleanup();
     for (const m of portalWarm) m.removeFromParent();
     post.render(camera);
     for (const o of culled) o.frustumCulled = true;
@@ -1140,6 +1147,7 @@ async function main() {
   Object.assign(window, {
     __sandbox: {
       physics,
+      particles,
       player,
       camera,
       rig,

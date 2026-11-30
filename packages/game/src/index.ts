@@ -14,6 +14,7 @@ export * from './props';
 export * from './companion';
 export * from './progress';
 export * from './warmup';
+export * from './particles';
 export * from './dialogue';
 export * from './tutorial';
 export * from './doorways';

@@ -66,6 +66,14 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   only the start zone's models. New model users: import with `?url`, load through `assets`, warm before adding to the
   scene, release on dispose; add an `AssetProvider` if a zone entity needs it. Decoders (Draco/meshopt/KTX2) go in
   `gltfLoader()`. MCP: assets_state.
+- Particles (`packages/game/src/particles.ts`): elate-particles (own library, git submodule `vendor/elate-particles`,
+  a workspace package; its docs: `vendor/elate-particles/README.md`, `docs/DESIGN.md`). One `ParticleWorld`
+  (`createParticles`, added to the scene, `update(dt, camera)` in `render()` after everything moved, dt 0 while paused).
+  Effects are `content/effects/<slug>.fx.json` (file name = slug; bundled via `import.meta.glob`, all registered at
+  startup): `particles.spawn('explosion', { position, scale })`, or `autoRelease: false` + `setTransform` + `release()`.
+  `warmupParticles` plays every effect once in the shader warm-up. No per-particle light pool (`light` renderers do
+  nothing). The shared viewport depth texture is set to float (reversed depth; soft particles copy it). Library changes:
+  commit and push in the submodule, then commit the new pointer here. `__sandbox.particles`.
 - `packages/game`: player movement (`pmove.ts`), pads, third-person camera, combat (`combat/`: Q3-style health/armor,
   9 weapons in `weapons.ts`, projectiles/splash/knockback, pickups, training dummies, placeholder VFX/HUD/SFX).
   Combat runs in the fixed tick; MCP `play_run_script` accepts `fire` and per-step `weapon`.
