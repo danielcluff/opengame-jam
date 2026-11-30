@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { Checkpoints, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { Checkpoints, Flags, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 
 const TICK = 1 / 120;
@@ -354,6 +354,7 @@ async function main() {
     dialogue.tick(TICK);
     if (storyOn) triggers.tick();
     checkpoints.tick();
+    flags.tick(player);
     gates.tick();
     barks.tick();
     meleePress = false;
@@ -554,14 +555,45 @@ async function main() {
   tutorial.enabled = params.get('tutorial') !== 'off';
   tutorial.onFinish = () => progress.save();
   dialogue.onPrompt = (id) => tutorial.show(id); // Ink: ~ prompt("id")
-  progress.collect = () => ({ fired: [...triggers.fired], story: dialogue.saveState(), tutorial: [...tutorial.finished] });
+  // Flags decide which entities exist (`when`): difficulty, completed arenas, custom flags (packages/game/src/flags.ts)
+  const flags = new Flags(world, progress);
+  flags.load(progress.loaded);
+  const difficultyParam = params.get('difficulty');
+  if (difficultyParam === 'easy' || difficultyParam === 'hard') flags.setDifficulty(difficultyParam);
+  flags.apply();
+  respawn(); // the start zone's spawn may depend on the difficulty
+  flags.onChange = () => progress.save();
+  progress.collect = () => ({
+    fired: [...triggers.fired],
+    story: dialogue.saveState(),
+    tutorial: [...tutorial.finished],
+    flags: [...flags.custom],
+    difficulty: flags.chosen ? flags.difficulty : undefined,
+  });
   if (progress.loaded) {
     if (progress.loaded.story) dialogue.loadState(progress.loaded.story);
     for (const k of progress.loaded.fired) triggers.fired.add(k);
     for (const id of progress.loaded.tutorial) tutorial.finished.add(id);
   }
   dialogue.set('completedArenas', progress.count);
-  progress.onComplete = () => dialogue.set('completedArenas', progress.count);
+  progress.onComplete = (zone) => {
+    dialogue.set('completedArenas', progress.count);
+    flags.arenaCompleted(zone); // <zone>:done and the zone's completeFlags
+  };
+  /** New game without a chosen difficulty: ask (Easy / Hard). With ?save=off it stays easy, no prompt. */
+  const difficultyPrompt = document.getElementById('difficulty')!;
+  const askDifficulty = () => {
+    if (flags.chosen || !progress.persist) return;
+    difficultyPrompt.classList.add('show');
+    if (document.pointerLockElement) document.exitPointerLock();
+  };
+  for (const b of difficultyPrompt.querySelectorAll<HTMLButtonElement>('button[data-difficulty]')) {
+    b.onclick = () => {
+      flags.setDifficulty(b.dataset.difficulty as 'easy' | 'hard');
+      difficultyPrompt.classList.remove('show');
+      respawn();
+    };
+  }
   const gates = new ProgressGates(world, progress);
   // An arena is completed when its boss goes down; completed arenas don't rebuild their boss
   const zoneOf = (key: string) => key.slice(0, key.indexOf('/'));
@@ -650,6 +682,7 @@ async function main() {
   }
   loadTimes.warmedUp = performance.now();
   document.getElementById('loading')!.classList.add('done');
+  askDifficulty();
   tutorial.begin(); // the start sequence (skips prompts finished in the save)
 
   renderer.setAnimationLoop(() => {
@@ -796,6 +829,7 @@ async function main() {
       zones: () => [...world.zones.values()],
       world,
       reloadZone,
+      setDifficulty: (d) => flags.setDifficulty(d),
       setEditZone: (id) => {
         editZoneId = zoneById(id).id;
         editor!.attachZone(zone());
@@ -811,6 +845,8 @@ async function main() {
         document.body.classList.toggle('editing', open);
         world.editorView = open;
         gates.enabled = !open;
+        flags.suspended = open; // the editor shows its own difficulty preview
+        if (!open) flags.apply();
         if (open) gates.restoreAll(); // gates and locked teleporters show as authored while editing
         bosses.reset(); // discard editor previews or the previous encounter
         if (open) {
@@ -886,16 +922,21 @@ async function main() {
       .on('dialogue.bark', ({ event, knot, force }) => ({ line: knot ? dialogue.barkKnot(knot, knot, force ?? true) : dialogue.bark(event, force ?? true) }))
       .on('dialogue.set', ({ name, value }) => (dialogue.set(name, value), dialogue.state()))
       .on('dialogue.reset_triggers', () => (triggers.reset(), { ok: true }))
-      .on('progress.state', () => ({ ...progress.state(), firedTriggers: [...triggers.fired], completedArenas: dialogue.get('completedArenas') }))
-      .on('progress.set', ({ zone: id, completed }) => {
-        if (completed === false) progress.uncomplete(id);
+      .on('progress.state', () => ({ ...progress.state(), firedTriggers: [...triggers.fired], completedArenas: dialogue.get('completedArenas'), flags: flags.state() }))
+      .on('progress.set', ({ zone: id, completed, flag, value, difficulty }) => {
+        if (difficulty) flags.setDifficulty(difficulty);
+        if (flag) flags.set(flag, value ?? true);
+        if (!id) return { ...progress.state(), flags: flags.state() };
+        if (completed === false) progress.uncomplete(id), flags.apply();
         else progress.complete(id);
         dialogue.set('completedArenas', progress.count);
         bosses.reset(); // a completed arena's boss goes away, an uncompleted one comes back
-        return progress.state();
+        return { ...progress.state(), flags: flags.state() };
       })
       .on('progress.reset', () => {
         progress.reset();
+        flags.reset();
+        askDifficulty();
         dialogue.resetState();
         triggers.reset();
         dialogue.set('completedArenas', 0);
@@ -1017,6 +1058,7 @@ async function main() {
       tuning,
       world,
       checkpoints,
+      flags,
       get zone() {
         return zone();
       },

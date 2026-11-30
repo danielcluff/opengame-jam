@@ -35,6 +35,7 @@ export function sizeSpec(def: Entity): SizeSpec | null {
     case 'accelZone':
     case 'patrolVolume':
     case 'checkpoint':
+    case 'flagTrigger':
     case 'dialogueTrigger': {
       const [w, h, l] = def.size;
       return {

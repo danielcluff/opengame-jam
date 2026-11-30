@@ -12,7 +12,7 @@
 import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
 import { ZoneRuntime, estimateZoneBounds, type EntityInstance, type SurfaceInfo, type ZoneChange } from './zone/runtime';
-import type { Zone, ZoneBackdrop } from './zone/schema';
+import type { Entity, Zone, ZoneBackdrop } from './zone/schema';
 
 /** Key of an entity that `fromKey` refers to by `target`: "<zone>/<id>" as is, a bare id in fromKey's zone. */
 export function keyOfTarget(fromKey: string, target: string) {
@@ -78,6 +78,7 @@ export class World implements ZoneSet {
   private lastBounds = new Map<string, THREE.Box3>();
   private listeners = new Set<(e: WorldEvent) => void>();
   private _editorView = false;
+  private shown?: (def: Entity) => boolean;
   private generation = 0;
 
   constructor(private opts: WorldOptions) {}
@@ -210,7 +211,7 @@ export class World implements ZoneSet {
   private add(data: Zone, deferred: boolean) {
     this.cache.set(data.id, data);
     const started = performance.now();
-    const zone = new ZoneRuntime(this.opts.scene, this.opts.physics, data, this.opts.gravity, { deferred });
+    const zone = new ZoneRuntime(this.opts.scene, this.opts.physics, data, this.opts.gravity, { deferred, shown: this.shown });
     zone.editorView = this._editorView;
     const off = zone.onChange((change) => this.emit({ kind: 'change', zone, change }));
     const slot: Slot = { zone, unneededSince: null, started, off };
@@ -256,7 +257,7 @@ export class World implements ZoneSet {
     const from = this.current?.id ?? null;
     this.current = zone;
     if (!zone.ready) zone.finish();
-    if ([...zone.entities.values()].some((e) => e.def.type === 'spawn')) this.checkpoint = zone;
+    if ([...zone.entities.values()].some((e) => e.def.type === 'spawn' && !e.hidden)) this.checkpoint = zone;
     this.emit({ kind: 'entered', zone, from });
   }
 
@@ -358,14 +359,25 @@ export class World implements ZoneSet {
   // ---------------------------------------------------------------------------------------------
   // Queries (ZoneSet)
 
+  /** Entities of the loaded zones that exist (hidden ones, whose `when` isn't met, are skipped). */
   *entities(): Iterable<EntityInstance> {
-    for (const z of this.zones.values()) yield* z.entities.values();
+    for (const z of this.zones.values()) for (const e of z.entities.values()) if (!e.hidden) yield e;
   }
 
   get(key: string) {
     const slash = key.indexOf('/');
     if (slash < 0) return undefined;
-    return this.zones.get(key.slice(0, slash))?.entities.get(key.slice(slash + 1));
+    const e = this.zones.get(key.slice(0, slash))?.entities.get(key.slice(slash + 1));
+    return e?.hidden ? undefined : e;
+  }
+
+  /**
+   * Which entities exist, in every zone (loaded now or later): the game's flags against their `when`
+   * conditions, or the editor's difficulty preview. Call again whenever the flags change.
+   */
+  setShown(shown: ((def: Entity) => boolean) | undefined) {
+    this.shown = shown;
+    for (const z of this.zones.values()) z.setShown(shown);
   }
 
   entityOfShape(shape: number) {

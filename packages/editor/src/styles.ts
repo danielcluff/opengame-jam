@@ -48,6 +48,7 @@ export const css = `
 .ed-hint.ok { border-color: #0f8; color: #8fc; }
 .ed-hint.warn { border-color: #fa0; color: #fc8; }
 .ed-dirty { color: #fa0; }
+.ed-item.ed-hidden { opacity: 0.4; font-style: italic; }
 .ed-toast { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); padding: 4px 10px; pointer-events: none; transition: opacity 0.3s; }
 .ed-root.picking ~ canvas, .ed-picking canvas { cursor: crosshair; }
 `;

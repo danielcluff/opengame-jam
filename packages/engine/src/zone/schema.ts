@@ -4,6 +4,7 @@
 // Conventions: meters, +Y up, rotations are Euler degrees applied in YXZ order (yaw, then pitch, then roll).
 
 import { z } from 'zod';
+import { CONDITION_PATTERN, FLAG_PATTERN } from './conditions';
 
 export const Vec3 = z.tuple([z.number(), z.number(), z.number()]);
 export type Vec3 = z.infer<typeof Vec3>;
@@ -16,6 +17,11 @@ const base = {
   name: z.string().optional(),
   /** Editor group (outliner folder). Selecting the group moves/rotates/deletes all its members. */
   group: z.string().min(1).optional(),
+  /**
+   * Flags this entity needs to exist in the game (zone/conditions.ts): e.g. "hard", "!hard", "arena-1:done",
+   * "returnPath". Unset = always there. Otherwise it has no visuals or collider and no game system sees it.
+   */
+  when: z.string().regex(CONDITION_PATTERN, 'flags separated by spaces, ! = not (e.g. "hard", "!hard returnPath")').optional(),
   position: Vec3,
   rotation: Vec3.default([0, 0, 0]),
 };
@@ -285,6 +291,18 @@ export const CheckpointEntity = z.object({
   ...base,
   type: z.literal('checkpoint'),
   spawn: z.string().default(''),
+  size: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]).default([6, 4, 6]),
+});
+
+/**
+ * Flag trigger: an invisible box (centered on position, `size` = full extents, rotated). When the player walks in,
+ * it sets `flag` to `value` (saved with progress). Entities whose `when` uses the flag appear or go.
+ */
+export const FlagTriggerEntity = z.object({
+  ...base,
+  type: z.literal('flagTrigger'),
+  flag: z.string().regex(FLAG_PATTERN, 'a flag name (letters, digits, _ . : -)'),
+  value: z.boolean().default(true),
   size: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]).default([6, 4, 6]),
 });
 
@@ -592,6 +610,7 @@ export const Entity = z.discriminatedUnion('type', [
   SpawnEntity,
   CheckpointEntity,
   CheckpointSpawnEntity,
+  FlagTriggerEntity,
   KillPlaneEntity,
   DummyEntity,
   PickupEntity,
@@ -690,6 +709,8 @@ export const Zone = z.object({
    */
   skyFrom: z.string().regex(/^[a-z0-9-]+$/).optional(),
   backdrop: ZoneBackdrop.optional(),
+  /** Flags set when this zone's arena is completed (its boss defeated), besides the built-in "<zone id>:done". */
+  completeFlags: z.array(z.string().regex(FLAG_PATTERN)).optional(),
   entities: z.array(Entity),
 });
 export type Zone = z.infer<typeof Zone>;

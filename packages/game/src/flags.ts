@@ -1,0 +1,110 @@
+// Flags: what decides which entities exist (their `when` conditions, engine zone/conditions.ts).
+//   easy / hard      the difficulty (chosen at the start of a new game, saved)
+//   <zone>:done      that arena's boss was defeated (Progress)
+//   anything else    custom flags: set by `flagTrigger` boxes or an arena's zone.json `completeFlags`, saved
+// Any change re-applies the conditions to every zone (World.setShown). While the editor is open it shows its
+// own difficulty preview instead (`suspended`).
+
+import * as THREE from 'three/webgpu';
+import { DIFFICULTIES, conditionMet, eulerQuat, type Difficulty, type Entity, type World } from '@game/engine';
+import type { Player } from './pmove';
+import type { Progress } from './progress';
+
+const tmp = new THREE.Vector3();
+
+export class Flags {
+  readonly custom = new Set<string>();
+  difficulty: Difficulty = 'easy';
+  /** The difficulty was picked (or came from the save / URL): no start prompt needed. */
+  chosen = false;
+  /** Editor open: it controls which entities show (its difficulty preview). */
+  suspended = false;
+  private inside = new Set<string>();
+  onChange?: () => void;
+
+  constructor(
+    private world: World,
+    private progress: Progress,
+  ) {}
+
+  has(flag: string): boolean {
+    if (flag === 'easy' || flag === 'hard') return this.difficulty === flag;
+    if (flag.endsWith(':done')) return this.progress.isComplete(flag.slice(0, -5));
+    return this.custom.has(flag);
+  }
+
+  /** Does an entity exist with the current flags? */
+  shown = (def: Entity) => conditionMet(def.when, (f) => this.has(f));
+
+  set(flag: string, value = true) {
+    if ((DIFFICULTIES as readonly string[]).includes(flag)) {
+      if (value) this.setDifficulty(flag as Difficulty);
+      else this.setDifficulty(flag === 'hard' ? 'easy' : 'hard');
+      return;
+    }
+    if (this.custom.has(flag) === value) return;
+    if (value) this.custom.add(flag);
+    else this.custom.delete(flag);
+    this.changed();
+  }
+
+  setDifficulty(d: Difficulty) {
+    this.chosen = true;
+    if (this.difficulty === d) return this.onChange?.(); // still save the choice
+    this.difficulty = d;
+    this.changed();
+  }
+
+  /** An arena was completed: its `<zone>:done` flag and its zone.json `completeFlags`. */
+  arenaCompleted(zone: string) {
+    for (const f of this.world.zoneData(zone)?.completeFlags ?? []) this.custom.add(f);
+    this.changed();
+  }
+
+  /** Apply the conditions to the world (after loading a save, or when the editor closes). */
+  apply() {
+    if (!this.suspended) this.world.setShown(this.shown);
+  }
+
+  /** Flag triggers: walking into one sets its flag. Call each tick. */
+  tick(player: Player) {
+    const p = player.position;
+    const c = player.capsule;
+    const now = new Set<string>();
+    for (const { key, def } of this.world.entities()) {
+      if (def.type !== 'flagTrigger') continue;
+      tmp.set(p.x - def.position[0], p.y + (c.c1.y + c.c2.y) / 2 - def.position[1], p.z - def.position[2]).applyQuaternion(eulerQuat(def.rotation).invert());
+      const [w, h, l] = def.size;
+      const r = c.radius;
+      if (Math.abs(tmp.x) > w / 2 + r || Math.abs(tmp.y) > h / 2 + 0.9 || Math.abs(tmp.z) > l / 2 + r) continue;
+      now.add(key);
+      if (!this.inside.has(key)) this.set(def.flag, def.value);
+    }
+    this.inside = now;
+  }
+
+  load(saved: { flags?: string[]; difficulty?: Difficulty } | null) {
+    for (const f of saved?.flags ?? []) this.custom.add(f);
+    if (saved?.difficulty && (DIFFICULTIES as readonly string[]).includes(saved.difficulty)) {
+      this.difficulty = saved.difficulty;
+      this.chosen = true;
+    }
+  }
+
+  /** New game: no custom flags, difficulty to be chosen again. */
+  reset() {
+    this.custom.clear();
+    this.inside.clear();
+    this.chosen = false;
+    this.apply();
+  }
+
+  state() {
+    return { difficulty: this.difficulty, chosen: this.chosen, flags: [...this.custom], completed: [...this.progress.completed].map((z) => `${z}:done`), suspended: this.suspended };
+  }
+
+  private changed() {
+    this.apply();
+    this.onChange?.();
+  }
+}

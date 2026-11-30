@@ -15,6 +15,16 @@
       #flash.show { animation: flash 1.2s ease-out; }
       #checkpoint-note { position: fixed; top: 18%; left: 0; right: 0; text-align: center; pointer-events: none; opacity: 0;
         color: #5fffa0; font-size: 18px; letter-spacing: 0.4em; text-transform: uppercase; text-shadow: 0 0 10px #0f8; }
+      #difficulty { position: fixed; inset: 0; z-index: 40; display: none; place-items: center; background: rgba(3, 4, 10, 0.82);
+        color: #9ff; text-align: center; letter-spacing: 0.3em; text-transform: uppercase; text-shadow: 0 0 10px #0ff; }
+      #difficulty.show { display: grid; }
+      #difficulty .choices { display: flex; gap: 24px; justify-content: center; margin-top: 28px; }
+      #difficulty button { font: inherit; font-size: 20px; letter-spacing: 0.3em; text-transform: uppercase; color: #cff; cursor: pointer;
+        background: rgba(0, 40, 50, 0.6); border: 1px solid #0ff; box-shadow: 0 0 12px rgba(0, 255, 255, 0.35); padding: 14px 34px; }
+      #difficulty button:hover { background: rgba(0, 90, 110, 0.7); }
+      #difficulty button[data-difficulty='hard'] { color: #fcd; border-color: #f2a; box-shadow: 0 0 12px rgba(255, 30, 140, 0.4); }
+      #difficulty button[data-difficulty='hard']:hover { background: rgba(110, 0, 60, 0.6); }
+      #difficulty small { display: block; margin-top: 18px; color: #4a8; letter-spacing: 0.1em; text-transform: none; text-shadow: none; }
       #checkpoint-note.show { animation: flash 1.8s ease-in; }
       @keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
       body.talking #crosshair, body.talking #help, body.talking #combat-hud,
@@ -37,6 +47,7 @@
     <div id="crosshair"></div>
     <div id="flash"></div>
     <div id="checkpoint-note">checkpoint</div>
+    <div id="difficulty"><div>Choose difficulty<div class="choices"><button data-difficulty="easy">Easy</button><button data-difficulty="hard">Hard</button></div><small>Saved with your progress.</small></div></div>
     <div id="help">click to capture mouse · WASD move · space jump (hold to bhop) · alt/option walk · shift crouch (slide when running) · LMB fire · 1-8 / wheel weapons · F melee · V swap melee · G stow · RMB spawn box · R reset · H hitboxes · ` editor · strafe into the steep ramps to surf</div>
     <script type="module" src="./src/main.ts"></script>
   </body>

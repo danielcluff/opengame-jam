@@ -8,7 +8,7 @@
 
 import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
-import { BossKind, bossNames, DEFAULT_SKY, SKY_COLOR_KEYS, parseEntity, resolveSky, setSkyViewScale, type ZoneSky, parseZone, type Entity, type EntityInstance, type EntityType, type World, type Zone, type ZoneChange, type ZoneRuntime } from '@game/engine';
+import { conditionMet, BossKind, bossNames, DEFAULT_SKY, SKY_COLOR_KEYS, parseEntity, resolveSky, setSkyViewScale, type ZoneSky, parseZone, type Entity, type EntityInstance, type EntityType, type World, type Zone, type ZoneChange, type ZoneRuntime } from '@game/engine';
 import { deleteDraft, fetchZoneFile, readDrafts, writeDraft } from './drafts';
 import { CurveTool } from './curve-tool';
 import { createEnemyDrawer, createBossDrawer, type EnemyEditorHost, type BossEditorHost } from './enemy-drawer';
@@ -32,6 +32,8 @@ export interface EditorHost {
   zone(): ZoneRuntime;
   /** Every loaded zone (picking, editor-only helpers, Slopes view). Defaults to [zone()]. */
   zones?(): ZoneRuntime[];
+  /** Switch the game to a difficulty ("Play here" with the difficulty preview set). */
+  setDifficulty?(d: 'easy' | 'hard'): void;
   /** Edit another loaded zone. The host switches and calls attachZone(). */
   setEditZone?(id: string): void;
   /** The streaming world: zone catalog, loading zones on demand, data of zones that aren't loaded. */
@@ -59,6 +61,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'spawn', label: 'Spawn' },
   { type: 'checkpoint', label: 'Checkpoint' },
   { type: 'checkpointSpawn', label: 'Checkpoint spawn' },
+  { type: 'flagTrigger', label: 'Flag trigger' },
   { type: 'killPlane', label: 'Kill plane' },
   { type: 'dummy', label: 'Dummy' },
   { type: 'pickup', label: 'Pickup' },
@@ -123,6 +126,11 @@ export class Editor {
    * Set in the toolbar; shown as a ring on the ground under the camera.
    */
   loadRange = DEFAULT_LOAD_RANGE;
+  /**
+   * Difficulty preview: which entities show while editing. 'all' = everything; easy/hard = what that difficulty
+   * sees (entities whose `when` needs the other difficulty are hidden; other flags count as met).
+   */
+  preview: 'all' | 'easy' | 'hard' = 'all';
   private rangeRing = (() => {
     const pts: THREE.Vector3[] = [];
     for (let i = 0; i <= 128; i++) {
@@ -297,6 +305,7 @@ export class Editor {
   open() {
     if (this.active) return;
     this.active = true;
+    this.applyPreview();
     void this.refreshCatalog();
     if (!this.hasView) this.copyGameView();
     for (const z of this.allZones()) {
@@ -827,6 +836,10 @@ export class Editor {
         // The source point: the surface sits at its height. Place it inside a basin, below the rim.
         def = { position: at(1) };
         break;
+      case 'flagTrigger':
+        // Sets `flag` when the player walks in; entities with that flag in `when` appear (or go, with !flag)
+        def = { position: at(2), rotation: [0, yawDeg, 0], flag: 'flag' };
+        break;
       case 'dialogueTrigger':
         // Set `knot` to an Ink knot in content/story (conversation, or bark with mode = bark)
         def = { position: at(2), rotation: [0, yawDeg, 0], knot: 'hub_intro' };
@@ -1140,6 +1153,17 @@ export class Editor {
     this.toast(`Reverted ${ids.join(', ')}`);
   }
 
+  /** Show what the previewed difficulty sees (every zone, loaded now or later). */
+  private applyPreview() {
+    const d = this.preview;
+    const shown =
+      d === 'all' ? undefined : (def: Entity) => conditionMet(def.when, (f) => (f === 'easy' || f === 'hard' ? f === d : undefined));
+    if (this.host.world) this.host.world.setShown(shown);
+    else for (const z of this.allZones()) z.setShown(shown);
+    this.reattach();
+    this.queueRefresh();
+  }
+
   private allZones() {
     return this.host.zones?.() ?? [this.host.zone()];
   }
@@ -1195,6 +1219,7 @@ export class Editor {
     const cam = this.camera.position;
     const hit = this.host.physics.raycast(cam, { x: 0, y: -500, z: 0 });
     const pos = hit ? { x: hit.point.x, y: hit.point.y + 0.05, z: hit.point.z } : { x: cam.x, y: cam.y, z: cam.z };
+    if (this.preview !== 'all') this.host.setDifficulty?.(this.preview);
     this.close();
     this.host.play(pos, this.yaw);
   }
@@ -1435,6 +1460,7 @@ export class Editor {
       const id = o.userData.entityId as string;
       // An entity in another loaded zone: edit that zone
       const owner = zones.find((z) => z.entities.get(id)?.object === o);
+      if (owner?.entities.get(id)?.hidden) continue; // not in the previewed difficulty
       if (owner && owner !== this.host.zone() && this.host.setEditZone) {
         this.host.setEditZone(owner.id);
         this.toast(`Editing zone ${owner.id}`);
@@ -1602,6 +1628,18 @@ export class Editor {
       });
     };
     bar.append(zoneSelect);
+    const previewSelect = document.createElement('select');
+    previewSelect.className = 'ed-zone';
+    previewSelect.title = 'Difficulty preview: show only what that difficulty sees (entities whose "when" needs the other difficulty are hidden). Play here switches the game to it';
+    for (const v of ['all', 'easy', 'hard'] as const) previewSelect.append(Object.assign(document.createElement('option'), { value: v, textContent: `show: ${v}` }));
+    previewSelect.value = this.preview;
+    previewSelect.onchange = () => {
+      previewSelect.blur();
+      this.preview = previewSelect.value as Editor['preview'];
+      this.applyPreview();
+      this.persist();
+    };
+    bar.append(previewSelect);
     const save = add('save', 'Save', 'Save zone edits and enemy defaults (⌘S). Unsaved zone edits are also kept in localStorage until saved', () => void this.save());
     add('revert', 'Revert', 'Discard unsaved zone edits: reload them from their files', () => void this.revert());
     add('duplicate', 'Duplicate', 'Copy the selection next to it and select the copy (⌘D). Alt/Option-drag the gizmo to drop a copy where you let go', () => this.duplicate());
@@ -1700,7 +1738,8 @@ export class Editor {
     const order: string[] = [];
     const entityRow = (def: Entity, child: boolean) => {
       const row = document.createElement('div');
-      row.className = 'ed-item' + (child ? ' ed-child' : '') + (def.id === this.selected || this.multi.includes(def.id) ? ' sel' : '');
+      row.className = 'ed-item' + (child ? ' ed-child' : '') + (def.id === this.selected || this.multi.includes(def.id) ? ' sel' : '') + (this.host.zone().entities.get(def.id)?.hidden ? ' ed-hidden' : '');
+      if (def.when) row.title = `when: ${def.when}`;
       row.innerHTML = `<span class="t"></span><span class="n"></span>`;
       (row.firstChild as HTMLElement).textContent = def.type;
       (row.lastChild as HTMLElement).textContent = def.name ? `${def.id} · ${def.name}` : def.id;
@@ -1862,6 +1901,12 @@ export class Editor {
       zone.neighbours.join(', '),
       (v) => zone.setMeta({ neighbours: v.split(/[\s,]+/).filter(Boolean) }),
       'Zones kept loaded while the player is in this one (comma separated ids)',
+    );
+    field(
+      'complete flags',
+      (zone.completeFlags ?? []).join(', '),
+      (v) => zone.setMeta({ completeFlags: v.split(/[\s,]+/).filter(Boolean) }),
+      `Flags set when this arena's boss is defeated (comma separated), besides the built-in "${zone.id}:done"`,
     );
     const b = zone.bounds();
     if (!b.isEmpty()) {
@@ -2111,6 +2156,7 @@ export class Editor {
           multi: this.multi,
           expandedGroups: [...this.expandedGroups],
           slopeView: this.slopes.enabled,
+          preview: this.preview,
           loadRange: this.loadRange,
           hasView: this.hasView,
         }),
@@ -2135,6 +2181,7 @@ export class Editor {
       this.multi = Array.isArray(s.multi) && s.multi.length > 1 ? s.multi : [];
       this.expandedGroups = new Set(s.expandedGroups ?? []);
       this.slopes.enabled = Boolean(s.slopeView);
+      if (s.preview === 'easy' || s.preview === 'hard') this.preview = s.preview;
       if (typeof s.loadRange === 'number' && s.loadRange > 0) this.loadRange = s.loadRange;
       return Boolean(s.open);
     } catch {

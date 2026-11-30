@@ -82,6 +82,13 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   gates open, teleporters appear, triggers fire once met. A teleporter `target` of `zone/id` in an unloaded zone
   travels there (arena-1's `exit-hub` → `hub/return-pad`). Saved in localStorage (`ogj-save-v1`): completed arenas,
   fired once-only triggers, the Ink story state. `?save=off` / `?save=new`. MCP: progress_state/set/reset.
+- Flags and difficulty (`packages/game/src/flags.ts`, engine `zone/conditions.ts`): any entity's `when` ("hard",
+  "!hard", "arena-1:done", "returnPath !hard": all terms must hold) decides whether it exists; unset = always. Flags:
+  `easy`/`hard` (difficulty, asked on a new save, `?difficulty=`), `<zone>:done` (arena completed), custom ones set by
+  `flagTrigger` boxes or zone.json `completeFlags`. Saved in `ogj-save-v1` (`flags`, `difficulty`). Unmet entities are
+  `hidden` (no body, not drawn) via `World.setShown`, and `World.entities()`/`get()` skip them, so systems needn't check.
+  Editor: toolbar "show: all/easy/hard" previews a difficulty (hidden rows dimmed; Play here switches the game to it).
+  MCP: progress_set { flag, value } / { difficulty }.
 - Checkpoints (`packages/game/src/checkpoints.ts`): `checkpoint` = invisible box (editor-only, green) whose `spawn` is a
   `checkpointSpawn` id in its zone; walking in makes it active and deaths respawn there (its yaw). Last one walked
   through wins; entering a zone with its own `spawn` (`World.checkpoint`) falls back to that spawn until a checkpoint

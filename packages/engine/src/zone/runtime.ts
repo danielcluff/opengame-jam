@@ -4,6 +4,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
 import { buildSurfRamp } from './curve';
 import { buildTerrain } from './terrain';
+import { FLAG_PATTERN } from './conditions';
 import { LineSegments2 } from 'three/addons/lines/webgpu/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { hazeSurface } from '../render/atmosphere';
@@ -26,6 +27,11 @@ export interface EntityInstance {
   broken?: boolean;
   /** Switched off by the game (open gate, locked teleporter): no body, hidden. Any rebuild switches it back on. */
   disabled?: boolean;
+  /**
+   * Its `when` condition isn't met (flags, difficulty): no body, not drawn, and World.entities()/get() skip it,
+   * so game systems don't see it. Set by the zone's `shown` filter (setShown), kept through rebuilds.
+   */
+  hidden?: boolean;
 }
 
 /** Collision category of dynamic props (crates). Water fills and other static-only queries ignore them. */
@@ -208,6 +214,8 @@ export type ZoneChange =
 const PATROL_COLOR = 0xffaa33;
 /** Editor color of checkpoints and checkpoint spawns. */
 const CHECKPOINT_COLOR = 0x40ff90;
+/** Editor color of flag triggers. */
+const FLAG_TRIGGER_COLOR = 0x40a0ff;
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 const matCache = new Map<string, THREE.Material>();
@@ -305,6 +313,8 @@ export interface ZoneRuntimeOptions {
    * or finish(). Streaming uses this so a zone's bodies and meshes are created over several frames.
    */
   deferred?: boolean;
+  /** Which entities exist (their `when` conditions against the game's flags). Unset: all of them. */
+  shown?: (def: Entity) => boolean;
 }
 
 export class ZoneRuntime {
@@ -316,6 +326,7 @@ export class ZoneRuntime {
   private reader?: ReturnType<Physics['createTransformReader']>;
   private dynamicIds: string[] = [];
   private listeners = new Set<(c: ZoneChange) => void>();
+  private shown?: (def: Entity) => boolean;
   private _editorView = false;
   /** Entities not built yet (deferred construction). */
   private pending: Entity[] = [];
@@ -338,6 +349,7 @@ export class ZoneRuntime {
   ) {
     const { entities, ...meta } = zone;
     this.zoneMeta = meta;
+    this.shown = opts.shown;
     this.root.name = `zone:${zone.id}`;
     scene.add(this.root);
     if (opts.deferred) this.pending = [...entities];
@@ -384,12 +396,20 @@ export class ZoneRuntime {
     return [...out];
   }
 
+  get completeFlags(): readonly string[] | undefined {
+    return this.zoneMeta.completeFlags;
+  }
+
   get neighbours(): readonly string[] {
     return this.zoneMeta.neighbours;
   }
 
   /** Change the zone's name or neighbours (editor). */
-  setMeta(patch: { name?: string; neighbours?: string[]; sky?: ZoneSky; skyFrom?: string | null; backdrop?: unknown }) {
+  setMeta(patch: { name?: string; neighbours?: string[]; sky?: ZoneSky; skyFrom?: string | null; backdrop?: unknown; completeFlags?: string[] }) {
+    if (patch.completeFlags !== undefined) {
+      for (const f of patch.completeFlags) if (!FLAG_PATTERN.test(f)) throw new Error(`invalid flag "${f}"`);
+      this.zoneMeta.completeFlags = patch.completeFlags.length ? [...new Set(patch.completeFlags)] : undefined;
+    }
     if (patch.backdrop !== undefined) this.zoneMeta.backdrop = patch.backdrop === null ? undefined : ZoneBackdropSchema.parse(patch.backdrop);
     if (patch.skyFrom !== undefined) {
       const id = patch.skyFrom?.trim() || undefined;
@@ -469,7 +489,7 @@ export class ZoneRuntime {
 
   spawnPoint(): { position: THREE.Vector3; yaw: number } {
     for (const e of this.entities.values()) {
-      if (e.def.type === 'spawn') return { position: new THREE.Vector3(...e.def.position), yaw: deg(e.def.rotation[1]) };
+      if (e.def.type === 'spawn' && !e.hidden) return { position: new THREE.Vector3(...e.def.position), yaw: deg(e.def.rotation[1]) };
     }
     return { position: new THREE.Vector3(0, 1, 0), yaw: 0 };
   }
@@ -480,7 +500,7 @@ export class ZoneRuntime {
   }
   set editorView(on: boolean) {
     this._editorView = on;
-    for (const { object } of this.entities.values()) object.traverse((o) => o.userData.editorOnly && (o.visible = on));
+    for (const { object, hidden } of this.entities.values()) if (!hidden) object.traverse((o) => o.userData.editorOnly && (o.visible = on));
     if (this.patrolLinks) this.patrolLinks.visible = on;
   }
 
@@ -520,6 +540,7 @@ export class ZoneRuntime {
     if (this.entities.has(def.id)) throw new Error(`Entity "${def.id}" already exists`);
     const inst = this.build(def);
     this.registerShapes(inst);
+    if (this.shown && !this.shown(def)) this.strip(inst, 'hidden');
     this.entities.set(def.id, inst);
     this.root.add(inst.object);
     if (def.type === 'dynamicBox') this.rebuildReader();
@@ -590,7 +611,7 @@ export class ZoneRuntime {
     this.unionsDirty.clear();
     for (const name of names) {
       const members = [...this.entities.values()].filter(
-        (e) => (e.def.type === 'box' || e.def.type === 'cylinder') && e.def.union === name && !e.disabled,
+        (e) => (e.def.type === 'box' || e.def.type === 'cylinder') && e.def.union === name && !e.disabled && !e.hidden,
       );
       const solids = members.map((m) => unionSolid(m.def as UnionDef));
       members.forEach((m, i) => {
@@ -677,11 +698,29 @@ export class ZoneRuntime {
   /** Switch an entity off (body removed, hidden) or back on (rebuilt). Gates and locked teleporters use this. */
   setDisabled(id: string, off: boolean) {
     const inst = this.entities.get(id);
-    if (!inst || !!inst.disabled === off) return;
+    if (!inst || inst.hidden || !!inst.disabled === off) return;
     if (!off) {
       this.swap(id, inst.def);
       return;
     }
+    this.strip(inst, 'disabled');
+  }
+
+  /**
+   * Which entities exist (`when` conditions): hides the ones the filter rejects and rebuilds the ones it lets
+   * back in. Call again (same or new function) when the flags change. Not an edit: no change events.
+   */
+  setShown(shown: ((def: Entity) => boolean) | undefined) {
+    this.shown = shown;
+    for (const inst of [...this.entities.values()]) {
+      const want = !shown || shown(inst.def);
+      if (want && inst.hidden) this.swap(inst.def.id, inst.def);
+      else if (!want && !inst.hidden) this.strip(inst, 'hidden');
+    }
+  }
+
+  /** Remove an entity's body and hide it (disabled: by the game; hidden: its condition isn't met). */
+  private strip(inst: Omit<EntityInstance, 'key'>, why: 'disabled' | 'hidden') {
     if (inst.body !== undefined) this.physics.destroyBody(inst.body);
     for (const s of inst.shapes) {
       this.surfaces.delete(s);
@@ -689,7 +728,7 @@ export class ZoneRuntime {
     }
     inst.body = undefined;
     inst.shapes = [];
-    inst.disabled = true;
+    inst[why] = true;
     inst.object.visible = false;
     this.markUnion(inst);
   }
@@ -761,6 +800,7 @@ export class ZoneRuntime {
     this.destroyInstance(old);
     const inst = this.build(def);
     this.registerShapes(inst);
+    if (this.shown && !this.shown(def)) this.strip(inst, 'hidden');
     this.entities.set(id, inst); // existing key: Map keeps its position
     this.root.add(inst.object);
     if (def.type === 'dynamicBox' || old.def.type === 'dynamicBox') this.rebuildReader();
@@ -1028,21 +1068,22 @@ export class ZoneRuntime {
         ring.position.y = 0.02;
         const arrow = new THREE.Line(
           new THREE.BufferGeometry().setFromPoints([v3(0, 0.03, 0), v3(0, 0.03, -1.4), v3(-0.3, 0.03, -1.05), v3(0, 0.03, -1.4), v3(0.3, 0.03, -1.05)]),
-          cachedMat('cpLine', () => new THREE.LineBasicMaterial({ color, toneMapped: false })),
+          cachedMat(`cpLine:${color}`, () => new THREE.LineBasicMaterial({ color, toneMapped: false })),
         );
         group.add(ring, arrow);
         group.userData.editorOnly = true;
         group.visible = this._editorView;
         return { def, object: place(group), shapes: [] };
       }
-      case 'checkpoint': {
-        // Editor-only: the trigger volume
-        const color = CHECKPOINT_COLOR;
+      case 'checkpoint':
+      case 'flagTrigger': {
+        // Editor-only: the trigger volume (green checkpoint, blue flag trigger)
+        const color = def.type === 'checkpoint' ? CHECKPOINT_COLOR : FLAG_TRIGGER_COLOR;
         const [w, h, l] = def.size;
         const box = new THREE.BoxGeometry(w, h, l);
         const group = new THREE.Group();
-        const volume = new THREE.Mesh(box, cachedMat('cpVolume', () => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));
-        volume.add(new THREE.LineSegments(new THREE.EdgesGeometry(box), cachedMat('cpLine', () => new THREE.LineBasicMaterial({ color, toneMapped: false }))));
+        const volume = new THREE.Mesh(box, cachedMat(`cpVolume:${color}`, () => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));
+        volume.add(new THREE.LineSegments(new THREE.EdgesGeometry(box), cachedMat(`cpLine:${color}`, () => new THREE.LineBasicMaterial({ color, toneMapped: false }))));
         group.add(volume);
         group.userData.editorOnly = true;
         group.visible = this._editorView;

@@ -36,6 +36,7 @@ export interface InspectorCallbacks {
 }
 
 const LABELS: Record<string, string> = {
+  when: 'when (flags)',
   skinColor: 'Skin color',
   halfWidth: 'half width',
   apex: 'apex height',

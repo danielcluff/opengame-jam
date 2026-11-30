@@ -10,7 +10,7 @@
 // Saved in localStorage: completed arenas, fired once-only dialogue triggers, the Ink story state (choices,
 // flags, which lines played) and finished tutorial prompts. `?save=off` plays without loading or saving; `?save=new` starts over.
 
-import type { Entity, ZoneSet } from '@game/engine';
+import type { Difficulty, Entity, ZoneSet } from '@game/engine';
 
 export interface SaveData {
   version: 1;
@@ -21,6 +21,9 @@ export interface SaveData {
   story: string | null;
   /** Finished tutorial prompts (ids). */
   tutorial: string[];
+  /** Custom flags that are set (flags.ts); difficulty once chosen. */
+  flags?: string[];
+  difficulty?: Difficulty;
   savedAt: number;
 }
 
@@ -33,7 +36,7 @@ export class Progress {
   /** Loaded save (for restoring the story and triggers), or null. */
   loaded: SaveData | null = null;
   /** Gathers the rest of the save (story state, fired triggers) when saving. */
-  collect?: () => Partial<Pick<SaveData, 'fired' | 'story' | 'tutorial'>>;
+  collect?: () => Partial<Pick<SaveData, 'fired' | 'story' | 'tutorial' | 'flags' | 'difficulty'>>;
   /** An arena was just completed. */
   onComplete?: (zone: string) => void;
   lastSaved = 0;
