@@ -29,6 +29,9 @@ importers:
       '@game/game':
         specifier: workspace:*
         version: link:../../packages/game
+      '@opengamehq/sdk':
+        specifier: ^0.5.1
+        version: 0.5.1
       three:
         specifier: 0.184.0
         version: 0.184.0(patch_hash=fc91367cb78666caacc65c3a0851e30ecfeadea194ea41a694a05b0daf26fe91)
@@ -172,6 +175,9 @@ packages:
     peerDependencies:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2
+
+  '@opengamehq/sdk@0.5.1':
+    resolution: {integrity: sha512-FKmHZiAKcj0wIMqoQodABf9ICQnjGhu5mmhuGTBT6rlAVF2vCUo4TAsLUqJC/mp/EQTEsz1KbcEFs+zWaDsTUg==}
 
   '@oxc-project/types@0.156.0':
     resolution: {integrity: sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw==}
@@ -1027,6 +1033,8 @@ snapshots:
       '@emnapi/runtime': 2.0.0-beta.2
       '@tybys/wasm-util': 0.10.5
     optional: true
+
+  '@opengamehq/sdk@0.5.1': {}
 
   '@oxc-project/types@0.156.0': {}
 

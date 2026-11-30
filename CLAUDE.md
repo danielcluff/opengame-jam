@@ -109,6 +109,11 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   a mechanic later with `tutorial.show(id)`, Ink `~ prompt("id")` (e.g. a `dialogueTrigger` with mode bark on a
   knot like `tut_throw`), or MCP `tutorial_show`. Finished prompts are saved (`tutorial` in `ogj-save-v1`).
   `?tutorial=off`. MCP: tutorial_state/show/reset.
+- OpenGame (`@opengamehq/sdk`, docs https://docs.opengame.io, index at /llms.txt): `og.init()` at startup, `og.ready()`
+  after the first rendered frame (OpenGame times "playable" from it), `og.onPause` stops the simulation, `og.audio.onHostMute`
+  mutes `combat.sfx`. `opengame.json` (repo root): build command/output, `requires.renderer: "webgpu"`; the title is a
+  placeholder. Deploy is `opengame deploy .` with the OpenGame CLI: every deploy starts a review (5 deploys a day), so
+  only with the user's approval. Production builds start in `wake-chamber`.
 - `packages/mcp-server`: MCP server `game` (registered in `.mcp.json`). File tools work without the game running.
   Live tools need `pnpm dev` with the page open (HUD shows "mcp connected"). Live edits persist only after `zone_save`.
 - `packages/editor`: in-game level editor (dev builds only, toggle with the backquote key). Fly camera, gizmos,

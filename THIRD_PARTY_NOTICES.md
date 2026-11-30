@@ -9,5 +9,6 @@ Dev-only tools (Vite, TypeScript, the MCP SDK, the Ink compiler used at build ti
 | [Box3D](https://github.com/erincatto/box3d) | git submodule | MIT | © 2026 Erin Catto | Physics (compiled to WebAssembly) |
 | [inkjs](https://github.com/y-lohse/inkjs) | 2.4.0 | MIT | © 2017 inkle Ltd. | Dialogue runtime (Ink stories) |
 | [zod](https://github.com/colinhacks/zod) | 4.6.7 | MIT | © 2025 Colin McDonnell | Zone file validation |
+| [@opengamehq/sdk](https://www.npmjs.com/package/@opengamehq/sdk) | 0.5.1 | Apache-2.0 | © OpenGame | OpenGame platform: ready signal, host pause and mute |
 
 The full license texts are in each package (`node_modules/<package>/LICENSE`, `packages/box3d-wasm/box3d/LICENSE`).

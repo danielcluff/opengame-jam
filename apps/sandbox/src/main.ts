@@ -8,12 +8,14 @@ import { BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, Dev
 import storyJson from '../../../content/story/main.ink';
 import { assets, makeWarmer, setModelWarmer, ZoneAssets, Checkpoints, Flags, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
+import { og } from '@opengamehq/sdk';
 
 const TICK = 1 / 120;
 const hud = document.getElementById('hud')!;
 const loadingStep = (text: string) => (document.getElementById('loading-step')!.textContent = text);
 const params = new URLSearchParams(location.search);
-const zoneId = params.get('zone') ?? 'movement-test';
+// Builds start where the game starts (the wake-up room); dev starts on the movement test map
+const zoneId = params.get('zone') ?? (import.meta.env.DEV ? 'movement-test' : 'wake-chamber');
 
 async function fetchZone(id: string) {
   const res = await fetch(`zones/${id}/zone.json`, { cache: 'no-store' });
@@ -26,6 +28,11 @@ async function main() {
   // Dev tooling, created at the end of main(); declared first because the render loop reads them.
   let editor: Editor | undefined;
   let bridge: DevBridge | undefined;
+
+  // OpenGame SDK: on opengame.gg it talks to the page around the game (pause, mute, players); elsewhere it resolves
+  // with no services. og.ready() after the first frame the player can control: OpenGame times "playable" from it.
+  const ogStarted = og.init().catch((err) => console.warn('[opengame] SDK did not start', err));
+  let hostPaused = false;
 
   // ---------- renderer / scene ----------
   loadingStep('starting the renderer');
@@ -688,6 +695,10 @@ async function main() {
   document.getElementById('loading')!.classList.add('done');
   askDifficulty();
   tutorial.begin(); // the start sequence (skips prompts finished in the save)
+  void ogStarted.then(() => {
+    og.onPause((paused) => (hostPaused = paused)); // the OpenGame page paused the game (tab hidden, its menu)
+    og.audio.onHostMute((muted) => (combat.sfx.muted = muted));
+  });
 
   renderer.setAnimationLoop(() => {
     const now = performance.now();
@@ -697,7 +708,7 @@ async function main() {
     acc += frameDt;
     const ps = performance.now();
     dialogueUI.update(frameDt); // typewriter and bark timing (real time, also while paused)
-    if (dialogue.active || traveling) acc = 0; // conversations pause the game; so does loading a zone
+    if (dialogue.active || traveling || hostPaused) acc = 0; // conversations pause the game; so do loading a zone and the host page
     if (editor?.active) {
       acc = 0; // simulation paused while editing
       editor.update(frameDt);
@@ -719,7 +730,10 @@ async function main() {
 
     if (!firstFrameMs) loadTimes.firstRenderStart = performance.now();
     render();
-    if (!firstFrameMs) firstFrameMs = loadTimes.firstFrame = performance.now();
+    if (!firstFrameMs) {
+      firstFrameMs = loadTimes.firstFrame = performance.now();
+      void ogStarted.then(() => og.ready()); // playable from here (the difficulty choice is the first input)
+    }
 
     frames++;
     fpsT += frameDt;

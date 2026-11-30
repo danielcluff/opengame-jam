@@ -1,0 +1,13 @@
+{
+  "title": "Neon Synapse",
+  "description": "A third-person arcade shooter in a neon mind-world: strafe-jump, rocket-jump and surf across glowing ramps, and take apart huge layered raid bosses.",
+  "kind": "game",
+  "build": {
+    "command": "pnpm --filter sandbox build",
+    "output": "apps/sandbox/dist"
+  },
+  "controls": ["keyboard", "mouse"],
+  "requires": {
+    "renderer": "webgpu"
+  }
+}

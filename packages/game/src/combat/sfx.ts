@@ -23,6 +23,16 @@ export class Sfx {
   private ctx?: AudioContext;
   private master?: GainNode;
   volume = 0.25;
+  private _muted = false;
+
+  /** Muted by the host page (OpenGame's mute button). */
+  get muted() {
+    return this._muted;
+  }
+  set muted(m: boolean) {
+    this._muted = m;
+    if (this.master) this.master.gain.value = m ? 0 : this.volume;
+  }
   /** Listener (player head) and facing, set each frame by `setListener`. */
   private readonly ear = { x: 0, y: 0, z: 0 };
   private readonly right = { x: 1, y: 0, z: 0 };
@@ -72,7 +82,7 @@ export class Sfx {
       try {
         this.ctx = new AudioContext();
         this.master = this.ctx.createGain();
-        this.master.gain.value = this.volume;
+        this.master.gain.value = this._muted ? 0 : this.volume;
         this.master.connect(this.ctx.destination);
       } catch {
         return;

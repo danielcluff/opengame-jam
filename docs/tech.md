@@ -233,7 +233,8 @@ Concept art (fal.ai, hand-drawn or both) → front/side/back turnaround sheet
   7.4 MB (JS + wasm + companion), first frame 0.7 s on localhost. Enemy models load with the first zone that spawns
   them; boss models with their arena (or its neighbour), compiled in the background; nothing compiles on screen.
 - One 112 ms frame in the 69-enemy run (not investigated). Wake chamber has a lot of draw calls (978) for a small room.
-- `og:ready` isn't emitted yet: find out the jam's exact mechanism before the test deploy.
+- `og:ready` = `og.ready()` from `@opengamehq/sdk`, sent after the first frame (461 ms after load on localhost).
+  Production builds start in wake-chamber (dev still defaults to movement-test).
 
 ## Risks
 

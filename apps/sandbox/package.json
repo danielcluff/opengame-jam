@@ -9,14 +9,15 @@
   },
   "dependencies": {
     "@game/box3d-wasm": "workspace:*",
-    "three": "0.184.0",
     "@game/engine": "workspace:*",
-    "@game/game": "workspace:*"
+    "@game/game": "workspace:*",
+    "@opengamehq/sdk": "^0.5.1",
+    "three": "0.184.0"
   },
   "devDependencies": {
+    "@game/editor": "workspace:*",
     "@types/three": "0.184.0",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
-    "@game/editor": "workspace:*"
+    "vite": "^8.3.8"
   }
 }
