@@ -1359,7 +1359,8 @@ export class Editor {
     this.gizmo.showRotate = true;
     if (this.gizmo.object !== inst.object) this.gizmo.attach(inst.object);
     this.selBox.setFromObject(inst.object);
-    this.selBox.visible = true;
+    // A portal's outline (panel + direction arrow) already shows it; its bounding box would read as a solid cube
+    this.selBox.visible = inst.def.type !== 'portal';
   }
 
   private queueRefresh() {

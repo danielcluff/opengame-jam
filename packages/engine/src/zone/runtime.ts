@@ -1007,8 +1007,9 @@ export class ZoneRuntime {
       }
       case 'portal': {
         // The view mesh (a flat panel in the portal's plane; PortalRenderer gives it depth behind the plane while the
-        // camera is right at it) is shown and textured by PortalRenderer each frame; the editor sees an outline with an
-        // arrow out of the front (-Z).
+        // camera is right at it) is shown and textured by PortalRenderer each frame; the editor sees its outline and an
+        // arrow along -Z: going through a portal the way its arrow points, you come out of its partner the way the
+        // partner's arrow points (and against one, against the other).
         const [w, h] = def.size;
         const group = new THREE.Group();
         const view = new THREE.Mesh(new THREE.PlaneGeometry(w, h), sharedGlowSurface());
@@ -1020,9 +1021,16 @@ export class ZoneRuntime {
         const outline = new THREE.Group();
         outline.userData.editorOnly = true;
         outline.visible = this._editorView;
+        // Arrow: a shaft through the panel (starting behind it) with a four-line head at the tip
+        const len = Math.max(Math.min(w, h) * 0.6, 1.5);
+        const head = len * 0.25;
+        const tip = -len;
         const pts = [
           [-w / 2, -h / 2, 0], [w / 2, -h / 2, 0], [w / 2, -h / 2, 0], [w / 2, h / 2, 0], [w / 2, h / 2, 0], [-w / 2, h / 2, 0],
-          [-w / 2, h / 2, 0], [-w / 2, -h / 2, 0], [0, 0, 0], [0, 0, -Math.min(w, h) / 2], [0, -h / 2, 0], [0, -h / 2, -0.6],
+          [-w / 2, h / 2, 0], [-w / 2, -h / 2, 0],
+          [0, 0, len * 0.4], [0, 0, tip],
+          [0, 0, tip], [head, 0, tip + head * 1.5], [0, 0, tip], [-head, 0, tip + head * 1.5],
+          [0, 0, tip], [0, head, tip + head * 1.5], [0, 0, tip], [0, -head, tip + head * 1.5],
         ].flat();
         const lineGeo = new THREE.BufferGeometry();
         lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
