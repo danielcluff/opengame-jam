@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, saveSettings, Checkpoints, Flags, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, Checkpoints, Flags, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 import { og } from '@opengamehq/sdk';
 
@@ -45,7 +45,9 @@ async function main() {
   // Reversed depth (near = 1, far = 0) with float depth buffers: precise all the way out (distant ridges and their
   // lines no longer fight, also in portal views with the camera's 5 cm near plane)
   const renderer = new THREE.WebGPURenderer({ antialias: false, reversedDepthBuffer: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  // Options menu settings (localStorage, apart from the saves); the resolution is the renderer's pixel ratio
+  const settings = loadSettings();
+  renderer.setPixelRatio(pixelRatioFor(settings));
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   document.body.prepend(renderer.domElement);
@@ -108,6 +110,7 @@ async function main() {
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
+    renderer.setPixelRatio(pixelRatioFor(settings)); // native follows the screen (window moved to another display)
     renderer.setSize(innerWidth, innerHeight);
   });
 
@@ -559,8 +562,7 @@ async function main() {
     if (e.kind === 'entered' && e.from) barks.enteredZone(e.zone.id);
   });
 
-  // ---------- settings (Options menu; localStorage, apart from the saves) ----------
-  const settings = loadSettings();
+  // ---------- settings (Options menu) ----------
   applySettings(settings, combat.sfx);
 
   // ---------- progress + save (localStorage; ?save=off to not load/save, ?save=new to start over) ----------
@@ -693,7 +695,7 @@ async function main() {
           continueGame: (slot) => void play(slot),
           newGame: (slot, difficulty) => void play(slot, difficulty),
           settingsChanged: (next) => {
-            applySettings(next, combat.sfx);
+            applySettings(next, combat.sfx, renderer);
             saveSettings(next);
           },
           zoneName: (id) => world.zoneData(id)?.name,

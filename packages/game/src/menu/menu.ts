@@ -2,12 +2,12 @@
 //   Continue (Start when there's no save)  the last played save; Start goes to New game
 //   New game   difficulty (Normal / Hard), then the first empty save slot (all full: pick one to overwrite)
 //   Load game  the save slots
-//   Options    mouse sensitivity, invert Y, field of view, volume (settings.ts)
+//   Options    mouse sensitivity, invert Y, field of view, resolution (render scale), volume (settings.ts)
 // Keyboard: arrows move, Enter picks, Esc goes back.
 
 import type { Difficulty } from '@game/engine';
 import { Progress, SLOTS, type SaveData } from '../progress';
-import { SETTING_RANGES, defaultSettings, type Settings } from '../settings';
+import { RESOLUTIONS, SETTING_RANGES, defaultSettings, pixelRatioFor, type Settings } from '../settings';
 
 export interface MenuCallbacks {
   /** Play a save slot as saved. */
@@ -172,6 +172,28 @@ export class MainMenu {
     invert.append(el('span', 'mm-label', 'Invert mouse Y'), box);
     body.append(invert);
     slider('fov', 'Field of view', (v) => `${v}°`);
+    // Resolution: render scale, shown with the pixel size it gives in this window
+    const res = el('label', 'mm-option');
+    const sel = document.createElement('select');
+    const fill = () => {
+      sel.replaceChildren(
+        // On a normal-density screen native is 100%: list it once
+        ...RESOLUTIONS.filter((r) => !(r === 1 && pixelRatioFor({ resolution: 0 }) <= 1 && s.resolution !== 1)).map((r) => {
+          const k = pixelRatioFor({ resolution: r });
+          const size = `${Math.round(innerWidth * k)}×${Math.round(innerHeight * k)}`;
+          const name = r === 0 ? 'Native' : `${Math.round(r * 100)}%`;
+          return new Option(`${name} · ${size}`, String(r), false, r === s.resolution);
+        }),
+      );
+    };
+    fill();
+    sel.onchange = () => {
+      s.resolution = Number(sel.value);
+      changed();
+    };
+    sel.onfocus = fill; // the window may have been resized
+    res.append(el('span', 'mm-label', 'Resolution'), sel);
+    body.append(res);
     slider('volume', 'Volume', (v) => `${v}%`);
     const reset = item('Reset to defaults', '', () => {
       Object.assign(s, defaultSettings());
@@ -195,7 +217,7 @@ export class MainMenu {
     if (!this._open) return;
     const focusables = [...this.panel.querySelectorAll<HTMLElement>('button:not(:disabled), input')];
     const i = focusables.indexOf(document.activeElement as HTMLElement);
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && (document.activeElement as HTMLElement)?.tagName !== 'SELECT') {
       e.preventDefault();
       const n = focusables.length;
       focusables[(i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n]?.focus();
@@ -258,6 +280,7 @@ body.in-menu #hud, body.in-menu #help, body.in-menu #crosshair, body.in-menu #co
 .mm-back { margin-top: 14px; font-size: 14px; color: #6aa; }
 .mm-option { display: grid; grid-template-columns: 1fr 140px 64px; align-items: center; gap: 10px; padding: 6px 14px; color: #9ff; letter-spacing: 0.05em; }
 .mm-option input[type=range] { accent-color: #0ff; width: 100%; }
+.mm-option select { grid-column: 2 / 4; font: inherit; color: #9ff; background: rgba(0, 30, 40, 0.8); border: 1px solid #0aa; padding: 4px 6px; }
 .mm-option input[type=checkbox] { accent-color: #0ff; justify-self: start; width: 18px; height: 18px; }
 .mm-value { color: #6cc; text-align: right; }
 `;

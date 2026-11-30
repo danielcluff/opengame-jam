@@ -120,7 +120,10 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   only with `?menu` (`?menu=off` skips it). While it's open the game is paused and not drawn. `play(slot, difficulty?)`
   in main.ts resets everything to that save and travels to its `zone` (new game: `START_ZONE`, wake-chamber).
   Saves: `SLOTS` (3) slots in `ogj-save-v1:<n>`, last played in `ogj-save-last` (the old single save became slot 1).
-  Options (`settings.ts`, `ogj-settings-v1`): mouse sensitivity, invert Y, FOV, volume. Difficulty is `normal`/`hard`.
+  Options (`settings.ts`, `ogj-settings-v1`): mouse sensitivity, invert Y, FOV, resolution (render scale = renderer pixel
+  ratio: native = screen density up to 2×, or 100/85/75/67/50% of the window; the HTML interface stays sharp), volume.
+  Difficulty is `normal`/`hard`. The jam requires no graphics options, only that the game fills 1920×1080, 1366×768,
+  2560×1440, 3440×1440 and 1024×640 and follows window resizes (checked).
 - `packages/mcp-server`: MCP server `game` (registered in `.mcp.json`). File tools work without the game running.
   Live tools need `pnpm dev` with the page open (HUD shows "mcp connected"). Live edits persist only after `zone_save`.
 - `packages/editor`: in-game level editor (dev builds only, toggle with the backquote key). Fly camera, gizmos,

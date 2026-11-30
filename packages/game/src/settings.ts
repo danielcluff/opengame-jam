@@ -12,6 +12,20 @@ export interface Settings {
   /** Master volume, 0..100. */
   volume: number;
   invertY: boolean;
+  /**
+   * Render resolution: pixels per CSS pixel of the window. 0 = native (the screen's own density, up to 2×: sharp on
+   * high-DPI screens, and the most expensive). Lower = faster, softer. The interface always stays sharp.
+   */
+  resolution: number;
+}
+
+/** Resolution choices (0 = native), sharpest first. */
+export const RESOLUTIONS = [0, 1, 0.85, 0.75, 0.67, 0.5] as const;
+
+/** Renderer pixel ratio for a resolution setting. */
+export function pixelRatioFor(s: Pick<Settings, 'resolution'>) {
+  const native = Math.min(globalThis.devicePixelRatio || 1, 2);
+  return s.resolution > 0 ? Math.min(s.resolution, native) : native;
 }
 
 /** Each setting's range and step, for the Options screen. */
@@ -27,7 +41,7 @@ const BASE_FOV = cameraTuning.baseFov;
 /** Volume 100 = this sound-effect gain (50 = the old default). */
 const FULL_VOLUME = 0.5;
 
-export const defaultSettings = (): Settings => ({ sensitivity: 1, fov: BASE_FOV, volume: 50, invertY: false });
+export const defaultSettings = (): Settings => ({ sensitivity: 1, fov: BASE_FOV, volume: 50, invertY: false, resolution: 0 });
 
 export function loadSettings(): Settings {
   const s = defaultSettings();
@@ -40,6 +54,7 @@ export function loadSettings(): Settings {
         if (typeof v === 'number' && Number.isFinite(v)) s[k] = Math.min(r.max, Math.max(r.min, v));
       }
       if (typeof raw.invertY === 'boolean') s.invertY = raw.invertY;
+      if ((RESOLUTIONS as readonly number[]).includes(raw.resolution as number)) s.resolution = raw.resolution!;
     }
   } catch {
     /* storage blocked or bad data: defaults */
@@ -55,7 +70,13 @@ export function saveSettings(s: Settings) {
   }
 }
 
-export function applySettings(s: Settings, sfx: Sfx) {
+/** Apply the settings. `renderer`: also the resolution (pixel ratio). */
+export function applySettings(s: Settings, sfx: Sfx, renderer?: { setPixelRatio(r: number): void; getPixelRatio(): number; setSize(w: number, h: number): void }) {
+  const ratio = pixelRatioFor(s);
+  if (renderer && renderer.getPixelRatio() !== ratio) {
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(innerWidth, innerHeight);
+  }
   cameraTuning.sensitivity = BASE_SENSITIVITY * s.sensitivity;
   cameraTuning.invertY = s.invertY;
   cameraTuning.baseFov = s.fov;
