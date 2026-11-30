@@ -740,7 +740,9 @@ export function parseEntity(data: unknown): Entity {
 
 const FIRST_KEYS = ['id', 'name', 'group', 'type', 'position', 'rotation'];
 
-const defaultsByType: Record<string, Record<string, unknown>> = (() => {
+// Built on first use (only file writers need it): unused, the game build leaves out zod's JSON Schema converter
+let defaultsCache: Record<string, Record<string, unknown>> | null = null;
+const defaultsByType = (): Record<string, Record<string, unknown>> => (defaultsCache ??= (() => {
   const js = z.toJSONSchema(Entity, { io: 'input' }) as {
     oneOf?: { properties: Record<string, { const?: unknown; default?: unknown }> }[];
   };
@@ -751,7 +753,7 @@ const defaultsByType: Record<string, Record<string, unknown>> = (() => {
     out[String(s.properties.type.const)] = d;
   }
   return out;
-})();
+})());
 
 function compactPoint(pt: { p: Vec3; in: Vec3; out: Vec3; roll: number }) {
   const o: Record<string, unknown> = { p: pt.p };
@@ -764,7 +766,7 @@ function compactPoint(pt: { p: Vec3; in: Vec3; out: Vec3; roll: number }) {
 export function serializeZone(zone: Zone): string {
   const entities = zone.entities.map((e) => {
     const rec = e as Record<string, unknown>;
-    const defaults = defaultsByType[e.type] ?? {};
+    const defaults = defaultsByType()[e.type] ?? {};
     const keys = [...FIRST_KEYS, ...Object.keys(rec).filter((k) => !FIRST_KEYS.includes(k))];
     const out: Record<string, unknown> = {};
     for (const k of keys) {
