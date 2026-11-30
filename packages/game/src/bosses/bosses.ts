@@ -11,7 +11,8 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
-import { CreatureBoss, creaturePreview, creatureProfiles } from './creature';
+import { CreatureBoss, creaturePreview, creatureProfiles, creatureUrl } from './creature';
+import type { AssetProvider } from '../assets';
 import { BossProfile, type BossKind, bossNames, parseEntity, type Entity, type ZoneSet } from '@game/engine';
 import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
 import { NO_ENEMIES, closestSegmentSegment, type EnemySystem } from '../enemies/enemies';
@@ -429,6 +430,15 @@ export class BossSystem {
     const gc = new GarbageCollector('@preview', def, this, true);
     return { root: gc.root, clips: [], dispose: () => gc.dispose() };
   }
+
+  /** A zone's boss models stream in with it (assets.ts); not for bosses whose arena is already completed. */
+  readonly assetProvider: AssetProvider = {
+    urls: (def, zone) => {
+      if (def.type !== 'boss' || (def.ai !== 'idle' && this.skip?.(`${zone}/${def.id}`))) return [];
+      const url = creatureUrl(def.boss);
+      return url ? [url] : [];
+    },
+  };
 
   /** Include bosses already placed in loaded zones in the first shader warm-up. */
   async prepare() {

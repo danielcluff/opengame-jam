@@ -332,6 +332,12 @@ server.registerTool(
 );
 
 server.registerTool(
+  'assets_state',
+  { description: 'Streamed models (glTF): status (loading/ready/failed), size in MB, load time, owners (zone ids that need it, "(kept)" = never unloaded) and seconds until an unneeded one is freed.', inputSchema: {}, annotations: ro },
+  () => attempt(async () => text(await bridge.call('assets.state'))),
+);
+
+server.registerTool(
   'progress_state',
   { description: 'Hub progression: completed arenas (boss defeated), flags (difficulty, custom flags), fired once-only dialogue triggers, whether the save is persisted (localStorage) and when it was last saved.', inputSchema: {}, annotations: ro },
   () => attempt(async () => text(await bridge.call('progress.state'))),

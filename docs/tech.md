@@ -218,6 +218,23 @@ Concept art (fal.ai, hand-drawn or both) → front/side/back turnaround sheet
 - JS heap ~28 MB after sustained combat.
 - Not measured yet: a weaker GPU (integrated laptop graphics), the real network load from OpenGame's host.
 
+### Check (Nov 29, same machine, production build, 1080p)
+
+| Scene | Frame median | p95 | Draw calls |
+|---|---|---|---|
+| movement-test spawn view (3 creature bosses, GC) | 5.8 ms | 6.6 ms | 586 |
+| movement-test, 69 enemies + every weapon firing | 8.4 ms | 16 ms | 590 |
+| synth-conduit (terrain, lake, glass) | 3.8 ms | 4.9 ms | 82 |
+| portal-test | 4.9 ms | 10.5 ms | 130 |
+| wake-chamber | 6.8 ms | 8.9 ms | 978 |
+
+- Build: 70 MB, 24 files (JS 441 KB gzipped, wasm 240 KB; the rest is 8 unoptimized character GLBs, 6–15 MB each).
+- Before asset streaming every GLB loaded at startup (69 MB, over the 50 MB limit). Now: wake-chamber start downloads
+  7.4 MB (JS + wasm + companion), first frame 0.7 s on localhost. Enemy models load with the first zone that spawns
+  them; boss models with their arena (or its neighbour), compiled in the background; nothing compiles on screen.
+- One 112 ms frame in the 69-enemy run (not investigated). Wake chamber has a lot of draw calls (978) for a small room.
+- `og:ready` isn't emitted yet: find out the jam's exact mechanism before the test deploy.
+
 ## Risks
 
 | Risk | Mitigation |

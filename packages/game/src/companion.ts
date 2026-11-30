@@ -13,7 +13,7 @@
 //     and moves aside if that lasts.
 
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { assets } from './assets';
 import { pbrCharacterMaterial } from '@game/engine';
 import modelUrl from '../../../art/characters/companion-sentinel-game.glb?url';
 import type { Physics, Vec3 } from '@game/box3d-wasm';
@@ -125,7 +125,7 @@ export class Companion {
 
   /** Load the model (await before the shader warm-up so its material is compiled behind the loading screen). */
   async load() {
-    const gltf = await new GLTFLoader().loadAsync(modelUrl);
+    const gltf = await assets.keep(modelUrl); // with the player everywhere: never unloaded
     const material = new Map<THREE.Material, THREE.Material>();
     const box = new THREE.Box3().setFromObject(gltf.scene);
     const size = box.getSize(new THREE.Vector3());

@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { Checkpoints, Flags, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { assets, makeWarmer, setModelWarmer, ZoneAssets, Checkpoints, Flags, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 
 const TICK = 1 / 120;
@@ -638,12 +638,16 @@ async function main() {
 
   // ---------- shader warm-up (loading screen) ----------
   // Compile every pipeline the game can need now, so the first shot / enemy / zone doesn't hitch (see warmup.ts).
+  // Models stream with their zones (assets.ts): the start zone's load now, its neighbours' in the background, the
+  // rest when their zones load. New ones compile their shaders in the background before they show.
+  setModelWarmer(makeWarmer({ renderer, scene, camera: () => camera, targets: () => [post.sceneTarget, backdropTarget] }));
+  const zoneAssets = new ZoneAssets(world, assets, [enemies.assetProvider, bosses.assetProvider]);
   loadingStep('loading models');
   await Promise.all([
     companion.load().catch((err) => console.error('[companion] model failed to load', err)),
-    enemies.load(),
+    world.current ? zoneAssets.ready(world.current.id) : undefined,
     bosses.prepare(),
-  ]); // before the warm-up, so its material compiles behind the loading screen
+  ]); // before the warm-up, so their materials compile behind the loading screen
   loadingStep('compiling shaders');
   await new Promise((r) => setTimeout(r, 0)); // let the loading text paint
   {
@@ -705,6 +709,7 @@ async function main() {
     // Streaming follows the player, or the editor camera while editing
     if (editor?.active) world.updateEditor(editor.camera.position, editor.loadRange, [editZoneId]);
     else world.update(player.position);
+    zoneAssets.tick();
     if (editor?.active) {
       applyAmbient(zone());
       applySky(zone());
@@ -933,6 +938,7 @@ async function main() {
         bosses.reset(); // a completed arena's boss goes away, an uncompleted one comes back
         return { ...progress.state(), flags: flags.state() };
       })
+      .on('assets.state', () => assets.state())
       .on('progress.reset', () => {
         progress.reset();
         flags.reset();
@@ -977,6 +983,7 @@ async function main() {
       .on('enemies.state', () => enemies.state())
       .on('enemies.spawn', ({ enemy, count, position, radius }) => {
         const at = position ? new THREE.Vector3(position.x, position.y, position.z) : new THREE.Vector3(player.position.x, player.position.y, player.position.z - 15);
+        void enemies.ensure(enemy ?? 'crawler'); // not from a zone's spawner: its model may not be loaded yet
         enemies.spawn(enemy ?? 'crawler', at, count ?? 1, radius ?? 3);
         return enemies.state();
       })
@@ -1088,6 +1095,7 @@ async function main() {
       stats: () => ({ fps, physMs, backend, wasmMs, firstFrameMs, loadTimes: { ...loadTimes }, peakSpeed, ...playerState() }),
       bench,
       doors,
+      assets,
     },
   });
 }

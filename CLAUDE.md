@@ -57,6 +57,15 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   take their color from `setTint(mesh, hex)`; per-character hit flash is `mesh.userData.flash`; don't create a new
   material per entity (cache per color); never dispose materials/geometry of pooled or shared things (disposing the
   last user releases the pipeline). New kinds of visuals (material, blend mode, vertex layout) go into warmup.ts.
+- Asset streaming (`packages/game/src/assets.ts`): glTF models load with the zones that use them, not at startup.
+  `assets` (one `AssetStreamer`): cached load per URL, owners per URL (zone ids, `acquire()` holds while in use),
+  freed `unloadDelay` (20) s after nothing needs it; `keep()` = never freed (companion, enemy models). `ZoneAssets`
+  asks providers (`enemies.assetProvider`, `bosses.assetProvider`: `urls(def, zone)` + `prepare`) for each loaded
+  zone (current + neighbours, so usually ahead of the player). New models go through `warmModel(obj)` (background
+  `compileAsync` into the scene pass + backdrop target, then texture uploads) before they're shown. Startup awaits
+  only the start zone's models. New model users: import with `?url`, load through `assets`, warm before adding to the
+  scene, release on dispose; add an `AssetProvider` if a zone entity needs it. Decoders (Draco/meshopt/KTX2) go in
+  `gltfLoader()`. MCP: assets_state.
 - `packages/game`: player movement (`pmove.ts`), pads, third-person camera, combat (`combat/`: Q3-style health/armor,
   9 weapons in `weapons.ts`, projectiles/splash/knockback, pickups, training dummies, placeholder VFX/HUD/SFX).
   Combat runs in the fixed tick; MCP `play_run_script` accepts `fire` and per-step `weapon`.

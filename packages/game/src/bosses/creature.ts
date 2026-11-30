@@ -1,10 +1,10 @@
 import * as THREE from 'three/webgpu';
-import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { absorbedDamage } from '../combat/health';
 import { BodyType } from '@game/box3d-wasm';
 import { eulerQuat, bossNames, type Entity, type BossKind } from '@game/engine';
 import type { BossSystem } from './bosses';
+import { assets, warmModel } from '../assets';
 import thornUrl from '../../../../art/characters/neon-thornburst-game.glb?url';
 import mantaUrl from '../../../../art/characters/celestial-manta-game.glb?url';
 import clawUrl from '../../../../art/characters/emberclaw-leviathan-game.glb?url';
@@ -16,26 +16,20 @@ export const creatureProfiles = {
   celestialManta: { url: mantaUrl, scale: 7, lift: 4.5, radius: 2.4, hp: 1100, color: 0x80ffdf, speed: 4 },
   emberclawLeviathan: { url: clawUrl, scale: 6, lift: 2.55, radius: 3, hp: 1500, color: 0xff9450, speed: 2 },
 };
-const models = new Map<CreatureKind, Promise<GLTF>>();
-function load(kind: CreatureKind) {
-  let model = models.get(kind);
-  if (!model) {
-    model = new GLTFLoader().loadAsync(creatureProfiles[kind].url).catch(error => {
-      models.delete(kind);
-      throw error;
-    });
-    models.set(kind, model);
-  }
-  return model;
+/** Model URL of a boss kind (null: built from primitives). Bosses stream in with their zone (assets.ts). */
+export function creatureUrl(kind: BossKind) {
+  return kind === 'garbageCollector' ? null : creatureProfiles[kind].url;
 }
 
 export async function creaturePreview(kind: CreatureKind) {
-  const gltf = await load(kind);
+  const held = assets.acquire(creatureProfiles[kind].url);
+  const gltf = await held.gltf.catch((error) => (held.release(), Promise.reject(error)));
   const root = new THREE.Group();
   root.add(clone(gltf.scene));
-  return { root, clips: gltf.animations, dispose: () => root.traverse(o => {
-    if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose();
-  }) };
+  return { root, clips: gltf.animations, dispose: () => {
+    root.traverse(o => { if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose(); });
+    setTimeout(held.release, 500); // after any frame still drawing it
+  } };
 }
 
 export class CreatureBoss {
@@ -55,6 +49,7 @@ export class CreatureBoss {
   private cooldown = 1;
   private attacking = 0;
   private disposed = false;
+  private releaseModel: () => void;
 
   constructor(readonly id: string, public def: BossDef, kind: CreatureKind, private sys: BossSystem) {
     const base = creatureProfiles[kind];
@@ -72,12 +67,16 @@ export class CreatureBoss {
     this.parts = [{ id: id + ':core', kind: 'core' as const, local, hp: stats.hp, shape, radius: p.radius, alive: true }];
     sys.scene.add(this.root);
     this.sync();
-    this.ready = load(kind).then(gltf => {
+    const held = assets.acquire(base.url); // the model can't be freed while this boss exists
+    this.releaseModel = held.release;
+    this.ready = held.gltf.then(async gltf => {
       if (this.disposed) return;
       const model = clone(gltf.scene);
       model.scale.multiplyScalar(p.scale);
       model.position.y += p.lift;
       model.rotation.y += Math.PI;
+      await warmModel(model); // compile its shaders in the background before it shows
+      if (this.disposed) return;
       this.root.add(model);
       this.mixer = new THREE.AnimationMixer(model);
       for (const clip of gltf.animations) this.actions.set(clip.name, this.mixer.clipAction(clip));
@@ -167,5 +166,6 @@ export class CreatureBoss {
     this.root.traverse(o => { if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose(); });
     this.root.removeFromParent();
     this.sys.physics.destroyBody(this.body);
+    this.releaseModel();
   }
 }

@@ -15,7 +15,7 @@ export interface EnemyEditorHost {
   profile(kind: EnemyKind): EnemyProfile & Pick<BossProfile, 'hp' | 'armor'>;
   setProfile(kind: EnemyKind, profile: EnemyProfile): void;
   savedProfiles(): EnemyDefaults;
-  preview(kind: EnemyKind): Preview;
+  preview(kind: EnemyKind): Preview | Promise<Preview>;
 }
 
 export interface BossEditorHost {

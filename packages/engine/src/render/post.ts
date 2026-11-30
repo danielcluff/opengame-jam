@@ -57,6 +57,11 @@ export class PostFx {
   get enabled() {
     return this._enabled;
   }
+
+  /** Where the scene is drawn (null = the canvas, with post off): background shader compiles target this. */
+  get sceneTarget(): THREE.RenderTarget | null {
+    return this._enabled ? (this.scenePass as unknown as { renderTarget: THREE.RenderTarget }).renderTarget : null;
+  }
   set enabled(on: boolean) {
     this._enabled = on;
   }

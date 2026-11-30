@@ -17,3 +17,4 @@ export * from './warmup';
 export * from './dialogue';
 export * from './tutorial';
 export * from './doorways';
+export * from './assets';

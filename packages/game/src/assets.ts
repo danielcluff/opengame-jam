@@ -1,0 +1,317 @@
+// Asset streaming: big models (glTF) load when a zone that uses them loads, not at startup.
+//
+//   AssetStreamer  one cached load per URL (concurrent requests share it), owners per URL, unload after
+//                  `unloadDelay` seconds with no owner (geometry, textures and materials freed). `keep` = never
+//                  unloaded (models used everywhere: companion, enemies).
+//   ZoneAssets     owner = zone id: when a zone loads (current or neighbour, so usually well before the player
+//                  gets there) its entities' assets start loading; when it unloads they're released.
+//   makeWarmer     compiles a freshly loaded model's pipelines in the background through the real scene pass
+//                  (renderer.compileAsync, the same render target and clipping as the game) and uploads its
+//                  textures, so its first frame on screen doesn't stall on shader compilation.
+//
+// Systems say what an entity needs with an AssetProvider (bosses: their creature model; enemies: their kind's
+// model). The loader is made in one place (`gltfLoader`), so Draco / meshopt / KTX2 decoders go there when
+// the assets get optimized.
+
+import * as THREE from 'three/webgpu';
+import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import type { Entity, World, ZoneRuntime } from '@game/engine';
+
+export type { GLTF };
+
+/** What an entity needs loaded. `prepare` (optional) also sets it up (e.g. builds a template); it may run often. */
+export interface AssetProvider {
+  urls(def: Entity, zone: string): string[];
+  prepare?(def: Entity, zone: string): Promise<void> | void;
+}
+
+type Status = 'loading' | 'ready' | 'failed';
+
+interface Entry {
+  url: string;
+  status: Status;
+  promise: Promise<GLTF>;
+  gltf?: GLTF;
+  owners: Set<string>;
+  keep: boolean;
+  bytes: number;
+  loadMs?: number;
+  /** performance.now() when the last owner let go (null = owned or kept). */
+  unownedSince: number | null;
+  error?: string;
+}
+
+let loader: GLTFLoader | null = null;
+/** The one glTF loader (add decoders here when assets get compressed). */
+export function gltfLoader() {
+  return (loader ??= new GLTFLoader());
+}
+
+export class AssetStreamer {
+  /** Seconds an asset stays in memory after nothing needs it (coming back soon is free). */
+  unloadDelay = 20;
+  private entries = new Map<string, Entry>();
+  private owned = new Map<string, Set<string>>();
+  private seq = 0;
+
+  /** Load (or get) a model. Concurrent calls share one request; a failed load is retried on the next call. */
+  load(url: string): Promise<GLTF> {
+    const cur = this.entries.get(url);
+    if (cur && cur.status !== 'failed') return cur.promise;
+    const e: Entry = cur ?? { url, status: 'loading', promise: null!, owners: new Set(), keep: false, bytes: 0, unownedSince: performance.now() };
+    e.status = 'loading';
+    e.error = undefined;
+    const t0 = performance.now();
+    e.promise = gltfLoader()
+      .loadAsync(url, (p) => (e.bytes = p.loaded))
+      .then((gltf) => {
+        if (this.entries.get(url) !== e) {
+          disposeScene(gltf.scene); // unloaded while loading
+          return gltf;
+        }
+        e.gltf = gltf;
+        e.status = 'ready';
+        e.loadMs = performance.now() - t0;
+        return gltf;
+      })
+      .catch((err: unknown) => {
+        e.status = 'failed';
+        e.error = err instanceof Error ? err.message : String(err);
+        throw err;
+      });
+    if (e.owners.size === 0 && !e.keep) e.unownedSince = performance.now();
+    this.entries.set(url, e);
+    return e.promise;
+  }
+
+  /** Never unload this model (used everywhere). Starts loading it. */
+  keep(url: string) {
+    const p = this.load(url);
+    this.entries.get(url)!.keep = true;
+    return p;
+  }
+
+  /** `owner` (a zone id) needs exactly these models now: starts loading new ones, lets go of the rest. */
+  need(owner: string, urls: Iterable<string>) {
+    const next = new Set(urls);
+    const prev = this.owned.get(owner) ?? new Set<string>();
+    for (const url of next) {
+      if (prev.has(url)) continue;
+      void this.load(url).catch((err) => console.error(`[assets] ${short(url)} failed to load`, err));
+      const e = this.entries.get(url)!;
+      e.owners.add(owner);
+      e.unownedSince = null;
+    }
+    for (const url of prev) if (!next.has(url)) this.letGo(owner, url);
+    if (next.size) this.owned.set(owner, next);
+    else this.owned.delete(owner);
+  }
+
+  release(owner: string) {
+    this.need(owner, []);
+  }
+
+  /**
+   * Hold a model while something uses it (a boss's clone, an editor preview): it can't be freed until the
+   * returned function is called. Loads it if needed.
+   */
+  acquire(url: string): { gltf: Promise<GLTF>; release: () => void } {
+    const owner = `@${++this.seq}`;
+    const gltf = this.load(url);
+    const e = this.entries.get(url)!;
+    e.owners.add(owner);
+    e.unownedSince = null;
+    let done = false;
+    return { gltf, release: () => (done ? undefined : ((done = true), this.letGo(owner, url))) };
+  }
+
+  /** Resolves when everything `owner` needs has loaded (or failed). */
+  async ready(owner: string) {
+    await Promise.all([...(this.owned.get(owner) ?? [])].map((url) => this.entries.get(url)?.promise.catch(() => undefined)));
+  }
+
+  /** Call now and then: frees models nobody has needed for `unloadDelay` seconds. */
+  tick() {
+    const now = performance.now();
+    for (const e of [...this.entries.values()]) {
+      if (e.keep || e.owners.size || e.unownedSince === null || e.status === 'loading') continue;
+      if (now - e.unownedSince < this.unloadDelay * 1000) continue;
+      this.entries.delete(e.url);
+      // Users (clones) are gone by now: they belong to zones that unloaded at least `unloadDelay` s ago
+      if (e.gltf) disposeScene(e.gltf.scene);
+    }
+  }
+
+  state() {
+    const list = [...this.entries.values()].map((e) => ({
+      url: short(e.url),
+      status: e.status,
+      mb: Math.round((e.bytes / 1048576) * 10) / 10,
+      loadMs: e.loadMs !== undefined ? Math.round(e.loadMs) : undefined,
+      owners: e.keep ? ['(kept)', ...e.owners] : [...e.owners],
+      unloadIn: e.unownedSince !== null && !e.keep ? Math.max(0, Math.round(this.unloadDelay - (performance.now() - e.unownedSince) / 1000)) : undefined,
+      error: e.error,
+    }));
+    return { loadedMb: Math.round(list.reduce((a, e) => a + (e.status === 'ready' ? e.mb : 0), 0) * 10) / 10, assets: list };
+  }
+
+  private letGo(owner: string, url: string) {
+    const e = this.entries.get(url);
+    if (!e) return;
+    e.owners.delete(owner);
+    if (!e.owners.size) e.unownedSince = performance.now();
+  }
+}
+
+/** The game's streamer (one per page). */
+export const assets = new AssetStreamer();
+
+let warmer: ((object: THREE.Object3D) => Promise<void>) | null = null;
+/** Set by the app once the renderer and post pipeline exist (see makeWarmer). */
+export function setModelWarmer(fn: (object: THREE.Object3D) => Promise<void>) {
+  warmer = fn;
+}
+/** Compile a new model's shaders in the background before it's shown (no-op before setModelWarmer). */
+export function warmModel(object: THREE.Object3D) {
+  return warmer ? warmer(object) : Promise.resolve();
+}
+
+/** Keeps each loaded zone's assets requested (owner = zone id) and runs providers' `prepare`. */
+export class ZoneAssets {
+  private dirty = new Set<string>();
+  private prepared = new Map<string, Promise<unknown>>();
+
+  constructor(
+    private world: World,
+    private assets: AssetStreamer,
+    private providers: AssetProvider[],
+  ) {
+    for (const z of world.zones.values()) this.dirty.add(z.id);
+    world.on((e) => {
+      if (e.kind === 'loaded' || e.kind === 'change') this.dirty.add(e.zone.id);
+      else if (e.kind === 'unloaded') {
+        this.dirty.delete(e.id);
+        this.prepared.delete(e.id);
+        assets.release(e.id);
+      }
+    });
+  }
+
+  /** Per frame (cheap when nothing changed). */
+  tick() {
+    for (const id of this.dirty) {
+      const z = this.world.zones.get(id);
+      if (z) this.refresh(z);
+    }
+    this.dirty.clear();
+    this.assets.tick();
+  }
+
+  /** Everything a zone needs, loaded and prepared. */
+  async ready(id: string) {
+    this.tick();
+    await Promise.all([this.assets.ready(id), this.prepared.get(id)]);
+  }
+
+  private refresh(z: ZoneRuntime) {
+    const urls = new Set<string>();
+    const jobs: Promise<unknown>[] = [];
+    // Every entity in the file, including ones hidden by their `when` (a flag can show them later)
+    for (const def of z.toJSON().entities) {
+      for (const p of this.providers) {
+        for (const u of p.urls(def, z.id)) urls.add(u);
+        const job = p.prepare?.(def, z.id);
+        if (job) jobs.push(job.catch((err: unknown) => console.error('[assets]', err)));
+      }
+    }
+    this.assets.need(z.id, urls);
+    this.prepared.set(z.id, Promise.all(jobs));
+  }
+}
+
+/**
+ * Background shader compile for a new model: `warm(object)` compiles the pipelines `object` will use through the
+ * game's scene pass (and the backdrop/portal target format), then uploads its textures one per frame. Objects
+ * that aren't in the scene are added just for the (synchronous) collection step, so nothing shows.
+ */
+export function makeWarmer(o: {
+  renderer: THREE.WebGPURenderer;
+  scene: THREE.Scene;
+  camera: () => THREE.Camera;
+  /** Render targets the scene is drawn into (null = the canvas). */
+  targets: () => (THREE.RenderTarget | null)[];
+}) {
+  let queue = Promise.resolve();
+  const warm = async (object: THREE.Object3D) => {
+    const { renderer, scene } = o;
+    const camera = o.camera();
+    const culled: THREE.Object3D[] = [];
+    const counts: [THREE.InstancedMesh, number][] = [];
+    object.traverse((m) => {
+      if (m.frustumCulled) {
+        culled.push(m);
+        m.frustumCulled = false;
+      }
+      const im = m as THREE.InstancedMesh;
+      if (im.isInstancedMesh && im.count === 0) {
+        counts.push([im, 0]);
+        im.count = 1;
+      }
+    });
+    const added = !object.parent;
+    if (added) scene.add(object);
+    object.updateMatrixWorld(true);
+    const prevTarget = renderer.getRenderTarget();
+    const jobs: Promise<void>[] = [];
+    try {
+      for (const t of o.targets()) {
+        renderer.setRenderTarget(t);
+        // Collects the pipelines synchronously, then builds them asynchronously
+        jobs.push(renderer.compileAsync(scene, camera));
+      }
+    } finally {
+      renderer.setRenderTarget(prevTarget);
+      if (added) object.removeFromParent();
+      for (const m of culled) m.frustumCulled = true;
+      for (const [im, c] of counts) im.count = c;
+    }
+    await Promise.all(jobs);
+    for (const tex of texturesOf(object)) {
+      renderer.initTexture(tex);
+      await new Promise((r) => requestAnimationFrame(r)); // one upload per frame
+    }
+  };
+  /** One at a time (each compile walks the whole scene). */
+  return (object: THREE.Object3D) => (queue = queue.then(() => warm(object)).catch((err) => console.warn('[assets] warm-up failed', err)));
+}
+
+function texturesOf(root: THREE.Object3D) {
+  const out = new Set<THREE.Texture>();
+  root.traverse((o) => {
+    const mats = (o as THREE.Mesh).material;
+    if (!mats) return;
+    for (const m of Array.isArray(mats) ? mats : [mats])
+      for (const v of Object.values(m as unknown as Record<string, unknown>)) if ((v as THREE.Texture)?.isTexture) out.add(v as THREE.Texture);
+  });
+  return out;
+}
+
+/** Free a loaded model's GPU and CPU memory. Only once nothing renders it or a clone of it. */
+export function disposeScene(root: THREE.Object3D) {
+  for (const tex of texturesOf(root)) {
+    const data = tex.source?.data as unknown;
+    if (typeof ImageBitmap !== 'undefined' && data instanceof ImageBitmap) data.close();
+    tex.dispose();
+  }
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.geometry) m.geometry.dispose();
+    const mats = m.material;
+    if (mats) for (const mat of Array.isArray(mats) ? mats : [mats]) mat.dispose();
+    if ((o as THREE.SkinnedMesh).isSkinnedMesh) (o as THREE.SkinnedMesh).skeleton.dispose();
+  });
+}
+
+function short(url: string) {
+  return url.split('/').pop()!.replace(/-[\w-]{8}(\.\w+)$/, '$1');
+}

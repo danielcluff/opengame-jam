@@ -10,7 +10,7 @@
 
 import { absorbedDamage } from '../combat/health';
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { assets, warmModel, type AssetProvider } from '../assets';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { BodyType, type Physics } from '@game/box3d-wasm';
 import { SENTINEL_GUNMETAL, EnemyProfiles, colorNumber, supportsEnemySkin, type EnemyProfile, eulerQuat, pbrCharacterMaterial } from '@game/engine';
@@ -446,8 +446,9 @@ export class EnemySystem {
     }
   }
 
-  /** The preview owns its pose and mixer. Geometry and textures are shared with the game. */
-  preview(kind: EnemyKind) {
+  /** The preview owns its pose and mixer. Geometry and textures are shared with the game. Loads the model first. */
+  async preview(kind: EnemyKind) {
+    await this.ensure(kind);
     const t = this.templates.get(kind);
     const root = new THREE.Group();
     if (t) {
@@ -477,21 +478,44 @@ export class EnemySystem {
     };
   }
 
+  private loading = new Map<EnemyKind, Promise<void>>();
+
   /**
-   * Load the Sentinel models (art/characters) and swap them in for the placeholders. Await before the shader warm-up so
-   * their materials compile behind the loading screen. A model that fails to load keeps its placeholder.
+   * Load a kind's model (art/characters) and swap it in for its placeholder, once. Zones ask for the kinds their
+   * spawners use when they load (`assetProvider`), so this usually finishes before the player meets them; the
+   * shaders compile in the background first. Models stay loaded (enemies appear everywhere). A model that fails
+   * to load keeps its placeholder (and is tried again next time).
    */
-  async load() {
-    await Promise.all(
-      ALL_KINDS.filter((k) => MODELS[k].url).map((k) =>
-        this.loadModel(k).catch((err) => console.error(`[enemies] ${k} model failed to load`, err)),
-      ),
-    );
+  ensure(kind: EnemyKind): Promise<void> {
+    if (!MODELS[kind].url || this.modelReady.has(kind)) return Promise.resolve();
+    let p = this.loading.get(kind);
+    if (!p) {
+      p = this.loadModel(kind).catch((err) => {
+        this.loading.delete(kind);
+        console.error(`[enemies] ${kind} model failed to load`, err);
+      });
+      this.loading.set(kind, p);
+    }
+    return p;
   }
+
+  /** Every kind's model (tools, warm-up of everything). */
+  async load() {
+    await Promise.all(ALL_KINDS.map((k) => this.ensure(k)));
+  }
+
+  /** Which models a zone's entities need (assets.ts). */
+  readonly assetProvider: AssetProvider = {
+    urls: (def) => {
+      const url = (def.type === 'enemySpawn' || def.type === 'enemy') && MODELS[def.enemy].url;
+      return url ? [url] : [];
+    },
+    prepare: (def) => (def.type === 'enemySpawn' || def.type === 'enemy' ? this.ensure(def.enemy) : undefined),
+  };
 
   private async loadModel(kind: EnemyKind) {
     const def = MODELS[kind];
-    const gltf = await new GLTFLoader().loadAsync(def.url!);
+    const gltf = await assets.keep(def.url!);
     gltf.scene.updateMatrixWorld(true);
     let mesh: THREE.Mesh | undefined;
     gltf.scene.traverse((o) => {
@@ -514,6 +538,10 @@ export class EnemySystem {
       geo.rotateY(def.yaw);
       const k = (def.width ?? 1) / Math.max(size.x, size.z);
       geo.scale(k, k, k);
+      // Compile its shaders off to the side before the swap (an instanced mesh with instance colors, like the real one)
+      const probe = new THREE.InstancedMesh(geo, material, 1);
+      probe.setColorAt(0, this.white);
+      await warmModel(probe); // not disposed: that would release the pipeline it just compiled
       const im = this.meshes[kind];
       im.geometry.dispose(); // the placeholder is only used here
       im.geometry = geo;
@@ -531,6 +559,7 @@ export class EnemySystem {
           m.frustumCulled = false; // skinned bounds don't follow the animation
         }
       });
+      await warmModel(gltf.scene);
       this.templates.set(kind, { scene: gltf.scene, clips: gltf.animations, scale: def.scale ?? 1, center, minY: box.min.y, yaw: def.yaw });
     }
     this.modelReady.add(kind);
