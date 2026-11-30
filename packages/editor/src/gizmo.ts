@@ -72,6 +72,8 @@ export class Gizmo {
   enabled = true;
   hovered: GizmoHandle | null = null;
   dragging = false;
+  /** The current (or last) drag started with Alt/Option held: the editor drops a copy instead of moving. */
+  cloneDrag = false;
   /** Return true to let something else (the resize handles) take this pointer event first. */
   yieldTo: ((e: PointerEvent) => boolean) | null = null;
 
@@ -302,6 +304,7 @@ export class Gizmo {
     }
     this.drag = { handle, startPos, startQuat, startHit, axis, plane, center, changed: false };
     this.dragging = true;
+    this.cloneDrag = e.altKey;
     this.highlight();
   };
 

@@ -74,7 +74,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
 ];
 const HELP =
   'RMB drag look (or \\ toggles look) · WASD fly, Space up, Shift down (wheel = speed) · LMB select (⌘/Ctrl/Shift-click adds; Shift-click a range in the list) · drag arrows/squares to move, arcs to rotate, white face cubes to resize (Alt = both sides; Ctrl = no snap) · F focus · ' +
-  'N draw curve points · End snap to ground · Del delete · ⌘D duplicate · ⌘G group / ⇧⌘G ungroup · ⌘Z / ⇧⌘Z undo/redo · ⌘S save · P play here · ` close';
+  'N draw curve points · End snap to ground · Del delete · ⌘D duplicate (Alt-drag gizmo = drop a copy) · ⌘G group / ⇧⌘G ungroup · ⌘Z / ⇧⌘Z undo/redo · ⌘S save · P play here · ` close';
 
 const VIEW_DISTANCE_SCALE = 4;
 const DEFAULT_LOAD_RANGE = 250;
@@ -675,6 +675,33 @@ export class Editor {
     const dq = this.groupProxy.quaternion.clone();
     const p1 = this.groupProxy.position.clone();
     this.groupProxy.quaternion.identity();
+    if (this.gizmo.cloneDrag) {
+      // Alt-drag: the originals go back, copies land where they were dropped
+      const zone = this.host.zone();
+      for (const m of drag.members) {
+        const o = zone.entities.get(m.id)?.object;
+        if (o) o.position.copy(m.pos), o.quaternion.copy(m.quat);
+      }
+      const group = this.selectedGroup ? uniqueGroupName(zone, this.selectedGroup) : null;
+      const reserved = new Set<string>();
+      try {
+        const changes = drag.members.map((m) => {
+          const id = uniqueIdAgainst(zone, m.id, reserved);
+          const moved = transformDef(group ? { ...m.def, group } : m.def, drag.pivot, p1, dq);
+          return { kind: 'set' as const, id, before: null, after: parseEntity({ ...moved, id }) };
+        });
+        this.history.apply(changes);
+        if (group) {
+          this.expandedGroups.add(group);
+          this.selectGroup(group);
+        } else this.selectMany(changes.map((c) => c.id));
+        this.toast(group ? `Copied group as ${group}` : `Copied ${changes.length} entities`);
+      } catch (e) {
+        this.toast(String(e), true);
+        this.reattach();
+      }
+      return;
+    }
     try {
       this.history.apply(drag.members.map((m) => ({ kind: 'set' as const, id: m.id, before: m.def, after: transformDef(m.def, drag.pivot, p1, dq) })));
     } catch (e) {
@@ -880,11 +907,16 @@ export class Editor {
     const src = this.selected && zone.entities.get(this.selected)?.def;
     if (!src) return;
     const id = zone.uniqueId(src.id);
-    const offset = new THREE.Vector3(1, 0, 0).applyEuler(new THREE.Euler(0, this.yaw, 0)).multiplyScalar(2);
+    // Next to the original (to the camera's right), clear of it
+    const obj = zone.entities.get(src.id)?.object;
+    const size = obj ? new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3()) : new THREE.Vector3();
+    const gap = Number.isFinite(size.x) ? Math.min(Math.max(size.x, size.z) + 1, 200) : 2;
+    const offset = new THREE.Vector3(1, 0, 0).applyEuler(new THREE.Euler(0, this.yaw, 0)).multiplyScalar(Math.max(gap, 2));
     const position: Vec3 = [r2(src.position[0] + offset.x), src.position[1], r2(src.position[2] + offset.z)];
     const copy = parseEntity({ ...structuredClone(src), id, position });
     this.history.apply([{ kind: 'set', id, before: null, after: copy }]);
     this.select(id);
+    this.toast(`Duplicated as ${id}`);
   }
 
   deleteSelected() {
@@ -1172,8 +1204,24 @@ export class Editor {
       position: [r3(obj.position.x), r3(obj.position.y), r3(obj.position.z)],
       rotation: [e.x, e.y, e.z].map((a) => r2(THREE.MathUtils.radToDeg(a))),
     };
-    const def = this.host.zone().entities.get(id)?.def;
+    const zone = this.host.zone();
+    const def = zone.entities.get(id)?.def;
     if (def && JSON.stringify([def.position, def.rotation]) === JSON.stringify([patch.position, patch.rotation])) return;
+    if (def && this.gizmo.cloneDrag) {
+      // Alt-drag: the original goes back, a copy lands where it was dropped
+      obj.position.fromArray(def.position);
+      obj.quaternion.setFromEuler(new THREE.Euler(...def.rotation.map((a) => THREE.MathUtils.degToRad(a)) as Vec3, 'YXZ'));
+      const copyId = zone.uniqueId(def.id);
+      try {
+        this.history.apply([{ kind: 'set', id: copyId, before: null, after: parseEntity({ ...structuredClone(def), ...patch, id: copyId }) }]);
+        this.select(copyId);
+        this.toast(`Copied to ${copyId}`);
+      } catch (err) {
+        this.toast(String(err), true);
+        this.reattach();
+      }
+      return;
+    }
     try {
       this.history.update(id, patch);
     } catch (err) {
@@ -1539,6 +1587,7 @@ export class Editor {
     bar.append(zoneSelect);
     const save = add('save', 'Save', 'Save zone edits and enemy defaults (⌘S). Unsaved zone edits are also kept in localStorage until saved', () => void this.save());
     add('revert', 'Revert', 'Discard unsaved zone edits: reload them from their files', () => void this.revert());
+    add('duplicate', 'Duplicate', 'Copy the selection next to it and select the copy (⌘D). Alt/Option-drag the gizmo to drop a copy where you let go', () => this.duplicate());
     add('ground', 'Snap ↓', 'Snap to ground: drop the selection onto the surface below (End)', () => this.snapToGround());
     add('play', 'Play here', 'Play from the camera position (P)', () => this.playHere());
     add('close', 'Close', 'Close editor (`)', () => this.close());
@@ -1741,6 +1790,16 @@ export class Editor {
         this.toast(`Click in the viewport to set ${key} (Esc cancels)`);
       },
     });
+    if (def) {
+      const ops = document.createElement('div');
+      ops.className = 'ed-field';
+      const dup = button('Duplicate', 'Copy it next to the original and select the copy (⌘D). Or Alt/Option-drag the gizmo to drop a copy where you let go');
+      dup.onclick = () => this.duplicate();
+      const del = button('Delete', 'Delete it (Del)');
+      del.onclick = () => this.deleteSelected();
+      ops.append(dup, del);
+      el.firstElementChild?.after(ops);
+    }
     if (def?.type === 'boss' && def.boss !== 'garbageCollector' && this.host.previewBoss) {
       const row = document.createElement('div');
       row.className = 'ed-row';
