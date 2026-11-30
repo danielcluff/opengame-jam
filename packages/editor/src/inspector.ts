@@ -1,30 +1,8 @@
-// Inspector form generated from the zone schema (zod → JSON Schema), so new entity types and fields
+// Inspector form generated from the zone schema (valibot schemas → field descriptions, schema-info.ts), so new entity types and fields
 // get an editor UI without extra code.
 
-import { z } from 'zod';
-import { BossKind, bossNames, EnemyKind, supportsEnemySkin, Entity, colorNumber, type Entity as EntityT } from '@game/engine';
-
-type JsonSchema = {
-  type?: string;
-  const?: unknown;
-  enum?: unknown[];
-  anyOf?: JsonSchema[];
-  prefixItems?: JsonSchema[];
-  properties?: Record<string, JsonSchema>;
-  default?: unknown;
-  minimum?: number;
-  exclusiveMinimum?: number;
-  maximum?: number;
-  exclusiveMaximum?: number;
-  pattern?: string;
-  items?: JsonSchema;
-};
-
-const entitySchemas: Record<string, JsonSchema> = {};
-{
-  const js = z.toJSONSchema(Entity, { io: 'input' }) as { oneOf?: JsonSchema[]; anyOf?: JsonSchema[] };
-  for (const s of js.oneOf ?? js.anyOf ?? []) entitySchemas[String(s.properties!.type.const)] = s;
-}
+import { bossNames, parseBossKind, parseEnemyKind, supportsEnemySkin, colorNumber, type EnemyKind, type Entity as EntityT } from '@game/engine';
+import { entitySchemas, type JsonSchema } from './schema-info';
 
 export interface InspectorCallbacks {
   defaultSkin?(kind: EnemyKind): number | undefined;
@@ -117,10 +95,10 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
       }
     } else if (prop.enum) {
       const sel = document.createElement('select');
-      for (const v of prop.enum) sel.append(new Option(key === 'boss' ? bossNames[BossKind.parse(v)] : String(v), String(v), false, v === value));
+      for (const v of prop.enum) sel.append(new Option(key === 'boss' ? bossNames[parseBossKind(v)] : String(v), String(v), false, v === value));
       sel.onchange = () => commit(() => cb.patch(def.id, {
         [key]: sel.value,
-        ...(key === 'enemy' && def.type === 'enemy' && !supportsEnemySkin(EnemyKind.parse(sel.value)) ? { skinColor: undefined } : {}),
+        ...(key === 'enemy' && def.type === 'enemy' && !supportsEnemySkin(parseEnemyKind(sel.value)) ? { skinColor: undefined } : {}),
       }));
       field.append(sel);
     } else if (prop.anyOf?.some((s) => s.pattern?.startsWith('^#'))) {

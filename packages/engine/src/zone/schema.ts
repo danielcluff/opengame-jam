@@ -1,29 +1,34 @@
 // Zone file format (content/zones/<id>/zone.json).
-// Shared by the runtime, the editor and the MCP server. Imports zod only, so Node can load it.
+// Shared by the runtime, the editor and the MCP server. Imports valibot only, so Node can load it.
 //
 // Conventions: meters, +Y up, rotations are Euler degrees applied in YXZ order (yaw, then pitch, then roll).
 
-import { z } from 'zod';
-import { CONDITION_PATTERN, FLAG_PATTERN } from './conditions';
+import * as v from 'valibot';
+import { CONDITION_PATTERN, FLAG_PATTERN } from './conditions.ts'; // .ts: Node loads this file directly (MCP server)
 
-export const Vec3 = z.tuple([z.number(), z.number(), z.number()]);
-export type Vec3 = z.infer<typeof Vec3>;
+/** An object whose keys are some of `keys` (each optional), nothing else. */
+function partialOf<K extends string, S extends v.GenericSchema>(keys: readonly K[], schema: S) {
+  return v.strictObject(Object.fromEntries(keys.map((k) => [k, v.optional(schema)])) as { [P in K]: v.OptionalSchema<S, undefined> });
+}
+
+export const Vec3 = v.tuple([v.number(), v.number(), v.number()]);
+export type Vec3 = v.InferOutput<typeof Vec3>;
 
 /** Hex color as a number (0xff00ff) or a "#rrggbb" string. */
-export const Color = z.union([z.number().int(), z.string().regex(/^#[0-9a-fA-F]{6}$/)]);
+export const Color = v.union([v.pipe(v.number(), v.integer()), v.pipe(v.string(), v.regex(/^#[0-9a-fA-F]{6}$/))]);
 
 const base = {
-  id: z.string().min(1),
-  name: z.string().optional(),
+  id: v.pipe(v.string(), v.minLength(1)),
+  name: v.optional(v.string()),
   /** Editor group (outliner folder). Selecting the group moves/rotates/deletes all its members. */
-  group: z.string().min(1).optional(),
+  group: v.optional(v.pipe(v.string(), v.minLength(1))),
   /**
    * Flags this entity needs to exist in the game (zone/conditions.ts): e.g. "hard", "!hard", "arena-1:done",
    * "returnPath". Unset = always there. Otherwise it has no visuals or collider and no game system sees it.
    */
-  when: z.string().regex(CONDITION_PATTERN, 'flags separated by spaces, ! = not (e.g. "hard", "!hard returnPath")').optional(),
+  when: v.optional(v.pipe(v.string(), v.regex(CONDITION_PATTERN, 'flags separated by spaces, ! = not (e.g. "hard", "!hard returnPath")'))),
   position: Vec3,
-  rotation: Vec3.default([0, 0, 0]),
+  rotation: v.optional(Vec3, () => [0, 0, 0]),
 };
 
 /**
@@ -31,29 +36,29 @@ const base = {
  * (an arena is completed when its boss is defeated) and at least `requiresCount` arenas are completed in total.
  */
 const requirement = {
-  requires: z.array(z.string()).default([]),
-  requiresCount: z.number().int().min(0).default(0),
+  requires: v.optional(v.array(v.string()), () => []),
+  requiresCount: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0)), 0),
 };
 
 /** Static box (floors, walls, platforms). surface "skate" = zero friction. */
-export const BoxEntity = z.object({
+export const BoxEntity = v.object({
   ...base,
-  type: z.literal('box'),
+  type: v.literal('box'),
   size: Vec3,
-  color: Color.default(0x4060ff),
-  surface: z.enum(['default', 'skate']).default('default'),
+  color: v.optional(Color, 0x4060ff),
+  surface: v.optional(v.picklist(['default', 'skate']), 'default'),
   /** Skate surfaces: which way the light pulses travel along the box's long side (local +X or -Z). */
-  flow: z.enum(['forward', 'reverse']).default('forward'),
+  flow: v.optional(v.picklist(['forward', 'reverse']), 'forward'),
   /** Solid light (floor strips, light panels): brightness of a flat glow in `color`. 0 = the usual neon surface. */
-  glow: z.number().min(0).max(20).default(0),
+  glow: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(20)), 0),
   /** true: a hologram window (data cubes and pipes behind dark glass) in `color`. The pane is thin along local X; usually `solid: false`. */
-  hologram: z.boolean().default(false),
+  hologram: v.optional(v.boolean(), false),
   /** false: no collider (decoration you can walk through, e.g. light strips set into the floor). */
-  solid: z.boolean().default(true),  /**
+  solid: v.optional(v.boolean(), true),  /**
    * Shape union: boxes and cylinders with the same name draw their edge lines as one solid (no lines inside
    * other members or across their faces). The editor's Union button sets it for a selection.
    */
-  union: z.string().min(1).optional(),
+  union: v.optional(v.pipe(v.string(), v.minLength(1))),
 });
 
 /**
@@ -61,25 +66,25 @@ export const BoxEntity = z.object({
  * (`innerRadius` > 0) and arcs of them (`arc` < 360: the arc is centered on local -Z, so yaw aims it; gaps for doors).
  * `glow` and `solid` work like the box's (glowing rings, light bands).
  */
-export const CylinderEntity = z.object({
+export const CylinderEntity = v.object({
   ...base,
-  type: z.literal('cylinder'),
-  radius: z.number().positive().default(4),
+  type: v.literal('cylinder'),
+  radius: v.optional(v.pipe(v.number(), v.gtValue(0)), 4),
   /** 0 = solid disc; otherwise a ring (tube) with this hole. */
-  innerRadius: z.number().nonnegative().default(0),
-  height: z.number().positive().default(1),
+  innerRadius: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
+  height: v.optional(v.pipe(v.number(), v.gtValue(0)), 1),
   /** Degrees of the circle that exist, centered on local -Z. */
-  arc: z.number().gt(0).max(360).default(360),
+  arc: v.optional(v.pipe(v.number(), v.gtValue(0), v.maxValue(360)), 360),
   /** Segments for a full circle (fewer for a faceted look). */
-  segments: z.number().int().min(3).max(256).default(64),
-  color: Color.default(0x4060ff),
-  glow: z.number().min(0).max(20).default(0),
-  solid: z.boolean().default(true),
+  segments: v.optional(v.pipe(v.number(), v.integer(), v.minValue(3), v.maxValue(256)), 64),
+  color: v.optional(Color, 0x4060ff),
+  glow: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(20)), 0),
+  solid: v.optional(v.boolean(), true),
   /**
    * Shape union: boxes and cylinders with the same name draw their edge lines as one solid (no lines inside
    * other members or across their faces). The editor's Union button sets it for a selection.
    */
-  union: z.string().min(1).optional(),
+  union: v.optional(v.pipe(v.string(), v.minLength(1))),
 });
 
 /**
@@ -90,20 +95,20 @@ export const CylinderEntity = z.object({
  *     (its yaw; local -Z).
  *   vertical: straight up at `speed` m/s (horizontal speed is cancelled).
  */
-export const JumpPadEntity = z.object({
+export const JumpPadEntity = v.object({
   ...base,
-  type: z.literal('jumpPad'),
-  mode: z.enum(['target', 'angled', 'vertical']).default('target'),
-  radius: z.number().positive().default(1.5),
+  type: v.literal('jumpPad'),
+  mode: v.optional(v.picklist(['target', 'angled', 'vertical']), 'target'),
+  radius: v.optional(v.pipe(v.number(), v.gtValue(0)), 1.5),
   /** target mode: landing point (world space). */
-  target: Vec3.default([0, 0, 0]),
+  target: v.optional(Vec3, () => [0, 0, 0]),
   /** target mode: arc height above the higher end (m). */
-  apex: z.number().positive().default(4),
+  apex: v.optional(v.pipe(v.number(), v.gtValue(0)), 4),
   /** angled / vertical: launch speed (m/s). */
-  speed: z.number().positive().max(200).default(20),
+  speed: v.optional(v.pipe(v.number(), v.gtValue(0), v.maxValue(200)), 20),
   /** angled: degrees above horizontal. */
-  pitch: z.number().min(0).max(90).default(45),
-  color: Color.default(0xffff00),
+  pitch: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(90)), 45),
+  color: v.optional(Color, 0xffff00),
 });
 
 /**
@@ -111,15 +116,15 @@ export const JumpPadEntity = z.object({
  * player overlaps it, their speed along the zone's facing (local -Z after rotation, tilt included)
  * is raised to at least `speed`. Not solid: place them on surf ramps for boosts.
  */
-export const AccelZoneEntity = z.object({
+export const AccelZoneEntity = v.object({
   ...base,
-  type: z.literal('accelZone'),
-  size: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]).default([4, 4, 8]),
+  type: v.literal('accelZone'),
+  size: v.optional(v.tuple([v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0))]), () => [4, 4, 8]),
   /** Speed added along the zone's facing (m/s) per pass, on top of your speed. It never takes you past 2x this. */
-  speed: z.number().positive().default(25),
+  speed: v.optional(v.pipe(v.number(), v.gtValue(0)), 25),
   /** Seconds over which `speed` is added after you touch the zone (it keeps adding if you leave). */
-  duration: z.number().positive().default(0.5),
-  color: Color.default(0x00ff88),
+  duration: v.optional(v.pipe(v.number(), v.gtValue(0)), 0.5),
+  color: v.optional(Color, 0x00ff88),
 });
 
 /**
@@ -129,71 +134,71 @@ export const AccelZoneEntity = z.object({
  * Chasm walls drop to a floor `chasmDepth` below. Faces are dark, the polygon edges glow in `color`.
  * Generator: zone/terrain.ts.
  */
-export const TerrainEntity = z.object({
+export const TerrainEntity = v.object({
   ...base,
-  type: z.literal('terrain'),
+  type: v.literal('terrain'),
   /** Uniform scale of the whole terrain (every length and height setting below is before scaling). */
-  scale: z.number().positive().default(1),
-  width: z.number().positive().default(240),
-  length: z.number().positive().default(600),
+  scale: v.optional(v.pipe(v.number(), v.gtValue(0)), 1),
+  width: v.optional(v.pipe(v.number(), v.gtValue(0)), 240),
+  length: v.optional(v.pipe(v.number(), v.gtValue(0)), 600),
   /** Grid cell (m). Smaller = finer facets, more triangles. */
-  cell: z.number().min(1).max(50).default(6),
-  seed: z.number().int().default(1),
+  cell: v.optional(v.pipe(v.number(), v.minValue(1), v.maxValue(50)), 6),
+  seed: v.optional(v.pipe(v.number(), v.integer()), 1),
   /** Random offset of the grid vertices (fraction of a cell): the hand-drawn wobble in the lines. */
-  jitter: z.number().min(0).max(0.9).default(0.35),
+  jitter: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(0.9)), 0.35),
   /** Full width of the valley floor (mountains start rising past it). */
-  valleyWidth: z.number().min(0).default(110),
+  valleyWidth: v.optional(v.pipe(v.number(), v.minValue(0)), 110),
   /** How much the valley floor rises from the middle to its edges (m). */
-  valleyRise: z.number().default(4),
+  valleyRise: v.optional(v.number(), 4),
   /** Valley floor bumps (m) and their size (m). */
-  floorNoise: z.number().min(0).default(3),
-  floorScale: z.number().positive().default(60),
+  floorNoise: v.optional(v.pipe(v.number(), v.minValue(0)), 3),
+  floorScale: v.optional(v.pipe(v.number(), v.gtValue(0)), 60),
   /** Valley floor terraces: step height (m), 0 = smooth. */
-  terrace: z.number().min(0).default(1.5),
+  terrace: v.optional(v.pipe(v.number(), v.minValue(0)), 1.5),
   /** Fraction of each terrace step that is slope (the rest is flat). */
-  terraceSlope: z.number().min(0.01).max(1).default(0.35),
-  mountainHeight: z.number().min(0).default(70),
+  terraceSlope: v.optional(v.pipe(v.number(), v.minValue(0.01), v.maxValue(1)), 0.35),
+  mountainHeight: v.optional(v.pipe(v.number(), v.minValue(0)), 70),
   /** Distance over which the mountains grow in past the valley edge (m). */
-  mountainRamp: z.number().min(0).default(40),
+  mountainRamp: v.optional(v.pipe(v.number(), v.minValue(0)), 40),
   /** Average distance between peaks (m). */
-  peakSpacing: z.number().positive().default(40),
+  peakSpacing: v.optional(v.pipe(v.number(), v.gtValue(0)), 40),
   /** Noise on the mountain slopes (m). */
-  mountainDetail: z.number().min(0).default(6),
-  chasmWidth: z.number().min(0).default(22),
+  mountainDetail: v.optional(v.pipe(v.number(), v.minValue(0)), 6),
+  chasmWidth: v.optional(v.pipe(v.number(), v.minValue(0)), 22),
   /** Width variation along the chasm (fraction). */
-  chasmWidthVar: z.number().min(0).max(0.9).default(0.4),
+  chasmWidthVar: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(0.9)), 0.4),
   /** How far the chasm meanders off the center line (m), and the length of its bends (m). */
-  chasmWander: z.number().min(0).default(30),
-  chasmWanderScale: z.number().positive().default(110),
+  chasmWander: v.optional(v.pipe(v.number(), v.minValue(0)), 30),
+  chasmWanderScale: v.optional(v.pipe(v.number(), v.gtValue(0)), 110),
   /** Jagged chasm edges: amplitude (m) and size (m) of the edge noise. */
-  jag: z.number().min(0).default(2.5),
-  jagScale: z.number().positive().default(9),
+  jag: v.optional(v.pipe(v.number(), v.minValue(0)), 2.5),
+  jagScale: v.optional(v.pipe(v.number(), v.gtValue(0)), 9),
   /** Cross chasm (across the width): on/off, where along the length (0..1), width and meander (m). */
-  cross: z.boolean().default(true),
-  crossAt: z.number().min(0).max(1).default(0.5),
-  crossWidth: z.number().min(0).default(18),
-  crossWander: z.number().min(0).default(14),
+  cross: v.optional(v.boolean(), true),
+  crossAt: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(1)), 0.5),
+  crossWidth: v.optional(v.pipe(v.number(), v.minValue(0)), 18),
+  crossWander: v.optional(v.pipe(v.number(), v.minValue(0)), 14),
   /** Mountains wear down toward the cross chasm over this distance (m, 0 = sheer cliffs); `erosionNoise` varies it along the edge. */
-  crossErosion: z.number().min(0).default(60),
-  erosionNoise: z.number().min(0).max(1).default(0.6),
+  crossErosion: v.optional(v.pipe(v.number(), v.minValue(0)), 60),
+  erosionNoise: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(1)), 0.6),
   /** Chasm floor depth below the valley (m); `chasmFloor: false` leaves the chasm bottomless (add a kill plane). */
-  chasmDepth: z.number().positive().default(60),
-  chasmFloor: z.boolean().default(true),
+  chasmDepth: v.optional(v.pipe(v.number(), v.gtValue(0)), 60),
+  chasmFloor: v.optional(v.boolean(), true),
   /** Quad diagonals get a line where the surface bends more than this (degrees): facets on slopes, a grid on flats. */
-  diagonalAngle: z.number().min(0).max(90).default(12),
+  diagonalAngle: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(90)), 12),
   /** Line thickness in pixels (≤ 1 = plain 1 px lines). */
-  lineWidth: z.number().min(0.5).max(12).default(1.5),
-  color: Color.default('#ff2d7a'),
+  lineWidth: v.optional(v.pipe(v.number(), v.minValue(0.5), v.maxValue(12)), 1.5),
+  color: v.optional(Color, '#ff2d7a'),
   /**
    * False floor: a flat glowing surface at `lakeLevel` (m relative to the valley middle, before scaling; negative =
    * below it) under the whole terrain, seen only where the chasms open: a glowing river or lake. Visual only (no
    * collider: add a kill plane). Pair it with the zone sky's low haze (`lowTop` just below the valley floor).
    */
-  lake: z.boolean().default(false),
-  lakeLevel: z.number().default(-20),
-  lakeColor: Color.default('#ff4f8a'),
+  lake: v.optional(v.boolean(), false),
+  lakeLevel: v.optional(v.number(), -20),
+  lakeColor: v.optional(Color, '#ff4f8a'),
   /** Brightness of the lake surface (× its color). */
-  lakeGlow: z.number().min(0).default(1.5),
+  lakeGlow: v.optional(v.pipe(v.number(), v.minValue(0)), 1.5),
 });
 
 /**
@@ -204,25 +209,25 @@ export const TerrainEntity = z.object({
  * to the two portals. Both sides work. Build the visible frame into the zone's geometry. The target zone is kept
  * loaded while you're in this one (no need to list it in `neighbours`).
  */
-export const PortalEntity = z.object({
+export const PortalEntity = v.object({
   ...base,
-  type: z.literal('portal'),
-  size: z.tuple([z.number().positive(), z.number().positive()]).default([4, 6]),
-  target: z.string().default(''),
+  type: v.literal('portal'),
+  size: v.optional(v.tuple([v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0))]), () => [4, 6]),
+  target: v.optional(v.string(), ''),
   /**
    * Farther than this (m) the far side isn't rendered: the opening shows the target zone's horizon color, like
    * fully fogged distance. The view fades into that over the last fifth of the distance.
    */
-  viewDistance: z.number().positive().default(100),
+  viewDistance: v.optional(v.pipe(v.number(), v.gtValue(0)), 100),
 });
 
 /** Bézier anchor for surf ramps. `in`/`out` are handle offsets from `p`; zero handles = straight. */
-export const CurvePoint = z.object({
+export const CurvePoint = v.object({
   p: Vec3,
-  in: Vec3.default([0, 0, 0]),
-  out: Vec3.default([0, 0, 0]),
+  in: v.optional(Vec3, () => [0, 0, 0]),
+  out: v.optional(Vec3, () => [0, 0, 0]),
   /** Bank angle in degrees around the curve direction (positive = right side down). */
-  roll: z.number().default(0),
+  roll: v.optional(v.number(), 0),
 });
 
 /**
@@ -234,50 +239,50 @@ export const CurvePoint = z.object({
  * profile "halfpipe": U channel with its floor on the curve: `halfWidth` to each lip, curved
  *   transitions of radius `depth` (walls are as tall as `depth`), `thickness` shell.
  */
-export const SurfRampEntity = z.object({
+export const SurfRampEntity = v.object({
   ...base,
-  type: z.literal('surfRamp'),
-  points: z.array(CurvePoint).min(2),
-  profile: z.enum(['surf', 'oneSided', 'flat', 'halfpipe']).default('surf'),
+  type: v.literal('surfRamp'),
+  points: v.pipe(v.array(CurvePoint), v.minLength(2)),
+  profile: v.optional(v.picklist(['surf', 'oneSided', 'flat', 'halfpipe']), 'surf'),
   /** oneSided only: which side (relative to the curve direction) the surfable face is on. */
-  side: z.enum(['left', 'right']).default('left'),
-  halfWidth: z.number().positive().default(5),
-  angle: z.number().gt(0).lt(90).default(60),
-  thickness: z.number().positive().default(1),
+  side: v.optional(v.picklist(['left', 'right']), 'left'),
+  halfWidth: v.optional(v.pipe(v.number(), v.gtValue(0)), 5),
+  angle: v.optional(v.pipe(v.number(), v.gtValue(0), v.ltValue(90)), 60),
+  thickness: v.optional(v.pipe(v.number(), v.gtValue(0)), 1),
   /** halfpipe only: wall height and transition radius. */
-  depth: z.number().positive().default(4),
+  depth: v.optional(v.pipe(v.number(), v.gtValue(0)), 4),
   /** skate = frictionless (slides keep speed, like skate floors). */
-  surface: z.enum(['default', 'skate']).default('default'),
+  surface: v.optional(v.picklist(['default', 'skate']), 'default'),
   /** Skate surfaces: light pulses travel from the first point to the last (forward) or back (reverse). */
-  flow: z.enum(['forward', 'reverse']).default('forward'),
+  flow: v.optional(v.picklist(['forward', 'reverse']), 'forward'),
   /** Samples per meter along the curve. */
-  resolution: z.number().positive().max(8).default(1),
+  resolution: v.optional(v.pipe(v.number(), v.gtValue(0), v.maxValue(8)), 1),
   /** Closed loop: the last point joins back to the first (no end caps). Needs 3+ points. */
-  closed: z.boolean().default(false),
+  closed: v.optional(v.boolean(), false),
   /** glass: see-through, refracts the world behind it, glowing edge rails. neon: opaque dark surface with a grid. */
-  shader: z.enum(['glass', 'neon']).default('glass'),
+  shader: v.optional(v.picklist(['glass', 'neon']), 'glass'),
   /**
    * Glass only: what's on the glass. hex: hex seams painted on one smoothly warped sheet. hexLens: every hex tile
    * bends the view on its own (a lens per tile). lines: thin stripes along the ramp. clear: just the warped sheet.
    */
-  texture: z.enum(['hex', 'hexLens', 'lines', 'clear']).default('hex'),
-  color: Color.default(0xff00ff),
+  texture: v.optional(v.picklist(['hex', 'hexLens', 'lines', 'clear']), 'hex'),
+  color: v.optional(Color, 0xff00ff),
 });
 
 /**
  * Kill plane: a horizontal rectangle (local XZ, `size` = [width, length], centered on position).
  * A player passing down through it dies and respawns. Editor-only visual; meant for under the map.
  */
-export const KillPlaneEntity = z.object({
+export const KillPlaneEntity = v.object({
   ...base,
-  type: z.literal('killPlane'),
-  size: z.tuple([z.number().positive(), z.number().positive()]).default([2000, 2000]),
-  color: Color.default(0xff2040),
+  type: v.literal('killPlane'),
+  size: v.optional(v.tuple([v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0))]), () => [2000, 2000]),
+  color: v.optional(Color, 0xff2040),
 });
 
-export const SpawnEntity = z.object({
+export const SpawnEntity = v.object({
   ...base,
-  type: z.literal('spawn'),
+  type: v.literal('spawn'),
 });
 
 /**
@@ -287,29 +292,29 @@ export const SpawnEntity = z.object({
  * through wins. Entering another zone with its own `spawn` goes back to that zone's spawn until a checkpoint
  * there is reached.
  */
-export const CheckpointEntity = z.object({
+export const CheckpointEntity = v.object({
   ...base,
-  type: z.literal('checkpoint'),
-  spawn: z.string().default(''),
-  size: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]).default([6, 4, 6]),
+  type: v.literal('checkpoint'),
+  spawn: v.optional(v.string(), ''),
+  size: v.optional(v.tuple([v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0))]), () => [6, 4, 6]),
 });
 
 /**
  * Flag trigger: an invisible box (centered on position, `size` = full extents, rotated). When the player walks in,
  * it sets `flag` to `value` (saved with progress). Entities whose `when` uses the flag appear or go.
  */
-export const FlagTriggerEntity = z.object({
+export const FlagTriggerEntity = v.object({
   ...base,
-  type: z.literal('flagTrigger'),
-  flag: z.string().regex(FLAG_PATTERN, 'a flag name (letters, digits, _ . : -)'),
-  value: z.boolean().default(true),
-  size: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]).default([6, 4, 6]),
+  type: v.literal('flagTrigger'),
+  flag: v.pipe(v.string(), v.regex(FLAG_PATTERN, 'a flag name (letters, digits, _ . : -)')),
+  value: v.optional(v.boolean(), true),
+  size: v.optional(v.tuple([v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0))]), () => [6, 4, 6]),
 });
 
 /** Where a checkpoint respawns the player (feet on position, facing its yaw). Not a zone's start point. */
-export const CheckpointSpawnEntity = z.object({
+export const CheckpointSpawnEntity = v.object({
   ...base,
-  type: z.literal('checkpointSpawn'),
+  type: v.literal('checkpointSpawn'),
 });
 
 /** Weapon ids (shared by pickups here and the weapon definitions in packages/game). */
@@ -323,17 +328,17 @@ export const WEAPON_IDS = [
   'bufferOverflow',
   'zeroDay',
 ] as const;
-export const WeaponId = z.enum(WEAPON_IDS);
-export type WeaponId = z.infer<typeof WeaponId>;
+export const WeaponId = v.picklist(WEAPON_IDS);
+export type WeaponId = v.InferOutput<typeof WeaponId>;
 
 /** Training dummy: a player-sized target with health that respawns. For testing weapons. */
-export const DummyEntity = z.object({
+export const DummyEntity = v.object({
   ...base,
-  type: z.literal('dummy'),
-  health: z.number().positive().default(200),
+  type: v.literal('dummy'),
+  health: v.optional(v.pipe(v.number(), v.gtValue(0)), 200),
   /** Seconds until it stands back up after being killed. */
-  respawn: z.number().nonnegative().default(3),
-  color: Color.default(0xffaa22),
+  respawn: v.optional(v.pipe(v.number(), v.minValue(0)), 3),
+  color: v.optional(Color, 0xffaa22),
 });
 
 /**
@@ -341,12 +346,12 @@ export const DummyEntity = z.object({
  * armorShard +5 / armor +50 / heavyArmor +100 up to 200, weapon (gives the weapon and some ammo),
  * ammo (for `weapon`). `respawn` overrides the default respawn time in seconds.
  */
-export const PickupEntity = z.object({
+export const PickupEntity = v.object({
   ...base,
-  type: z.literal('pickup'),
-  item: z.enum(['health', 'healthSmall', 'megaHealth', 'armorShard', 'armor', 'heavyArmor', 'weapon', 'ammo']).default('health'),
-  weapon: WeaponId.optional(),
-  respawn: z.number().nonnegative().optional(),
+  type: v.literal('pickup'),
+  item: v.optional(v.picklist(['health', 'healthSmall', 'megaHealth', 'armorShard', 'armor', 'heavyArmor', 'weapon', 'ammo']), 'health'),
+  weapon: v.optional(WeaponId),
+  respawn: v.optional(v.pipe(v.number(), v.minValue(0))),
 });
 
 /**
@@ -354,61 +359,62 @@ export const PickupEntity = z.object({
  * `radius`. Once the wave is cleared it can trigger again after `respawn` seconds (0 = once).
  */
 /** Enemy kinds: crawler (ground charger), drone (flyer), and the crimson Sentinels: crimson (flyer), spider and tripod (ground). */
-export const EnemyKind = z.enum(['crawler', 'drone', 'crimson', 'spider', 'tripod']);
-export type EnemyKind = z.infer<typeof EnemyKind>;
+export const EnemyKind = v.picklist(['crawler', 'drone', 'crimson', 'spider', 'tripod']);
+export type EnemyKind = v.InferOutput<typeof EnemyKind>;
 
 /** Opt-in capabilities. Future organic kinds have no skin picker by default. */
 export const supportsEnemySkin = (kind: EnemyKind): kind is 'drone' | 'crimson' | 'spider' | 'tripod' =>
   kind === 'drone' || kind === 'crimson' || kind === 'spider' || kind === 'tripod';
 
 export const SENTINEL_GUNMETAL = 0x483f42;
-const skinRGB = z.number().int().min(0).max(0xffffff);
+const skinRGB = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(0xffffff));
 
-export const BossKind = z.enum(['garbageCollector', 'neonThornburst', 'celestialManta', 'emberclawLeviathan']);
-export type BossKind = z.infer<typeof BossKind>;
+export const BossKind = v.picklist(['garbageCollector', 'neonThornburst', 'celestialManta', 'emberclawLeviathan']);
+export type BossKind = v.InferOutput<typeof BossKind>;
 export const bossNames: Record<BossKind, string> = {
   garbageCollector: 'Garbage Collector', neonThornburst: 'Neon Thornburst',
   celestialManta: 'Celestial Manta', emberclawLeviathan: 'Emberclaw Leviathan',
 };
-const hitPoints = z.number().int().positive();
-const armorPoints = z.number().int().nonnegative();
-export const BossProfile = z.strictObject({
+const hitPoints = v.pipe(v.number(), v.integer(), v.gtValue(0));
+const armorPoints = v.pipe(v.number(), v.integer(), v.minValue(0));
+export const BossProfile = v.strictObject({
   hp: hitPoints, armor: armorPoints,
-  scale: z.number().positive().optional(), radius: z.number().positive().optional(),
-  cooldown: z.tuple([z.number().nonnegative(), z.number().nonnegative()])
-    .refine(([min, max]) => min <= max, 'Minimum cooldown exceeds maximum').optional(),
-  speed: z.number().nonnegative(), patrolSpeed: z.number().nonnegative(),
+  scale: v.optional(v.pipe(v.number(), v.gtValue(0))), radius: v.optional(v.pipe(v.number(), v.gtValue(0))),
+  cooldown: v.optional(v.pipe(v.tuple([v.pipe(v.number(), v.minValue(0)), v.pipe(v.number(), v.minValue(0))]), v.check(([min, max]) => min <= max, 'Minimum cooldown exceeds maximum'))),
+  speed: v.pipe(v.number(), v.minValue(0)), patrolSpeed: v.pipe(v.number(), v.minValue(0)),
 });
-export type BossProfile = z.infer<typeof BossProfile>;
-export const BossProfiles = z.partialRecord(BossKind, BossProfile);
+export type BossProfile = v.InferOutput<typeof BossProfile>;
+export const BossProfiles = partialOf(BossKind.options, BossProfile);
 
-export const EnemyProfile = z.strictObject({
-  hp: hitPoints.optional(),
-  armor: armorPoints.optional(),
-  scale: z.number().positive(),
-  radius: z.number().positive(),
-  speed: z.number().nonnegative(),
-  patrolSpeed: z.number().nonnegative(),
-  cooldown: z.tuple([z.number().nonnegative(), z.number().nonnegative()]).optional(),
+export const EnemyProfile = v.strictObject({
+  hp: v.optional(hitPoints),
+  armor: v.optional(armorPoints),
+  scale: v.pipe(v.number(), v.gtValue(0)),
+  radius: v.pipe(v.number(), v.gtValue(0)),
+  speed: v.pipe(v.number(), v.minValue(0)),
+  patrolSpeed: v.pipe(v.number(), v.minValue(0)),
+  cooldown: v.optional(v.tuple([v.pipe(v.number(), v.minValue(0)), v.pipe(v.number(), v.minValue(0))])),
 });
-export type EnemyProfile = z.infer<typeof EnemyProfile>;
-export const EnemyProfiles = z.partialRecord(EnemyKind, EnemyProfile).superRefine((profiles, ctx) => {
-  for (const kind of EnemyKind.options) {
-    const p = profiles[kind];
-    if (!p) continue;
-    if ((kind === 'drone' || kind === 'crimson') !== !!p.cooldown ||
-        (p.cooldown && p.cooldown[0] > p.cooldown[1]))
-      ctx.addIssue({ code: 'custom', path: [kind], message: 'Invalid weapon cooldown range' });
-  }
-});
+export type EnemyProfile = v.InferOutput<typeof EnemyProfile>;
+export const EnemyProfiles = v.pipe(
+  partialOf(EnemyKind.options, EnemyProfile),
+  v.check((profiles) => {
+    for (const kind of EnemyKind.options) {
+      const p = profiles[kind];
+      if (!p) continue;
+      if ((kind === 'drone' || kind === 'crimson') !== !!p.cooldown || (p.cooldown && p.cooldown[0] > p.cooldown[1])) return false;
+    }
+    return true;
+  }, 'Invalid weapon cooldown range'),
+);
 
-export const EnemyDefaults = z.strictObject({ sentinelSkinColor: skinRGB, profiles: EnemyProfiles, bosses: BossProfiles.optional() });
-export type EnemyDefaults = z.infer<typeof EnemyDefaults>;
+export const EnemyDefaults = v.strictObject({ sentinelSkinColor: skinRGB, profiles: EnemyProfiles, bosses: v.optional(BossProfiles) });
+export type EnemyDefaults = v.InferOutput<typeof EnemyDefaults>;
 
 /** Older files saved the skin alongside each kind. Prefer the first customized sentinel swatch. */
 export function parseEnemyDefaults(raw: unknown): EnemyDefaults {
-  if (raw && typeof raw === 'object' && ('profiles' in raw || 'sentinelSkinColor' in raw)) return EnemyDefaults.parse(raw);
-  const legacy = z.partialRecord(EnemyKind, EnemyProfile.extend({ skinColor: skinRGB.optional() })).parse(raw);
+  if (raw && typeof raw === 'object' && ('profiles' in raw || 'sentinelSkinColor' in raw)) return v.parse(EnemyDefaults, raw);
+  const legacy = v.parse(partialOf(EnemyKind.options, v.strictObject({ ...EnemyProfile.entries, skinColor: v.optional(skinRGB) })), raw);
   const profiles: EnemyDefaults['profiles'] = {};
   let customColor: number | undefined;
   for (const kind of EnemyKind.options) {
@@ -417,24 +423,24 @@ export function parseEnemyDefaults(raw: unknown): EnemyDefaults {
     if (supportsEnemySkin(kind) && skinColor !== SENTINEL_GUNMETAL) customColor ??= skinColor;
     profiles[kind] = profile;
   }
-  return EnemyDefaults.parse({ sentinelSkinColor: customColor ?? SENTINEL_GUNMETAL, profiles });
+  return v.parse(EnemyDefaults, { sentinelSkinColor: customColor ?? SENTINEL_GUNMETAL, profiles });
 }
 
-export const EnemySpawnEntity = z.object({
+export const EnemySpawnEntity = v.object({
   ...base,
-  type: z.literal('enemySpawn'),
-  enemy: EnemyKind.default('crawler'),
-  count: z.number().int().min(1).max(64).default(6),
-  radius: z.number().nonnegative().default(6),
-  activation: z.number().positive().default(35),
-  respawn: z.number().nonnegative().default(20),
+  type: v.literal('enemySpawn'),
+  enemy: v.optional(EnemyKind, 'crawler'),
+  count: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(64)), 6),
+  radius: v.optional(v.pipe(v.number(), v.minValue(0)), 6),
+  activation: v.optional(v.pipe(v.number(), v.gtValue(0)), 35),
+  respawn: v.optional(v.pipe(v.number(), v.minValue(0)), 20),
   /**
    * Until they notice the player, the enemies patrol: `patrol` = id of a `waypoint` (they follow its `next` chain) or a
    * `patrolVolume` (they wander inside it) in the same zone. Empty = they idle around the spawn point.
    */
-  patrol: z.string().default(''),
+  patrol: v.optional(v.string(), ''),
   /** They notice the player within this many meters (with line of sight), or when hurt. A noticing enemy alerts its wave. */
-  aggro: z.number().positive().default(25),
+  aggro: v.optional(v.pipe(v.number(), v.gtValue(0)), 25),
 });
 
 /**
@@ -443,17 +449,17 @@ export const EnemySpawnEntity = z.object({
  * until it notices the player, `combat` = engaged from the start. Ground enemies stand with their feet at `position`;
  * fliers hang at it. `respawn` (s) brings it back after it is killed (0 = only when the world resets).
  */
-export const EnemyEntity = z.object({
+export const EnemyEntity = v.object({
   ...base,
-  type: z.literal('enemy'),
-  enemy: EnemyKind.default('crawler'),
-  skinColor: Color.optional(),
-  ai: z.enum(['idle', 'patrol', 'combat']).default('idle'),
-  patrol: z.string().default(''),
-  aggro: z.number().positive().default(25),
+  type: v.literal('enemy'),
+  enemy: v.optional(EnemyKind, 'crawler'),
+  skinColor: v.optional(Color),
+  ai: v.optional(v.picklist(['idle', 'patrol', 'combat']), 'idle'),
+  patrol: v.optional(v.string(), ''),
+  aggro: v.optional(v.pipe(v.number(), v.gtValue(0)), 25),
   /** Spawned while the player is within this many meters (the editor always shows it). */
-  activation: z.number().positive().default(60),
-  respawn: z.number().nonnegative().default(0),
+  activation: v.optional(v.pipe(v.number(), v.gtValue(0)), 60),
+  respawn: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
 });
 
 /**
@@ -461,43 +467,43 @@ export const EnemyEntity = z.object({
  * to itself loops, an open one is walked back and forth. Enemies pause `wait` seconds here. Fliers keep the point's
  * height; ground enemies only use its x/z.
  */
-export const WaypointEntity = z.object({
+export const WaypointEntity = v.object({
   ...base,
-  type: z.literal('waypoint'),
-  next: z.string().default(''),
-  wait: z.number().nonnegative().default(0),
+  type: v.literal('waypoint'),
+  next: v.optional(v.string(), ''),
+  wait: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
 });
 
 /** Patrol volume (editor-only): enemies whose spawner patrols it wander between random points inside it. */
-export const PatrolVolumeEntity = z.object({
+export const PatrolVolumeEntity = v.object({
   ...base,
-  type: z.literal('patrolVolume'),
-  size: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]).default([16, 6, 16]),
+  type: v.literal('patrolVolume'),
+  size: v.optional(v.tuple([v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0))]), () => [16, 6, 16]),
   /** Seconds they linger at each point (random in this range). */
-  wait: z.tuple([z.number().nonnegative(), z.number().nonnegative()]).default([0.5, 2.5]),
+  wait: v.optional(v.tuple([v.pipe(v.number(), v.minValue(0)), v.pipe(v.number(), v.minValue(0))]), () => [0.5, 2.5]),
 });
 
-export const BossEntity = z.object({
+export const BossEntity = v.object({
   ...base,
-  type: z.literal('boss'),
-  boss: BossKind.default('garbageCollector'),
+  type: v.literal('boss'),
+  boss: v.optional(BossKind, 'garbageCollector'),
   // Existing authored encounters used distance activation before AI was configurable.
-  ai: z.enum(['idle', 'patrol', 'combat']).default('combat'),
-  patrol: z.string().default(''),
-  aggro: z.number().positive().default(25),
-  activation: z.number().positive().default(45),
+  ai: v.optional(v.picklist(['idle', 'patrol', 'combat']), 'combat'),
+  patrol: v.optional(v.string(), ''),
+  aggro: v.optional(v.pipe(v.number(), v.gtValue(0)), 25),
+  activation: v.optional(v.pipe(v.number(), v.gtValue(0)), 45),
 });
 
 /**
  * Dynamic physics box (crates, props). Mass = size volume × density (water is density 1: lighter boxes
  * float). Health comes from the mass too (a 1 m crate at density 1 has 400 HP); enough damage breaks it.
  */
-export const DynamicBoxEntity = z.object({
+export const DynamicBoxEntity = v.object({
   ...base,
-  type: z.literal('dynamicBox'),
-  size: Vec3.default([1, 1, 1]),
-  density: z.number().positive().default(1),
-  color: Color.default(0xff3366),
+  type: v.literal('dynamicBox'),
+  size: v.optional(Vec3, () => [1, 1, 1]),
+  density: v.optional(v.pipe(v.number(), v.gtValue(0)), 1),
+  color: v.optional(Color, 0xff3366),
 });
 
 /**
@@ -505,14 +511,14 @@ export const DynamicBoxEntity = z.object({
  * it in every direction until it meets geometry (walls, the rim of a basin), filling down to the floor.
  * If it reaches `maxRadius` or spills over an edge with no floor below, the basin leaks (drawn red).
  */
-export const WaterEntity = z.object({
+export const WaterEntity = v.object({
   ...base,
-  type: z.literal('water'),
+  type: v.literal('water'),
   /** How far the water may spread from the source (m). */
-  maxRadius: z.number().positive().max(300).default(60),
+  maxRadius: v.optional(v.pipe(v.number(), v.gtValue(0), v.maxValue(300)), 60),
   /** Fill grid cell size (m). Smaller follows curved shores more closely but costs more. */
-  cell: z.number().min(0.25).max(4).default(1),
-  color: Color.default(0x1a6cff),
+  cell: v.optional(v.pipe(v.number(), v.minValue(0.25), v.maxValue(4)), 1),
+  color: v.optional(Color, 0x1a6cff),
 });
 
 /**
@@ -520,15 +526,15 @@ export const WaterEntity = z.object({
  * it starts the Ink knot `knot` as a conversation (pauses the game) or plays it as a bark (one line, no pause).
  * `once` triggers fire a single time per session.
  */
-export const DialogueTriggerEntity = z.object({
+export const DialogueTriggerEntity = v.object({
   ...base,
-  type: z.literal('dialogueTrigger'),
-  knot: z.string().regex(/^[A-Za-z_][\w.]*$/, 'an Ink knot name (letters, digits, _; stitch with .)'),
+  type: v.literal('dialogueTrigger'),
+  knot: v.pipe(v.string(), v.regex(/^[A-Za-z_][\w.]*$/, 'an Ink knot name (letters, digits, _; stitch with .)')),
   /** Only fires once these are met (see `requirement`). */
   ...requirement,
-  mode: z.enum(['conversation', 'bark']).default('conversation'),
-  size: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]).default([6, 4, 6]),
-  once: z.boolean().default(true),
+  mode: v.optional(v.picklist(['conversation', 'bark']), 'conversation'),
+  size: v.optional(v.tuple([v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0))]), () => [6, 4, 6]),
+  once: v.optional(v.boolean(), true),
 });
 
 /**
@@ -539,25 +545,25 @@ export const DialogueTriggerEntity = z.object({
  * (another zone: the game travels there). Empty = exit only. With `requires`, it's hidden and inactive until
  * they're met (e.g. an arena's way back to the hub, after its boss).
  */
-export const TeleporterEntity = z.object({
+export const TeleporterEntity = v.object({
   ...base,
-  type: z.literal('teleporter'),
-  size: z.number().min(1.5).max(50).default(3),
-  target: z.string().default(''),
+  type: v.literal('teleporter'),
+  size: v.optional(v.pipe(v.number(), v.minValue(1.5), v.maxValue(50)), 3),
+  target: v.optional(v.string(), ''),
   ...requirement,
-  color: Color.default(0x9f5cff),
+  color: v.optional(Color, 0x9f5cff),
 });
 
 /**
  * Gate: a solid barrier (box, `size` = full extents, centered on position) blocking a route until its
  * requirement is met, then it opens (disappears). E.g. the hub's route 2 needs arena 1 completed.
  */
-export const GateEntity = z.object({
+export const GateEntity = v.object({
   ...base,
-  type: z.literal('gate'),
-  size: Vec3.default([8, 6, 1]),
+  type: v.literal('gate'),
+  size: v.optional(Vec3, () => [8, 6, 1]),
   ...requirement,
-  color: Color.default(0xff3366),
+  color: v.optional(Color, 0xff3366),
 });
 
 /**
@@ -566,41 +572,41 @@ export const GateEntity = z.object({
  * opening's sides in walls so they disappear). Opened and closed by `switch` entities (E); `open` = starts open.
  * An open door shuts itself after `stayOpen` seconds.
  */
-export const DoorEntity = z.object({
+export const DoorEntity = v.object({
   ...base,
-  type: z.literal('door'),
-  size: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]).default([4, 4, 0.25]),
-  open: z.boolean().default(false),
+  type: v.literal('door'),
+  size: v.optional(v.tuple([v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0))]), () => [4, 4, 0.25]),
+  open: v.optional(v.boolean(), false),
   /** Seconds to open or close. Opening eases out (fast, then settles); closing eases in (slow start, slams shut). */
-  duration: z.number().positive().default(0.35),
+  duration: v.optional(v.pipe(v.number(), v.gtValue(0)), 0.35),
   /** Once fully open, it closes itself after this many seconds. 0 = stays open until a switch closes it. */
-  stayOpen: z.number().min(0).default(5),
-  color: Color.default(0x4060ff),
+  stayOpen: v.optional(v.pipe(v.number(), v.minValue(0)), 5),
+  color: v.optional(Color, 0x4060ff),
   /** Light along the panels' meeting edges. */
-  lightColor: Color.default(0xff0a06),
+  lightColor: v.optional(Color, 0xff0a06),
   /**
    * Lights that show the door's state: glowing boxes / cylinders (ids in this zone, e.g. the frame's light strips).
    * They keep their own color while the door is closed and blend to `openLightColor` as it opens.
    */
-  lights: z.array(z.string()).default([]),
-  openLightColor: Color.default(0xffffff),
+  lights: v.optional(v.array(v.string()), () => []),
+  openLightColor: v.optional(Color, 0xffffff),
 });
 
 /**
  * Wall switch: a small panel with a lit button on its front (local -Z). The player presses E nearby (facing it) to
  * toggle `target`, a door id in the same zone.
  */
-export const SwitchEntity = z.object({
+export const SwitchEntity = v.object({
   ...base,
-  type: z.literal('switch'),
-  target: z.string().default(''),
-  color: Color.default(0x4060ff),
+  type: v.literal('switch'),
+  target: v.optional(v.string(), ''),
+  color: v.optional(Color, 0x4060ff),
   /** Button color while the door is closed / open. Unset = match the door (its frame light color / `openLightColor`). */
-  closedColor: Color.optional(),
-  openColor: Color.optional(),
+  closedColor: v.optional(Color),
+  openColor: v.optional(Color),
 });
 
-export const Entity = z.discriminatedUnion('type', [
+export const Entity = v.variant('type', [
   BoxEntity,
   CylinderEntity,
   SurfRampEntity,
@@ -628,45 +634,45 @@ export const Entity = z.discriminatedUnion('type', [
   DoorEntity,
   SwitchEntity,
 ]);
-export type Entity = z.infer<typeof Entity>;
-export type EntityInput = z.input<typeof Entity>;
+export type Entity = v.InferOutput<typeof Entity>;
+export type EntityInput = v.InferInput<typeof Entity>;
 export type EntityType = Entity['type'];
 
 /**
  * Zone sky and fog (render/atmosphere.ts). Every field is optional: unset ones keep the default look (near-black,
  * black fog 60–220 m, no sun). Colors: hex. Angles: degrees. The game blends to a zone's sky when you enter it.
  */
-export const ZoneSky = z.object({
+export const ZoneSky = v.object({
   /** Sky gradient: straight up, at the horizon, below the horizon. */
-  zenith: Color.optional(),
-  horizon: Color.optional(),
-  ground: Color.optional(),
+  zenith: v.optional(Color),
+  horizon: v.optional(Color),
+  ground: v.optional(Color),
   /** Bright band right at the horizon (0..). */
-  horizonGlow: z.number().min(0).optional(),
+  horizonGlow: v.optional(v.pipe(v.number(), v.minValue(0))),
   /** How high (0..1, 1 = straight up) the gradient reaches `zenith`. */
-  zenithHeight: z.number().min(0).max(1).optional(),
+  zenithHeight: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(1))),
   /** Sun disc: top and bottom colors, direction (yaw like entities: 0 = toward -Z), angular radius (0 = none). */
-  sunTop: Color.optional(),
-  sunBottom: Color.optional(),
-  sunYaw: z.number().optional(),
-  sunElevation: z.number().min(-90).max(90).optional(),
-  sunSize: z.number().min(0).max(80).optional(),
-  sunBrightness: z.number().min(0).optional(),
+  sunTop: v.optional(Color),
+  sunBottom: v.optional(Color),
+  sunYaw: v.optional(v.number()),
+  sunElevation: v.optional(v.pipe(v.number(), v.minValue(-90), v.maxValue(90))),
+  sunSize: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(80))),
+  sunBrightness: v.optional(v.pipe(v.number(), v.minValue(0))),
   /** Halo around the sun (also tints the fog that way). */
-  sunGlow: z.number().min(0).optional(),
+  sunGlow: v.optional(v.pipe(v.number(), v.minValue(0))),
   /** Horizontal gaps in the lower half of the sun (0 = a plain disc). */
-  sunStripes: z.number().min(0).max(40).optional(),
+  sunStripes: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(40))),
   /** Distance fog (fades to the sky color in that direction): start, full, max opacity (0..1). */
-  fogNear: z.number().min(0).optional(),
-  fogFar: z.number().positive().optional(),
-  fogStrength: z.number().min(0).max(1).optional(),
+  fogNear: v.optional(v.pipe(v.number(), v.minValue(0))),
+  fogFar: v.optional(v.pipe(v.number(), v.gtValue(0))),
+  fogStrength: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(1))),
   /** Low haze: below `lowTop` (world y) surfaces fade toward `lowColor`, fully (× lowStrength) at `lowBottom`. */
-  lowColor: Color.optional(),
-  lowTop: z.number().optional(),
-  lowBottom: z.number().optional(),
-  lowStrength: z.number().min(0).max(1).optional(),
+  lowColor: v.optional(Color),
+  lowTop: v.optional(v.number()),
+  lowBottom: v.optional(v.number()),
+  lowStrength: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(1))),
 });
-export type ZoneSky = z.infer<typeof ZoneSky>;
+export type ZoneSky = v.InferOutput<typeof ZoneSky>;
 
 /**
  * 3D skybox (Source-style): miniature scenery in another zone, drawn behind this zone as if `scale` times bigger
@@ -675,63 +681,71 @@ export type ZoneSky = z.infer<typeof ZoneSky>;
  * (× `fogScale` to see further into the backdrop). Shared by `skyFrom` groups. The backdrop zone is never drawn
  * directly: build it out of the way, at any size.
  */
-export const ZoneBackdrop = z.object({
-  zone: z.string().regex(/^[a-z0-9-]+$/),
+export const ZoneBackdrop = v.object({
+  zone: v.pipe(v.string(), v.regex(/^[a-z0-9-]+$/)),
   origin: Vec3,
   anchor: Vec3,
-  scale: z.number().positive().default(16),
-  fogScale: z.number().positive().default(1),
+  scale: v.optional(v.pipe(v.number(), v.gtValue(0)), 16),
+  fogScale: v.optional(v.pipe(v.number(), v.gtValue(0)), 1),
 });
-export type ZoneBackdrop = z.infer<typeof ZoneBackdrop>;
+export type ZoneBackdrop = v.InferOutput<typeof ZoneBackdrop>;
 
-export const Zone = z.object({
-  version: z.literal(1),
-  id: z.string().regex(/^[a-z0-9-]+$/),
-  name: z.string(),
+export const Zone = v.object({
+  version: v.literal(1),
+  id: v.pipe(v.string(), v.regex(/^[a-z0-9-]+$/)),
+  name: v.string(),
   /**
    * Neighbouring zone ids. While the player is in this zone, its neighbours are loaded too, so a
    * connector's far end is ready by the time the player gets there.
    */
-  neighbours: z.array(z.string()).default([]),
+  neighbours: v.optional(v.array(v.string()), () => []),
   /**
    * World-space box the player counts as "in this zone" (streaming, respawn checkpoint, editor target).
    * Omitted: the bounds of the zone's geometry, padded (taller above, for jumps and surf arcs).
    */
-  bounds: z.object({ min: Vec3, max: Vec3 }).optional(),
+  bounds: v.optional(v.object({ min: Vec3, max: Vec3 })),
   /** false: level surfaces have no glowing grid, only their edge lines (e.g. the wake chamber). */
-  grid: z.boolean().default(true),
+  grid: v.optional(v.boolean(), true),
   /** Ambient (hemisphere) light while the player is in this zone. Omitted: the default blue sky / purple ground. */
-  ambient: z.object({ sky: Color, ground: Color }).optional(),
-  sky: ZoneSky.optional(),
+  ambient: v.optional(v.object({ sky: Color, ground: Color })),
+  sky: v.optional(ZoneSky),
   /**
    * Use another zone's sky and ambient light (a group of joined zones sharing one look, e.g. an area and its boss
    * arena): its id. Walking between zones with the same sky changes nothing.
    */
-  skyFrom: z.string().regex(/^[a-z0-9-]+$/).optional(),
-  backdrop: ZoneBackdrop.optional(),
+  skyFrom: v.optional(v.pipe(v.string(), v.regex(/^[a-z0-9-]+$/))),
+  backdrop: v.optional(ZoneBackdrop),
   /** Flags set when this zone's arena is completed (its boss defeated), besides the built-in "<zone id>:done". */
-  completeFlags: z.array(z.string().regex(FLAG_PATTERN)).optional(),
-  entities: z.array(Entity),
+  completeFlags: v.optional(v.array(v.pipe(v.string(), v.regex(FLAG_PATTERN)))),
+  entities: v.array(Entity),
 });
-export type Zone = z.infer<typeof Zone>;
-export type ZoneInput = z.input<typeof Zone>;
+export type Zone = v.InferOutput<typeof Zone>;
+export type ZoneInput = v.InferInput<typeof Zone>;
 
 /** Validate and fill defaults. Throws a readable error listing every problem. */
 export function parseZone(data: unknown): Zone {
-  const r = Zone.safeParse(data);
-  if (!r.success) throw new Error('Invalid zone:\n' + z.prettifyError(r.error));
+  const r = v.safeParse(Zone, data);
+  if (!r.success) throw new Error('Invalid zone:\n' + v.summarize(r.issues));
   const ids = new Set<string>();
-  for (const e of r.data.entities) {
+  for (const e of r.output.entities) {
     if (ids.has(e.id)) throw new Error(`Invalid zone: duplicate entity id "${e.id}"`);
     ids.add(e.id);
   }
-  return r.data;
+  return r.output;
 }
 
+export const parseZoneSky = (data: unknown): ZoneSky => v.parse(ZoneSky, data);
+export const parseZoneBackdrop = (data: unknown): ZoneBackdrop => v.parse(ZoneBackdrop, data);
+export const parseBossProfile = (data: unknown): BossProfile => v.parse(BossProfile, data);
+export const parseBossKind = (data: unknown): BossKind => v.parse(BossKind, data);
+/** Throws if the profiles are invalid. */
+export const checkEnemyProfiles = (data: unknown) => void v.parse(EnemyProfiles, data);
+export const parseEnemyKind = (data: unknown): EnemyKind => v.parse(EnemyKind, data);
+
 export function parseEntity(data: unknown): Entity {
-  const r = Entity.safeParse(data);
-  if (!r.success) throw new Error('Invalid entity:\n' + z.prettifyError(r.error));
-  return r.data;
+  const r = v.safeParse(Entity, data);
+  if (!r.success) throw new Error('Invalid entity:\n' + v.summarize(r.issues));
+  return r.output;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -740,20 +754,20 @@ export function parseEntity(data: unknown): Entity {
 
 const FIRST_KEYS = ['id', 'name', 'group', 'type', 'position', 'rotation'];
 
-// Built on first use (only file writers need it): unused, the game build leaves out zod's JSON Schema converter
+// Default value of every field that has one, per entity type (built on first use: only file writers need it)
 let defaultsCache: Record<string, Record<string, unknown>> | null = null;
-const defaultsByType = (): Record<string, Record<string, unknown>> => (defaultsCache ??= (() => {
-  const js = z.toJSONSchema(Entity, { io: 'input' }) as {
-    oneOf?: { properties: Record<string, { const?: unknown; default?: unknown }> }[];
-  };
+const defaultsByType = (): Record<string, Record<string, unknown>> => {
+  if (defaultsCache) return defaultsCache;
   const out: Record<string, Record<string, unknown>> = {};
-  for (const s of js.oneOf ?? []) {
+  for (const opt of Entity.options) {
     const d: Record<string, unknown> = {};
-    for (const [k, p] of Object.entries(s.properties)) if (p.default !== undefined) d[k] = p.default;
-    out[String(s.properties.type.const)] = d;
+    for (const [k, s] of Object.entries(opt.entries as Record<string, v.GenericSchema>)) {
+      if (s.type === 'optional' && (s as v.OptionalSchema<v.GenericSchema, unknown>).default !== undefined) d[k] = v.getDefault(s as v.OptionalSchema<v.GenericSchema, unknown>);
+    }
+    out[opt.entries.type.literal] = d;
   }
-  return out;
-})());
+  return (defaultsCache = out);
+};
 
 function compactPoint(pt: { p: Vec3; in: Vec3; out: Vec3; roll: number }) {
   const o: Record<string, unknown> = { p: pt.p };
@@ -795,6 +809,7 @@ export function serializeZone(zone: Zone): string {
   );
 }
 
-export function colorNumber(c: z.infer<typeof Color>): number {
+export function colorNumber(c: v.InferOutput<typeof Color>): number {
   return typeof c === 'number' ? c : parseInt(c.slice(1), 16);
 }
+

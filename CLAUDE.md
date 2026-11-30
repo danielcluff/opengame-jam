@@ -9,7 +9,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
 
 ## Layout & commands
 - `packages/box3d-wasm`: Box3D physics (WASM + TS `Physics` wrapper). `dist/` is committed. Rebuild with `pnpm build:wasm` (needs emsdk).
-- `packages/engine`: zone schema (`zone/schema.ts`, zod, shared with the MCP server), `ZoneRuntime` (builds visuals and
+- `packages/engine`: zone schema (`zone/schema.ts`, valibot, shared with the MCP server, which keeps zod for its own tool inputs; the editor inspector reads it via `schema-info.ts`), `ZoneRuntime` (builds visuals and
   colliders from zone JSON, live edits), `World` (`world.ts`: streams zones, current + `neighbours` loaded, budgeted
   builds), `DevBridge` (dev-only WebSocket client to the MCP server).
 - Game systems take the `World` as a `ZoneSet` and key per-entity state by `EntityInstance.key` (`"<zone>/<id>"`),

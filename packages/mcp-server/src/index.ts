@@ -9,8 +9,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { WeaponId, parseEntity, parseZone, serializeZone, type Zone } from '@game/engine/zone-schema';
+import { WEAPON_IDS, parseEntity, parseZone, serializeZone, type Zone } from '@game/engine/zone-schema';
 import { compileInk } from '@game/engine/ink-compile';
+
+/** Tool inputs use zod (the MCP SDK's schema library); the zone schema itself is valibot. */
+const WeaponId = z.enum(WEAPON_IDS);
 import { Story } from 'inkjs/full';
 import { GameBridge, log } from './bridge.ts';
 

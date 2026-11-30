@@ -187,7 +187,7 @@ Concept art (fal.ai, hand-drawn or both) → front/side/back turnaround sheet
    browser open.
 - **Build/deploy tools:** `build`, `validate_build` (size, file count, paths, `index.html`). `deploy` always requires
   human approval. It is never automatic.
-- Schemas for zone/prefab JSON live in one place (zod) and are shared by the editor, the runtime and the MCP server.
+- Schemas for zone/prefab JSON live in one place (valibot) and are shared by the editor, the runtime and the MCP server.
 
 ## Testing & perf
 

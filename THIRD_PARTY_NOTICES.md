@@ -8,7 +8,7 @@ Dev-only tools (Vite, TypeScript, the MCP SDK, the Ink compiler used at build ti
 | [three.js](https://github.com/mrdoob/three.js) | 0.184.0 | MIT | © 2010-2026 three.js authors | Rendering (WebGPU), TSL shaders, post-processing |
 | [Box3D](https://github.com/erincatto/box3d) | git submodule | MIT | © 2026 Erin Catto | Physics (compiled to WebAssembly) |
 | [inkjs](https://github.com/y-lohse/inkjs) | 2.4.0 | MIT | © 2017 inkle Ltd. | Dialogue runtime (Ink stories) |
-| [zod](https://github.com/colinhacks/zod) | 4.6.7 | MIT | © 2025 Colin McDonnell | Zone file validation |
+| [Valibot](https://github.com/fabian-hiller/valibot) | 1.5.0 | MIT | © Fabian Hiller | Zone file validation |
 | [@opengamehq/sdk](https://www.npmjs.com/package/@opengamehq/sdk) | 0.5.1 | Apache-2.0 | © OpenGame | OpenGame platform: ready signal, host pause and mute |
 
 The full license texts are in each package (`node_modules/<package>/LICENSE`, `packages/box3d-wasm/box3d/LICENSE`).

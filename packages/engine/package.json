@@ -14,7 +14,7 @@
     "@game/box3d-wasm": "workspace:*",
     "inkjs": "2.4.0",
     "three": "0.184.0",
-    "zod": "^4.6.7"
+    "valibot": "1.5.0"
   },
   "devDependencies": {
     "@types/three": "0.184.0"

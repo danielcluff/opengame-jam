@@ -13,7 +13,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
 import { CreatureBoss, creaturePreview, creatureProfiles, creatureUrl } from './creature';
 import type { AssetProvider } from '../assets';
-import { BossProfile, type BossKind, bossNames, parseEntity, type Entity, type ZoneSet } from '@game/engine';
+import { parseBossProfile, type BossProfile, type BossKind, bossNames, parseEntity, type Entity, type ZoneSet } from '@game/engine';
 import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
 import { NO_ENEMIES, closestSegmentSegment, type EnemySystem } from '../enemies/enemies';
 import { capsule, type Player } from '../pmove';
@@ -412,7 +412,7 @@ export class BossSystem {
   }
 
   setProfile(kind: BossKind, profile: BossProfile) {
-    this.overrides[kind] = BossProfile.parse(profile);
+    this.overrides[kind] = parseBossProfile(profile);
     // Rebuild displayed placements with the new values on the next editor frame.
     for (const [key, b] of this.bosses) {
       if (b.def.boss !== kind || b.phase !== 'dormant') continue;

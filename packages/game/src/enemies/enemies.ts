@@ -13,7 +13,7 @@ import * as THREE from 'three/webgpu';
 import { assets, warmModel, type AssetProvider } from '../assets';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { BodyType, type Physics } from '@game/box3d-wasm';
-import { SENTINEL_GUNMETAL, EnemyProfiles, colorNumber, supportsEnemySkin, type EnemyProfile, eulerQuat, pbrCharacterMaterial } from '@game/engine';
+import { SENTINEL_GUNMETAL, checkEnemyProfiles, colorNumber, supportsEnemySkin, type EnemyProfile, eulerQuat, pbrCharacterMaterial } from '@game/engine';
 import droneModelUrl from '../../../../art/characters/enemy-sentinel-game.glb?url';
 import crimsonModelUrl from '../../../../art/characters/crimson-sentinel-game.glb?url';
 import spiderModelUrl from '../../../../art/characters/crimson-sentinel-spider-game.glb?url';
@@ -417,7 +417,7 @@ export class EnemySystem {
   savedProfiles() { return { sentinelSkinColor: this.sentinelSkinColor, profiles: structuredClone(authored) }; }
 
   setProfile(kind: EnemyKind, profile: EnemyProfile) {
-    EnemyProfiles.parse({ [kind]: profile });
+    checkEnemyProfiles({ [kind]: profile });
     const previous = this.profile(kind);
     authored[kind] = structuredClone(profile);
 

@@ -11,7 +11,7 @@ import { hazeSurface } from '../render/atmosphere';
 import { RAIL_GLOW, sharedGlassSurface } from '../render/glass';
 import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, sharedNeonSurface, toonMaterial } from '../render/materials';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
-import { colorNumber, parseEntity, parseZone, ZoneSky as ZoneSkySchema, ZoneBackdrop as ZoneBackdropSchema, type Entity, type Zone, type ZoneSky } from './schema';
+import { colorNumber, parseEntity, parseZone, parseZoneBackdrop, parseZoneSky, type Entity, type Zone, type ZoneSky } from './schema';
 import { trimEdges, unionSolid, type UnionDef } from './union';
 
 export interface EntityInstance {
@@ -410,7 +410,7 @@ export class ZoneRuntime {
       for (const f of patch.completeFlags) if (!FLAG_PATTERN.test(f)) throw new Error(`invalid flag "${f}"`);
       this.zoneMeta.completeFlags = patch.completeFlags.length ? [...new Set(patch.completeFlags)] : undefined;
     }
-    if (patch.backdrop !== undefined) this.zoneMeta.backdrop = patch.backdrop === null ? undefined : ZoneBackdropSchema.parse(patch.backdrop);
+    if (patch.backdrop !== undefined) this.zoneMeta.backdrop = patch.backdrop === null ? undefined : parseZoneBackdrop(patch.backdrop);
     if (patch.skyFrom !== undefined) {
       const id = patch.skyFrom?.trim() || undefined;
       if (id && !/^[a-z0-9-]+$/.test(id)) throw new Error(`invalid zone id "${id}"`);
@@ -418,7 +418,7 @@ export class ZoneRuntime {
       this.zoneMeta.skyFrom = id;
     }
     if (patch.name !== undefined) this.zoneMeta.name = patch.name;
-    if (patch.sky !== undefined) this.zoneMeta.sky = Object.keys(patch.sky).length ? ZoneSkySchema.parse(patch.sky) : undefined;
+    if (patch.sky !== undefined) this.zoneMeta.sky = Object.keys(patch.sky).length ? parseZoneSky(patch.sky) : undefined;
     if (patch.neighbours !== undefined) {
       if (patch.neighbours.includes(this.id)) throw new Error('a zone cannot be its own neighbour');
       for (const n of patch.neighbours) if (!/^[a-z0-9-]+$/.test(n)) throw new Error(`invalid zone id "${n}"`);
