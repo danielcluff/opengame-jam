@@ -66,7 +66,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   only the start zone's models. New model users: import with `?url`, load through `assets`, warm before adding to the
   scene, release on dispose; add an `AssetProvider` if a zone entity needs it. Decoders (Draco/meshopt/KTX2) go in
   `gltfLoader()`. MCP: assets_state.
-- Particles (`packages/game/src/particles.ts`): elate-particles (own library, git submodule `vendor/elate-particles`,
+- Particles (`packages/game/src/particles.ts`): elate-particles (own library, listed under "Own libraries" in THIRD_PARTY_NOTICES.md; git submodule `vendor/elate-particles`,
   a workspace package; its docs: `vendor/elate-particles/README.md`, `docs/DESIGN.md`). One `ParticleWorld`
   (`createParticles`, added to the scene, `update(dt, camera)` in `render()` after everything moved, dt 0 while paused).
   Effects are `content/effects/<slug>.fx.json` (file name = slug; bundled via `import.meta.glob`, all registered at
