@@ -44,7 +44,8 @@
       "lineWidth": 3,
       "lake": true,
       "lakeLevel": -10,
-      "lakeGlow": 1.4
+      "lakeGlow": 1.4,
+      "deadly": true
     },
     {
       "id": "hub",
@@ -58,13 +59,13 @@
     {
       "id": "spawn",
       "type": "spawn",
-      "position": [-3245, 15, 420]
+      "position": [-3195, 121.05, 446]
     },
     {
       "id": "kill",
       "type": "killPlane",
-      "position": [-3200, -110, 0],
-      "size": [450, 1050]
+      "position": [-3200, -85, 0],
+      "size": [380, 3640]
     },
     {
       "id": "surf-ramp",
@@ -120,6 +121,414 @@
       "viewDistance": 150,
       "viewAngle": 40,
       "fade": "clear"
+    },
+    {
+      "id": "route-start-pad",
+      "group": "surf-route",
+      "type": "box",
+      "position": [-3200, 120, 452],
+      "size": [40, 2, 24],
+      "color": "#1a1030"
+    },
+    {
+      "id": "route-cp0-spawn",
+      "group": "surf-route",
+      "type": "checkpointSpawn",
+      "position": [-3195, 121.05, 446]
+    },
+    {
+      "id": "route-cp0",
+      "group": "surf-route",
+      "type": "checkpoint",
+      "position": [-3200, 123, 452],
+      "spawn": "route-cp0-spawn",
+      "size": [40, 4, 24]
+    },
+    {
+      "id": "route-cp0-launch",
+      "name": "Start launch",
+      "group": "surf-route",
+      "type": "accelZone",
+      "position": [-3195, 120, 437.5],
+      "size": [12, 6, 5],
+      "speed": 18,
+      "duration": 0.3
+    },
+    {
+      "id": "route-1",
+      "name": "Route ramp 1 (desc)",
+      "group": "surf-route",
+      "type": "surfRamp",
+      "position": [-3200, 102.641, 443],
+      "points": [
+        { "p": [0, 0, 0] },
+        { "p": [0, -6, -250] }
+      ],
+      "halfWidth": 12,
+      "angle": 52,
+      "shader": "neon",
+      "color": "#ff2bd6"
+    },
+    {
+      "id": "route-1-boost",
+      "name": "Ramp 1 pace boost",
+      "group": "surf-route",
+      "type": "accelZone",
+      "position": [-3194, 110.36, 403],
+      "size": [16, 14, 12],
+      "speed": 18,
+      "duration": 0.4
+    },
+    {
+      "id": "route-2",
+      "name": "Route ramp 2 (rise)",
+      "group": "surf-route",
+      "type": "surfRamp",
+      "position": [-3200, 87.641, 185],
+      "points": [
+        { "p": [0, 0, 0] },
+        { "p": [0, 12, -250] }
+      ],
+      "halfWidth": 12,
+      "angle": 52,
+      "shader": "neon",
+      "color": "#28e7ff"
+    },
+    {
+      "id": "route-2-boost",
+      "name": "Ramp 2 climb boost",
+      "group": "surf-route",
+      "type": "accelZone",
+      "position": [-3194, 98.24, 145],
+      "size": [16, 14, 12],
+      "speed": 19,
+      "duration": 0.4
+    },
+    {
+      "id": "route-3",
+      "name": "Route ramp 3 (desc)",
+      "group": "surf-route",
+      "type": "surfRamp",
+      "position": [-3200, 90.641, -73],
+      "points": [
+        { "p": [0, 0, 0] },
+        { "p": [0, -6, -250] }
+      ],
+      "halfWidth": 12,
+      "angle": 52,
+      "shader": "neon",
+      "color": "#ffb020"
+    },
+    {
+      "id": "route-3-boost",
+      "name": "Ramp 3 pace boost",
+      "group": "surf-route",
+      "type": "accelZone",
+      "position": [-3194, 98.36, -113],
+      "size": [16, 14, 12],
+      "speed": 18,
+      "duration": 0.4
+    },
+    {
+      "id": "route-4",
+      "name": "Route ramp 4 (rise)",
+      "group": "surf-route",
+      "type": "surfRamp",
+      "position": [-3200, 75.641, -331],
+      "points": [
+        { "p": [0, 0, 0] },
+        { "p": [0, 12, -250] }
+      ],
+      "halfWidth": 12,
+      "angle": 52,
+      "shader": "neon",
+      "color": "#7cff4f"
+    },
+    {
+      "id": "route-4-boost",
+      "name": "Ramp 4 climb boost",
+      "group": "surf-route",
+      "type": "accelZone",
+      "position": [-3194, 86.24, -371],
+      "size": [16, 14, 12],
+      "speed": 19,
+      "duration": 0.4
+    },
+    {
+      "id": "route-5",
+      "name": "Route ramp 5 (desc)",
+      "group": "surf-route",
+      "type": "surfRamp",
+      "position": [-3200, 78.641, -589],
+      "points": [
+        { "p": [0, 0, 0] },
+        { "p": [0, -6, -250] }
+      ],
+      "halfWidth": 12,
+      "angle": 52,
+      "shader": "neon",
+      "color": "#a070ff"
+    },
+    {
+      "id": "route-5-boost",
+      "name": "Ramp 5 pace boost",
+      "group": "surf-route",
+      "type": "accelZone",
+      "position": [-3194, 86.36, -629],
+      "size": [16, 14, 12],
+      "speed": 18,
+      "duration": 0.4
+    },
+    {
+      "id": "route-6",
+      "name": "Route ramp 6 (rise)",
+      "group": "surf-route",
+      "type": "surfRamp",
+      "position": [-3200, 63.641, -847],
+      "points": [
+        { "p": [0, 0, 0] },
+        { "p": [0, 12, -250] }
+      ],
+      "halfWidth": 12,
+      "angle": 52,
+      "shader": "neon",
+      "color": "#ff5a5a"
+    },
+    {
+      "id": "route-6-boost",
+      "name": "Ramp 6 climb boost",
+      "group": "surf-route",
+      "type": "accelZone",
+      "position": [-3194, 74.24, -887],
+      "size": [16, 14, 12],
+      "speed": 19,
+      "duration": 0.4
+    },
+    {
+      "id": "route-7",
+      "name": "Route ramp 7 (desc)",
+      "group": "surf-route",
+      "type": "surfRamp",
+      "position": [-3200, 66.641, -1105],
+      "points": [
+        { "p": [0, 0, 0] },
+        { "p": [0, -6, -250] }
+      ],
+      "halfWidth": 12,
+      "angle": 52,
+      "shader": "neon",
+      "color": "#5affc8"
+    },
+    {
+      "id": "route-7-boost",
+      "name": "Ramp 7 pace boost",
+      "group": "surf-route",
+      "type": "accelZone",
+      "position": [-3194, 74.36, -1145],
+      "size": [16, 14, 12],
+      "speed": 18,
+      "duration": 0.4
+    },
+    {
+      "id": "route-8",
+      "name": "Route ramp 8 (rise)",
+      "group": "surf-route",
+      "type": "surfRamp",
+      "position": [-3200, 51.641, -1363],
+      "points": [
+        { "p": [0, 0, 0] },
+        { "p": [0, 12, -250] }
+      ],
+      "halfWidth": 12,
+      "angle": 52,
+      "shader": "neon",
+      "color": "#ffe14d"
+    },
+    {
+      "id": "route-8-boost",
+      "name": "Ramp 8 climb boost",
+      "group": "surf-route",
+      "type": "accelZone",
+      "position": [-3194, 62.24, -1403],
+      "size": [16, 14, 12],
+      "speed": 19,
+      "duration": 0.4
+    },
+    {
+      "id": "route-cp1-pad",
+      "name": "Checkpoint 1 side platform",
+      "group": "surf-route",
+      "type": "box",
+      "position": [-3176, 108, -79],
+      "size": [20, 2, 20],
+      "color": "#1a1030"
+    },
+    {
+      "id": "route-cp1-spawn",
+      "group": "surf-route",
+      "type": "checkpointSpawn",
+      "position": [-3176.609, 109.05, -79],
+      "rotation": [0, 40, 0]
+    },
+    {
+      "id": "route-cp1-launch",
+      "name": "Checkpoint 1 launch",
+      "group": "surf-route",
+      "type": "accelZone",
+      "position": [-3187.517, 108, -92],
+      "rotation": [0, 40, 0],
+      "size": [10, 6, 5],
+      "speed": 20,
+      "duration": 0.3
+    },
+    {
+      "id": "route-cp1",
+      "group": "surf-route",
+      "type": "checkpoint",
+      "position": [-3190, 106, -69],
+      "spawn": "route-cp1-spawn",
+      "size": [60, 30, 14]
+    },
+    {
+      "id": "route-cp2-pad",
+      "name": "Checkpoint 2 side platform",
+      "group": "surf-route",
+      "type": "box",
+      "position": [-3176, 96, -595],
+      "size": [20, 2, 20],
+      "color": "#1a1030"
+    },
+    {
+      "id": "route-cp2-spawn",
+      "group": "surf-route",
+      "type": "checkpointSpawn",
+      "position": [-3176.609, 97.05, -595],
+      "rotation": [0, 40, 0]
+    },
+    {
+      "id": "route-cp2-launch",
+      "name": "Checkpoint 2 launch",
+      "group": "surf-route",
+      "type": "accelZone",
+      "position": [-3187.517, 96, -608],
+      "rotation": [0, 40, 0],
+      "size": [10, 6, 5],
+      "speed": 20,
+      "duration": 0.3
+    },
+    {
+      "id": "route-cp2",
+      "group": "surf-route",
+      "type": "checkpoint",
+      "position": [-3190, 94, -585],
+      "spawn": "route-cp2-spawn",
+      "size": [60, 30, 14]
+    },
+    {
+      "id": "route-cp3-pad",
+      "name": "Checkpoint 3 side platform",
+      "group": "surf-route",
+      "type": "box",
+      "position": [-3176, 84, -1111],
+      "size": [20, 2, 20],
+      "color": "#1a1030"
+    },
+    {
+      "id": "route-cp3-spawn",
+      "group": "surf-route",
+      "type": "checkpointSpawn",
+      "position": [-3176.609, 85.05, -1111],
+      "rotation": [0, 40, 0]
+    },
+    {
+      "id": "route-cp3-launch",
+      "name": "Checkpoint 3 launch",
+      "group": "surf-route",
+      "type": "accelZone",
+      "position": [-3187.517, 84, -1124],
+      "rotation": [0, 40, 0],
+      "size": [10, 6, 5],
+      "speed": 20,
+      "duration": 0.3
+    },
+    {
+      "id": "route-cp3",
+      "group": "surf-route",
+      "type": "checkpoint",
+      "position": [-3190, 82, -1101],
+      "spawn": "route-cp3-spawn",
+      "size": [60, 30, 14]
+    },
+    {
+      "id": "route-finish-pad",
+      "name": "Finish slide into the sun gate",
+      "group": "surf-route",
+      "type": "box",
+      "position": [-3200, 65, -1658.05],
+      "size": [40, 2, 82.10000000000014],
+      "color": "#1a1030",
+      "surface": "skate"
+    },
+    {
+      "id": "route-finish",
+      "group": "surf-route",
+      "type": "checkpoint",
+      "position": [-3200, 70, -1658.05],
+      "spawn": "route-finish-spawn",
+      "size": [40, 8, 82.10000000000014]
+    },
+    {
+      "id": "route-finish-spawn",
+      "group": "surf-route",
+      "type": "checkpointSpawn",
+      "position": [-3200, 66.05, -1674.1]
+    },
+    {
+      "id": "route-gate-wall-l",
+      "group": "surf-route",
+      "type": "box",
+      "position": [-3212.75, 73, -1698.5],
+      "size": [15.5, 14, 1],
+      "color": "#ff2d7a",
+      "glow": 1.5
+    },
+    {
+      "id": "route-funnel-l",
+      "group": "surf-route",
+      "type": "box",
+      "position": [-3211.75, 68, -1675.6],
+      "rotation": [0, -20.136, 0],
+      "size": [1, 4, 47.93],
+      "color": "#ff2d7a",
+      "glow": 1.2
+    },
+    {
+      "id": "route-gate-wall-r",
+      "group": "surf-route",
+      "type": "box",
+      "position": [-3187.25, 73, -1698.5],
+      "size": [15.5, 14, 1],
+      "color": "#ff2d7a",
+      "glow": 1.5
+    },
+    {
+      "id": "route-funnel-r",
+      "group": "surf-route",
+      "type": "box",
+      "position": [-3188.25, 68, -1675.6],
+      "rotation": [0, 20.136, 0],
+      "size": [1, 4, 47.93],
+      "color": "#ff2d7a",
+      "glow": 1.2
+    },
+    {
+      "id": "route-gate-lintel",
+      "group": "surf-route",
+      "type": "box",
+      "position": [-3200, 77, -1698.5],
+      "size": [10, 6, 1],
+      "color": "#ff2d7a",
+      "glow": 1.5
     }
   ]
 }

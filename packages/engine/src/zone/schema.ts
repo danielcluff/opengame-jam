@@ -199,6 +199,8 @@ export const TerrainEntity = v.object({
   lakeColor: v.optional(Color, '#ff4f8a'),
   /** Brightness of the lake surface (× its color). */
   lakeGlow: v.optional(v.pipe(v.number(), v.minValue(0)), 1.5),
+  /** Touching the terrain (ground, slopes, chasm walls) kills the player: the level is played above it. */
+  deadly: v.optional(v.boolean(), false),
 });
 
 /**

@@ -133,3 +133,16 @@ The biggest unknown is the human side of a third-person camera. Every source ass
 - **Curves:** the rider must be on the **inside** face. On the outside face the ramp bends away and a rider who doesn't turn flies off straight. 25° over 70 m passes.
 - **No climbs at tier 1.** A dip-then-rise failed 6 of 18 runs, because rises throw riders off the face. A boost on a descending ramp passes 18 of 18.
 - **Stage length:** each stage takes the bot 3.8–4.7 s, about 22 s for all five, far shorter than the proposed 10–20 s per stage. Real players will be slower; time them before setting stage length.
+
+## Addendum 2: the synth-sun route (60-second tier 1 run)
+
+`synth-sun` now has a tier 1 route (editor group `surf-route`) down the valley from a start pad at z 440 to the sun gate at z −1700. The generator is saved next to the research notes (`research_notes/…/gen_sun_route.py`); from here on the route should be tuned in the editor, not regenerated.
+
+- **Run time (bot):** about 62.5 s from the start pad to the sun gate. Checkpoints are crossed at about 17, 31 and 46 s, and each leg from a respawn takes about 15 s (18 s for the last leg). Every leg passes 18 of 18 runs on the revised tier 1 test.
+- **Layout:** eight straight 250 m ramps along the valley center line (`halfWidth` 12, 52°), alternating gently descending ramps (−6 m) and climbing ramps (+12 m). Each transfer drops the ridge by 9 m. The route floats 50–120 m above the valley floor, above the main chasm.
+- **Climbs at tier 1 (amendment):** climbs are allowed when an accel zone guarantees the speed for them. An accel zone never pushes past 2× its speed, so it works as a speed floor: climbing ramps get a 19 m/s zone (a 38 m/s floor), and descending ramps get an 18 m/s pace zone (a 36 m/s floor). The pace zones bring respawned players up to speed and leave riders already that fast alone.
+- **Checkpoints:** the trigger spans the transfer gap before ramps 3, 5 and 7, and the respawn is on a side platform beside the catch ramp's start (14–34 m out). The spawn faces 40° inward, and a launch accel zone (20 m/s) sits just past the platform's edge, in the air; on the platform, friction would cancel it. The respawned player drops onto the ramp's face at 0.45–0.65 of its height. The spawn has to sit on the walking line through the launch zone: the first version missed the zone entirely.
+- **Finish:** a frictionless (skate) pad in front of the sun. Funnel walls narrow to 7 m inside the 10 m gate, and glowing walls around the gate block the rest of the sun disc, which burns anyone who touches it. Riders slide into the gate at about 36 m/s without steering.
+- **Deadly terrain:** the new `terrain.deadly` field kills on any contact (ground, slopes, chasm walls). The kill plane now sits at the bottom of the lake ravine (y −85) and covers the whole terrain.
+- **Climbing ramps bump:** riders on climbing ramps lose ramp contact for single ticks every few meters. The speed doesn't change, but a bot that stops steering during those blips fell off. A player probably won't notice, but it is a real collision quirk worth a look in `pmove`/Box3D if climbs feel jittery.
+- **Speed and tolerance:** at about 40 m/s, sloppy aim carried the rider over the ridge on the climbing ramps. Keeping the speed floors at about 36–38 m/s fixed it.

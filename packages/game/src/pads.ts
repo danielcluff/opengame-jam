@@ -1,5 +1,6 @@
 // Triggers checked each tick: jump pads (feet on the pad), accel zones (capsule overlapping the
-// volume), teleporters (capsule entering the cube) and kill planes (feet passing down through the plane).
+// volume), teleporters (capsule entering the cube), kill planes (feet passing down through the plane) and deadly
+// terrain (any contact).
 
 import * as THREE from 'three/webgpu';
 import { eulerQuat, jumpPadLaunch, type Entity, type PortalIndex, type PortalLink, type ZoneSet } from '@game/engine';
@@ -28,7 +29,18 @@ export class PadSystem {
     private gravity: () => number,
   ) {}
 
-  /** Returns 'killed' if the player passed through a kill plane (or a burning sun) this tick. */
+  /** Standing on or brushing a `deadly` terrain (ground contact or any contact plane from the last move). */
+  private touchesDeadly(player: Player) {
+    const deadly = (shape: number) => {
+      if (shape < 0) return false;
+      const key = this.world.entityOfShape(shape);
+      const def = key ? this.world.get(key)?.def : undefined;
+      return def?.type === 'terrain' && def.deadly;
+    };
+    return deadly(player.groundShape) || player.touches.some((pl) => deadly(pl.shape));
+  }
+
+  /** Returns 'killed' if the player passed through a kill plane (or a burning sun) or touched deadly terrain this tick. */
   tick(player: Player, dt: number): 'killed' | null {
     // Portals first: the rest of this tick happens on the far side
     const lift = (player.capsule.c1.y + player.capsule.c2.y) / 2;
@@ -40,6 +52,7 @@ export class PadSystem {
       const yaw = portalMove(player, crossing.link, lift);
       this.onTeleport?.(yaw, crossing.link.key, crossing.link.exitKey);
     }
+    if (this.touchesDeadly(player)) return 'killed';
     const feet = player.position;
     const now = new Set<string>();
     /** Teleporter arrived at this tick (it mustn't fire back in the same pass). */
