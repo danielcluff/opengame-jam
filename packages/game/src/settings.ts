@@ -3,6 +3,7 @@
 
 import { cameraTuning } from './camera';
 import type { Sfx } from './combat/sfx';
+import { tuning } from './pmove';
 
 export interface Settings {
   /** Mouse sensitivity multiplier (1 = default). */
@@ -12,6 +13,8 @@ export interface Settings {
   /** Master volume, 0..100. */
   volume: number;
   invertY: boolean;
+  /** Forward surfing: hold forward on a ramp and the game strafes into it (off = classic strafe-into-the-ramp surf). */
+  forwardSurf: boolean;
   /**
    * Render resolution: pixels per CSS pixel of the window. 0 = native (the screen's own density, up to 2×: sharp on
    * high-DPI screens, and the most expensive). Lower = faster, softer. The interface always stays sharp.
@@ -41,7 +44,7 @@ const BASE_FOV = cameraTuning.baseFov;
 /** Volume 100 = this sound-effect gain (50 = the old default). */
 const FULL_VOLUME = 0.5;
 
-export const defaultSettings = (): Settings => ({ sensitivity: 1, fov: BASE_FOV, volume: 50, invertY: false, resolution: 0 });
+export const defaultSettings = (): Settings => ({ sensitivity: 1, fov: BASE_FOV, volume: 50, invertY: false, forwardSurf: true, resolution: 0 });
 
 export function loadSettings(): Settings {
   const s = defaultSettings();
@@ -54,6 +57,7 @@ export function loadSettings(): Settings {
         if (typeof v === 'number' && Number.isFinite(v)) s[k] = Math.min(r.max, Math.max(r.min, v));
       }
       if (typeof raw.invertY === 'boolean') s.invertY = raw.invertY;
+      if (typeof raw.forwardSurf === 'boolean') s.forwardSurf = raw.forwardSurf;
       if ((RESOLUTIONS as readonly number[]).includes(raw.resolution as number)) s.resolution = raw.resolution!;
     }
   } catch {
@@ -80,5 +84,6 @@ export function applySettings(s: Settings, sfx: Sfx, renderer?: { setPixelRatio(
   cameraTuning.sensitivity = BASE_SENSITIVITY * s.sensitivity;
   cameraTuning.invertY = s.invertY;
   cameraTuning.baseFov = s.fov;
+  tuning.forwardSurf = s.forwardSurf;
   sfx.volume = (s.volume / 100) * FULL_VOLUME;
 }

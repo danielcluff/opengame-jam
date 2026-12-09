@@ -16,12 +16,23 @@ export const tuning = {
   /** Air acceleration for regular movement: walking, bhopping, pads, rocket jumps (CS default sv_airaccelerate 10). */
   airAccel: 10,
   /**
-   * Air acceleration in surf mode (CS surf servers: 100–150): strong strafe control that keeps speed
+   * Air acceleration in surf mode (CS surf servers use 150): strong strafe control that keeps speed
    * through turns. Surf mode starts when you touch a surfable slope. On ramps and in the air it never
    * changes, whatever your speed. It ends when you touch the ground slower than surfKeepSpeed, or after
    * surfTimeout seconds without touching a ramp, so surf -> bhop -> surf sections keep their control.
    */
-  surfAirAccel: 100,
+  surfAirAccel: 150,
+  /**
+   * Forward surfing (Options, on by default): in surf mode, holding forward with no strafe key does the
+   * strafing for you. On a ramp it pushes into the ramp (whichever side it's on, so a ramp that switches
+   * sides needs nothing new); in the air it air-strafes the velocity toward where the camera looks.
+   * Strafe keys still work the classic way. Off = classic surf only.
+   */
+  forwardSurf: true,
+  /** Forward surfing: looking this far (degrees) away from the ramp's line, off its face, steers off it. */
+  forwardSurfLeaveAngle: 45,
+  /** Forward surfing: the ramp counts as touched for this long after contact (contacts flicker). */
+  forwardSurfRampMemory: 0.15,
   /** Touching the ground slower than this (horizontal m/s) ends surf mode. */
   surfKeepSpeed: 20,
   /** Seconds without touching a surf ramp before surf mode ends anyway. */
@@ -145,6 +156,8 @@ export class Player {
   private sinceSurf = Infinity;
   /** Surf mode is ending (easing back to airAccel). */
   private surfEnding = false;
+  /** Normal of the last surf ramp touched (forward surfing pushes into it). */
+  private surfNormal: Vec3 | null = null;
 
   /** In surf mode (high air control). */
   get surfMode() {
@@ -247,7 +260,9 @@ export class Player {
       // Slide is over once it's down to crouch-walk speed (steering alone holds it right at that speed)
       if (this.sliding && this.horizontalSpeed <= crouchSpeed * 1.05) this.sliding = false;
     } else {
-      accelerate(v, wx, 0, wz, Math.min(wishSpeed, t.airWishCap), wishSpeed, this.airAccelNow, dt);
+      const auto = this.forwardSurfWish(input);
+      if (auto) accelerate(v, auto.x, 0, auto.z, Math.min(wishSpeed, auto.cap), wishSpeed, this.airAccelNow, dt);
+      else accelerate(v, wx, 0, wz, Math.min(wishSpeed, t.airWishCap), wishSpeed, this.airAccelNow, dt);
       v.y -= t.gravity * dt;
     }
 
@@ -312,6 +327,43 @@ export class Player {
       if (slowLanding || this.sinceSurf >= t.surfTimeout) this.surfEnding = true;
     }
     if (this.surfEnding) this.surfBlend = Math.max(0, this.surfBlend - dt / Math.max(t.surfBlendOut, 1e-3));
+  }
+
+  /**
+   * Forward surfing: the wish direction (and air speed cap) for holding forward alone in surf mode, or
+   * null for the regular input. On a ramp (touched in the last forwardSurfRampMemory s): level, straight
+   * into the ramp face, as a surfer holding the strafe key toward it while looking along it would. Looking
+   * forwardSurfLeaveAngle or more away from the ramp, or in the air: sideways toward the look direction,
+   * capped so one tick never turns past it (looking along the velocity changes nothing, like classic W).
+   */
+  private forwardSurfWish(input: Input): { x: number; z: number; cap: number } | null {
+    const t = tuning;
+    if (!t.forwardSurf || this.surfBlend <= 0 || this.state === 'ground') return null;
+    if (!(input.forward > 0) || input.right !== 0) return null;
+    const v = this.velocity;
+    const hs = Math.hypot(v.x, v.z);
+    if (hs < 1) return null;
+    const hx = v.x / hs,
+      hz = v.z / hs;
+    const fx = -Math.sin(input.yaw),
+      fz = -Math.cos(input.yaw);
+    // Signed angle from the velocity to the look; (px, pz) = velocity turned 90° toward the look
+    const cross = hx * fz - hz * fx;
+    const angle = Math.atan2(cross, hx * fx + hz * fz);
+    const side = cross >= 0 ? 1 : -1;
+    const px = -hz * side,
+      pz = hx * side;
+    const n = this.surfNormal;
+    const nl = n ? Math.hypot(n.x, n.z) : 0;
+    if (n && nl > 1e-3 && this.sinceSurf <= t.forwardSurfRampMemory) {
+      const ix = -n.x / nl,
+        iz = -n.z / nl; // into the ramp, level
+      // Measured from the ramp's own line (not the velocity, which turns as we peel off)
+      const lookingAway = -(fx * ix + fz * iz) >= Math.sin((t.forwardSurfLeaveAngle * Math.PI) / 180);
+      // Level and straight into the ramp face: what the strafe key toward the ramp does when looking along it
+      if (!lookingAway) return { x: ix, z: iz, cap: t.airWishCap };
+    }
+    return { x: px, z: pz, cap: Math.min(t.airWishCap, Math.abs(angle) * hs) };
   }
 
   /** Seconds since the last surf ramp contact (Infinity if never). */
@@ -440,6 +492,7 @@ export class Player {
     } else {
       this.state = 'surf';
       this.groundNormal = null;
+      this.surfNormal = best;
     }
   }
 
