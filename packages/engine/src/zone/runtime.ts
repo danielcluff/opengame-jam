@@ -3,6 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
 import { buildSurfRamp } from './curve';
+import { buildRampBoost, sharedBoostSurface, type RampBoostVolume } from './rampBoost';
 import { buildTerrain } from './terrain';
 import { FLAG_PATTERN } from './conditions';
 import { LineSegments2 } from 'three/addons/lines/webgpu/LineSegments2.js';
@@ -24,6 +25,8 @@ export interface EntityInstance {
   shapes: number[];
   /** Water entities: the filled area (computed after the zone's geometry is built, see refreshWater). */
   water?: WaterFill;
+  /** Ramp boosts: the trigger volume on their ramp (absent while the ramp is missing or hidden). */
+  rampBoost?: RampBoostVolume;
   /** Crates destroyed by damage: body gone, hidden until restored (restoreBroken / resetDynamics). */
   broken?: boolean;
   /** Switched off by the game (open gate, locked teleporter): no body, hidden. Any rebuild switches it back on. */
@@ -545,6 +548,7 @@ export class ZoneRuntime {
     this.entities.set(def.id, inst);
     this.root.add(inst.object);
     if (def.type === 'dynamicBox') this.rebuildReader();
+    if (def.type === 'surfRamp') this.rebuildBoosts(def.id);
     this.emit({ kind: 'spawn', id: def.id, initial });
     return inst;
   }
@@ -555,6 +559,7 @@ export class ZoneRuntime {
     this.destroyInstance(inst);
     this.entities.delete(id);
     if (inst.def.type === 'dynamicBox') this.rebuildReader();
+    if (inst.def.type === 'surfRamp') this.rebuildBoosts(id);
     this.emit({ kind: 'remove', id });
   }
 
@@ -598,6 +603,10 @@ export class ZoneRuntime {
     this.entities.clear();
     for (const [k, v] of entries) this.entities.set(k === from ? to : k, k === from ? built : v);
     if (next.type === 'dynamicBox') this.rebuildReader();
+    if (next.type === 'surfRamp') {
+      this.rebuildBoosts(from);
+      this.rebuildBoosts(to);
+    }
     this.emit({ kind: 'rename', id: to, from });
     return next;
   }
@@ -716,7 +725,10 @@ export class ZoneRuntime {
     for (const inst of [...this.entities.values()]) {
       const want = !shown || shown(inst.def);
       if (want && inst.hidden) this.swap(inst.def.id, inst.def);
-      else if (!want && !inst.hidden) this.strip(inst, 'hidden');
+      else if (!want && !inst.hidden) {
+        this.strip(inst, 'hidden');
+        if (inst.def.type === 'surfRamp') this.rebuildBoosts(inst.def.id);
+      }
     }
   }
 
@@ -729,6 +741,7 @@ export class ZoneRuntime {
     }
     inst.body = undefined;
     inst.shapes = [];
+    inst.rampBoost = undefined;
     inst[why] = true;
     inst.object.visible = false;
     this.markUnion(inst);
@@ -805,6 +818,16 @@ export class ZoneRuntime {
     this.entities.set(id, inst); // existing key: Map keeps its position
     this.root.add(inst.object);
     if (def.type === 'dynamicBox' || old.def.type === 'dynamicBox') this.rebuildReader();
+    if (def.type === 'surfRamp') this.rebuildBoosts(id);
+  }
+
+  /** Rebuild the ramp boosts attached to ramp `rampId` (it was built, changed, shown, hidden or removed). */
+  private rebuildBoosts(rampId: string) {
+    for (const inst of [...this.entities.values()]) {
+      if (inst.def.type !== 'rampBoost' || inst.def.ramp !== rampId) continue;
+      if (inst.hidden || inst.disabled) continue;
+      this.swap(inst.def.id, inst.def);
+    }
   }
 
   /** Copy dynamic body transforms to their meshes. Call once per rendered frame. */
@@ -1080,6 +1103,30 @@ export class ZoneRuntime {
           }
         }
         return { def, object: place(group), shapes: [] };
+      }
+      case 'rampBoost': {
+        // Built on its ramp, in the ramp's frame (the boost's own position/rotation aren't used). No ramp (yet: it may
+        // be built later, which rebuilds this) = nothing.
+        const ramp = this.entities.get(def.ramp);
+        const group = new THREE.Group();
+        group.name = def.id;
+        group.userData.entityId = def.id;
+        if (!ramp || ramp.def.type !== 'surfRamp' || ramp.hidden) return { def, object: group, shapes: [] };
+        const rp = new THREE.Vector3(...ramp.def.position);
+        const rq = eulerQuat(ramp.def.rotation);
+        group.position.copy(rp);
+        group.quaternion.copy(rq);
+        const b = buildRampBoost(ramp.def, def, new THREE.Matrix4().compose(rp, rq, new THREE.Vector3(1, 1, 1)));
+        const color = colorNumber(def.color);
+        const strip = setGlow(new THREE.Mesh(b.strip, sharedBoostSurface()), color, 2) as THREE.Mesh;
+        strip.renderOrder = 2; // after the (transparent) glass ramp under it
+        const outline = new THREE.LineSegments(b.outline, sharedEdgeMaterial());
+        setTint(outline, color);
+        outline.userData.editorOnly = true;
+        outline.visible = this._editorView;
+        outline.raycast = () => {};
+        group.add(strip, outline);
+        return { def, object: group, shapes: [], rampBoost: b.volume };
       }
       case 'checkpointSpawn': {
         // Editor-only: a green ring with an arrow along the facing (local -Z)

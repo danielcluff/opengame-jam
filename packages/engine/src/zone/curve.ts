@@ -170,6 +170,47 @@ export function sampleCurve(points: CurvePointDef[], resolution: number, closed 
   return samples;
 }
 
+/** Halfpipe inner surface, left lip down the wall, across the floor and up to the right lip. Walls are quarter circles. */
+function halfpipeInner(p: Pick<SurfRampParams, 'halfWidth' | 'depth'>): [number, number][] {
+  const hw = p.halfWidth;
+  const r = Math.min(p.depth, hw);
+  const d = p.depth;
+  const arc = (cx: number, from: number, to: number) => {
+    const pts: [number, number][] = [];
+    const n = Math.max(6, Math.round(r * 2));
+    for (let i = 0; i <= n; i++) {
+      const a = THREE.MathUtils.degToRad(from + ((to - from) * i) / n);
+      pts.push([cx + Math.cos(a) * r, r + Math.sin(a) * r]);
+    }
+    return pts;
+  };
+  const pts: [number, number][] = [];
+  if (d > r) pts.push([-hw, d]); // straight wall above the transition
+  pts.push(...arc(-hw + r, 180, 270));
+  pts.push(...arc(hw - r, 270, 360));
+  if (d > r) pts.push([hw, d]);
+  return pts.filter((q, i) => i === 0 || Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) > 1e-4);
+}
+
+/**
+ * The surface you ride on, in (right, up) cross-section coordinates: one polyline, ordered so each edge's outward
+ * normal is (-dy, dx) (pointing off the surface into the air). surf: both slopes over the ridge (`faces` picks one
+ * side); oneSided: its slope; flat: the top; halfpipe: the inside of the U.
+ */
+export function rideSurface(
+  p: Pick<SurfRampParams, 'profile' | 'side' | 'halfWidth' | 'angle' | 'depth'>,
+  faces: 'both' | 'left' | 'right' = 'both',
+): [number, number][] {
+  const hw = p.halfWidth;
+  if (p.profile === 'flat') return [[-hw, 0], [hw, 0]];
+  if (p.profile === 'halfpipe') return halfpipeInner(p);
+  const h = hw * Math.tan(THREE.MathUtils.degToRad(p.angle));
+  if (p.profile === 'oneSided') return p.side === 'left' ? [[-hw, 0], [0, h]] : [[0, h], [hw, 0]];
+  if (faces === 'left') return [[-hw, 0], [0, h]];
+  if (faces === 'right') return [[0, h], [hw, 0]];
+  return [[-hw, 0], [0, h], [hw, 0]];
+}
+
 /** Cross-section in (right, up) coordinates, ordered so swept quads face outward. */
 function profilePoints(p: SurfRampParams): [number, number][] {
   const hw = p.halfWidth;
@@ -185,23 +226,8 @@ function profilePoints(p: SurfRampParams): [number, number][] {
     // Clockwise loop: outer-left lip -> inner wall down -> floor -> inner wall up -> outer-right
     // lip -> down the outside -> along the bottom -> back up. Walls are quarter circles.
     const t = p.thickness;
-    const r = Math.min(p.depth, hw);
     const d = p.depth;
-    const arc = (cx: number, from: number, to: number) => {
-      const pts: [number, number][] = [];
-      const n = Math.max(6, Math.round(r * 2));
-      for (let i = 0; i <= n; i++) {
-        const a = THREE.MathUtils.degToRad(from + ((to - from) * i) / n);
-        pts.push([cx + Math.cos(a) * r, r + Math.sin(a) * r]);
-      }
-      return pts;
-    };
-    const pts: [number, number][] = [[-hw - t, d]];
-    if (d > r) pts.push([-hw, d]); // straight wall above the transition
-    pts.push(...arc(-hw + r, 180, 270));
-    pts.push(...arc(hw - r, 270, 360));
-    if (d > r) pts.push([hw, d]);
-    pts.push([hw + t, d], [hw + t, -t], [-hw - t, -t]);
+    const pts: [number, number][] = [[-hw - t, d], ...halfpipeInner(p), [hw + t, d], [hw + t, -t], [-hw - t, -t]];
     // drop duplicates (zero-length edges where the arcs meet a flat floor of width 0)
     return pts.filter((q, i) => i === 0 || Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) > 1e-4);
   }

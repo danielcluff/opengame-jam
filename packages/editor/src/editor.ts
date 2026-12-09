@@ -8,15 +8,16 @@
 
 import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
-import { conditionMet, BossKind, bossNames, DEFAULT_SKY, SKY_COLOR_KEYS, parseEntity, resolveSky, setSkyViewScale, type ZoneSky, parseZone, type Entity, type EntityInstance, type EntityType, type World, type Zone, type ZoneChange, type ZoneRuntime } from '@game/engine';
+import { conditionMet, BossKind, bossNames, DEFAULT_SKY, SKY_COLOR_KEYS, eulerQuat, parseEntity, RampPath, resolveSky, setSkyViewScale, type ZoneSky, parseZone, type Entity, type EntityInstance, type EntityType, type World, type Zone, type ZoneChange, type ZoneRuntime } from '@game/engine';
 import { deleteDraft, fetchZoneFile, readDrafts, writeDraft } from './drafts';
 import { CurveTool } from './curve-tool';
 import { createEnemyDrawer, createBossDrawer, type EnemyEditorHost, type BossEditorHost } from './enemy-drawer';
 import { Gizmo } from './gizmo';
 import { ResizeHandles } from './resize';
+import { RampBoostHandles, boostCenter, rampDistanceUnderRay } from './ramp-boost-tool';
 import { SLOPE_LEGEND, SlopeView } from './slope-view';
 import { groupBounds, groupMembers, transformDef, uniqueGroupName, uniqueIdAgainst } from './groups';
-import { History } from './history';
+import { History, type Change } from './history';
 import { button, renderInspector } from './inspector';
 import { css } from './styles';
 import { ZoneBoundaries, type ZoneOutline } from './zone-bounds';
@@ -57,6 +58,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'terrain', label: 'Terrain' },
   { type: 'jumpPad', label: 'Jump pad' },
   { type: 'accelZone', label: 'Accel zone' },
+  { type: 'rampBoost', label: 'Ramp boost' },
   { type: 'dynamicBox', label: 'Crate' },
   { type: 'spawn', label: 'Spawn' },
   { type: 'checkpoint', label: 'Checkpoint' },
@@ -160,6 +162,7 @@ export class Editor {
   private space: 'world' | 'local' = 'world';
   private gizmo: Gizmo;
   private resize: ResizeHandles;
+  private boostTool: RampBoostHandles;
   private curve: CurveTool;
   private slopes = new SlopeView();
   private groupProxy = new THREE.Object3D();
@@ -220,8 +223,25 @@ export class Editor {
         if (after) this.history.record(id, before, after);
       },
     });
-    this.gizmo.yieldTo = (ev) => this.resize.isOver(ev);
-    host.scene.add(this.resize.root);
+    // Ramp boosts: start/end/middle handles on their ramp's surface (boosts have no gizmo)
+    this.boostTool = new RampBoostHandles(this.camera, canvas, {
+      target: () => {
+        if (!this.active || !this.selected || this.proxySelected || this.multi.length) return null;
+        const def = this.host.zone().entities.get(this.selected)?.def;
+        return def?.type === 'rampBoost' ? def : null;
+      },
+      ramp: (id) => {
+        const inst = this.host.zone().entities.get(id);
+        return inst?.def.type === 'surfRamp' ? { def: inst.def, object: inst.object } : null;
+      },
+      preview: (id, patch) => this.host.zone().update(id, patch),
+      commit: (id, before) => {
+        const after = this.host.zone().entities.get(id)?.def;
+        if (after) this.history.record(id, before, after);
+      },
+    });
+    this.gizmo.yieldTo = (ev) => this.resize.isOver(ev) || this.boostTool.isOver(ev);
+    host.scene.add(this.resize.root, this.boostTool.root);
     this.groupProxy.name = 'group-pivot';
     this.groupBox.visible = false;
     host.scene.add(this.groupProxy, this.groupBox);
@@ -348,6 +368,7 @@ export class Editor {
     this.gizmo.enabled = false;
     this.gizmo.detach();
     this.resize.root.visible = false;
+    this.boostTool.root.visible = false;
     this.selBox.visible = false;
     this.host.onOpenChange?.(false);
     this.persist();
@@ -389,6 +410,7 @@ export class Editor {
     this.curve.update();
     this.gizmo.update();
     this.resize.update();
+    this.boostTool.update();
     if (this.selBox.visible) this.selBox.update();
     this.persistT += dt;
     if (this.persistT > 1) {
@@ -803,6 +825,27 @@ export class Editor {
       case 'accelZone':
         def = { position: at(2), rotation: [0, yawDeg, 0], size: [4, 4, 8], speed: 25 };
         break;
+      case 'rampBoost': {
+        // On the ramp under the crosshair (else the selected ramp), 10 m long, boosting the way the camera looks
+        const looked = hit ? zone.entityOfShape(hit.shape) : undefined;
+        const selRamp = this.selected && zone.entities.get(this.selected)?.def.type === 'surfRamp' ? this.selected : undefined;
+        const rampId = looked && zone.entities.get(looked)?.def.type === 'surfRamp' ? looked : selRamp;
+        const ramp = rampId ? zone.entities.get(rampId) : undefined;
+        if (!ramp || ramp.def.type !== 'surfRamp') {
+          this.toast('Look at a surf ramp (or select one) to add a ramp boost on it', true);
+          return;
+        }
+        const path = new RampPath(ramp.def);
+        const s = looked === rampId ? rampDistanceUnderRay(new THREE.Ray(cam.position.clone(), dir), ramp.object, path) : path.length / 2;
+        const half = Math.min(5, path.length / 2);
+        const mid = Math.min(path.length - half, Math.max(half, s));
+        const tangent = path.frameAt(mid).tangent.applyQuaternion(ramp.object.getWorldQuaternion(new THREE.Quaternion()));
+        const forward = tangent.dot(dir) >= 0;
+        const from = r2(forward ? mid - half : mid + half),
+          to = r2(forward ? mid + half : mid - half);
+        def = { ramp: ramp.def.id, from, to, position: boostCenter(ramp.def, ramp.object, { from, to, faces: 'both' }, path) };
+        break;
+      }
       case 'dynamicBox':
         def = { position: at(0.5) };
         break;
@@ -912,6 +955,56 @@ export class Editor {
     this.history.apply([{ kind: 'set', id, before: null, after: entity }]);
     this.select(id);
     this.toast(`Added ${id}`);
+  }
+
+  /**
+   * Turn an accel zone into a ramp boost on the nearest surf ramp: same id, speed, duration and color; it covers the
+   * part of the ramp the zone's length spans, boosting the way the zone pointed. One undo step.
+   */
+  private attachToRamp(id: string) {
+    const zone = this.host.zone();
+    const def = zone.entities.get(id)?.def;
+    if (def?.type !== 'accelZone') throw new Error('Not an accel zone');
+    const center = new THREE.Vector3(...def.position);
+    let best: { ramp: Extract<Entity, { type: 'surfRamp' }>; object: THREE.Object3D; path: RampPath; s: number; d: number; x: number } | null = null;
+    for (const inst of zone.entities.values()) {
+      if (inst.def.type !== 'surfRamp') continue;
+      inst.object.updateMatrixWorld();
+      const path = new RampPath(inst.def);
+      const local = center.clone().applyMatrix4(inst.object.matrixWorld.clone().invert());
+      const s = path.nearest(local);
+      const f = path.frameAt(s);
+      const d = f.pos.distanceTo(local);
+      if (!best || d < best.d) best = { ramp: inst.def, object: inst.object, path, s, d, x: local.clone().sub(f.pos).dot(f.right) };
+    }
+    if (!best) throw new Error('No surf ramp in this zone');
+    const { ramp, object, path, s, x } = best;
+    // Two-sided ramp with the zone over one face: just that face
+    const faces = ramp.profile !== 'surf' || Math.abs(x) < ramp.halfWidth * 0.25 ? 'both' : x < 0 ? 'left' : 'right';
+    const zoneDir = new THREE.Vector3(0, 0, -1).applyQuaternion(eulerQuat(def.rotation));
+    const tangent = path.frameAt(s).tangent.applyQuaternion(object.getWorldQuaternion(new THREE.Quaternion()));
+    const half = Math.min(def.size[2] / 2, path.length / 2);
+    const mid = Math.min(path.length - half, Math.max(half, s));
+    const ahead = tangent.dot(zoneDir) >= 0;
+    const from = r2(ahead ? mid - half : mid + half),
+      to = r2(ahead ? mid + half : mid - half);
+    const after = parseEntity({
+      id,
+      type: 'rampBoost',
+      ...(def.name ? { name: def.name } : {}),
+      ...(def.group ? { group: def.group } : {}),
+      ...(def.when ? { when: def.when } : {}),
+      ramp: ramp.id,
+      from,
+      to,
+      faces,
+      speed: def.speed,
+      duration: def.duration,
+      color: def.color,
+      position: boostCenter(ramp, object, { from, to, faces }, path),
+    });
+    this.history.apply([{ kind: 'set', id, before: def, after }]);
+    this.toast(`${id} now lies on ${ramp.id} (${from} → ${to} m)`);
   }
 
   duplicate() {
@@ -1368,6 +1461,13 @@ export class Editor {
       this.selBox.visible = true;
       return;
     }
+    if (inst.def.type === 'rampBoost') {
+      // Lives on its ramp: dragged with its own handles (ramp-boost-tool.ts), no move/rotate gizmo
+      this.gizmo.detach();
+      this.selBox.setFromObject(inst.object);
+      this.selBox.visible = true;
+      return;
+    }
     this.gizmo.showRotate = true;
     if (this.gizmo.object !== inst.object) this.gizmo.attach(inst.object);
     this.selBox.setFromObject(inst.object);
@@ -1551,6 +1651,7 @@ export class Editor {
   private applySnap() {
     this.gizmo.translationSnap = this.snap ? 0.25 : null;
     this.resize.snap = this.snap ? 0.25 : null;
+    this.boostTool.snap = this.snap ? 0.25 : null;
     this.gizmo.rotationSnap = this.snap ? THREE.MathUtils.degToRad(5) : null;
   }
 
@@ -1856,8 +1957,19 @@ export class Editor {
       rename: (from, to) => {
         if (!to) throw new Error('id cannot be empty');
         if (this.host.zone().entities.has(to)) throw new Error(`"${to}" already exists`);
-        this.history.apply([{ kind: 'rename', from, to }]);
+        const rename: Change = { kind: 'rename', from, to };
+        if (def?.type === 'surfRamp') {
+          // Its boosts follow the new name (same undo step)
+          const boosts = this.host.zone().toJSON().entities.filter((e) => e.type === 'rampBoost' && e.ramp === from);
+          this.history.apply([rename, ...boosts.map((b): Change => ({ kind: 'set', id: b.id, before: b, after: parseEntity({ ...b, ramp: to }) }))]);
+        } else this.history.apply([rename]);
       },
+      ramps: () => this.host.zone().toJSON().entities.filter((e) => e.type === 'surfRamp').map((e) => e.id),
+      rampProfile: (id) => {
+        const r = this.host.zone().entities.get(id)?.def;
+        return r?.type === 'surfRamp' ? r.profile : undefined;
+      },
+      attachToRamp: (id) => this.attachToRamp(id),
       pick: (id, key) => {
         this.picking = { id, key };
         document.body.classList.add('ed-picking');

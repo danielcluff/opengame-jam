@@ -1,4 +1,4 @@
-// Triggers checked each tick: jump pads (feet on the pad), accel zones (capsule overlapping the
+// Triggers checked each tick: jump pads (feet on the pad), accel zones and ramp boosts (capsule overlapping the
 // volume), teleporters (capsule entering the cube), kill planes (feet passing down through the plane) and deadly
 // terrain (any contact).
 
@@ -58,7 +58,23 @@ export class PadSystem {
     /** Teleporter arrived at this tick (it mustn't fire back in the same pass). */
     let arrived = '';
 
-    for (const { key, def } of this.world.entities()) {
+    for (const { key, def, rampBoost } of this.world.entities()) {
+      if (def.type === 'rampBoost') {
+        // Capsule points against the volume on the ramp's surface; the direction follows the ramp while inside
+        if (!rampBoost) continue;
+        const cap = player.capsule;
+        let dir: THREE.Vector3 | null = null;
+        for (let k = 0; k <= 2 && !dir; k++) {
+          const y = cap.c1.y + ((cap.c2.y - cap.c1.y) * k) / 2;
+          dir = rampBoost.test({ x: feet.x, y: feet.y + y, z: feet.z }, cap.radius);
+        }
+        if (!dir) continue;
+        now.add(key);
+        // One boost per pass (entering starts it); while still inside it keeps pointing along the ramp
+        if (!this.touching.has(key)) this.boosts.set(key, { dir, left: def.speed, rate: def.speed / def.duration, cap: def.speed * 2, time: def.duration });
+        else this.boosts.get(key)?.dir.copy(dir);
+        continue;
+      }
       if (def.type === 'killPlane') {
         const qInv = eulerQuat(def.rotation).invert();
         const origin = new THREE.Vector3(...def.position);

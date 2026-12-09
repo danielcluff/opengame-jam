@@ -128,6 +128,33 @@ export const AccelZoneEntity = v.object({
 });
 
 /**
+ * Ramp boost: an accel zone attached to a surf ramp (`ramp` = its id in this zone). It covers the ramp's riding
+ * surface from `from` to `to` (meters along the ramp's curve, from its first point) and reaches `height` above it,
+ * so a player in the air just over the ramp gets it too. The boost points along the ramp from `from` toward `to`
+ * (put `to` before `from` to boost the other way) and follows its bends. Same boost rules as accelZone. Built on the
+ * ramp, so it moves and reshapes with it; position/rotation are not used (the editor keeps position at its middle).
+ */
+export const RampBoostEntity = v.object({
+  ...base,
+  position: v.optional(Vec3, () => [0, 0, 0]),
+  type: v.literal('rampBoost'),
+  ramp: v.string(),
+  /** Start (m along the ramp's curve). */
+  from: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
+  /** End (m along the ramp's curve). */
+  to: v.optional(v.pipe(v.number(), v.minValue(0)), 10),
+  /** How far above the surface it reaches (m). 2 = about the player's height. */
+  height: v.optional(v.pipe(v.number(), v.gtValue(0)), 2),
+  /** Two-sided (surf profile) ramps: which faces it covers, relative to the curve direction. */
+  faces: v.optional(v.picklist(['both', 'left', 'right']), 'both'),
+  /** Speed added along the ramp (m/s) per pass, on top of your speed. It never takes you past 2x this. */
+  speed: v.optional(v.pipe(v.number(), v.gtValue(0)), 25),
+  /** Seconds over which `speed` is added after you touch it (it keeps adding if you leave). */
+  duration: v.optional(v.pipe(v.number(), v.gtValue(0)), 0.5),
+  color: v.optional(Color, 0x00ff88),
+});
+
+/**
  * Synthwave terrain (conduit levels): a low-poly heightfield centered on `position`, `width` across local X and
  * `length` along local Z. A valley down the middle (y = 0 at `position`) rises into mountains on both sides; a
  * wandering chasm runs the full length, and an optional cross chasm runs across it at `crossAt` of the length.
@@ -656,6 +683,7 @@ export const Entity = v.variant('type', [
   TerrainEntity,
   JumpPadEntity,
   AccelZoneEntity,
+  RampBoostEntity,
   SpawnEntity,
   CheckpointEntity,
   CheckpointSpawnEntity,

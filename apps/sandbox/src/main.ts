@@ -1143,7 +1143,7 @@ async function main() {
         }
         for (const [k, v] of Object.entries(movement ?? {})) {
           if (!(k in tuning)) throw new Error(`Unknown movement tuning "${k}"`);
-          (tuning as Record<string, number>)[k] = Number(v);
+          (tuning as Record<string, number | boolean>)[k] = typeof tuning[k as keyof typeof tuning] === 'boolean' ? Boolean(v) : Number(v);
         }
         for (const [k, v] of Object.entries(cam ?? {})) {
           if (!(k in cameraTuning)) throw new Error(`Unknown camera tuning "${k}"`);

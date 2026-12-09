@@ -11,7 +11,14 @@ export interface InspectorCallbacks {
   rename(from: string, to: string): void;
   /** Start picking a world point in the viewport for a Vec3 field. */
   pick(id: string, key: string): void;
+  /** Ids of the surf ramps in the edited zone (ramp boost `ramp` dropdown). */
+  ramps?(): string[];
+  /** Profile of a surf ramp in the edited zone (undefined if there's none by that id). */
+  rampProfile?(id: string): string | undefined;
+  /** Turn accel zone `id` into a ramp boost on the nearest surf ramp. Throw to show an error. */
+  attachToRamp?(id: string): void;
 }
+
 
 const LABELS: Record<string, string> = {
   when: 'when (flags)',
@@ -23,12 +30,18 @@ const LABELS: Record<string, string> = {
   rotation: 'rotation (° YXZ)',
 };
 
+/** Fields an entity type doesn't use (hidden in the inspector). */
+const UNUSED: Record<string, string[]> = {
+  rampBoost: ['position', 'rotation'], // it lives on its ramp: from/to and the viewport handles place it
+};
+
 /** Per entity type overrides (same key, different meaning). */
 const TYPE_LABELS: Record<string, Record<string, string>> = {
   teleporter: { size: 'size (cube edge, m)', target: 'target (id or zone/id)', requires: 'requires (zone ids)', requiresCount: 'requires N arenas' },
   checkpoint: { spawn: 'spawn (checkpointSpawn id)' },
   gate: { requires: 'requires (zone ids)', requiresCount: 'requires N arenas' },
   dialogueTrigger: { requires: 'requires (zone ids)', requiresCount: 'requires N arenas' },
+  rampBoost: { from: 'start (m along ramp)', to: 'end (m along ramp)', height: 'height above surface (m)' },
 };
 
 export function renderInspector(el: HTMLElement, def: EntityT | null, cb: InspectorCallbacks) {
@@ -53,6 +66,8 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
   for (const [key, prop] of Object.entries(schema.properties ?? {})) {
     if (key === 'type' || (key === 'skinColor' && def.type === 'enemy' && !supportsEnemySkin(def.enemy))) continue;
     if ((key === 'texture' || key === 'drift') && def.type === 'surfRamp' && def.shader !== 'glass') continue; // glass only
+    if (UNUSED[def.type]?.includes(key)) continue;
+    if (key === 'faces' && def.type === 'rampBoost' && cb.rampProfile?.(def.ramp) !== 'surf') continue; // two-sided ramps only
     const stringList = prop.type === 'array' && prop.items?.type === 'string';
     if (prop.type === 'array' && !prop.prefixItems && !stringList) continue; // lists of objects get custom UIs (e.g. curve points)
     const value = (def as Record<string, unknown>)[key];
@@ -61,7 +76,15 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
     const field = div('ed-field', '');
     row.append(field);
 
-    if (key === 'id') {
+    if (key === 'ramp' && def.type === 'rampBoost' && cb.ramps) {
+      const sel = document.createElement('select');
+      const ids = cb.ramps();
+      if (!ids.includes(def.ramp)) sel.append(new Option(`${def.ramp} (missing)`, def.ramp, false, true));
+      for (const id of ids) sel.append(new Option(id, id, false, id === def.ramp));
+      sel.title = 'The surf ramp it lies on (start and end stay at the same distances along it)';
+      sel.onchange = () => commit(() => cb.patch(def.id, { ramp: sel.value }));
+      field.append(sel);
+    } else if (key === 'id') {
       const input = textInput(String(value));
       input.onchange = () => commit(() => cb.rename(def.id, input.value.trim()));
       field.append(input);
@@ -134,6 +157,15 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
     }
     el.append(row);
   }
+
+  if (def.type === 'accelZone' && cb.attachToRamp) {
+    const b = button('Attach to ramp', 'Turn it into a ramp boost on the nearest surf ramp: it then lies on the ramp surface and follows it');
+    b.onclick = () => commit(() => cb.attachToRamp!(def.id));
+    const row = div('ed-field', '');
+    row.append(b);
+    el.append(row);
+  }
+  if (def.type === 'rampBoost') el.append(div('ed-hint ok', 'Drag the sphere (start), cone (end) or cube (slide) on the ramp in the viewport.'));
 
   // Derived hints
   if (def.type === 'surfRamp' && (def.profile === 'surf' || def.profile === 'oneSided')) {

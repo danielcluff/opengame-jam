@@ -12,6 +12,9 @@ import {
   GLASS_TEXTURES,
   PROP_SURFACE,
   buildSurfRamp,
+  buildRampBoost,
+  parseEntity,
+  sharedBoostSurface,
   cylinderGeometry,
   edgeLines,
   outlineMesh,
@@ -105,6 +108,14 @@ export function buildWarmup(s: WarmupSystems): () => void {
     for (const skate of [false, true]) add(setTint(new THREE.Mesh(curve.render, sharedGlassSurface({ skate, texture })), 0xffffff));
   }
   add(setGlow(new THREE.Mesh(curve.rails, sharedGlowSurface()), 0xffffff, 2));
+  // Ramp boost strips (additive, own vertex layout: position + boostEdge)
+  const boostRamp = parseEntity({ id: 'w', type: 'surfRamp', position: [0, 0, 0], points: [{ p: [0, 0, 0] }, { p: [0, 0, -4] }] });
+  const boostDef = parseEntity({ id: 'wb', type: 'rampBoost', ramp: 'w', from: 0, to: 4 });
+  if (boostRamp.type === 'surfRamp' && boostDef.type === 'rampBoost') {
+    const b = buildRampBoost(boostRamp, boostDef, new THREE.Matrix4());
+    b.outline.dispose();
+    add(setGlow(new THREE.Mesh(geo(b.strip), sharedBoostSurface()), 0xffffff, 2));
+  }
   const triGeo = geo(new THREE.BufferGeometry());
   triGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 1, 1, 0, 0], 3));
   triGeo.computeVertexNormals();

@@ -128,7 +128,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   only with `?menu` (`?menu=off` skips it). While it's open the game is paused and not drawn. `play(slot, difficulty?)`
   in main.ts resets everything to that save and travels to its `zone` (new game: `START_ZONE`, wake-chamber).
   Saves: `SLOTS` (3) slots in `ogj-save-v1:<n>`, last played in `ogj-save-last` (the old single save became slot 1).
-  Options (`settings.ts`, `ogj-settings-v1`): mouse sensitivity, invert Y, FOV, resolution (render scale = renderer pixel
+  Options (`settings.ts`, `ogj-settings-v1`): mouse sensitivity, invert Y, FOV, forward surfing (`tuning.forwardSurf`, on by
+  default: W alone on a ramp pushes into it, in the air steers toward the camera; `forwardSurfWish` in pmove.ts), resolution (render scale = renderer pixel
   ratio: native = screen density up to 2×, or 100/85/75/67/50% of the window; the HTML interface stays sharp), volume.
   Difficulty is `normal`/`hard`. The jam requires no graphics options, only that the game fills 1920×1080, 1366×768,
   2560×1440, 3440×1440 and 1024×640 and follows window resizes (checked).
@@ -144,7 +145,13 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   it; toolbar Revert reloads dirty zones from their files.
   MCP `editor_view` opens it and aims its camera, so `screenshot` can show a build from any angle.
   Surf ramps (`surfRamp`, the only ramp type): `shader` glass (default) or neon (opaque grid); glass `texture` hex | hexLens | lines | clear, `drift` (warp animation speed, per-object uniform; 0 = fixed to the glass). Glass (`render/glass.ts`): transparent, samples one copy of the frame drawn so far via `viewportTexture` (every variant `.sample()`s the same base node: still one copy), one smoothly warped sheet with the pattern painted on (hexLens: a lens per tile), fogs itself; `glassLook` uniforms + glowing edge rails (`rails` from `buildSurfRamp`, `sharedGlowSurface`). Select one, click anchors/handles to edit, N = draw mode (click to add, drag for handles),
-  Alt-drag breaks a handle's mirror. "Close loop" joins the ends (`closed`). Resize handles (`resize.ts`, white cubes on the faces) on box, crate, accel zone,
+  Alt-drag breaks a handle's mirror. "Close loop" joins the ends (`closed`).
+  Ramp boosts (`rampBoost`, `zone/rampBoost.ts`): an accel zone attached to a surf ramp (`ramp` id): `from`/`to` = m along
+  the ramp's curve (boosts from → to, follows bends), `height` above its ride surface (`rideSurface` in curve.ts: every
+  profile), `faces` for two-sided ramps. Built in the ramp's frame and rebuilt whenever the ramp changes; position/rotation
+  unused (editor keeps position at its middle). Editor: no gizmo, drag the sphere/cone/cube handles along the ramp
+  (`ramp-boost-tool.ts`); palette adds one on the ramp under the crosshair; an accel zone's "Attach to ramp" converts it.
+  Doesn't cross a closed loop's seam. Game: `pads.ts` (same boost rules as accelZone). Resize handles (`resize.ts`, white cubes on the faces) on box, crate, accel zone,
   dialogue trigger, kill plane and teleporter (always a cube): drag a face, the opposite face stays; Alt = both sides. End (or Snap ↓) drops the selection onto
   the surface below. Water (`water` entity, `zone/water.ts`): flood fill from its position at the surface height. Teleporters (`teleporter`,
   logic in `packages/game/src/pads.ts`): a cube (`size` = one edge, so it stays a cube) linked by `target` id; the
