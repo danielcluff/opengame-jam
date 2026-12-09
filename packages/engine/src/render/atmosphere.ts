@@ -169,19 +169,84 @@ export const fogAmount: N = Fn(() => {
 })();
 
 
+/**
+ * Far sun: a `sun` entity seen from farther than its `farDistance` is drawn in the sky instead (render/farSun.ts aims
+ * it per view), as the same disc placed `farDistance` away in its direction: it keeps that apparent size however far
+ * off it is, and matches the real disc exactly where the two hand over. Drawn behind everything, like a sky sun.
+ */
+const far = {
+  on: uniform(0),
+  /** Disc center relative to the camera, and its plane's axes (world). */
+  center: uniform(new THREE.Vector3(0, 0, -1)),
+  axisX: uniform(new THREE.Vector3(1, 0, 0)),
+  axisY: uniform(new THREE.Vector3(0, 1, 0)),
+  normal: uniform(new THREE.Vector3(0, 0, 1)),
+  radius: uniform(1),
+  top: uniform(new THREE.Color()),
+  bottom: uniform(new THREE.Color()),
+  glow: uniform(1),
+  stripes: uniform(0),
+};
+/** Where the sun's stripes start (fraction of the disc height from the bottom; as in sun.ts). */
+const FAR_STRIPE_TOP = 0.5;
+
+export interface FarSun {
+  center: THREE.Vector3;
+  axisX: THREE.Vector3;
+  axisY: THREE.Vector3;
+  normal: THREE.Vector3;
+  radius: number;
+  top: number;
+  bottom: number;
+  glow: number;
+  stripes: number;
+}
+
+/** Show a far sun in the sky (null = none). Its values are relative to the camera of the next render. */
+export function setFarSun(s: FarSun | null) {
+  far.on.value = s ? 1 : 0;
+  if (!s) return;
+  far.center.value.copy(s.center);
+  far.axisX.value.copy(s.axisX);
+  far.axisY.value.copy(s.axisY);
+  far.normal.value.copy(s.normal);
+  far.radius.value = s.radius;
+  far.top.value.setHex(s.top);
+  far.bottom.value.setHex(s.bottom);
+  far.glow.value = s.glow;
+  far.stripes.value = s.stripes;
+}
+
+/** The far sun over a background color for a view direction (the sun mesh's look: sun.ts). */
+const withFarSun = (dir: N, col: N): N => {
+  const denom: N = dot(dir, far.normal);
+  const t: N = dot(far.center, far.normal).div(denom);
+  const hit: N = dir.mul(t).sub(far.center);
+  const lx: N = dot(hit, far.axisX);
+  const ly: N = dot(hit, far.axisY);
+  const inDisc: N = step(lx.mul(lx).add(ly.mul(ly)), far.radius.mul(far.radius)).mul(step(0, t)).mul(step(1e-5, abs(denom)));
+  const y: N = clamp(ly.div(far.radius.mul(2)).add(0.5), 0, 1);
+  const s: N = float(FAR_STRIPE_TOP).sub(y).div(FAR_STRIPE_TOP).clamp(0, 1);
+  const gap: N = step(float(1).sub(s.mul(0.6)), fract(s.mul(far.stripes))).mul(step(0.001, s)).mul(step(0.5, far.stripes));
+  const sun: N = mix(far.bottom, far.top, y).mul(far.glow);
+  return mix(col, sun, inDisc.mul(float(1).sub(gap)).mul(far.on));
+};
+
 /** Put the sky and fog on the scene (once, before shader warm-up). */
 export function installAtmosphere(scene: THREE.Scene) {
   installed = true;
   scene.background = null;
   scene.fog = null;
-  scene.backgroundNode = mix(skyColor(normalWorldGeometry.normalize()), backdropTex.rgb, backdropOn);
+  const dir: N = normalWorldGeometry.normalize();
+  scene.backgroundNode = withFarSun(dir, mix(skyColor(dir), backdropTex.rgb, backdropOn));
   const fogNode = Fn(() => {
     const n = u.numbers;
     const dir: N = positionWorld.sub(cameraPosition).normalize();
     const fd: N = (rangeFogFactor as N)(n.fogNear.mul(u.viewScale), n.fogFar.mul(u.viewScale)).mul(n.fogStrength);
     const fh: N = smoothstep(n.lowTop, n.lowBottom, positionWorld.y).mul(n.lowStrength);
     const hazed: N = mix(output.rgb, u.colors.lowColor, fh);
-    return (vec4 as N)(mix(hazed, skyBase(dir), fd), output.a);
+    // (a far sun shows through it: distant fogged terrain in front of it would hide it otherwise)
+    return (vec4 as N)(mix(hazed, withFarSun(dir, skyBase(dir)), fd), output.a);
   })();
   scene.fogNode = fogNode;
 }

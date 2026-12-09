@@ -109,7 +109,8 @@
       "id": "sun",
       "type": "sun",
       "position": [-3200, 70, -1075],
-      "radius": 60
+      "radius": 60,
+      "farDistance": 350
     },
     {
       "id": "sun-gate",

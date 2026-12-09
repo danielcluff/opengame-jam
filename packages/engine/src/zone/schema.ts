@@ -250,6 +250,11 @@ export const SunEntity = v.object({
   /** Horizontal gaps across the lower half, wider toward the bottom (0 = none). */
   stripes: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(20)), 6),
   burn: v.optional(v.boolean(), true),
+  /**
+   * Seen from farther than this (m), the sun is drawn in the sky at the size it has from here, so it looks huge and
+   * far off and only starts to grow once you're within this distance. 0 = always its real size.
+   */
+  farDistance: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
 });
 
 /** Bézier anchor for surf ramps. `in`/`out` are handle offsets from `p`; zero handles = straight. */

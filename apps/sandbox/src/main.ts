@@ -4,7 +4,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
+import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
 import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, Checkpoints, Flags, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -422,6 +422,7 @@ async function main() {
       for (const l of portals.links) l.mesh.visible = false;
       for (const z of world.zones.values()) z.root.visible = true;
       setBackdropOn(false); // the editor sees backdrop zones where they are
+      aimFarSuns(null, world.zones.values()); // and suns at their real size
       post.render(editor.camera);
       return;
     }
@@ -486,11 +487,14 @@ async function main() {
     portalViews.update(camera, portals.links, zoneList, mainVisible, skyOfZone, joined, (vcam, link) => {
       doorways.show(link.exitZone, sameSide);
       applyAmbient(world.zones.get(link.exitZone));
+      const shown = joined(link.exitZone);
+      aimFarSuns(vcam, zoneList, (z) => shown.has(z.id));
       backdrop.render(vcam, world.backdropOf(link.exitZone), skyOfZone(link.exitZone), zoneList, mainVisible);
     });
     doorways.show(viewZone?.id, sameSide);
     applyAmbient(viewZone);
     backdrop.render(camera, viewZone ? world.backdropOf(viewZone.id) : undefined, currentSky(), zoneList, mainVisible);
+    aimFarSuns(camera, zoneList, mainVisible);
     newView(renderer); // this view's ambient and posed bodies, not the last portal view's
     post.render(camera);
     doorways.restore();

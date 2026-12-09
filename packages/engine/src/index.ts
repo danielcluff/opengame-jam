@@ -14,4 +14,5 @@ export * from './render/atmosphere';
 export * from './zone/portal';
 export * from './render/portals';
 export * from './render/sun';
+export * from './render/farSun';
 export * from './render/backdrop';
