@@ -59,7 +59,7 @@
     {
       "id": "spawn",
       "type": "spawn",
-      "position": [-3195, 121.05, 446]
+      "position": [-3195, 121.05, 1071]
     },
     {
       "id": "kill",
@@ -108,13 +108,13 @@
     {
       "id": "sun",
       "type": "sun",
-      "position": [-3200, 70, -1700],
+      "position": [-3200, 70, -1075],
       "radius": 60
     },
     {
       "id": "sun-gate",
       "type": "portal",
-      "position": [-3200, 70, -1699.7],
+      "position": [-3200, 70, -1074.7],
       "rotation": [0, 180, 0],
       "size": [10, 8],
       "target": "portal-test/door",
@@ -126,7 +126,7 @@
       "id": "route-start-pad",
       "group": "surf-route",
       "type": "box",
-      "position": [-3200, 120, 452],
+      "position": [-3200, 120, 1077],
       "size": [40, 2, 24],
       "color": "#1a1030"
     },
@@ -134,13 +134,13 @@
       "id": "route-cp0-spawn",
       "group": "surf-route",
       "type": "checkpointSpawn",
-      "position": [-3195, 121.05, 446]
+      "position": [-3195, 121.05, 1071]
     },
     {
       "id": "route-cp0",
       "group": "surf-route",
       "type": "checkpoint",
-      "position": [-3200, 123, 452],
+      "position": [-3200, 123, 1077],
       "spawn": "route-cp0-spawn",
       "size": [40, 4, 24]
     },
@@ -149,7 +149,7 @@
       "name": "Start launch",
       "group": "surf-route",
       "type": "accelZone",
-      "position": [-3195, 120, 437.5],
+      "position": [-3195, 120, 1062.5],
       "size": [12, 6, 5],
       "speed": 18,
       "duration": 0.3
@@ -159,7 +159,7 @@
       "name": "Route ramp 1 (desc)",
       "group": "surf-route",
       "type": "surfRamp",
-      "position": [-3200, 102.641, 443],
+      "position": [-3200, 102.641, 1068],
       "points": [
         { "p": [0, 0, 0] },
         { "p": [0, -6, -250] }
@@ -174,7 +174,7 @@
       "name": "Ramp 1 pace boost",
       "group": "surf-route",
       "type": "accelZone",
-      "position": [-3194, 110.36, 403],
+      "position": [-3194, 110.36, 1028],
       "size": [16, 14, 12],
       "speed": 18,
       "duration": 0.4
@@ -184,7 +184,7 @@
       "name": "Route ramp 2 (rise)",
       "group": "surf-route",
       "type": "surfRamp",
-      "position": [-3200, 87.641, 185],
+      "position": [-3200, 87.641, 810],
       "points": [
         { "p": [0, 0, 0] },
         { "p": [0, 12, -250] }
@@ -199,7 +199,7 @@
       "name": "Ramp 2 climb boost",
       "group": "surf-route",
       "type": "accelZone",
-      "position": [-3194, 98.24, 145],
+      "position": [-3194, 98.24, 770],
       "size": [16, 14, 12],
       "speed": 19,
       "duration": 0.4
@@ -209,7 +209,7 @@
       "name": "Route ramp 3 (desc)",
       "group": "surf-route",
       "type": "surfRamp",
-      "position": [-3200, 90.641, -73],
+      "position": [-3200, 90.641, 552],
       "points": [
         { "p": [0, 0, 0] },
         { "p": [0, -6, -250] }
@@ -224,7 +224,7 @@
       "name": "Ramp 3 pace boost",
       "group": "surf-route",
       "type": "accelZone",
-      "position": [-3194, 98.36, -113],
+      "position": [-3194, 98.36, 512],
       "size": [16, 14, 12],
       "speed": 18,
       "duration": 0.4
@@ -234,7 +234,7 @@
       "name": "Route ramp 4 (rise)",
       "group": "surf-route",
       "type": "surfRamp",
-      "position": [-3200, 75.641, -331],
+      "position": [-3200, 75.641, 294],
       "points": [
         { "p": [0, 0, 0] },
         { "p": [0, 12, -250] }
@@ -249,7 +249,7 @@
       "name": "Ramp 4 climb boost",
       "group": "surf-route",
       "type": "accelZone",
-      "position": [-3194, 86.24, -371],
+      "position": [-3194, 86.24, 254],
       "size": [16, 14, 12],
       "speed": 19,
       "duration": 0.4
@@ -259,7 +259,7 @@
       "name": "Route ramp 5 (desc)",
       "group": "surf-route",
       "type": "surfRamp",
-      "position": [-3200, 78.641, -589],
+      "position": [-3200, 78.641, 36],
       "points": [
         { "p": [0, 0, 0] },
         { "p": [0, -6, -250] }
@@ -274,7 +274,7 @@
       "name": "Ramp 5 pace boost",
       "group": "surf-route",
       "type": "accelZone",
-      "position": [-3194, 86.36, -629],
+      "position": [-3194, 86.36, -4],
       "size": [16, 14, 12],
       "speed": 18,
       "duration": 0.4
@@ -284,7 +284,7 @@
       "name": "Route ramp 6 (rise)",
       "group": "surf-route",
       "type": "surfRamp",
-      "position": [-3200, 63.641, -847],
+      "position": [-3200, 63.641, -222],
       "points": [
         { "p": [0, 0, 0] },
         { "p": [0, 12, -250] }
@@ -299,7 +299,7 @@
       "name": "Ramp 6 climb boost",
       "group": "surf-route",
       "type": "accelZone",
-      "position": [-3194, 74.24, -887],
+      "position": [-3194, 74.24, -262],
       "size": [16, 14, 12],
       "speed": 19,
       "duration": 0.4
@@ -309,7 +309,7 @@
       "name": "Route ramp 7 (desc)",
       "group": "surf-route",
       "type": "surfRamp",
-      "position": [-3200, 66.641, -1105],
+      "position": [-3200, 66.641, -480],
       "points": [
         { "p": [0, 0, 0] },
         { "p": [0, -6, -250] }
@@ -324,7 +324,7 @@
       "name": "Ramp 7 pace boost",
       "group": "surf-route",
       "type": "accelZone",
-      "position": [-3194, 74.36, -1145],
+      "position": [-3194, 74.36, -520],
       "size": [16, 14, 12],
       "speed": 18,
       "duration": 0.4
@@ -334,7 +334,7 @@
       "name": "Route ramp 8 (rise)",
       "group": "surf-route",
       "type": "surfRamp",
-      "position": [-3200, 51.641, -1363],
+      "position": [-3200, 51.641, -738],
       "points": [
         { "p": [0, 0, 0] },
         { "p": [0, 12, -250] }
@@ -349,7 +349,7 @@
       "name": "Ramp 8 climb boost",
       "group": "surf-route",
       "type": "accelZone",
-      "position": [-3194, 62.24, -1403],
+      "position": [-3194, 62.24, -778],
       "size": [16, 14, 12],
       "speed": 19,
       "duration": 0.4
@@ -359,7 +359,7 @@
       "name": "Checkpoint 1 side platform",
       "group": "surf-route",
       "type": "box",
-      "position": [-3176, 108, -79],
+      "position": [-3176, 108, 546],
       "size": [20, 2, 20],
       "color": "#1a1030"
     },
@@ -367,7 +367,7 @@
       "id": "route-cp1-spawn",
       "group": "surf-route",
       "type": "checkpointSpawn",
-      "position": [-3176.609, 109.05, -79],
+      "position": [-3176.609, 109.05, 546],
       "rotation": [0, 40, 0]
     },
     {
@@ -375,7 +375,7 @@
       "name": "Checkpoint 1 launch",
       "group": "surf-route",
       "type": "accelZone",
-      "position": [-3187.517, 108, -92],
+      "position": [-3187.517, 108, 533],
       "rotation": [0, 40, 0],
       "size": [10, 6, 5],
       "speed": 20,
@@ -385,7 +385,7 @@
       "id": "route-cp1",
       "group": "surf-route",
       "type": "checkpoint",
-      "position": [-3190, 106, -69],
+      "position": [-3190, 106, 556],
       "spawn": "route-cp1-spawn",
       "size": [60, 30, 14]
     },
@@ -394,7 +394,7 @@
       "name": "Checkpoint 2 side platform",
       "group": "surf-route",
       "type": "box",
-      "position": [-3176, 96, -595],
+      "position": [-3176, 96, 30],
       "size": [20, 2, 20],
       "color": "#1a1030"
     },
@@ -402,7 +402,7 @@
       "id": "route-cp2-spawn",
       "group": "surf-route",
       "type": "checkpointSpawn",
-      "position": [-3176.609, 97.05, -595],
+      "position": [-3176.609, 97.05, 30],
       "rotation": [0, 40, 0]
     },
     {
@@ -410,7 +410,7 @@
       "name": "Checkpoint 2 launch",
       "group": "surf-route",
       "type": "accelZone",
-      "position": [-3187.517, 96, -608],
+      "position": [-3187.517, 96, 17],
       "rotation": [0, 40, 0],
       "size": [10, 6, 5],
       "speed": 20,
@@ -420,7 +420,7 @@
       "id": "route-cp2",
       "group": "surf-route",
       "type": "checkpoint",
-      "position": [-3190, 94, -585],
+      "position": [-3190, 94, 40],
       "spawn": "route-cp2-spawn",
       "size": [60, 30, 14]
     },
@@ -429,7 +429,7 @@
       "name": "Checkpoint 3 side platform",
       "group": "surf-route",
       "type": "box",
-      "position": [-3176, 84, -1111],
+      "position": [-3176, 84, -486],
       "size": [20, 2, 20],
       "color": "#1a1030"
     },
@@ -437,7 +437,7 @@
       "id": "route-cp3-spawn",
       "group": "surf-route",
       "type": "checkpointSpawn",
-      "position": [-3176.609, 85.05, -1111],
+      "position": [-3176.609, 85.05, -486],
       "rotation": [0, 40, 0]
     },
     {
@@ -445,7 +445,7 @@
       "name": "Checkpoint 3 launch",
       "group": "surf-route",
       "type": "accelZone",
-      "position": [-3187.517, 84, -1124],
+      "position": [-3187.517, 84, -499],
       "rotation": [0, 40, 0],
       "size": [10, 6, 5],
       "speed": 20,
@@ -455,7 +455,7 @@
       "id": "route-cp3",
       "group": "surf-route",
       "type": "checkpoint",
-      "position": [-3190, 82, -1101],
+      "position": [-3190, 82, -476],
       "spawn": "route-cp3-spawn",
       "size": [60, 30, 14]
     },
@@ -464,7 +464,7 @@
       "name": "Finish slide into the sun gate",
       "group": "surf-route",
       "type": "box",
-      "position": [-3200, 65, -1658.05],
+      "position": [-3200, 65, -1033.05],
       "size": [40, 2, 82.10000000000014],
       "color": "#1a1030",
       "surface": "skate"
@@ -473,7 +473,7 @@
       "id": "route-finish",
       "group": "surf-route",
       "type": "checkpoint",
-      "position": [-3200, 70, -1658.05],
+      "position": [-3200, 70, -1033.05],
       "spawn": "route-finish-spawn",
       "size": [40, 8, 82.10000000000014]
     },
@@ -481,13 +481,13 @@
       "id": "route-finish-spawn",
       "group": "surf-route",
       "type": "checkpointSpawn",
-      "position": [-3200, 66.05, -1674.1]
+      "position": [-3200, 66.05, -1049.1]
     },
     {
       "id": "route-gate-wall-l",
       "group": "surf-route",
       "type": "box",
-      "position": [-3212.75, 73, -1698.5],
+      "position": [-3212.75, 73, -1073.5],
       "size": [15.5, 14, 1],
       "color": "#ff2d7a",
       "glow": 1.5
@@ -496,7 +496,7 @@
       "id": "route-funnel-l",
       "group": "surf-route",
       "type": "box",
-      "position": [-3211.75, 68, -1675.6],
+      "position": [-3211.75, 68, -1050.6],
       "rotation": [0, -20.136, 0],
       "size": [1, 4, 47.93],
       "color": "#ff2d7a",
@@ -506,7 +506,7 @@
       "id": "route-gate-wall-r",
       "group": "surf-route",
       "type": "box",
-      "position": [-3187.25, 73, -1698.5],
+      "position": [-3187.25, 73, -1073.5],
       "size": [15.5, 14, 1],
       "color": "#ff2d7a",
       "glow": 1.5
@@ -515,7 +515,7 @@
       "id": "route-funnel-r",
       "group": "surf-route",
       "type": "box",
-      "position": [-3188.25, 68, -1675.6],
+      "position": [-3188.25, 68, -1050.6],
       "rotation": [0, 20.136, 0],
       "size": [1, 4, 47.93],
       "color": "#ff2d7a",
@@ -525,7 +525,7 @@
       "id": "route-gate-lintel",
       "group": "surf-route",
       "type": "box",
-      "position": [-3200, 77, -1698.5],
+      "position": [-3200, 77, -1073.5],
       "size": [10, 6, 1],
       "color": "#ff2d7a",
       "glow": 1.5
