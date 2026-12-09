@@ -288,7 +288,7 @@ server.registerTool(
       position: z.tuple([z.number(), z.number(), z.number()]).optional(),
       lookAt: z.tuple([z.number(), z.number(), z.number()]).optional(),
       select: z.string().nullable().optional().describe('Entity id to select, or null to clear'),
-      zone: z.string().optional().describe('Edit this zone (loads it if needed), select all of it and frame it; position/lookAt then override the view'),
+      zone: z.string().optional().describe('Edit this zone (loads it if needed), select all of it and fly to its spawn (or frame the whole zone if it has none); position/lookAt then override the view'),
     },
   },
   (p) => attempt(async () => text(await bridge.call('editor.view', p))),

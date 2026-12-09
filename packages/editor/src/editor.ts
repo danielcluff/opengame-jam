@@ -565,8 +565,9 @@ export class Editor {
   }
 
   /**
-   * Edit zone `id` (loading it if it isn't loaded), select all of it and fly the camera to it.
-   * Zone picker in the toolbar and MCP editor_view.
+   * Edit zone `id` (loading it if it isn't loaded), select all of it and fly the camera to it: to its spawn (just
+   * behind and above it, facing the way it faces) if it has one, else framing the whole zone (long zones would put
+   * the camera far away). Zone picker in the toolbar and MCP editor_view.
    */
   async goToZone(id: string) {
     const world = this.host.world;
@@ -580,8 +581,19 @@ export class Editor {
       this.host.setEditZone(id);
     }
     this.selectZone();
-    this.frameBox(this.host.zone().bounds());
+    const spawn = [...this.host.zone().entities.values()].find((e) => e.def.type === 'spawn');
+    if (spawn) this.viewFrom(spawn.def.position, spawn.def.rotation[1]);
+    else this.frameBox(this.host.zone().bounds());
     this.updateToolbar();
+  }
+
+  /** Stand the camera behind and above a point, looking the way `yawDeg` faces (a spawn's view, from a step back). */
+  private viewFrom(p: Vec3, yawDeg: number) {
+    const yaw = THREE.MathUtils.degToRad(yawDeg);
+    const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+    const at = new THREE.Vector3(...p).add(new THREE.Vector3(0, 1.5, 0));
+    const eye = at.clone().addScaledVector(fwd, -12).add(new THREE.Vector3(0, 6, 0));
+    this.setView(eye.toArray() as Vec3, at.addScaledVector(fwd, 20).toArray() as Vec3);
   }
 
   /** Look at a box from above at a fixed angle, keeping the current heading. */
