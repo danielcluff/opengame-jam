@@ -22,7 +22,7 @@
     "sunGlow": 0,
     "fogNear": 120,
     "fogFar": 1000,
-    "fogStrength": 0.85,
+    "fogStrength": 1,
     "lowColor": "#ff4f8a",
     "lowTop": -1,
     "lowBottom": -25,
@@ -34,7 +34,7 @@
       "type": "terrain",
       "position": [-3200, 0, 0],
       "scale": 1.5,
-      "length": 2400,
+      "length": 1500,
       "cell": 10,
       "seed": 2,
       "crossWidth": 40,
@@ -108,14 +108,14 @@
     {
       "id": "sun",
       "type": "sun",
-      "position": [-3200, 70, -1075],
-      "radius": 60,
+      "position": [-3200, 70, -1130],
+      "radius": 120,
       "farDistance": 350
     },
     {
       "id": "sun-gate",
       "type": "portal",
-      "position": [-3200, 70, -1074.7],
+      "position": [-3200, 70, -1129.7],
       "rotation": [0, 180, 0],
       "size": [10, 8],
       "target": "portal-test/door",
@@ -465,8 +465,8 @@
       "name": "Finish slide into the sun gate",
       "group": "surf-route",
       "type": "box",
-      "position": [-3200, 65, -1033.05],
-      "size": [40, 2, 82.10000000000014],
+      "position": [-3200, 65, -1060.55],
+      "size": [40, 2, 137.1],
       "color": "#1a1030",
       "surface": "skate"
     },
@@ -474,9 +474,9 @@
       "id": "route-finish",
       "group": "surf-route",
       "type": "checkpoint",
-      "position": [-3200, 70, -1033.05],
+      "position": [-3200, 70, -1060.55],
       "spawn": "route-finish-spawn",
-      "size": [40, 8, 82.10000000000014]
+      "size": [40, 8, 137.1]
     },
     {
       "id": "route-finish-spawn",
@@ -488,7 +488,7 @@
       "id": "route-gate-wall-l",
       "group": "surf-route",
       "type": "box",
-      "position": [-3212.75, 73, -1073.5],
+      "position": [-3212.75, 73, -1128.5],
       "size": [15.5, 14, 1],
       "color": "#ff2d7a",
       "glow": 1.5
@@ -497,7 +497,7 @@
       "id": "route-funnel-l",
       "group": "surf-route",
       "type": "box",
-      "position": [-3211.75, 68, -1050.6],
+      "position": [-3211.75, 68, -1105.6],
       "rotation": [0, -20.136, 0],
       "size": [1, 4, 47.93],
       "color": "#ff2d7a",
@@ -507,7 +507,7 @@
       "id": "route-gate-wall-r",
       "group": "surf-route",
       "type": "box",
-      "position": [-3187.25, 73, -1073.5],
+      "position": [-3187.25, 73, -1128.5],
       "size": [15.5, 14, 1],
       "color": "#ff2d7a",
       "glow": 1.5
@@ -516,7 +516,7 @@
       "id": "route-funnel-r",
       "group": "surf-route",
       "type": "box",
-      "position": [-3188.25, 68, -1050.6],
+      "position": [-3188.25, 68, -1105.6],
       "rotation": [0, 20.136, 0],
       "size": [1, 4, 47.93],
       "color": "#ff2d7a",
@@ -526,7 +526,7 @@
       "id": "route-gate-lintel",
       "group": "surf-route",
       "type": "box",
-      "position": [-3200, 77, -1073.5],
+      "position": [-3200, 77, -1128.5],
       "size": [10, 6, 1],
       "color": "#ff2d7a",
       "glow": 1.5
