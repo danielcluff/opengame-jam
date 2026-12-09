@@ -331,8 +331,8 @@ export class Player {
 
   /**
    * Forward surfing: the wish direction (and air speed cap) for holding forward alone in surf mode, or
-   * null for the regular input. On a ramp (touched in the last forwardSurfRampMemory s): level, straight
-   * into the ramp face, as a surfer holding the strafe key toward it while looking along it would. Looking
+   * null for the regular input. On a ramp (touched in the last forwardSurfRampMemory s): the strafe key
+   * (A or D) that points into the ramp face, so W does exactly what that key would. Looking
    * forwardSurfLeaveAngle or more away from the ramp, or in the air: sideways toward the look direction,
    * capped so one tick never turns past it (looking along the velocity changes nothing, like classic W).
    */
@@ -360,8 +360,13 @@ export class Player {
         iz = -n.z / nl; // into the ramp, level
       // Measured from the ramp's own line (not the velocity, which turns as we peel off)
       const lookingAway = -(fx * ix + fz * iz) >= Math.sin((t.forwardSurfLeaveAngle * Math.PI) / 180);
-      // Level and straight into the ramp face: what the strafe key toward the ramp does when looking along it
-      if (!lookingAway) return { x: ix, z: iz, cap: t.airWishCap };
+      // Exactly the strafe key (A or D) that points into the ramp, from the current look. Not the face
+      // normal: on ramps that drop or bend along their length it leans against the travel, and Source
+      // air accel then pushes far harder than a strafe key would (climbs and bleeds speed).
+      const rx = -fz,
+        rz = fx; // camera right
+      const s = rx * ix + rz * iz >= 0 ? 1 : -1;
+      if (!lookingAway) return { x: rx * s, z: rz * s, cap: t.airWishCap };
     }
     return { x: px, z: pz, cap: Math.min(t.airWishCap, Math.abs(angle) * hs) };
   }
