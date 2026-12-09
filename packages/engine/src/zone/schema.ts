@@ -278,8 +278,8 @@ export const SunEntity = v.object({
   stripes: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(20)), 6),
   burn: v.optional(v.boolean(), true),
   /**
-   * Seen from farther than this (m), the sun is drawn in the sky at the size it has from here, so it looks huge and
-   * far off and only starts to grow once you're within this distance. 0 = always its real size.
+   * Seen from farther than this (m), the sun is scaled up to keep the size it has from here, so it looks huge and far
+   * off and only starts to grow once you're within this distance (render/farSun.ts). 0 = always its real size.
    */
   farDistance: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
 });

@@ -487,14 +487,13 @@ async function main() {
     portalViews.update(camera, portals.links, zoneList, mainVisible, skyOfZone, joined, (vcam, link) => {
       doorways.show(link.exitZone, sameSide);
       applyAmbient(world.zones.get(link.exitZone));
-      const shown = joined(link.exitZone);
-      aimFarSuns(vcam, zoneList, (z) => shown.has(z.id));
+      aimFarSuns(vcam, zoneList);
       backdrop.render(vcam, world.backdropOf(link.exitZone), skyOfZone(link.exitZone), zoneList, mainVisible);
     });
     doorways.show(viewZone?.id, sameSide);
     applyAmbient(viewZone);
     backdrop.render(camera, viewZone ? world.backdropOf(viewZone.id) : undefined, currentSky(), zoneList, mainVisible);
-    aimFarSuns(camera, zoneList, mainVisible);
+    aimFarSuns(camera, zoneList);
     newView(renderer); // this view's ambient and posed bodies, not the last portal view's
     post.render(camera);
     doorways.restore();
