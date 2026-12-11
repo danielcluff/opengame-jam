@@ -8,7 +8,7 @@
 
 import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
-import { conditionMet, BossKind, bossNames, DEFAULT_SKY, SKY_COLOR_KEYS, eulerQuat, parseEntity, RampPath, resolveSky, setSkyViewScale, type ZoneSky, parseZone, type Entity, type EntityInstance, type EntityType, type World, type Zone, type ZoneChange, type ZoneRuntime } from '@game/engine';
+import { conditionMet, MoverPath, moverEase, BossKind, bossNames, DEFAULT_SKY, SKY_COLOR_KEYS, eulerQuat, parseEntity, RampPath, resolveSky, setSkyViewScale, type ZoneSky, parseZone, type Entity, type EntityInstance, type EntityType, type World, type Zone, type ZoneChange, type ZoneRuntime } from '@game/engine';
 import { deleteDraft, fetchZoneFile, readDrafts, writeDraft } from './drafts';
 import { CurveTool } from './curve-tool';
 import { createEnemyDrawer, createBossDrawer, type EnemyEditorHost, type BossEditorHost } from './enemy-drawer';
@@ -79,6 +79,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'gate', label: 'Gate' },
   { type: 'door', label: 'Door' },
   { type: 'switch', label: 'Switch' },
+  { type: 'mover', label: 'Mover' },
 ];
 const HELP =
   'RMB drag look (or \\ toggles look) · WASD fly, Space up, Shift down (wheel = speed) · LMB select (⌘/Ctrl/Shift-click adds; Shift-click a range in the list) · drag arrows/squares to move, arcs to rotate, white face cubes to resize (Alt = both sides; Ctrl = no snap) · F focus · ' +
@@ -903,6 +904,13 @@ export class Editor {
       case 'door':
         def = { position: at(), rotation: [0, yawDeg, 0] };
         break;
+      case 'mover': {
+        // Moves the selection (its targets; else set `targets` in the inspector), 4 m up and back. Sits on the first one.
+        const targets = this.selectedIds().filter((t) => zone.entities.get(t)?.def.type !== 'mover');
+        const first = targets.length ? zone.entities.get(targets[0])?.def.position : undefined;
+        def = { position: first ? [...first] : at(1), targets };
+        break;
+      }
       case 'switch': {
         // Toggles a door (E). Linked to the zone's first door; change `target` in the inspector
         const door = zone.toJSON().entities.find((e) => e.type === 'door');
@@ -1970,6 +1978,15 @@ export class Editor {
         return r?.type === 'surfRamp' ? r.profile : undefined;
       },
       attachToRamp: (id) => this.attachToRamp(id),
+      previewMover: (id, t) => {
+        const zone = this.host.zone();
+        const m = zone.entities.get(id)?.def;
+        if (m?.type !== 'mover') return;
+        const path = new MoverPath(m);
+        const [x, y, z] = path.offsetAt((m.ease ? moverEase(t) : t) * path.length);
+        for (const target of m.targets) zone.setOffset(target, x, y, z);
+        this.reattach(); // the gizmo / selection box follow
+      },
       pick: (id, key) => {
         this.picking = { id, key };
         document.body.classList.add('ed-picking');

@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, Checkpoints, Flags, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, Checkpoints, Flags, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 import { og } from '@opengamehq/sdk';
 
@@ -379,6 +379,7 @@ async function main() {
   /** `live`: real play (scripted runs and benchmarks don't advance the tutorial or touch its save). */
   function tick(input: Input, live = false) {
     portals.refresh();
+    movers.tick(player, TICK); // before the player moves: they ride and get pushed
     player.tick(input, TICK);
     props.tick(TICK);
     combat.tick(TICK, !!input.fire, !!input.melee);
@@ -600,6 +601,8 @@ async function main() {
   dialogue.onPrompt = (id) => tutorial.show(id); // Ink: ~ prompt("id")
   // Flags decide which entities exist (`when`): difficulty, completed arenas, custom flags (packages/game/src/flags.ts)
   const flags = new Flags(world, progress);
+  const movers = new MoverSystem(world, physics, (f) => flags.has(f), NO_ENEMIES); // moving platforms / triggered geometry
+  doors.movers = movers;
   flags.load(progress.loaded);
   const difficultyParam = params.get('difficulty');
   if (difficultyParam === 'normal' || difficultyParam === 'hard') flags.setDifficulty(difficultyParam);
@@ -962,6 +965,8 @@ async function main() {
         if (!open) flags.apply();
         if (open) gates.restoreAll(); // gates and locked teleporters show as authored while editing
         bosses.reset(); // discard editor previews or the previous encounter
+        movers.reset(); // geometry back where it's placed while editing; movers start over after
+        movers.enabled = !open;
         if (open) {
           enemies.reset(); // editing a paused world full of mobs isn't useful
           combat.clearDrops();
@@ -1204,6 +1209,7 @@ async function main() {
       stats: () => ({ fps, physMs, backend, wasmMs, firstFrameMs, loadTimes: { ...loadTimes }, peakSpeed, ...playerState() }),
       bench,
       doors,
+      movers,
       assets,
     },
   });

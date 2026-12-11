@@ -9,6 +9,7 @@ import * as THREE from 'three/webgpu';
 import { colorNumber, eulerQuat, keyOfTarget, setGlow, type Entity, type World } from '@game/engine';
 import { keycap, keycapCss } from './tutorial/keycap';
 import type { Player } from './pmove';
+import type { MoverSystem } from './movers';
 
 type DoorDef = Extract<Entity, { type: 'door' }>;
 
@@ -40,6 +41,8 @@ export class DoorSystem {
   /** The switch the player can use right now (its key), or null. */
   focus: string | null = null;
   private prompt?: { el: HTMLDivElement; label: HTMLSpanElement; text: string };
+  /** Switches can also target a `mover` (toggles it on/off). */
+  movers?: MoverSystem;
 
   constructor(private world: World) {}
 
@@ -50,6 +53,7 @@ export class DoorSystem {
     if (!sw || sw.def.type !== 'switch') return false;
     const doorKey = keyOfTarget(this.focus, sw.def.target);
     const door = this.world.get(doorKey);
+    if (door?.def.type === 'mover') return this.movers?.toggle(doorKey) ?? false;
     if (!door || door.def.type !== 'door') return false;
     const s = this.state(doorKey, door.def);
     s.target = s.target > 0.5 ? 0 : 1;
@@ -58,6 +62,7 @@ export class DoorSystem {
 
   /** Is this door open (or opening)? */
   isOpen(key: string) {
+    if (this.world.get(key)?.def.type === 'mover') return this.movers?.isOn(key) ?? false; // a mover: switched on?
     return (this.doors.get(key)?.target ?? 0) > 0.5;
   }
 
@@ -112,7 +117,11 @@ export class DoorSystem {
     let text = '';
     if (!hidden && this.focus) {
       const sw = this.world.get(this.focus);
-      if (sw?.def.type === 'switch') text = this.isOpen(keyOfTarget(this.focus, sw.def.target)) ? 'Close door' : 'Open door';
+      if (sw?.def.type === 'switch') {
+        const target = keyOfTarget(this.focus, sw.def.target);
+        const on = this.isOpen(target);
+        text = this.world.get(target)?.def.type === 'mover' ? (on ? 'Switch off' : 'Switch on') : on ? 'Close door' : 'Open door';
+      }
     }
     if (!this.prompt) {
       if (!text) return;

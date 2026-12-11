@@ -17,6 +17,8 @@ export interface InspectorCallbacks {
   rampProfile?(id: string): string | undefined;
   /** Turn accel zone `id` into a ramp boost on the nearest surf ramp. Throw to show an error. */
   attachToRamp?(id: string): void;
+  /** Show mover `id`'s targets at trip progress t (0 = start .. 1 = end); 0 puts them back. */
+  previewMover?(id: string, t: number): void;
 }
 
 
@@ -32,6 +34,7 @@ const LABELS: Record<string, string> = {
 
 /** Fields an entity type doesn't use (hidden in the inspector). */
 const UNUSED: Record<string, string[]> = {
+  mover: ['rotation'], // its path is in world axes
   rampBoost: ['position', 'rotation'], // it lives on its ramp: from/to and the viewport handles place it
 };
 
@@ -166,6 +169,7 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
     el.append(row);
   }
   if (def.type === 'rampBoost') el.append(div('ed-hint ok', 'Drag the sphere (start), cone (end) or cube (slide) on the ramp in the viewport.'));
+  if (def.type === 'mover') moverPath(el, def, cb, commit);
 
   // Derived hints
   if (def.type === 'surfRamp' && (def.profile === 'surf' || def.profile === 'oneSided')) {
@@ -180,6 +184,63 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
     );
   }
   el.append(err);
+}
+
+/**
+ * Mover path: one row per stop (offset from where the targets are placed, m), add / remove stops, and a preview
+ * slider that slides the targets along it in the editor.
+ */
+function moverPath(el: HTMLElement, def: Extract<EntityT, { type: 'mover' }>, cb: InspectorCallbacks, commit: (fn: () => void) => void) {
+  const set = (path: number[][]) => commit(() => cb.patch(def.id, { path }));
+  const num = { type: 'number' } as JsonSchema;
+  def.path.forEach((p, i) => {
+    const row = div('ed-row', '');
+    row.append(div('ed-label', i === def.path.length - 1 ? `end (m)` : `stop ${i + 1} (m)`));
+    const field = div('ed-field', '');
+    const inputs = p.map((v) => numberInput(v, num));
+    for (const input of inputs)
+      input.onchange = () => set(def.path.map((q, j) => (j === i ? inputs.map((n) => Number(n.value)) : [...q])));
+    field.append(...inputs);
+    if (def.path.length > 1) {
+      const del = button('×', 'Remove this stop');
+      del.onclick = () => set(def.path.filter((_, j) => j !== i).map((q) => [...q]));
+      field.append(del);
+    }
+    row.append(field);
+    el.append(row);
+  });
+  const ops = div('ed-field', '');
+  const add = button('+ stop', 'Add a stop after the end (4 m further the same way)');
+  add.onclick = () => {
+    const last = def.path[def.path.length - 1];
+    const prev = def.path.length > 1 ? def.path[def.path.length - 2] : [0, 0, 0];
+    const step = last.map((v, k) => v - prev[k]);
+    const len = Math.hypot(...step) || 1;
+    set([...def.path.map((q) => [...q]), last.map((v, k) => Math.round((v + (step[k] / len) * 4) * 100) / 100)]);
+  };
+  ops.append(add);
+  el.append(ops);
+  if (cb.previewMover) {
+    const row = div('ed-row', '');
+    row.append(div('ed-label', 'preview'));
+    const field = div('ed-field', '');
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.min = '0';
+    slider.max = '1';
+    slider.step = '0.01';
+    slider.value = '0';
+    slider.title = 'Slide the targets along the path (editor only; they go back when you let go)';
+    slider.oninput = () => cb.previewMover!(def.id, Number(slider.value));
+    slider.onchange = () => {
+      slider.value = '0';
+      cb.previewMover!(def.id, 0);
+    };
+    field.append(slider);
+    row.append(field);
+    el.append(row);
+  }
+  if (!def.targets.length) el.append(div('ed-hint warn', 'No targets: list the ids it moves in `targets` (or select them, then add a Mover from the palette).'));
 }
 
 function div(cls: string, text: string) {

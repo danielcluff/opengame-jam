@@ -1,0 +1,187 @@
+// Moving geometry (`mover` entities, engine zone/mover.ts): each mover slides its targets (boxes, cylinders, ramps…)
+// along its path, visuals and colliders together (World.setOffset). Runs in the fixed tick, before the player moves:
+//   - the player rides whatever they stand on (moved by the same step);
+//   - geometry that moves into the player pushes them along;
+//   - leaving a moving platform (jumping or walking off) keeps its velocity.
+// On/off: the mover's `active` flags and its switch state (`on`, toggled by a `switch` that targets it).
+
+import { MoverPath, conditionMet, keyOfTarget, moverEase, type MoverDef, type World } from '@game/engine';
+import type { Physics } from '@game/box3d-wasm';
+import type { Player } from './pmove';
+
+interface MoverState {
+  /** The path it was built from (rebuilt when the def changes). */
+  def: MoverDef;
+  path: MoverPath;
+  /** Trip progress 0 (start) .. 1 (end of the path). */
+  u: number;
+  /** pingpong: +1 toward the end, -1 back. */
+  dir: 1 | -1;
+  /** Seconds left to wait at a stop. */
+  wait: number;
+  /** Switch state. */
+  on: boolean;
+  /** Offset now, and its change this tick (m). */
+  offset: [number, number, number];
+  delta: [number, number, number];
+}
+
+type Vec = { x: number; y: number; z: number };
+
+/** Moved further than this in one tick (m): a teleport, not movement. */
+const TELEPORT_STEP = 3;
+
+export class MoverSystem {
+  private movers = new Map<string, MoverState>();
+  /** Target entity key → the mover key moving it (this tick). */
+  private targetOf = new Map<string, string>();
+  /** Velocity of the platform the player stood on last tick (null = not on one), and where they were then. */
+  private ride: Vec | null = null;
+  private rideFrom: Vec = { x: 0, y: 0, z: 0 };
+  /** Off while the editor is open: targets sit where they're placed. */
+  enabled = true;
+
+  constructor(
+    private world: World,
+    private physics: Physics,
+    /** Is a flag set (the game's Flags.has)? */
+    private has: (flag: string) => boolean,
+    /** Collision mask of the player (what can push them). */
+    private mask = 0xffffffff,
+  ) {}
+
+  /** Switch a mover on/off (a `switch` targeting it). */
+  toggle(key: string) {
+    const m = this.world.get(key);
+    if (m?.def.type !== 'mover') return false;
+    const s = this.state(key, m.def);
+    s.on = !s.on;
+    return true;
+  }
+
+  isOn(key: string) {
+    return this.movers.get(key)?.on ?? false;
+  }
+
+  /** Fixed tick, before the player moves. */
+  tick(player: Player, dt: number) {
+    if (!this.enabled) return;
+    this.targetOf.clear();
+    for (const { key, def } of this.world.entities()) {
+      if (def.type !== 'mover') continue;
+      const s = this.state(key, def);
+      const running = s.on && conditionMet(def.active, this.has);
+      this.advance(s, def, running, dt);
+      const [ox, oy, oz] = s.path.offsetAt((def.ease ? moverEase(s.u) : s.u) * s.path.length);
+      s.delta = [ox - s.offset[0], oy - s.offset[1], oz - s.offset[2]];
+      s.offset = [ox, oy, oz];
+      for (const id of def.targets) {
+        const t = keyOfTarget(key, id);
+        this.world.setOffset(t, ox, oy, oz); // no-op unless it changed (or the target was rebuilt)
+        this.targetOf.set(t, key);
+      }
+    }
+    this.movePlayer(player, dt);
+  }
+
+  /** Editor opens / new game: everything back where it's placed, movers start over. */
+  reset() {
+    for (const [key, s] of this.movers) for (const id of s.def.targets) this.world.setOffset(keyOfTarget(key, id), 0, 0, 0);
+    this.movers.clear();
+    this.targetOf.clear();
+    this.ride = null;
+  }
+
+  /** For debugging (`__sandbox.movers.snapshot()`). */
+  snapshot() {
+    return [...this.movers].map(([key, s]) => ({ key, on: s.on, u: s.u, offset: s.offset }));
+  }
+
+  private state(key: string, def: MoverDef): MoverState {
+    let s = this.movers.get(key);
+    if (s && s.def !== def) {
+      // Edited: keep where it is along the trip, new path
+      s.def = def;
+      s.path = new MoverPath(def);
+    }
+    if (!s) {
+      const path = new MoverPath(def);
+      // `once` movers that are already on when first seen (saved flag, zone streaming in) start at the end
+      const u = def.mode === 'once' && def.on && conditionMet(def.active, this.has) ? 1 : 0;
+      const o = path.offsetAt((def.ease ? moverEase(u) : u) * path.length);
+      s = { def, path, u, dir: 1, wait: 0, on: def.on, offset: [...o], delta: [0, 0, 0] };
+      this.movers.set(key, s);
+    }
+    return s;
+  }
+
+  private advance(s: MoverState, def: MoverDef, running: boolean, dt: number) {
+    const trip = s.path.tripTime(def);
+    if (!(trip > 0)) return;
+    const step = dt / trip;
+    if (def.mode === 'once') {
+      s.u = running ? Math.min(1, s.u + step) : Math.max(0, s.u - step);
+      return;
+    }
+    if (!running) return; // stops where it is
+    if (s.wait > 0) {
+      s.wait = Math.max(0, s.wait - dt);
+      return;
+    }
+    if (def.mode === 'loop') {
+      s.u += step;
+      if (s.u >= 1) {
+        s.u = 0; // the end of a loop path is its start
+        s.wait = def.wait;
+      }
+      return;
+    }
+    s.u += step * s.dir;
+    if (s.u >= 1 || s.u <= 0) {
+      s.u = Math.min(1, Math.max(0, s.u));
+      s.dir = s.dir > 0 ? -1 : 1;
+      s.wait = def.wait;
+    }
+  }
+
+  /** Ride the ground, get pushed by what moves into you, keep a platform's speed when leaving it. */
+  private movePlayer(player: Player, dt: number) {
+    const p = player.position;
+    // Left a moving platform last tick (jumped, walked off): carry its velocity
+    const grounded = player.state === 'ground' && player.groundShape >= 0;
+    const groundKey = grounded ? this.world.entityOfShape(player.groundShape) : undefined;
+    const under = groundKey ? this.targetOf.get(groundKey) : undefined;
+    // Teleported since (respawn, travel, scripted run): not a jump off the platform
+    const r = this.rideFrom;
+    if (this.ride && Math.hypot(p.x - r.x, p.y - r.y, p.z - r.z) > TELEPORT_STEP) this.ride = null;
+    if (this.ride && !under) {
+      player.velocity.x += this.ride.x;
+      player.velocity.y += Math.max(0, this.ride.y); // only upward: a jump off a sinking platform is still a full jump
+      player.velocity.z += this.ride.z;
+    }
+    this.ride = null;
+    let moved: string | undefined;
+    if (under) {
+      const d = this.movers.get(under)!.delta;
+      p.x += d[0];
+      p.y += d[1];
+      p.z += d[2];
+      this.ride = { x: d[0] / dt, y: d[1] / dt, z: d[2] / dt };
+      this.rideFrom = { x: p.x, y: p.y, z: p.z };
+      moved = under;
+    }
+    // Pushed: geometry of another mover now overlapping the player moves them by its step
+    if (this.targetOf.size === 0) return;
+    for (const shape of this.physics.overlap(p, player.capsule, this.mask)) {
+      const key = this.world.entityOfShape(shape);
+      const mover = key ? this.targetOf.get(key) : undefined;
+      if (!mover || mover === moved) continue;
+      const d = this.movers.get(mover)!.delta;
+      if (d[0] === 0 && d[1] === 0 && d[2] === 0) continue;
+      p.x += d[0];
+      p.y += d[1];
+      p.z += d[2];
+      moved = mover;
+    }
+  }
+}

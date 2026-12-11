@@ -676,6 +676,38 @@ export const SwitchEntity = v.object({
   openColor: v.optional(Color),
 });
 
+/**
+ * Mover: moves other entities in this zone (`targets`: ids of boxes, cylinders, ramps… anything with a body) together
+ * along `path`, offsets in meters from where they're placed (the start, [0, 0, 0], is implied; world axes, the mover's
+ * rotation is unused). Its position only marks where the path is drawn in the editor. It's on when its `active` flags
+ * hold (unset = always) and its switch state is on (`on` = the state it starts in; a `switch` targeting the mover
+ * toggles it).
+ *   pingpong  moving platform: start → end, wait, back, wait… Stops where it is while off.
+ *   loop      start → … → end → back to the start, around and around. Stops where it is while off.
+ *   once      triggered geometry: goes to the end while on, back to the start while off. Already on when it's first
+ *             seen (a saved flag, a zone streaming in) = starts at the end.
+ * The player rides what they stand on and is pushed by what moves into them. Pads, triggers and pickups don't follow.
+ */
+export const MoverEntity = v.object({
+  ...base,
+  type: v.literal('mover'),
+  targets: v.optional(v.array(v.string()), () => []),
+  path: v.optional(v.pipe(v.array(Vec3), v.minLength(1)), () => [[0, 4, 0]]),
+  mode: v.optional(v.picklist(['pingpong', 'loop', 'once']), 'pingpong'),
+  /** Travel speed (m/s). */
+  speed: v.optional(v.pipe(v.number(), v.gtValue(0)), 4),
+  /** Seconds for one trip along the whole path, overriding `speed` (0 = use speed). */
+  duration: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
+  /** Pause at each end of the path (s). */
+  wait: v.optional(v.pipe(v.number(), v.minValue(0)), 1),
+  /** Ease in and out of each trip (false = constant speed). */
+  ease: v.optional(v.boolean(), true),
+  /** Flags it needs to be on, like `when` (e.g. "collector-bowl-broken"). Unset = always. */
+  active: v.optional(v.pipe(v.string(), v.regex(CONDITION_PATTERN, 'flags separated by spaces, ! = not'))),
+  /** Starts switched on. A `switch` whose target is this mover toggles it. */
+  on: v.optional(v.boolean(), true),
+});
+
 export const Entity = v.variant('type', [
   BoxEntity,
   CylinderEntity,
@@ -705,6 +737,7 @@ export const Entity = v.variant('type', [
   GateEntity,
   DoorEntity,
   SwitchEntity,
+  MoverEntity,
 ]);
 export type Entity = v.InferOutput<typeof Entity>;
 export type EntityInput = v.InferInput<typeof Entity>;

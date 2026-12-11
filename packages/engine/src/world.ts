@@ -408,6 +408,12 @@ export class World implements ZoneSet {
     this.zones.get(key.slice(0, slash))?.setDoor(key.slice(slash + 1), t);
   }
 
+  /** Offset an entity from where it's placed, by entity key (see ZoneRuntime.setOffset). */
+  setOffset(key: string, x: number, y: number, z: number) {
+    const slash = key.indexOf('/');
+    this.zones.get(key.slice(0, slash))?.setOffset(key.slice(slash + 1), x, y, z);
+  }
+
   /** Break a crate by entity key (see ZoneRuntime.breakEntity). */
   breakEntity(key: string) {
     const slash = key.indexOf('/');

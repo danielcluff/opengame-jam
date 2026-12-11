@@ -1,6 +1,7 @@
 export * from './pmove';
 export * from './pads';
 export * from './doors';
+export * from './movers';
 export * from './checkpoints';
 export * from './flags';
 export * from './camera';

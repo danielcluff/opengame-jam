@@ -11,6 +11,7 @@ export * from './render/glass';
 export * from './zone/water';
 export * from './zone/union';
 export * from './zone/terrain';
+export * from './zone/mover';
 export * from './render/atmosphere';
 export * from './zone/portal';
 export * from './render/portals';

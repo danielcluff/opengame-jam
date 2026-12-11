@@ -5,6 +5,7 @@ import { BodyType, type Physics } from '@game/box3d-wasm';
 import { buildSurfRamp } from './curve';
 import { buildRampBoost, sharedBoostSurface, type RampBoostVolume } from './rampBoost';
 import { buildTerrain } from './terrain';
+import { MoverPath } from './mover';
 import { FLAG_PATTERN } from './conditions';
 import { LineSegments2 } from 'three/addons/lines/webgpu/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
@@ -162,6 +163,8 @@ export function cylinderGeometry(radius: number, innerRadius: number, height: nu
 
 /** Closed door panels overlap by this much in the middle (no light through the seam). */
 const DOOR_OVERLAP = 0.02;
+/** Editor color of `mover` markers and paths. */
+const MOVER_COLOR = 0xffaa22;
 
 type JumpPadDef = Extract<Entity, { type: 'jumpPad' }>;
 
@@ -778,6 +781,25 @@ export class ZoneRuntime {
     inst.object.userData.doorT = t;
   }
 
+  /**
+   * Move an entity away from where it's placed by an offset (m, world axes), visuals and collider together (`mover`
+   * entities). Kept on the object (userData.moverOffset); a rebuild (edit) goes back to the authored position, so
+   * callers re-apply it when the object changes.
+   */
+  setOffset(id: string, x: number, y: number, z: number) {
+    const inst = this.entities.get(id);
+    if (!inst) return;
+    const o = inst.object.userData.moverOffset as [number, number, number] | undefined;
+    if (o ? o[0] === x && o[1] === y && o[2] === z : x === 0 && y === 0 && z === 0) return;
+    inst.object.userData.moverOffset = [x, y, z];
+    const [px, py, pz] = inst.def.position;
+    inst.object.position.set(px + x, py + y, pz + z);
+    if (inst.body !== undefined) {
+      const q = inst.object.quaternion;
+      this.physics.setTransform(inst.body, { x: px + x, y: py + y, z: pz + z }, { x: q.x, y: q.y, z: q.z, w: q.w });
+    }
+  }
+
   /** Rebuild broken crates at their authored transforms. */
   restoreBroken() {
     for (const inst of [...this.entities.values()]) if (inst.broken) this.swap(inst.def.id, inst.def);
@@ -1156,6 +1178,26 @@ export class ZoneRuntime {
         group.userData.editorOnly = true;
         group.visible = this._editorView;
         return { def, object: place(group), shapes: [] };
+      }
+      case 'mover': {
+        // Editor-only: a diamond at its position and its path (world axes, so the group isn't rotated)
+        const path = new MoverPath(def);
+        const group = new THREE.Group();
+        const line = cachedMat('moverLine', () => new THREE.LineBasicMaterial({ color: MOVER_COLOR, toneMapped: false }));
+        const pts = path.points.map((p) => new THREE.Vector3(...p));
+        group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), line));
+        const diamond = new THREE.OctahedronGeometry(0.6);
+        const mark = cachedMat('moverMark', () => new THREE.MeshBasicMaterial({ color: MOVER_COLOR, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }));
+        group.add(new THREE.Mesh(diamond, mark));
+        for (const p of pts.slice(1)) {
+          const stop = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.OctahedronGeometry(0.35)), line);
+          stop.position.copy(p);
+          group.add(stop);
+        }
+        group.userData.editorOnly = true;
+        group.visible = this._editorView;
+        place(group).quaternion.identity();
+        return { def, object: group, shapes: [] };
       }
       case 'spawn': {
         const group = new THREE.Group();
