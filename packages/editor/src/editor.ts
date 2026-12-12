@@ -12,6 +12,7 @@ import { conditionMet, MoverPath, moverEase, BossKind, bossNames, DEFAULT_SKY, S
 import { deleteDraft, fetchZoneFile, readDrafts, writeDraft } from './drafts';
 import { CurveTool } from './curve-tool';
 import { createEnemyDrawer, createBossDrawer, type EnemyEditorHost, type BossEditorHost } from './enemy-drawer';
+import { Ghosts } from './ghosts';
 import { Gizmo } from './gizmo';
 import { ResizeHandles } from './resize';
 import { RampBoostHandles, boostCenter, rampDistanceUnderRay } from './ramp-boost-tool';
@@ -83,7 +84,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
 ];
 const HELP =
   'RMB drag look (or \\ toggles look) · WASD fly, Space up, Shift down (wheel = speed) · LMB select (⌘/Ctrl/Shift-click adds; Shift-click a range in the list) · drag arrows/squares to move, arcs to rotate, white face cubes to resize (Alt = both sides; Ctrl = no snap) · F focus · ' +
-  'N draw curve points · End snap to ground · Del delete · ⌘D duplicate (Alt-drag gizmo = drop a copy) · ⌘G group / ⇧⌘G ungroup · ⌘Z / ⇧⌘Z undo/redo · ⌘S save · P play here · ` close';
+  'N draw curve points · End snap to ground · H ghost (outline only, click-through; Alt-H shows all) · Del delete · ⌘D duplicate (Alt-drag gizmo = drop a copy) · ⌘G group / ⇧⌘G ungroup · ⌘Z / ⇧⌘Z undo/redo · ⌘S save · P play here · ` close';
 
 const VIEW_DISTANCE_SCALE = 4;
 const DEFAULT_LOAD_RANGE = 250;
@@ -170,6 +171,8 @@ export class Editor {
   private groupBox = new THREE.Box3Helper(new THREE.Box3(), 0x00ffff);
   private groupDrag: { pivot: THREE.Vector3; members: { id: string; def: Entity; pos: THREE.Vector3; quat: THREE.Quaternion }[] } | null = null;
   private expandedGroups = new Set<string>();
+  /** Editor-only: entities drawn as an outline only, clicks go through (H, eye in the outliner). */
+  private ghosts = new Ghosts();
   private selBox = new THREE.BoxHelper(new THREE.Object3D(), 0x00ffff);
   /** One box per entity of a multi-selection (the union box is groupBox). */
   private multiBoxes: THREE.BoxHelper[] = [];
@@ -371,6 +374,7 @@ export class Editor {
     this.resize.root.visible = false;
     this.boostTool.root.visible = false;
     this.selBox.visible = false;
+    this.ghosts.sync(this.allZones(), false);
     this.host.onOpenChange?.(false);
     this.persist();
   }
@@ -413,6 +417,7 @@ export class Editor {
     this.resize.update();
     this.boostTool.update();
     if (this.selBox.visible) this.selBox.update();
+    this.ghosts.sync(this.allZones(), true);
     this.persistT += dt;
     if (this.persistT > 1) {
       this.persistT = 0;
@@ -1587,6 +1592,7 @@ export class Editor {
       // An entity in another loaded zone: edit that zone
       const owner = zones.find((z) => z.entities.get(id)?.object === o);
       if (owner?.entities.get(id)?.hidden) continue; // not in the previewed difficulty
+      if (owner && this.ghosts.has(owner.id, id)) continue; // ghosted: click through
       if (owner && owner !== this.host.zone() && this.host.setEditZone) {
         this.host.setEditZone(owner.id);
         this.toast(`Editing zone ${owner.id}`);
@@ -1647,6 +1653,7 @@ export class Editor {
     } else if (e.code === 'KeyF') this.focusSelected();
     else if (e.code === 'KeyP') this.playHere();
     else if (e.code === 'End') this.snapToGround();
+    else if (e.code === 'KeyH' && !mod) this.ghostSelected(e.altKey);
     else if (e.code === 'Delete' || e.code === 'Backspace') this.deleteSelected();
     else if (e.code === 'Escape') {
       if (this.picking) {
@@ -1853,6 +1860,42 @@ export class Editor {
     addEventListener('resize', () => this.placeInspector());
   }
 
+  /** Outliner eye: ghost / show these entities (edited zone). */
+  private eye(ids: string[]) {
+    const zone = this.host.zone().id;
+    const ghosted = ids.every((id) => this.ghosts.has(zone, id));
+    const eye = document.createElement('span');
+    eye.className = 'eye' + (ghosted ? ' off' : '');
+    eye.textContent = ghosted ? '◌' : '●';
+    eye.title = ghosted ? 'Ghosted (editor only): outline, clicks go through. Click to show' : 'Ghost in the editor: outline only, clicks go through (H)';
+    eye.onclick = (e) => {
+      e.stopPropagation();
+      this.ghosts.toggle(zone, ids);
+      this.refreshList();
+      this.persist();
+    };
+    eye.ondblclick = (e) => e.stopPropagation();
+    return eye;
+  }
+
+  /** H: ghost / show the selection; Alt-H: show everything ghosted in the edited zone. */
+  private ghostSelected(showAll: boolean) {
+    const zone = this.host.zone().id;
+    if (showAll) {
+      this.ghosts.clear(zone);
+      this.toast('Showing all');
+    } else {
+      const ids = this.selectedIds();
+      if (!ids.length) return this.toast('Select something to ghost (Alt-H shows all)');
+      const on = this.ghosts.toggle(zone, ids);
+      // Ghosted things can't be clicked, so leave them out of the selection
+      if (on) this.select(null);
+      this.toast(on ? `Ghosted ${ids.length} (outline only, click-through) · H on its row's eye or Alt-H to show` : `Showing ${ids.length}`);
+    }
+    this.refreshList();
+    this.persist();
+  }
+
   private refreshList() {
     if (!this.active) return;
     const q = this.ui.filter.value.toLowerCase();
@@ -1870,6 +1913,8 @@ export class Editor {
       row.innerHTML = `<span class="t"></span><span class="n"></span>`;
       (row.firstChild as HTMLElement).textContent = def.type;
       (row.lastChild as HTMLElement).textContent = def.name ? `${def.id} · ${def.name}` : def.id;
+      row.append(this.eye([def.id]));
+      if (this.ghosts.has(zone.id, def.id)) row.classList.add('ed-ghost');
       row.onclick = (e) => {
         if (e.shiftKey) this.selectRange(def.id, e.metaKey || e.ctrlKey);
         else if (e.metaKey || e.ctrlKey) this.toggleSelect([def.id]);
@@ -1912,6 +1957,8 @@ export class Editor {
       (head.children[0] as HTMLElement).textContent = open ? '▾' : '▸';
       (head.children[1] as HTMLElement).textContent = name;
       (head.children[2] as HTMLElement).textContent = String(members.length);
+      head.append(this.eye(members.map((m) => m.id)));
+      if (members.every((m) => this.ghosts.has(zone.id, m.id))) head.classList.add('ed-ghost');
       (head.children[0] as HTMLElement).onclick = (e) => {
         e.stopPropagation();
         if (open) this.expandedGroups.delete(name);
@@ -2302,6 +2349,7 @@ export class Editor {
           selectedGroup: this.selectedGroup,
           multi: this.multi,
           expandedGroups: [...this.expandedGroups],
+          ghosts: [...this.ghosts.keys],
           slopeView: this.slopes.enabled,
           preview: this.preview,
           loadRange: this.loadRange,
@@ -2327,6 +2375,7 @@ export class Editor {
       this.selectedGroup = s.selectedGroup ?? null;
       this.multi = Array.isArray(s.multi) && s.multi.length > 1 ? s.multi : [];
       this.expandedGroups = new Set(s.expandedGroups ?? []);
+      for (const k of s.ghosts ?? []) if (typeof k === 'string') this.ghosts.keys.add(k);
       this.slopes.enabled = Boolean(s.slopeView);
       if (s.preview === 'normal' || s.preview === 'hard') this.preview = s.preview;
       if (typeof s.loadRange === 'number' && s.loadRange > 0) this.loadRange = s.loadRange;

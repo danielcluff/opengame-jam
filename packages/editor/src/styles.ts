@@ -49,6 +49,11 @@ export const css = `
 .ed-hint.warn { border-color: #fa0; color: #fc8; }
 .ed-dirty { color: #fa0; }
 .ed-item.ed-hidden { opacity: 0.4; font-style: italic; }
+.ed-item .n { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.ed-item .eye { flex: none; width: 14px; text-align: center; color: #3a6070; cursor: pointer; font-size: 10px; }
+.ed-item:hover .eye { color: #0ff; }
+.ed-item .eye.off { color: #7fd8ff; }
+.ed-item.ed-ghost .n, .ed-item.ed-ghost .t { opacity: 0.45; }
 .ed-toast { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); padding: 4px 10px; pointer-events: none; transition: opacity 0.3s; }
 .ed-root.picking ~ canvas, .ed-picking canvas { cursor: crosshair; }
 `;
