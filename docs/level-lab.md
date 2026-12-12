@@ -87,6 +87,11 @@ full Quake and Jedi Knight longplays.
 | 58 | Corkscrew | CS surf | A two-sided surf ramp spiraling two turns (29 m) down around a tower. A chute drops you onto a straight lead-in on the ridge; a runout and finish at the bottom. |
 | 59 | Waterslide | JK Sulon flumes | A skate halfpipe snaking 17 m downhill through four bends, launching you into a long pool; steps out on the far side. |
 | 60 | Fortify | Quake: the arena as a weapon | Walking in rebuilds the arena: seven cover blocks rise out of the floor, the gate slams, crawlers and drones arrive, health appears in the corners. |
+| 61 | Pad Chain | Quake jump pads | Each pad lands you on the next: one step rides you up five ledges to the top. A side pad on ledge 2 detours to an armor perch and back into the chain. |
+| 62 | Flood Room | Quake water levels | Drop into a sealed room; the valve floods it to 6.8 m and you swim up to the door near the ceiling. **Known issue:** water that starts hidden by a flag never fills when the flag turns on (`ZoneRuntime.swap` doesn't set `waterDirty`), so the flood doesn't appear yet. |
+| 63 | Shaft Climb | Moving platforms | Fifteen platforms stacked 1.3 m apart up a shaft, each sliding across at its own tempo. Hop up the stack to the top ledge. |
+| 64 | Bigger Inside | Portals | A 6 m hut whose front door opens into a 60 m hall 90 m away; the hall's far door lets you out of the hut's back. |
+| 65 | Ski Jump | Physics | A frictionless in-run, a kicker, a ~22 m flight over a chasm onto a skate landing hill and outrun. |
 
 Portal notes from building 34/35: a link may lead back into its own zone (the renderer now draws the zone in such
 views and hides the exit's own panel), and keep the space behind each exit portal empty: a view can show what's

@@ -25,7 +25,7 @@ function teleporter(id: string, name: string, position: Vec3, target: string, co
 
 // Selector deck: rows of 5 numbered gates, one row per 5 bays.
 entities.push(
-  deck('selector-deck', OX, 0, OZ - 38, 70, 108, dark),
+  deck('selector-deck', OX, 0, OZ - 44, 70, 120, dark),
   { id: 'spawn', type: 'spawn', position: [OX, 0.06, OZ + 10] },
   { id: 'selector-checkpoint', type: 'checkpoint', position: [OX, 1, OZ + 6], size: [16, 4, 10], spawn: 'spawn' },
   { id: 'fall-reset', type: 'killPlane', position: [OX, -60, OZ - 1200], size: [3000, 4000] },
@@ -510,14 +510,14 @@ define(30, 'Moat Keep', (b) => {
 });
 
 /** A walkable ramp (box) from (x, y0, z0) up or down to (x, y1, z1) along Z, top surface on that line. */
-function ramp(b: Bay, key: string, x: number, y0: number, z0: number, y1: number, z1: number, width: number, tint = gray) {
+function ramp(b: Bay, key: string, x: number, y0: number, z0: number, y1: number, z1: number, width: number, tint = gray, extra: Partial<EntityInput> = {}) {
   const depth = 0.6;
   const run = z0 - z1;
   const len = Math.hypot(run, y1 - y0);
   const a = Math.atan2(y1 - y0, run);
   const cy = (y0 + y1) / 2 - (Math.cos(a) * depth) / 2;
   const cz = (z0 + z1) / 2 - (Math.sin(a) * depth) / 2 * Math.sign(run);
-  b.box(key, [x, cy, cz], [width, depth, len], tint, { rotation: [(a * 180) / Math.PI * Math.sign(run), 0, 0] } as Partial<EntityInput>);
+  b.box(key, [x, cy, cz], [width, depth, len], tint, { rotation: [(a * 180) / Math.PI * Math.sign(run), 0, 0], ...extra } as Partial<EntityInput>);
 }
 
 /** A rectangular frame around a portal opening (posts and lintel), facing along `yaw`. */
@@ -1427,6 +1427,121 @@ define(60, 'Fortify', (b) => {
   b.end(0, 0, cz - 33, 10, 10);
   b.trigger('rearm', fight, [0, 1, 6], [10, 2, 8], false);
 });
+
+// 61 Pad Chain (Quake's jump pads as a pinball: each landing is on the next pad, so one step in rides you to the top)
+define(61, 'Pad Chain', (b) => {
+  const z0 = -16;
+  const ledges: Vec3[] = [[0, 0, z0], [-7, 5, z0 - 8], [7, 10, z0 - 14], [-7, 15, z0 - 20], [7, 20, z0 - 26], [0, 25, z0 - 34]];
+  b.floor('approach', 0, 0, -10, 6, 8);
+  ledges.forEach(([x, y, z], i) => {
+    b.floor(`ledge-${i}`, x, y, z, 4, 4, i % 2 ? steel : gray, y + 1);
+    if (i < ledges.length - 1) {
+      const [nx, ny, nz] = ledges[i + 1];
+      b.add({ id: `pad-${i}`, type: 'jumpPad', position: [x, y + 0.04, z], radius: 1.1, target: b.at([nx, ny + 0.06, nz]), apex: 2.5, guided: true, color: i % 2 ? palette[0] : palette[2] });
+    }
+  });
+  // Ledge 2 has a second pad off to the side: a detour to an armor perch and back into the chain.
+  b.floor('perch', 16, 13, z0 - 14, 4, 4, steel, 14);
+  b.add({ id: 'detour', type: 'jumpPad', position: [8.4, 10.04, z0 - 12.6], radius: 0.6, target: b.at([16, 13.06, z0 - 14]), apex: 1.5, guided: true, color: palette[1] });
+  b.pickup('perch-armor', 'armor', [16, 13.5, z0 - 15]);
+  b.add({ id: 'perch-return', type: 'jumpPad', position: [16, 13.04, z0 - 13], radius: 0.7, target: b.at([-7, 15.06, z0 - 20]), apex: 3, guided: true, color: palette[1] });
+  b.end(0, 25, z0 - 43, 8, 10);
+  b.add({ id: 'floor-glow', type: 'box', position: [0, -2, z0 - 18], size: [30, 0.5, 50], color: dark });
+  b.add({ id: 'pit', type: 'killPlane', position: [0, -1, z0 - 18], size: [30, 50] });
+});
+
+// 62 Flood Room (Quake's water levels: open the valve and the room fills, carrying you up to the door near the ceiling)
+define(62, 'Flood Room', (b) => {
+  const cz = -24;
+  const flooded = b.flag('flooded');
+  // You drop in from a walkway at the top of the walls: the room has no door at the bottom for the water to leak out of.
+  b.floor('walkway', 0, 10, -11, 4, 10, steel);
+  b.floor('room', 0, 0, cz, 18, 18, gray);
+  b.wall('room-w', -9.5, cz + 9.5, -9.5, cz - 9.5, 0, 10, 1, steel);
+  b.wall('room-e', 9.5, cz + 9.5, 9.5, cz - 9.5, 0, 10, 1, steel);
+  b.wall('room-s', -9, cz + 9.5, 9, cz + 9.5, 0, 10, 1, steel);
+  holedWall(b, 'room-n', 'x', cz - 9.5, -9, 9, 0, 10, [[4, 3, 6.9, 3]], steel);
+  b.switchPost('valve', -6, 0, cz - 6, 0, '', 'Open the valve', { flag: flooded } as Partial<EntityInput>);
+  b.add({ id: 'flood', type: 'water', position: [0, 6.8, cz], maxRadius: 14, cell: 1, when: flooded } as EntityInput);
+  b.floor('high-ledge', 4, 6.6, cz - 7.5, 6, 3, steel);
+  for (let k = 1; k <= 3; k++) b.strip(`level-${k}`, [0, k * 2.2, cz - 8.95], [18, 0.12, 0.1], b.color, 1.6);
+  b.floor('out-hall', 4, 6.9, cz - 15, 3, 10);
+  b.end(4, 6.9, cz - 25, 8, 10);
+  b.trigger('rearm', flooded, [0, 11, 6], [10, 2, 8], false);
+}, 10, 8);
+
+// 63 Shaft Climb (moving platforms stacked up a shaft, each sliding across at its own pace; hop up the stack)
+define(63, 'Shaft Climb', (b) => {
+  const cz = -22;
+  const n = 15;
+  const step = 1.3;
+  b.floor('hall', 0, 0, -10.5, 4, 9);
+  b.floor('bottom', 0, 0, cz, 14, 14, dark);
+  b.wall('shaft-w', -7.5, cz + 7.5, -7.5, cz - 7.5, 0, n * step + 6, 1, dark);
+  b.wall('shaft-e', 7.5, cz + 7.5, 7.5, cz - 7.5, 0, n * step + 6, 1, dark);
+  b.wall('shaft-n', -7, cz - 7.5, 7, cz - 7.5, 0, n * step + 1.2, 1, dark);
+  b.floor('top-ledge', 0, n * step + 1.2, cz - 5.75, 14, 2.5, steel);
+  holedWall(b, 'shaft-s', 'x', cz + 7.5, -8, 8, 0, n * step + 6, [[0, 3, 0, 3]], dark);
+  for (let i = 1; i <= n; i++) {
+    const y = i * step;
+    const alongX = i % 2 === 1;
+    const lane = ((i >> 1) % 2 ? 1 : -1) * 2.2;
+    const pos: Vec3 = alongX ? [-4, y, cz + lane] : [lane, y, cz - 4];
+    b.floor(`step-${i}`, pos[0], y, pos[2], 3, 3, i % 3 === 0 ? orange : steel, 0.4);
+    b.mover(`step-${i}-slide`, [`step-${i}`], pos, [alongX ? [8, 0, 0] : [0, 0, 8]], { duration: 2 + (i % 4) * 0.6, wait: 0.5, ease: true });
+  }
+  b.floor('top', 0, n * step + 1.2, cz - 10, 14, 5, steel);
+  b.end(0, n * step + 1.2, cz - 17.5, 8, 10);
+});
+
+// 64 Bigger Inside (a hut whose front door leads into a long hall elsewhere, whose far door leads out of the hut's back)
+define(64, 'Bigger Inside', (b) => {
+  const hz = -20;
+  b.floor('path', 0, 0, -11.5, 4, 11);
+  b.floor('hut-floor', 0, 0, hz, 7, 6, gray);
+  b.wall('hut-w', -3.5, hz + 3, -3.5, hz - 3, 0, 4, 1, steel);
+  b.wall('hut-e', 3.5, hz + 3, 3.5, hz - 3, 0, 4, 1, steel);
+  holedWall(b, 'hut-front', 'x', hz + 3, -4, 4, 0, 4, [[0, 3, 0, 3]], steel);
+  holedWall(b, 'hut-back', 'x', hz - 3, -4, 4, 0, 4, [[0, 3, 0, 3]], steel);
+  b.box('hut-roof', [0, 4.25, hz], [8, 0.5, 7], dark);
+  b.strip('hut-sign', [0, 3.7, hz + 3.55], [3, 0.25, 0.05], b.color, 2);
+  // The hall: 90 m east, 60 m long, with its own end walls shaped like the hut's.
+  const hx = 90;
+  const h0 = -30;
+  const L = 60;
+  b.floor('hall', hx, 0, h0 - L / 2, 12, L, gray);
+  b.wall('hall-w', hx - 6.5, h0, hx - 6.5, h0 - L, 0, 7, 1, steel);
+  b.wall('hall-e', hx + 6.5, h0, hx + 6.5, h0 - L, 0, 7, 1, steel);
+  holedWall(b, 'hall-s', 'x', h0, hx - 7, hx + 7, 0, 7, [[hx, 3, 0, 3]], steel);
+  holedWall(b, 'hall-n', 'x', h0 - L, hx - 7, hx + 7, 0, 7, [[hx, 3, 0, 3]], steel);
+  for (let k = 0; k < 5; k++) {
+    for (const sx of [-1, 1]) b.add({ id: `column-${k}-${sx > 0 ? 'e' : 'w'}`, type: 'cylinder', position: [hx + sx * 4, 3.5, h0 - 8 - k * 11], radius: 0.6, height: 7, color: dark });
+    b.strip(`hall-band-${k}`, [hx, 0.02, h0 - 8 - k * 11], [12, 0.04, 0.4], b.color, 1.2);
+  }
+  b.enemy('hall-spider', 'spider', [hx, 0.05, h0 - 30]);
+  b.pickup('hall-mega', 'megaHealth', [hx, 0.5, h0 - 52]);
+  const door = (key: string, at: Vec3, target: string) => b.add({ id: key, type: 'portal', position: at, size: [3, 3], target: b.ref(target), viewDistance: 70 });
+  door('hut-in', [0, 1.5, hz + 3], 'hall-in');
+  door('hall-in', [hx, 1.5, h0], 'hut-in');
+  door('hall-out', [hx, 1.5, h0 - L], 'hut-out');
+  door('hut-out', [0, 1.5, hz - 3], 'hall-out');
+  b.floor('back-path', 0, 0, hz - 8, 4, 10);
+  b.end(0, 0, hz - 18, 8, 10);
+});
+
+// 65 Ski Jump (a frictionless in-run, a kicker, a long flight over a chasm to a landing slope)
+define(65, 'Ski Jump', (b) => {
+  ramp(b, 'in-run', 0, 30, -6, 12, -44, 6, steel, { surface: 'skate' } as Partial<EntityInput>);
+  ramp(b, 'kicker', 0, 12, -44, 13.6, -50, 6, orange, { surface: 'skate' } as Partial<EntityInput>);
+  b.strip('kicker-lip', [0, 13.7, -50], [6, 0.08, 0.3], hot, 2);
+  // The landing hill sits under the measured flight (about 20 m/s off the lip): touch down around 10-20 m out.
+  ramp(b, 'landing', 0, 11, -56, -6, -100, 10, gray, { surface: 'skate' } as Partial<EntityInput>);
+  for (let k = 1; k <= 4; k++) b.strip(`distance-${k}`, [0, 11 - (k * 8 * 17) / 44 + 0.35, -56 - k * 8], [10, 0.05, 0.3], b.color, 1.2);
+  b.floor('outrun', 0, -6, -115, 12, 30, gray);
+  b.end(0, -6, -135, 12, 10);
+  b.add({ id: 'chasm', type: 'killPlane', position: [0, -9, -70], size: [40, 80] });
+  b.floor('chasm-glow', 0, -10, -70, 40, 80, dark, 0.5);
+}, 30, 6);
 
 for (const [number, name, build, startY, entryWidth] of bays) build(bay(number, name, startY, entryWidth));
 

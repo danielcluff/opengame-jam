@@ -19,8 +19,8 @@
     {
       "id": "selector-deck",
       "type": "box",
-      "position": [2000, -0.35, -38],
-      "size": [70, 0.7, 108],
+      "position": [2000, -0.35, -44],
+      "size": [70, 0.7, 120],
       "color": "#4b4f60"
     },
     {
@@ -18860,6 +18860,2051 @@
       "flag": "lab60-fight",
       "value": false,
       "size": [10, 2, 8]
+    },
+    {
+      "id": "select-61",
+      "name": "61 Pad Chain",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [1976, 0, -96],
+      "target": "61-entry",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "number-61-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.49, 0.022, -93.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-61-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.85, 0.022, -92.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-61-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.49, 0.022, -92.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-61-0-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.13, 0.022, -92.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-61-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.13, 0.022, -93.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-61-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.49, 0.022, -93],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-61-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.87, 0.022, -93.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-61-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.87, 0.022, -92.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "61-start-deck",
+      "group": "61 Pad Chain",
+      "type": "box",
+      "position": [1480, -0.35, -2696],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "61-entry",
+      "name": "61 Pad Chain",
+      "group": "61 Pad Chain",
+      "type": "teleporter",
+      "position": [1480, 0, -2694],
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "61-leave",
+      "name": "Leave bay",
+      "group": "61 Pad Chain",
+      "type": "teleporter",
+      "position": [1480, 0, -2689],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "61-retry",
+      "group": "61 Pad Chain",
+      "type": "checkpointSpawn",
+      "position": [1480, 0.06, -2694]
+    },
+    {
+      "id": "61-checkpoint",
+      "group": "61 Pad Chain",
+      "type": "checkpoint",
+      "position": [1480, 1, -2695],
+      "spawn": "61-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "61-approach",
+      "group": "61 Pad Chain",
+      "type": "box",
+      "position": [1480, -0.35, -2710],
+      "size": [6, 0.7, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "61-ledge-0",
+      "group": "61 Pad Chain",
+      "type": "box",
+      "position": [1480, -0.5, -2716],
+      "size": [4, 1, 4],
+      "color": "#747888"
+    },
+    {
+      "id": "61-pad-0",
+      "group": "61 Pad Chain",
+      "type": "jumpPad",
+      "position": [1480, 0.04, -2716],
+      "radius": 1.1,
+      "target": [1473, 5.06, -2724],
+      "apex": 2.5,
+      "guided": true,
+      "color": "#ffb347"
+    },
+    {
+      "id": "61-ledge-1",
+      "group": "61 Pad Chain",
+      "type": "box",
+      "position": [1473, 2, -2724],
+      "size": [4, 6, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "61-pad-1",
+      "group": "61 Pad Chain",
+      "type": "jumpPad",
+      "position": [1473, 5.04, -2724],
+      "radius": 1.1,
+      "target": [1487, 10.06, -2730],
+      "apex": 2.5,
+      "guided": true,
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "61-ledge-2",
+      "group": "61 Pad Chain",
+      "type": "box",
+      "position": [1487, 4.5, -2730],
+      "size": [4, 11, 4],
+      "color": "#747888"
+    },
+    {
+      "id": "61-pad-2",
+      "group": "61 Pad Chain",
+      "type": "jumpPad",
+      "position": [1487, 10.04, -2730],
+      "radius": 1.1,
+      "target": [1473, 15.06, -2736],
+      "apex": 2.5,
+      "guided": true,
+      "color": "#ffb347"
+    },
+    {
+      "id": "61-ledge-3",
+      "group": "61 Pad Chain",
+      "type": "box",
+      "position": [1473, 7, -2736],
+      "size": [4, 16, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "61-pad-3",
+      "group": "61 Pad Chain",
+      "type": "jumpPad",
+      "position": [1473, 15.04, -2736],
+      "radius": 1.1,
+      "target": [1487, 20.06, -2742],
+      "apex": 2.5,
+      "guided": true,
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "61-ledge-4",
+      "group": "61 Pad Chain",
+      "type": "box",
+      "position": [1487, 9.5, -2742],
+      "size": [4, 21, 4],
+      "color": "#747888"
+    },
+    {
+      "id": "61-pad-4",
+      "group": "61 Pad Chain",
+      "type": "jumpPad",
+      "position": [1487, 20.04, -2742],
+      "radius": 1.1,
+      "target": [1480, 25.06, -2750],
+      "apex": 2.5,
+      "guided": true,
+      "color": "#ffb347"
+    },
+    {
+      "id": "61-ledge-5",
+      "group": "61 Pad Chain",
+      "type": "box",
+      "position": [1480, 12, -2750],
+      "size": [4, 26, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "61-perch",
+      "group": "61 Pad Chain",
+      "type": "box",
+      "position": [1496, 6, -2730],
+      "size": [4, 14, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "61-detour",
+      "group": "61 Pad Chain",
+      "type": "jumpPad",
+      "position": [1488.4, 10.04, -2728.6],
+      "radius": 0.6,
+      "target": [1496, 13.06, -2730],
+      "apex": 1.5,
+      "guided": true,
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "61-perch-armor",
+      "group": "61 Pad Chain",
+      "type": "pickup",
+      "position": [1496, 13.5, -2731],
+      "item": "armor"
+    },
+    {
+      "id": "61-perch-return",
+      "group": "61 Pad Chain",
+      "type": "jumpPad",
+      "position": [1496, 13.04, -2729],
+      "radius": 0.7,
+      "target": [1473, 15.06, -2736],
+      "apex": 3,
+      "guided": true,
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "61-runout",
+      "group": "61 Pad Chain",
+      "type": "box",
+      "position": [1480, 24.65, -2759],
+      "size": [8, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "61-finish",
+      "name": "Return to selector",
+      "group": "61 Pad Chain",
+      "type": "teleporter",
+      "position": [1480, 25, -2761.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "61-floor-glow",
+      "group": "61 Pad Chain",
+      "type": "box",
+      "position": [1480, -2, -2734],
+      "size": [30, 0.5, 50],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "61-pit",
+      "group": "61 Pad Chain",
+      "type": "killPlane",
+      "position": [1480, -1, -2734],
+      "size": [30, 50]
+    },
+    {
+      "id": "select-62",
+      "name": "62 Flood Room",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [1988, 0, -96],
+      "target": "62-entry",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "number-62-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.49, 0.022, -93.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-62-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.85, 0.022, -92.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-62-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.49, 0.022, -92.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-62-0-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.13, 0.022, -92.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-62-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.13, 0.022, -93.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-62-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.49, 0.022, -93],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-62-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.51, 0.022, -93.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-62-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.87, 0.022, -93.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-62-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.51, 0.022, -92.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-62-1-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.15, 0.022, -92.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-62-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.51, 0.022, -93],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "62-start-deck",
+      "group": "62 Flood Room",
+      "type": "box",
+      "position": [1740, 9.65, -2696],
+      "size": [8, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "62-entry",
+      "name": "62 Flood Room",
+      "group": "62 Flood Room",
+      "type": "teleporter",
+      "position": [1740, 10, -2694],
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "62-leave",
+      "name": "Leave bay",
+      "group": "62 Flood Room",
+      "type": "teleporter",
+      "position": [1740, 10, -2689],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "62-retry",
+      "group": "62 Flood Room",
+      "type": "checkpointSpawn",
+      "position": [1740, 10.06, -2694]
+    },
+    {
+      "id": "62-checkpoint",
+      "group": "62 Flood Room",
+      "type": "checkpoint",
+      "position": [1740, 11, -2695],
+      "spawn": "62-retry",
+      "size": [8, 4, 13]
+    },
+    {
+      "id": "62-walkway",
+      "group": "62 Flood Room",
+      "type": "box",
+      "position": [1740, 9.65, -2711],
+      "size": [4, 0.7, 10],
+      "color": "#5d6478"
+    },
+    {
+      "id": "62-room",
+      "group": "62 Flood Room",
+      "type": "box",
+      "position": [1740, -0.35, -2724],
+      "size": [18, 0.7, 18],
+      "color": "#747888"
+    },
+    {
+      "id": "62-room-w",
+      "group": "62 Flood Room",
+      "type": "box",
+      "position": [1730.5, 5, -2724],
+      "size": [1, 10, 19],
+      "color": "#5d6478"
+    },
+    {
+      "id": "62-room-e",
+      "group": "62 Flood Room",
+      "type": "box",
+      "position": [1749.5, 5, -2724],
+      "size": [1, 10, 19],
+      "color": "#5d6478"
+    },
+    {
+      "id": "62-room-s",
+      "group": "62 Flood Room",
+      "type": "box",
+      "position": [1740, 5, -2714.5],
+      "size": [18, 10, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "62-room-n-span-0",
+      "group": "62 Flood Room",
+      "type": "box",
+      "position": [1736.75, 5, -2733.5],
+      "size": [11.5, 10, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "62-room-n-below-0",
+      "group": "62 Flood Room",
+      "type": "box",
+      "position": [1744, 3.45, -2733.5],
+      "size": [3, 6.9, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "62-room-n-above-0",
+      "group": "62 Flood Room",
+      "type": "box",
+      "position": [1744, 9.95, -2733.5],
+      "size": [3, 0.09999999999999964, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "62-room-n-span-end",
+      "group": "62 Flood Room",
+      "type": "box",
+      "position": [1747.25, 5, -2733.5],
+      "size": [3.5, 10, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "62-valve-post",
+      "group": "62 Flood Room",
+      "type": "box",
+      "position": [1734, 0.85, -2730],
+      "size": [0.6, 1.7, 0.6],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "62-valve",
+      "name": "Open the valve",
+      "group": "62 Flood Room",
+      "type": "switch",
+      "position": [1734, 1.15, -2730.35],
+      "flag": "lab62-flooded",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "62-flood",
+      "group": "62 Flood Room",
+      "type": "water",
+      "position": [1740, 6.8, -2724],
+      "when": "lab62-flooded",
+      "maxRadius": 14
+    },
+    {
+      "id": "62-high-ledge",
+      "group": "62 Flood Room",
+      "type": "box",
+      "position": [1744, 6.25, -2731.5],
+      "size": [6, 0.7, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "62-level-1",
+      "group": "62 Flood Room",
+      "type": "box",
+      "position": [1740, 2.2, -2732.95],
+      "size": [18, 0.12, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "62-level-2",
+      "group": "62 Flood Room",
+      "type": "box",
+      "position": [1740, 4.4, -2732.95],
+      "size": [18, 0.12, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "62-level-3",
+      "group": "62 Flood Room",
+      "type": "box",
+      "position": [1740, 6.6000000000000005, -2732.95],
+      "size": [18, 0.12, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "62-out-hall",
+      "group": "62 Flood Room",
+      "type": "box",
+      "position": [1744, 6.550000000000001, -2739],
+      "size": [3, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "62-runout",
+      "group": "62 Flood Room",
+      "type": "box",
+      "position": [1744, 6.550000000000001, -2749],
+      "size": [8, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "62-finish",
+      "name": "Return to selector",
+      "group": "62 Flood Room",
+      "type": "teleporter",
+      "position": [1744, 6.9, -2751.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "62-rearm",
+      "group": "62 Flood Room",
+      "type": "flagTrigger",
+      "position": [1740, 11, -2694],
+      "flag": "lab62-flooded",
+      "value": false,
+      "size": [10, 2, 8]
+    },
+    {
+      "id": "select-63",
+      "name": "63 Shaft Climb",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2000, 0, -96],
+      "target": "63-entry",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "number-63-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.49, 0.022, -93.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-63-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.85, 0.022, -92.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-63-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.49, 0.022, -92.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-63-0-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.13, 0.022, -92.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-63-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.13, 0.022, -93.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-63-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.49, 0.022, -93],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-63-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -93.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-63-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.87, 0.022, -93.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-63-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.87, 0.022, -92.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-63-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -92.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-63-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -93],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "63-start-deck",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [2000, -0.35, -2696],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "63-entry",
+      "name": "63 Shaft Climb",
+      "group": "63 Shaft Climb",
+      "type": "teleporter",
+      "position": [2000, 0, -2694],
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "63-leave",
+      "name": "Leave bay",
+      "group": "63 Shaft Climb",
+      "type": "teleporter",
+      "position": [2000, 0, -2689],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "63-retry",
+      "group": "63 Shaft Climb",
+      "type": "checkpointSpawn",
+      "position": [2000, 0.06, -2694]
+    },
+    {
+      "id": "63-checkpoint",
+      "group": "63 Shaft Climb",
+      "type": "checkpoint",
+      "position": [2000, 1, -2695],
+      "spawn": "63-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "63-hall",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [2000, -0.35, -2710.5],
+      "size": [4, 0.7, 9],
+      "color": "#747888"
+    },
+    {
+      "id": "63-bottom",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [2000, -0.35, -2722],
+      "size": [14, 0.7, 14],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "63-shaft-w",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [1992.5, 12.75, -2722],
+      "size": [1, 25.5, 15],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "63-shaft-e",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [2007.5, 12.75, -2722],
+      "size": [1, 25.5, 15],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "63-shaft-n",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [2000, 10.35, -2729.5],
+      "size": [14, 20.7, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "63-top-ledge",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [2000, 20.349999999999998, -2727.75],
+      "size": [14, 0.7, 2.5],
+      "color": "#5d6478"
+    },
+    {
+      "id": "63-shaft-s-span-0",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [1995.25, 12.75, -2714.5],
+      "size": [6.5, 25.5, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "63-shaft-s-above-0",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [2000, 14.25, -2714.5],
+      "size": [3, 22.5, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "63-shaft-s-span-end",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [2004.75, 12.75, -2714.5],
+      "size": [6.5, 25.5, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "63-step-1",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [1996, 1.1, -2724.2],
+      "size": [3, 0.4, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "63-step-1-slide",
+      "group": "63 Shaft Climb",
+      "type": "mover",
+      "position": [1996, 1.3, -2724.2],
+      "targets": [
+        "63-step-1"
+      ],
+      "path": [
+        [8, 0, 0]
+      ],
+      "duration": 2.6,
+      "wait": 0.5
+    },
+    {
+      "id": "63-step-2",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [2002.2, 2.4, -2726],
+      "size": [3, 0.4, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "63-step-2-slide",
+      "group": "63 Shaft Climb",
+      "type": "mover",
+      "position": [2002.2, 2.6, -2726],
+      "targets": [
+        "63-step-2"
+      ],
+      "path": [
+        [0, 0, 8]
+      ],
+      "duration": 3.2,
+      "wait": 0.5
+    },
+    {
+      "id": "63-step-3",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [1996, 3.7, -2719.8],
+      "size": [3, 0.4, 3],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "63-step-3-slide",
+      "group": "63 Shaft Climb",
+      "type": "mover",
+      "position": [1996, 3.9000000000000004, -2719.8],
+      "targets": [
+        "63-step-3"
+      ],
+      "path": [
+        [8, 0, 0]
+      ],
+      "duration": 3.8,
+      "wait": 0.5
+    },
+    {
+      "id": "63-step-4",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [1997.8, 5, -2726],
+      "size": [3, 0.4, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "63-step-4-slide",
+      "group": "63 Shaft Climb",
+      "type": "mover",
+      "position": [1997.8, 5.2, -2726],
+      "targets": [
+        "63-step-4"
+      ],
+      "path": [
+        [0, 0, 8]
+      ],
+      "duration": 2,
+      "wait": 0.5
+    },
+    {
+      "id": "63-step-5",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [1996, 6.3, -2724.2],
+      "size": [3, 0.4, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "63-step-5-slide",
+      "group": "63 Shaft Climb",
+      "type": "mover",
+      "position": [1996, 6.5, -2724.2],
+      "targets": [
+        "63-step-5"
+      ],
+      "path": [
+        [8, 0, 0]
+      ],
+      "duration": 2.6,
+      "wait": 0.5
+    },
+    {
+      "id": "63-step-6",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [2002.2, 7.6000000000000005, -2726],
+      "size": [3, 0.4, 3],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "63-step-6-slide",
+      "group": "63 Shaft Climb",
+      "type": "mover",
+      "position": [2002.2, 7.800000000000001, -2726],
+      "targets": [
+        "63-step-6"
+      ],
+      "path": [
+        [0, 0, 8]
+      ],
+      "duration": 3.2,
+      "wait": 0.5
+    },
+    {
+      "id": "63-step-7",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [1996, 8.9, -2719.8],
+      "size": [3, 0.4, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "63-step-7-slide",
+      "group": "63 Shaft Climb",
+      "type": "mover",
+      "position": [1996, 9.1, -2719.8],
+      "targets": [
+        "63-step-7"
+      ],
+      "path": [
+        [8, 0, 0]
+      ],
+      "duration": 3.8,
+      "wait": 0.5
+    },
+    {
+      "id": "63-step-8",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [1997.8, 10.200000000000001, -2726],
+      "size": [3, 0.4, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "63-step-8-slide",
+      "group": "63 Shaft Climb",
+      "type": "mover",
+      "position": [1997.8, 10.4, -2726],
+      "targets": [
+        "63-step-8"
+      ],
+      "path": [
+        [0, 0, 8]
+      ],
+      "duration": 2,
+      "wait": 0.5
+    },
+    {
+      "id": "63-step-9",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [1996, 11.500000000000002, -2724.2],
+      "size": [3, 0.4, 3],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "63-step-9-slide",
+      "group": "63 Shaft Climb",
+      "type": "mover",
+      "position": [1996, 11.700000000000001, -2724.2],
+      "targets": [
+        "63-step-9"
+      ],
+      "path": [
+        [8, 0, 0]
+      ],
+      "duration": 2.6,
+      "wait": 0.5
+    },
+    {
+      "id": "63-step-10",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [2002.2, 12.8, -2726],
+      "size": [3, 0.4, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "63-step-10-slide",
+      "group": "63 Shaft Climb",
+      "type": "mover",
+      "position": [2002.2, 13, -2726],
+      "targets": [
+        "63-step-10"
+      ],
+      "path": [
+        [0, 0, 8]
+      ],
+      "duration": 3.2,
+      "wait": 0.5
+    },
+    {
+      "id": "63-step-11",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [1996, 14.100000000000001, -2719.8],
+      "size": [3, 0.4, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "63-step-11-slide",
+      "group": "63 Shaft Climb",
+      "type": "mover",
+      "position": [1996, 14.3, -2719.8],
+      "targets": [
+        "63-step-11"
+      ],
+      "path": [
+        [8, 0, 0]
+      ],
+      "duration": 3.8,
+      "wait": 0.5
+    },
+    {
+      "id": "63-step-12",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [1997.8, 15.400000000000002, -2726],
+      "size": [3, 0.4, 3],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "63-step-12-slide",
+      "group": "63 Shaft Climb",
+      "type": "mover",
+      "position": [1997.8, 15.600000000000001, -2726],
+      "targets": [
+        "63-step-12"
+      ],
+      "path": [
+        [0, 0, 8]
+      ],
+      "duration": 2,
+      "wait": 0.5
+    },
+    {
+      "id": "63-step-13",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [1996, 16.700000000000003, -2724.2],
+      "size": [3, 0.4, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "63-step-13-slide",
+      "group": "63 Shaft Climb",
+      "type": "mover",
+      "position": [1996, 16.900000000000002, -2724.2],
+      "targets": [
+        "63-step-13"
+      ],
+      "path": [
+        [8, 0, 0]
+      ],
+      "duration": 2.6,
+      "wait": 0.5
+    },
+    {
+      "id": "63-step-14",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [2002.2, 18, -2726],
+      "size": [3, 0.4, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "63-step-14-slide",
+      "group": "63 Shaft Climb",
+      "type": "mover",
+      "position": [2002.2, 18.2, -2726],
+      "targets": [
+        "63-step-14"
+      ],
+      "path": [
+        [0, 0, 8]
+      ],
+      "duration": 3.2,
+      "wait": 0.5
+    },
+    {
+      "id": "63-step-15",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [1996, 19.3, -2719.8],
+      "size": [3, 0.4, 3],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "63-step-15-slide",
+      "group": "63 Shaft Climb",
+      "type": "mover",
+      "position": [1996, 19.5, -2719.8],
+      "targets": [
+        "63-step-15"
+      ],
+      "path": [
+        [8, 0, 0]
+      ],
+      "duration": 3.8,
+      "wait": 0.5
+    },
+    {
+      "id": "63-top",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [2000, 20.349999999999998, -2732],
+      "size": [14, 0.7, 5],
+      "color": "#5d6478"
+    },
+    {
+      "id": "63-runout",
+      "group": "63 Shaft Climb",
+      "type": "box",
+      "position": [2000, 20.349999999999998, -2739.5],
+      "size": [8, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "63-finish",
+      "name": "Return to selector",
+      "group": "63 Shaft Climb",
+      "type": "teleporter",
+      "position": [2000, 20.7, -2742],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-64",
+      "name": "64 Bigger Inside",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2012, 0, -96],
+      "target": "64-entry",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "number-64-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.49, 0.022, -93.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-64-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.85, 0.022, -92.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-64-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.49, 0.022, -92.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-64-0-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.13, 0.022, -92.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-64-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.13, 0.022, -93.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-64-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.49, 0.022, -93],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-64-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.87, 0.022, -93.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-64-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.87, 0.022, -92.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-64-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.15, 0.022, -93.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-64-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.51, 0.022, -93],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "64-start-deck",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2260, -0.35, -2696],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "64-entry",
+      "name": "64 Bigger Inside",
+      "group": "64 Bigger Inside",
+      "type": "teleporter",
+      "position": [2260, 0, -2694],
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "64-leave",
+      "name": "Leave bay",
+      "group": "64 Bigger Inside",
+      "type": "teleporter",
+      "position": [2260, 0, -2689],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "64-retry",
+      "group": "64 Bigger Inside",
+      "type": "checkpointSpawn",
+      "position": [2260, 0.06, -2694]
+    },
+    {
+      "id": "64-checkpoint",
+      "group": "64 Bigger Inside",
+      "type": "checkpoint",
+      "position": [2260, 1, -2695],
+      "spawn": "64-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "64-path",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2260, -0.35, -2711.5],
+      "size": [4, 0.7, 11],
+      "color": "#747888"
+    },
+    {
+      "id": "64-hut-floor",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2260, -0.35, -2720],
+      "size": [7, 0.7, 6],
+      "color": "#747888"
+    },
+    {
+      "id": "64-hut-w",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2256.5, 2, -2720],
+      "size": [1, 4, 6],
+      "color": "#5d6478"
+    },
+    {
+      "id": "64-hut-e",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2263.5, 2, -2720],
+      "size": [1, 4, 6],
+      "color": "#5d6478"
+    },
+    {
+      "id": "64-hut-front-span-0",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2257.25, 2, -2717],
+      "size": [2.5, 4, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "64-hut-front-above-0",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2260, 3.5, -2717],
+      "size": [3, 1, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "64-hut-front-span-end",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2262.75, 2, -2717],
+      "size": [2.5, 4, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "64-hut-back-span-0",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2257.25, 2, -2723],
+      "size": [2.5, 4, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "64-hut-back-above-0",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2260, 3.5, -2723],
+      "size": [3, 1, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "64-hut-back-span-end",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2262.75, 2, -2723],
+      "size": [2.5, 4, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "64-hut-roof",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2260, 4.25, -2720],
+      "size": [8, 0.5, 7],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "64-hut-sign",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2260, 3.7, -2716.45],
+      "size": [3, 0.25, 0.05],
+      "color": "#3fe0ff",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "64-hall",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2350, -0.35, -2760],
+      "size": [12, 0.7, 60],
+      "color": "#747888"
+    },
+    {
+      "id": "64-hall-w",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2343.5, 3.5, -2760],
+      "size": [1, 7, 60],
+      "color": "#5d6478"
+    },
+    {
+      "id": "64-hall-e",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2356.5, 3.5, -2760],
+      "size": [1, 7, 60],
+      "color": "#5d6478"
+    },
+    {
+      "id": "64-hall-s-span-0",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2345.75, 3.5, -2730],
+      "size": [5.5, 7, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "64-hall-s-above-0",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2350, 5, -2730],
+      "size": [3, 4, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "64-hall-s-span-end",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2354.25, 3.5, -2730],
+      "size": [5.5, 7, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "64-hall-n-span-0",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2345.75, 3.5, -2790],
+      "size": [5.5, 7, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "64-hall-n-above-0",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2350, 5, -2790],
+      "size": [3, 4, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "64-hall-n-span-end",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2354.25, 3.5, -2790],
+      "size": [5.5, 7, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "64-column-0-w",
+      "group": "64 Bigger Inside",
+      "type": "cylinder",
+      "position": [2346, 3.5, -2738],
+      "radius": 0.6,
+      "height": 7,
+      "color": "#4b4f60"
+    },
+    {
+      "id": "64-column-0-e",
+      "group": "64 Bigger Inside",
+      "type": "cylinder",
+      "position": [2354, 3.5, -2738],
+      "radius": 0.6,
+      "height": 7,
+      "color": "#4b4f60"
+    },
+    {
+      "id": "64-hall-band-0",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2350, 0.02, -2738],
+      "size": [12, 0.04, 0.4],
+      "color": "#3fe0ff",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "64-column-1-w",
+      "group": "64 Bigger Inside",
+      "type": "cylinder",
+      "position": [2346, 3.5, -2749],
+      "radius": 0.6,
+      "height": 7,
+      "color": "#4b4f60"
+    },
+    {
+      "id": "64-column-1-e",
+      "group": "64 Bigger Inside",
+      "type": "cylinder",
+      "position": [2354, 3.5, -2749],
+      "radius": 0.6,
+      "height": 7,
+      "color": "#4b4f60"
+    },
+    {
+      "id": "64-hall-band-1",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2350, 0.02, -2749],
+      "size": [12, 0.04, 0.4],
+      "color": "#3fe0ff",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "64-column-2-w",
+      "group": "64 Bigger Inside",
+      "type": "cylinder",
+      "position": [2346, 3.5, -2760],
+      "radius": 0.6,
+      "height": 7,
+      "color": "#4b4f60"
+    },
+    {
+      "id": "64-column-2-e",
+      "group": "64 Bigger Inside",
+      "type": "cylinder",
+      "position": [2354, 3.5, -2760],
+      "radius": 0.6,
+      "height": 7,
+      "color": "#4b4f60"
+    },
+    {
+      "id": "64-hall-band-2",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2350, 0.02, -2760],
+      "size": [12, 0.04, 0.4],
+      "color": "#3fe0ff",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "64-column-3-w",
+      "group": "64 Bigger Inside",
+      "type": "cylinder",
+      "position": [2346, 3.5, -2771],
+      "radius": 0.6,
+      "height": 7,
+      "color": "#4b4f60"
+    },
+    {
+      "id": "64-column-3-e",
+      "group": "64 Bigger Inside",
+      "type": "cylinder",
+      "position": [2354, 3.5, -2771],
+      "radius": 0.6,
+      "height": 7,
+      "color": "#4b4f60"
+    },
+    {
+      "id": "64-hall-band-3",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2350, 0.02, -2771],
+      "size": [12, 0.04, 0.4],
+      "color": "#3fe0ff",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "64-column-4-w",
+      "group": "64 Bigger Inside",
+      "type": "cylinder",
+      "position": [2346, 3.5, -2782],
+      "radius": 0.6,
+      "height": 7,
+      "color": "#4b4f60"
+    },
+    {
+      "id": "64-column-4-e",
+      "group": "64 Bigger Inside",
+      "type": "cylinder",
+      "position": [2354, 3.5, -2782],
+      "radius": 0.6,
+      "height": 7,
+      "color": "#4b4f60"
+    },
+    {
+      "id": "64-hall-band-4",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2350, 0.02, -2782],
+      "size": [12, 0.04, 0.4],
+      "color": "#3fe0ff",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "64-hall-spider",
+      "group": "64 Bigger Inside",
+      "type": "enemy",
+      "position": [2350, 0.05, -2760],
+      "enemy": "spider",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "64-hall-mega",
+      "group": "64 Bigger Inside",
+      "type": "pickup",
+      "position": [2350, 0.5, -2782],
+      "item": "megaHealth"
+    },
+    {
+      "id": "64-hut-in",
+      "group": "64 Bigger Inside",
+      "type": "portal",
+      "position": [2260, 1.5, -2717],
+      "size": [3, 3],
+      "target": "64-hall-in",
+      "viewDistance": 70
+    },
+    {
+      "id": "64-hall-in",
+      "group": "64 Bigger Inside",
+      "type": "portal",
+      "position": [2350, 1.5, -2730],
+      "size": [3, 3],
+      "target": "64-hut-in",
+      "viewDistance": 70
+    },
+    {
+      "id": "64-hall-out",
+      "group": "64 Bigger Inside",
+      "type": "portal",
+      "position": [2350, 1.5, -2790],
+      "size": [3, 3],
+      "target": "64-hut-out",
+      "viewDistance": 70
+    },
+    {
+      "id": "64-hut-out",
+      "group": "64 Bigger Inside",
+      "type": "portal",
+      "position": [2260, 1.5, -2723],
+      "size": [3, 3],
+      "target": "64-hall-out",
+      "viewDistance": 70
+    },
+    {
+      "id": "64-back-path",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2260, -0.35, -2728],
+      "size": [4, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "64-runout",
+      "group": "64 Bigger Inside",
+      "type": "box",
+      "position": [2260, -0.35, -2738],
+      "size": [8, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "64-finish",
+      "name": "Return to selector",
+      "group": "64 Bigger Inside",
+      "type": "teleporter",
+      "position": [2260, 0, -2740.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-65",
+      "name": "65 Ski Jump",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2024, 0, -96],
+      "target": "65-entry",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "number-65-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -93.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-65-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.85, 0.022, -92.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-65-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -92.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-65-0-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.13, 0.022, -92.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-65-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.13, 0.022, -93.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-65-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -93],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-65-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -93.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-65-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.87, 0.022, -92.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-65-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -92.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-65-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.15, 0.022, -93.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-65-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -93],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "65-start-deck",
+      "group": "65 Ski Jump",
+      "type": "box",
+      "position": [2520, 29.65, -2696],
+      "size": [6, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "65-entry",
+      "name": "65 Ski Jump",
+      "group": "65 Ski Jump",
+      "type": "teleporter",
+      "position": [2520, 30, -2694],
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "65-leave",
+      "name": "Leave bay",
+      "group": "65 Ski Jump",
+      "type": "teleporter",
+      "position": [2520, 30, -2689],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "65-retry",
+      "group": "65 Ski Jump",
+      "type": "checkpointSpawn",
+      "position": [2520, 30.06, -2694]
+    },
+    {
+      "id": "65-checkpoint",
+      "group": "65 Ski Jump",
+      "type": "checkpoint",
+      "position": [2520, 31, -2695],
+      "spawn": "65-retry",
+      "size": [6, 4, 13]
+    },
+    {
+      "id": "65-in-run",
+      "group": "65 Ski Jump",
+      "type": "box",
+      "position": [2520, 20.72887864833194, -2724.871574096578],
+      "rotation": [-25.346175941946694, 0, 0],
+      "size": [6, 0.6, 42.04759208325728],
+      "color": "#5d6478",
+      "surface": "skate"
+    },
+    {
+      "id": "65-kicker",
+      "group": "65 Ski Jump",
+      "type": "box",
+      "position": [2520, 12.510129518119626, -2747.077298795168],
+      "rotation": [14.93141717813755, 0, 0],
+      "size": [6, 0.6, 6.209669878504009],
+      "color": "#ff9a56",
+      "surface": "skate"
+    },
+    {
+      "id": "65-kicker-lip",
+      "group": "65 Ski Jump",
+      "type": "box",
+      "position": [2520, 13.7, -2750],
+      "size": [6, 0.08, 0.3],
+      "color": "#ff3355",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "65-landing",
+      "group": "65 Ski Jump",
+      "type": "box",
+      "position": [2520, 2.220160559678321, -2777.8918802162393],
+      "rotation": [-21.124719146072486, 0, 0],
+      "size": [10, 0.6, 47.16990566028302],
+      "color": "#747888",
+      "surface": "skate"
+    },
+    {
+      "id": "65-distance-1",
+      "group": "65 Ski Jump",
+      "type": "box",
+      "position": [2520, 8.25909090909091, -2764],
+      "size": [10, 0.05, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "65-distance-2",
+      "group": "65 Ski Jump",
+      "type": "box",
+      "position": [2520, 5.168181818181818, -2772],
+      "size": [10, 0.05, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "65-distance-3",
+      "group": "65 Ski Jump",
+      "type": "box",
+      "position": [2520, 2.0772727272727267, -2780],
+      "size": [10, 0.05, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "65-distance-4",
+      "group": "65 Ski Jump",
+      "type": "box",
+      "position": [2520, -1.0136363636363632, -2788],
+      "size": [10, 0.05, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "65-outrun",
+      "group": "65 Ski Jump",
+      "type": "box",
+      "position": [2520, -6.35, -2815],
+      "size": [12, 0.7, 30],
+      "color": "#747888"
+    },
+    {
+      "id": "65-runout",
+      "group": "65 Ski Jump",
+      "type": "box",
+      "position": [2520, -6.35, -2835],
+      "size": [12, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "65-finish",
+      "name": "Return to selector",
+      "group": "65 Ski Jump",
+      "type": "teleporter",
+      "position": [2520, -6, -2837.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "65-chasm",
+      "group": "65 Ski Jump",
+      "type": "killPlane",
+      "position": [2520, -9, -2770],
+      "size": [40, 80]
+    },
+    {
+      "id": "65-chasm-glow",
+      "group": "65 Ski Jump",
+      "type": "box",
+      "position": [2520, -10.25, -2770],
+      "size": [40, 0.5, 80],
+      "color": "#4b4f60"
     }
   ]
 }
