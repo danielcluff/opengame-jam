@@ -993,7 +993,8 @@ async function main() {
     look: Object.fromEntries(Object.entries(neonLook).map(([k, u]) => [k, u.value])),
   });
 
-  if (import.meta.env.DEV) {
+  // ?bridge=off: a second dev tab that must not take the MCP connection from the first.
+  if (import.meta.env.DEV && params.get('bridge') !== 'off') {
     bridge = new DevBridge({ app: 'sandbox', zone: zoneId, backend })
       .on('status', () => ({
         zone: zone().id,

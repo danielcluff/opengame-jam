@@ -1,0 +1,2728 @@
+{
+  "version": 1,
+  "id": "level-lab",
+  "name": "Level Design Lab",
+  "neighbours": [],
+  "grid": false,
+  "ambient": {
+    "sky": "#cedaed",
+    "ground": "#706c86"
+  },
+  "sky": {
+    "zenith": "#151827",
+    "horizon": "#3b3150",
+    "ground": "#1b1c28",
+    "fogNear": 120,
+    "fogFar": 190
+  },
+  "entities": [
+    {
+      "id": "selector-deck",
+      "type": "box",
+      "position": [2000, -0.35, -14],
+      "size": [70, 0.7, 60],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "spawn",
+      "type": "spawn",
+      "position": [2000, 0.06, 10]
+    },
+    {
+      "id": "selector-checkpoint",
+      "type": "checkpoint",
+      "position": [2000, 1, 6],
+      "spawn": "spawn",
+      "size": [16, 4, 10]
+    },
+    {
+      "id": "fall-reset",
+      "type": "killPlane",
+      "position": [2000, -60, -600],
+      "size": [3000, 3000]
+    },
+    {
+      "id": "selector-return",
+      "name": "Lab arrival",
+      "type": "teleporter",
+      "position": [2000, 0, 4],
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-21",
+      "name": "21 Lockstep Lift",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [1976, 0, -8],
+      "target": "21-entry",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "number-21-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.49, 0.022, -5.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-21-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.85, 0.022, -5.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-21-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.49, 0.022, -4.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-21-0-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.13, 0.022, -4.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-21-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.49, 0.022, -5],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-21-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.87, 0.022, -5.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-21-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.87, 0.022, -4.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "21-start-deck",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1480, -0.35, -296],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "21-entry",
+      "name": "21 Lockstep Lift",
+      "group": "21 Lockstep Lift",
+      "type": "teleporter",
+      "position": [1480, 0, -294],
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "21-leave",
+      "name": "Leave bay",
+      "group": "21 Lockstep Lift",
+      "type": "teleporter",
+      "position": [1480, 0, -289],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "21-retry",
+      "group": "21 Lockstep Lift",
+      "type": "checkpointSpawn",
+      "position": [1480, 0.06, -294]
+    },
+    {
+      "id": "21-checkpoint",
+      "group": "21 Lockstep Lift",
+      "type": "checkpoint",
+      "position": [1480, 1, -295],
+      "spawn": "21-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "21-approach",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1480, -0.35, -309],
+      "size": [10, 0.7, 6],
+      "color": "#747888"
+    },
+    {
+      "id": "21-pit-floor",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1480, -2.35, -326],
+      "size": [8, 0.7, 8],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "21-ring-0-n",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1480, -0.35, -334],
+      "size": [20, 0.7, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "21-ring-0-s",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1480, -0.35, -318],
+      "size": [20, 0.7, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "21-ring-0-w",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1472, -0.35, -326],
+      "size": [4, 0.7, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "21-ring-0-e",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1488, -0.35, -326],
+      "size": [4, 0.7, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "21-ring-1-n",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1480, 8.65, -334],
+      "size": [20, 0.7, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "21-ring-1-s",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1480, 8.65, -318],
+      "size": [20, 0.7, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "21-ring-1-w",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1472, 8.65, -326],
+      "size": [4, 0.7, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "21-ring-1-e",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1488, 8.65, -326],
+      "size": [4, 0.7, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "21-ring-1-lip",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1480, 9.02, -321.85],
+      "size": [8, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "21-shard-1",
+      "group": "21 Lockstep Lift",
+      "type": "pickup",
+      "position": [1473, 9.5, -334],
+      "item": "armorShard"
+    },
+    {
+      "id": "21-ring-2-n",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1480, 17.65, -334],
+      "size": [20, 0.7, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "21-ring-2-s",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1480, 17.65, -318],
+      "size": [20, 0.7, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "21-ring-2-w",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1472, 17.65, -326],
+      "size": [4, 0.7, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "21-ring-2-e",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1488, 17.65, -326],
+      "size": [4, 0.7, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "21-ring-2-lip",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1480, 18.02, -321.85],
+      "size": [8, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "21-shard-2",
+      "group": "21 Lockstep Lift",
+      "type": "pickup",
+      "position": [1487, 18.5, -318],
+      "item": "armorShard"
+    },
+    {
+      "id": "21-ring-3-n",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1480, 26.65, -334],
+      "size": [20, 0.7, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "21-ring-3-s",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1480, 26.65, -318],
+      "size": [20, 0.7, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "21-ring-3-w",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1472, 26.65, -326],
+      "size": [4, 0.7, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "21-ring-3-e",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1488, 26.65, -326],
+      "size": [4, 0.7, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "21-ring-3-lip",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1480, 27.02, -321.85],
+      "size": [8, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "21-shard-3",
+      "group": "21 Lockstep Lift",
+      "type": "pickup",
+      "position": [1473, 27.5, -334],
+      "item": "armorShard"
+    },
+    {
+      "id": "21-pillar-wn",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1470.5, 16, -337.5],
+      "size": [1, 32, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "21-pillar-en",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1489.5, 16, -337.5],
+      "size": [1, 32, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "21-pillar-ws",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1470.5, 16, -314.5],
+      "size": [1, 32, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "21-pillar-es",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1489.5, 16, -314.5],
+      "size": [1, 32, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "21-back-wall-1",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1480, 10.25, -338],
+      "size": [20, 2.5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "21-cover-1",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1485, 9.6, -335],
+      "size": [3, 1.2, 1.5],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "21-back-wall-2",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1480, 19.25, -338],
+      "size": [20, 2.5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "21-cover-2",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1475, 18.6, -335],
+      "size": [3, 1.2, 1.5],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "21-back-wall-3",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1480, 28.25, -338],
+      "size": [20, 2.5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "21-cover-3",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1485, 27.6, -335],
+      "size": [3, 1.2, 1.5],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "21-lift",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1480, -0.3, -326],
+      "size": [7.6, 0.6, 7.6],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "21-lift-motion",
+      "group": "21 Lockstep Lift",
+      "type": "mover",
+      "position": [1480, 0, -326],
+      "targets": [
+        "21-lift"
+      ],
+      "path": [
+        [0, 27, 0]
+      ],
+      "duration": 7,
+      "wait": 1.6
+    },
+    {
+      "id": "21-floor-1-crawler",
+      "group": "21 Lockstep Lift",
+      "type": "enemy",
+      "position": [1474, 9.05, -334],
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "21-floor-2-drone",
+      "group": "21 Lockstep Lift",
+      "type": "enemy",
+      "position": [1486, 21.5, -334],
+      "enemy": "drone",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "21-floor-3-spider",
+      "group": "21 Lockstep Lift",
+      "type": "enemy",
+      "position": [1480, 27.05, -336],
+      "enemy": "spider",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "21-top-bridge",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1480, 26.65, -344],
+      "size": [5, 0.7, 12],
+      "color": "#747888"
+    },
+    {
+      "id": "21-runout",
+      "group": "21 Lockstep Lift",
+      "type": "box",
+      "position": [1480, 26.65, -355],
+      "size": [14, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "21-finish",
+      "name": "Return to selector",
+      "group": "21 Lockstep Lift",
+      "type": "teleporter",
+      "position": [1480, 27, -357.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-22",
+      "name": "22 Grounding Pylons",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [1988, 0, -8],
+      "target": "22-entry",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "number-22-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.49, 0.022, -5.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-22-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.85, 0.022, -5.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-22-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.49, 0.022, -4.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-22-0-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.13, 0.022, -4.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-22-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.49, 0.022, -5],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-22-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.51, 0.022, -5.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-22-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.87, 0.022, -5.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-22-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.51, 0.022, -4.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-22-1-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.15, 0.022, -4.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-22-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.51, 0.022, -5],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "22-start-deck",
+      "group": "22 Grounding Pylons",
+      "type": "box",
+      "position": [1740, -0.35, -296],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "22-entry",
+      "name": "22 Grounding Pylons",
+      "group": "22 Grounding Pylons",
+      "type": "teleporter",
+      "position": [1740, 0, -294],
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "22-leave",
+      "name": "Leave bay",
+      "group": "22 Grounding Pylons",
+      "type": "teleporter",
+      "position": [1740, 0, -289],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "22-retry",
+      "group": "22 Grounding Pylons",
+      "type": "checkpointSpawn",
+      "position": [1740, 0.06, -294]
+    },
+    {
+      "id": "22-checkpoint",
+      "group": "22 Grounding Pylons",
+      "type": "checkpoint",
+      "position": [1740, 1, -295],
+      "spawn": "22-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "22-approach",
+      "group": "22 Grounding Pylons",
+      "type": "box",
+      "position": [1740, -0.35, -311],
+      "size": [14, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "22-ring-s",
+      "group": "22 Grounding Pylons",
+      "type": "box",
+      "position": [1740, -0.35, -318],
+      "size": [48, 0.7, 4],
+      "color": "#747888"
+    },
+    {
+      "id": "22-ring-n",
+      "group": "22 Grounding Pylons",
+      "type": "box",
+      "position": [1740, -0.35, -362],
+      "size": [48, 0.7, 4],
+      "color": "#747888"
+    },
+    {
+      "id": "22-ring-w",
+      "group": "22 Grounding Pylons",
+      "type": "box",
+      "position": [1718, -0.35, -340],
+      "size": [4, 0.7, 40],
+      "color": "#747888"
+    },
+    {
+      "id": "22-ring-e",
+      "group": "22 Grounding Pylons",
+      "type": "box",
+      "position": [1762, -0.35, -340],
+      "size": [4, 0.7, 40],
+      "color": "#747888"
+    },
+    {
+      "id": "22-pit",
+      "group": "22 Grounding Pylons",
+      "type": "box",
+      "position": [1740, -0.85, -340],
+      "size": [40, 0.5, 40],
+      "color": "#c8203f",
+      "glow": 0.9,
+      "solid": false
+    },
+    {
+      "id": "22-pit-kill",
+      "group": "22 Grounding Pylons",
+      "type": "killPlane",
+      "position": [1740, -1.2, -340],
+      "size": [40, 40]
+    },
+    {
+      "id": "22-island",
+      "group": "22 Grounding Pylons",
+      "type": "box",
+      "position": [1740, -0.35, -340],
+      "size": [10, 0.7, 10],
+      "color": "#5d6478"
+    },
+    {
+      "id": "22-core",
+      "group": "22 Grounding Pylons",
+      "type": "cylinder",
+      "position": [1740, 3, -340],
+      "radius": 2.2,
+      "height": 6,
+      "color": "#ff3355",
+      "glow": 1.2
+    },
+    {
+      "id": "22-core-ring",
+      "group": "22 Grounding Pylons",
+      "type": "cylinder",
+      "position": [1740, 6.5, -340],
+      "radius": 3.4,
+      "innerRadius": 2.6,
+      "height": 0.4,
+      "color": "#3fe0ff",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "22-pylon-south",
+      "group": "22 Grounding Pylons",
+      "type": "box",
+      "position": [1740, 13.6, -327.5],
+      "size": [4, 0.8, 15],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "22-drop-south",
+      "group": "22 Grounding Pylons",
+      "type": "mover",
+      "position": [1740, 14, -327.5],
+      "targets": [
+        "22-pylon-south"
+      ],
+      "path": [
+        [0, -14, 0]
+      ],
+      "mode": "once",
+      "duration": 1.8,
+      "on": false
+    },
+    {
+      "id": "22-lower-south-post",
+      "group": "22 Grounding Pylons",
+      "type": "box",
+      "position": [1744, 0.85, -318],
+      "size": [0.6, 1.7, 0.6],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "22-lower-south",
+      "name": "Lower south pylon",
+      "group": "22 Grounding Pylons",
+      "type": "switch",
+      "position": [1744.35, 1.15, -318],
+      "rotation": [0, 270, 0],
+      "target": "22-drop-south",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "22-pylon-north",
+      "group": "22 Grounding Pylons",
+      "type": "box",
+      "position": [1740, 13.6, -352.5],
+      "size": [4, 0.8, 15],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "22-drop-north",
+      "group": "22 Grounding Pylons",
+      "type": "mover",
+      "position": [1740, 14, -352.5],
+      "targets": [
+        "22-pylon-north"
+      ],
+      "path": [
+        [0, -14, 0]
+      ],
+      "mode": "once",
+      "duration": 1.8,
+      "on": false
+    },
+    {
+      "id": "22-lower-north-post",
+      "group": "22 Grounding Pylons",
+      "type": "box",
+      "position": [1744, 0.85, -362],
+      "size": [0.6, 1.7, 0.6],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "22-lower-north",
+      "name": "Lower north pylon",
+      "group": "22 Grounding Pylons",
+      "type": "switch",
+      "position": [1744.35, 1.15, -362],
+      "rotation": [0, 270, 0],
+      "target": "22-drop-north",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "22-pylon-west",
+      "group": "22 Grounding Pylons",
+      "type": "box",
+      "position": [1727.5, 13.6, -340],
+      "size": [15, 0.8, 4],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "22-drop-west",
+      "group": "22 Grounding Pylons",
+      "type": "mover",
+      "position": [1727.5, 14, -340],
+      "targets": [
+        "22-pylon-west"
+      ],
+      "path": [
+        [0, -14, 0]
+      ],
+      "mode": "once",
+      "duration": 1.8,
+      "on": false
+    },
+    {
+      "id": "22-lower-west-post",
+      "group": "22 Grounding Pylons",
+      "type": "box",
+      "position": [1718, 0.85, -336],
+      "size": [0.6, 1.7, 0.6],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "22-lower-west",
+      "name": "Lower west pylon",
+      "group": "22 Grounding Pylons",
+      "type": "switch",
+      "position": [1718, 1.15, -336.35],
+      "target": "22-drop-west",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "22-pylon-east",
+      "group": "22 Grounding Pylons",
+      "type": "box",
+      "position": [1752.5, 13.6, -340],
+      "size": [15, 0.8, 4],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "22-drop-east",
+      "group": "22 Grounding Pylons",
+      "type": "mover",
+      "position": [1752.5, 14, -340],
+      "targets": [
+        "22-pylon-east"
+      ],
+      "path": [
+        [0, -14, 0]
+      ],
+      "mode": "once",
+      "duration": 1.8,
+      "on": false
+    },
+    {
+      "id": "22-lower-east-post",
+      "group": "22 Grounding Pylons",
+      "type": "box",
+      "position": [1762, 0.85, -336],
+      "size": [0.6, 1.7, 0.6],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "22-lower-east",
+      "name": "Lower east pylon",
+      "group": "22 Grounding Pylons",
+      "type": "switch",
+      "position": [1762, 1.15, -336.35],
+      "target": "22-drop-east",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "22-pit-drone-a",
+      "group": "22 Grounding Pylons",
+      "type": "enemy",
+      "position": [1730, 6, -350],
+      "enemy": "drone",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "22-pit-drone-b",
+      "group": "22 Grounding Pylons",
+      "type": "enemy",
+      "position": [1750, 7, -332],
+      "enemy": "drone",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "22-ring-crimson",
+      "group": "22 Grounding Pylons",
+      "type": "enemy",
+      "position": [1740, 8, -366],
+      "enemy": "crimson",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "22-finish",
+      "name": "Return to selector",
+      "group": "22 Grounding Pylons",
+      "type": "teleporter",
+      "position": [1740, 0, -343.5],
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-23",
+      "name": "23 Bait Pedestal",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2000, 0, -8],
+      "target": "23-entry",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "number-23-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.49, 0.022, -5.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-23-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.85, 0.022, -5.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-23-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.49, 0.022, -4.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-23-0-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.13, 0.022, -4.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-23-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.49, 0.022, -5],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-23-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -5.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-23-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.87, 0.022, -5.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-23-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.87, 0.022, -4.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-23-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -4.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-23-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -5],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "23-start-deck",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2000, -0.35, -296],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "23-entry",
+      "name": "23 Bait Pedestal",
+      "group": "23 Bait Pedestal",
+      "type": "teleporter",
+      "position": [2000, 0, -294],
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "23-leave",
+      "name": "Leave bay",
+      "group": "23 Bait Pedestal",
+      "type": "teleporter",
+      "position": [2000, 0, -289],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "23-retry",
+      "group": "23 Bait Pedestal",
+      "type": "checkpointSpawn",
+      "position": [2000, 0.06, -294]
+    },
+    {
+      "id": "23-checkpoint",
+      "group": "23 Bait Pedestal",
+      "type": "checkpoint",
+      "position": [2000, 1, -295],
+      "spawn": "23-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "23-rearm",
+      "group": "23 Bait Pedestal",
+      "type": "flagTrigger",
+      "position": [2000, 1.5, -300],
+      "flag": "lab23-bait",
+      "value": false,
+      "size": [14, 3, 4]
+    },
+    {
+      "id": "23-hall",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2000, -0.35, -326],
+      "size": [24, 0.7, 44],
+      "color": "#747888"
+    },
+    {
+      "id": "23-hall-west-a",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [1987.5, 3.5, -309.5],
+      "size": [1, 7, 11],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-hall-west-b",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [1987.5, 3.5, -327],
+      "size": [1, 7, 12],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-hall-west-c",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [1987.5, 3.5, -343.5],
+      "size": [1, 7, 9],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-hall-west-top-a",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [1987.5, 6, -318],
+      "size": [1, 2, 6],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-hall-west-top-b",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [1987.5, 6, -336],
+      "size": [1, 2, 6],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-hall-east-a",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2012.5, 3.5, -309.5],
+      "size": [1, 7, 11],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-hall-east-b",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2012.5, 3.5, -327],
+      "size": [1, 7, 12],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-hall-east-c",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2012.5, 3.5, -343.5],
+      "size": [1, 7, 9],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-hall-east-top-a",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2012.5, 6, -318],
+      "size": [1, 2, 6],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-hall-east-top-b",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2012.5, 6, -336],
+      "size": [1, 2, 6],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-hall-end-w",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [1992.25, 3.5, -348],
+      "size": [9.5, 7, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-hall-end-e",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2007.75, 3.5, -348],
+      "size": [9.5, 7, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-lintel",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2000, 6, -348],
+      "size": [6, 2, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-exit-shutter",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2000, 2.5, -348],
+      "size": [6, 5, 0.8],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "23-shutter-lift",
+      "group": "23 Bait Pedestal",
+      "type": "mover",
+      "position": [2000, 2.5, -348],
+      "targets": [
+        "23-exit-shutter"
+      ],
+      "path": [
+        [0, 5.2, 0]
+      ],
+      "mode": "once",
+      "duration": 2.5,
+      "active": "lab23-bait"
+    },
+    {
+      "id": "23-pedestal",
+      "group": "23 Bait Pedestal",
+      "type": "cylinder",
+      "position": [2000, 0.125, -334],
+      "radius": 2,
+      "height": 0.25,
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-pedestal-ring",
+      "group": "23 Bait Pedestal",
+      "type": "cylinder",
+      "position": [2000, 0.3, -334],
+      "radius": 2.4,
+      "innerRadius": 2,
+      "height": 0.1,
+      "color": "#3fe0ff",
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "23-bait-health",
+      "group": "23 Bait Pedestal",
+      "type": "pickup",
+      "position": [2000, 0.9, -334],
+      "item": "megaHealth",
+      "respawn": 30
+    },
+    {
+      "id": "23-take-bait",
+      "group": "23 Bait Pedestal",
+      "type": "flagTrigger",
+      "position": [2000, 1.5, -334],
+      "flag": "lab23-bait",
+      "size": [4, 3, 4]
+    },
+    {
+      "id": "23-alcove-nw",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [1984, -0.35, -318],
+      "size": [6, 0.7, 6],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "23-alcove-nw-back",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [1980.5, 2.5, -318],
+      "size": [1, 5, 6],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-alcove-nw-side-a",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [1984, 2.5, -321.5],
+      "size": [7, 5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-alcove-nw-side-b",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [1984, 2.5, -314.5],
+      "size": [7, 5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-alcove-nw-roof",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [1984, 5.25, -318],
+      "size": [7, 0.5, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-alcove-nw-front",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [1987.5, 2.5, -318],
+      "size": [1.1, 5, 6],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "23-alcove-nw-seam",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [1988.1, 0.03, -318],
+      "size": [0.2, 0.04, 6],
+      "color": "#ff3355",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "23-alcove-nw-open",
+      "group": "23 Bait Pedestal",
+      "type": "mover",
+      "position": [1987.5, 2.5, -318],
+      "targets": [
+        "23-alcove-nw-front"
+      ],
+      "path": [
+        [0, -5.1, 0]
+      ],
+      "mode": "once",
+      "duration": 0.8,
+      "active": "lab23-bait"
+    },
+    {
+      "id": "23-alcove-ne",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2016, -0.35, -318],
+      "size": [6, 0.7, 6],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "23-alcove-ne-back",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2019.5, 2.5, -318],
+      "size": [1, 5, 6],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-alcove-ne-side-a",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2016, 2.5, -321.5],
+      "size": [7, 5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-alcove-ne-side-b",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2016, 2.5, -314.5],
+      "size": [7, 5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-alcove-ne-roof",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2016, 5.25, -318],
+      "size": [7, 0.5, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-alcove-ne-front",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2012.5, 2.5, -318],
+      "size": [1.1, 5, 6],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "23-alcove-ne-seam",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2011.9, 0.03, -318],
+      "size": [0.2, 0.04, 6],
+      "color": "#ff3355",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "23-alcove-ne-open",
+      "group": "23 Bait Pedestal",
+      "type": "mover",
+      "position": [2012.5, 2.5, -318],
+      "targets": [
+        "23-alcove-ne-front"
+      ],
+      "path": [
+        [0, -5.1, 0]
+      ],
+      "mode": "once",
+      "duration": 0.8,
+      "active": "lab23-bait"
+    },
+    {
+      "id": "23-alcove-sw",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [1984, -0.35, -336],
+      "size": [6, 0.7, 6],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "23-alcove-sw-back",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [1980.5, 2.5, -336],
+      "size": [1, 5, 6],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-alcove-sw-side-a",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [1984, 2.5, -339.5],
+      "size": [7, 5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-alcove-sw-side-b",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [1984, 2.5, -332.5],
+      "size": [7, 5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-alcove-sw-roof",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [1984, 5.25, -336],
+      "size": [7, 0.5, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-alcove-sw-front",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [1987.5, 2.5, -336],
+      "size": [1.1, 5, 6],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "23-alcove-sw-seam",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [1988.1, 0.03, -336],
+      "size": [0.2, 0.04, 6],
+      "color": "#ff3355",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "23-alcove-sw-open",
+      "group": "23 Bait Pedestal",
+      "type": "mover",
+      "position": [1987.5, 2.5, -336],
+      "targets": [
+        "23-alcove-sw-front"
+      ],
+      "path": [
+        [0, -5.1, 0]
+      ],
+      "mode": "once",
+      "duration": 0.8,
+      "active": "lab23-bait"
+    },
+    {
+      "id": "23-alcove-se",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2016, -0.35, -336],
+      "size": [6, 0.7, 6],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "23-alcove-se-back",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2019.5, 2.5, -336],
+      "size": [1, 5, 6],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-alcove-se-side-a",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2016, 2.5, -339.5],
+      "size": [7, 5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-alcove-se-side-b",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2016, 2.5, -332.5],
+      "size": [7, 5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-alcove-se-roof",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2016, 5.25, -336],
+      "size": [7, 0.5, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "23-alcove-se-front",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2012.5, 2.5, -336],
+      "size": [1.1, 5, 6],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "23-alcove-se-seam",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2011.9, 0.03, -336],
+      "size": [0.2, 0.04, 6],
+      "color": "#ff3355",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "23-alcove-se-open",
+      "group": "23 Bait Pedestal",
+      "type": "mover",
+      "position": [2012.5, 2.5, -336],
+      "targets": [
+        "23-alcove-se-front"
+      ],
+      "path": [
+        [0, -5.1, 0]
+      ],
+      "mode": "once",
+      "duration": 0.8,
+      "active": "lab23-bait"
+    },
+    {
+      "id": "23-ambush-nw",
+      "group": "23 Bait Pedestal",
+      "type": "enemy",
+      "position": [1984, 0.05, -318],
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "23-ambush-ne",
+      "group": "23 Bait Pedestal",
+      "type": "enemy",
+      "position": [2016, 0.05, -318],
+      "enemy": "spider",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "23-ambush-sw",
+      "group": "23 Bait Pedestal",
+      "type": "enemy",
+      "position": [1984, 0.05, -336],
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "23-ambush-se",
+      "group": "23 Bait Pedestal",
+      "type": "enemy",
+      "position": [2016, 0.05, -336],
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "23-exit-glow",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2000, 0.02, -346],
+      "size": [6, 0.04, 1.2],
+      "color": "#3fe0ff",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "23-runout",
+      "group": "23 Bait Pedestal",
+      "type": "box",
+      "position": [2000, -0.35, -356],
+      "size": [14, 0.7, 14],
+      "color": "#747888"
+    },
+    {
+      "id": "23-finish",
+      "name": "Return to selector",
+      "group": "23 Bait Pedestal",
+      "type": "teleporter",
+      "position": [2000, 0, -360.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-24",
+      "name": "24 Blackout Armory",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2012, 0, -8],
+      "target": "24-entry",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "number-24-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.49, 0.022, -5.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-24-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.85, 0.022, -5.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-24-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.49, 0.022, -4.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-24-0-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.13, 0.022, -4.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-24-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.49, 0.022, -5],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-24-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.87, 0.022, -5.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-24-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.87, 0.022, -4.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-24-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.15, 0.022, -5.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-24-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.51, 0.022, -5],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "24-start-deck",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2260, -0.35, -296],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "24-entry",
+      "name": "24 Blackout Armory",
+      "group": "24 Blackout Armory",
+      "type": "teleporter",
+      "position": [2260, 0, -294],
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "24-leave",
+      "name": "Leave bay",
+      "group": "24 Blackout Armory",
+      "type": "teleporter",
+      "position": [2260, 0, -289],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "24-retry",
+      "group": "24 Blackout Armory",
+      "type": "checkpointSpawn",
+      "position": [2260, 0.06, -294]
+    },
+    {
+      "id": "24-checkpoint",
+      "group": "24 Blackout Armory",
+      "type": "checkpoint",
+      "position": [2260, 1, -295],
+      "spawn": "24-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "24-rearm",
+      "group": "24 Blackout Armory",
+      "type": "flagTrigger",
+      "position": [2260, 1.5, -300],
+      "flag": "lab24-dark",
+      "value": false,
+      "size": [14, 3, 4]
+    },
+    {
+      "id": "24-armory",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2260, -0.35, -324],
+      "size": [30, 0.7, 36],
+      "color": "#747888"
+    },
+    {
+      "id": "24-west-a",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2244.5, 4, -315.5],
+      "size": [1, 8, 19],
+      "color": "#5d6478"
+    },
+    {
+      "id": "24-west-b",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2244.5, 4, -338.5],
+      "size": [1, 8, 7],
+      "color": "#5d6478"
+    },
+    {
+      "id": "24-west-top",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2244.5, 6.5, -330],
+      "size": [1, 3, 10],
+      "color": "#5d6478"
+    },
+    {
+      "id": "24-east-a",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2275.5, 4, -315.5],
+      "size": [1, 8, 19],
+      "color": "#5d6478"
+    },
+    {
+      "id": "24-east-b",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2275.5, 4, -338.5],
+      "size": [1, 8, 7],
+      "color": "#5d6478"
+    },
+    {
+      "id": "24-east-top",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2275.5, 6.5, -330],
+      "size": [1, 3, 10],
+      "color": "#5d6478"
+    },
+    {
+      "id": "24-north-w",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2251, 4, -342],
+      "size": [13, 8, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "24-north-e",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2269, 4, -342],
+      "size": [13, 8, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "24-north-lintel",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2260, 6.5, -342],
+      "size": [5, 3, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "24-exit-door",
+      "group": "24 Blackout Armory",
+      "type": "door",
+      "position": [2260, 0, -342],
+      "size": [5, 5, 0.6],
+      "stayOpen": 6,
+      "color": "#ff9a56"
+    },
+    {
+      "id": "24-lamp-0-0",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2245.1, 5.5, -310],
+      "when": "!lab24-dark",
+      "size": [0.2, 0.5, 6],
+      "color": "#e6f2ff",
+      "glow": 4,
+      "solid": false
+    },
+    {
+      "id": "24-emergency-0-0",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2245.1, 1, -310],
+      "when": "lab24-dark",
+      "size": [0.2, 0.25, 3],
+      "color": "#ff3355",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "24-lamp-0-1",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2245.1, 5.5, -319],
+      "when": "!lab24-dark",
+      "size": [0.2, 0.5, 6],
+      "color": "#e6f2ff",
+      "glow": 4,
+      "solid": false
+    },
+    {
+      "id": "24-emergency-0-1",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2245.1, 1, -319],
+      "when": "lab24-dark",
+      "size": [0.2, 0.25, 3],
+      "color": "#ff3355",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "24-lamp-0-2",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2245.1, 5.5, -328],
+      "when": "!lab24-dark",
+      "size": [0.2, 0.5, 6],
+      "color": "#e6f2ff",
+      "glow": 4,
+      "solid": false
+    },
+    {
+      "id": "24-emergency-0-2",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2245.1, 1, -328],
+      "when": "lab24-dark",
+      "size": [0.2, 0.25, 3],
+      "color": "#ff3355",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "24-lamp-0-3",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2245.1, 5.5, -337],
+      "when": "!lab24-dark",
+      "size": [0.2, 0.5, 6],
+      "color": "#e6f2ff",
+      "glow": 4,
+      "solid": false
+    },
+    {
+      "id": "24-emergency-0-3",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2245.1, 1, -337],
+      "when": "lab24-dark",
+      "size": [0.2, 0.25, 3],
+      "color": "#ff3355",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "24-lamp-1-0",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2274.9, 5.5, -310],
+      "when": "!lab24-dark",
+      "size": [0.2, 0.5, 6],
+      "color": "#e6f2ff",
+      "glow": 4,
+      "solid": false
+    },
+    {
+      "id": "24-emergency-1-0",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2274.9, 1, -310],
+      "when": "lab24-dark",
+      "size": [0.2, 0.25, 3],
+      "color": "#ff3355",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "24-lamp-1-1",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2274.9, 5.5, -319],
+      "when": "!lab24-dark",
+      "size": [0.2, 0.5, 6],
+      "color": "#e6f2ff",
+      "glow": 4,
+      "solid": false
+    },
+    {
+      "id": "24-emergency-1-1",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2274.9, 1, -319],
+      "when": "lab24-dark",
+      "size": [0.2, 0.25, 3],
+      "color": "#ff3355",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "24-lamp-1-2",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2274.9, 5.5, -328],
+      "when": "!lab24-dark",
+      "size": [0.2, 0.5, 6],
+      "color": "#e6f2ff",
+      "glow": 4,
+      "solid": false
+    },
+    {
+      "id": "24-emergency-1-2",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2274.9, 1, -328],
+      "when": "lab24-dark",
+      "size": [0.2, 0.25, 3],
+      "color": "#ff3355",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "24-lamp-1-3",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2274.9, 5.5, -337],
+      "when": "!lab24-dark",
+      "size": [0.2, 0.5, 6],
+      "color": "#e6f2ff",
+      "glow": 4,
+      "solid": false
+    },
+    {
+      "id": "24-emergency-1-3",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2274.9, 1, -337],
+      "when": "lab24-dark",
+      "size": [0.2, 0.25, 3],
+      "color": "#ff3355",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "24-plinth",
+      "group": "24 Blackout Armory",
+      "type": "cylinder",
+      "position": [2260, 0.5, -324],
+      "radius": 1.6,
+      "color": "#5d6478"
+    },
+    {
+      "id": "24-prize",
+      "group": "24 Blackout Armory",
+      "type": "pickup",
+      "position": [2260, 1.5, -324],
+      "item": "weapon",
+      "weapon": "packetBurst"
+    },
+    {
+      "id": "24-take-prize",
+      "group": "24 Blackout Armory",
+      "type": "flagTrigger",
+      "position": [2260, 2, -324],
+      "flag": "lab24-dark",
+      "size": [3, 2.5, 3]
+    },
+    {
+      "id": "24-closet-west",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2240.5, -0.35, -330],
+      "size": [7, 0.7, 10],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "24-closet-west-back",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2236.5, 2.5, -330],
+      "size": [1, 5, 10],
+      "color": "#5d6478"
+    },
+    {
+      "id": "24-closet-west-n",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2240.5, 2.5, -335.5],
+      "size": [8, 5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "24-closet-west-s",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2240.5, 2.5, -324.5],
+      "size": [8, 5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "24-closet-west-roof",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2240.5, 5.25, -330],
+      "size": [8, 0.5, 12],
+      "color": "#5d6478"
+    },
+    {
+      "id": "24-panel-west",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2244.5, 2.5, -330],
+      "size": [1.2, 5, 10],
+      "color": "#5a5f72"
+    },
+    {
+      "id": "24-panel-west-slide",
+      "group": "24 Blackout Armory",
+      "type": "mover",
+      "position": [2244.5, 2.5, -330],
+      "targets": [
+        "24-panel-west"
+      ],
+      "path": [
+        [0, 0, 10.6]
+      ],
+      "mode": "once",
+      "duration": 1.2,
+      "active": "lab24-dark"
+    },
+    {
+      "id": "24-closet-east",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2279.5, -0.35, -330],
+      "size": [7, 0.7, 10],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "24-closet-east-back",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2283.5, 2.5, -330],
+      "size": [1, 5, 10],
+      "color": "#5d6478"
+    },
+    {
+      "id": "24-closet-east-n",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2279.5, 2.5, -335.5],
+      "size": [8, 5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "24-closet-east-s",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2279.5, 2.5, -324.5],
+      "size": [8, 5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "24-closet-east-roof",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2279.5, 5.25, -330],
+      "size": [8, 0.5, 12],
+      "color": "#5d6478"
+    },
+    {
+      "id": "24-panel-east",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2275.5, 2.5, -330],
+      "size": [1.2, 5, 10],
+      "color": "#5a5f72"
+    },
+    {
+      "id": "24-panel-east-slide",
+      "group": "24 Blackout Armory",
+      "type": "mover",
+      "position": [2275.5, 2.5, -330],
+      "targets": [
+        "24-panel-east"
+      ],
+      "path": [
+        [0, 0, 10.6]
+      ],
+      "mode": "once",
+      "duration": 1.2,
+      "active": "lab24-dark"
+    },
+    {
+      "id": "24-closet-crawler",
+      "group": "24 Blackout Armory",
+      "type": "enemy",
+      "position": [2240.5, 0.05, -330],
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "24-closet-spider",
+      "group": "24 Blackout Armory",
+      "type": "enemy",
+      "position": [2279.5, 0.05, -332],
+      "enemy": "spider",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "24-exit-switch-post",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2281.5, 0.85, -326],
+      "size": [0.6, 1.7, 0.6],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "24-exit-switch",
+      "name": "Open armory door",
+      "group": "24 Blackout Armory",
+      "type": "switch",
+      "position": [2281.5, 1.15, -326.35],
+      "target": "24-exit-door",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "24-runout",
+      "group": "24 Blackout Armory",
+      "type": "box",
+      "position": [2260, -0.35, -350],
+      "size": [14, 0.7, 12],
+      "color": "#747888"
+    },
+    {
+      "id": "24-finish",
+      "name": "Return to selector",
+      "group": "24 Blackout Armory",
+      "type": "teleporter",
+      "position": [2260, 0, -353.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-25",
+      "name": "25 Exhaust Vents",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2024, 0, -8],
+      "target": "25-entry",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "number-25-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -5.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-25-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.85, 0.022, -5.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-25-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -4.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-25-0-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.13, 0.022, -4.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-25-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -5],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-25-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -5.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-25-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.87, 0.022, -4.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-25-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -4.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-25-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.15, 0.022, -5.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-25-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -5],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "25-start-deck",
+      "group": "25 Exhaust Vents",
+      "type": "box",
+      "position": [2520, -0.35, -296],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "25-entry",
+      "name": "25 Exhaust Vents",
+      "group": "25 Exhaust Vents",
+      "type": "teleporter",
+      "position": [2520, 0, -294],
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "25-leave",
+      "name": "Leave bay",
+      "group": "25 Exhaust Vents",
+      "type": "teleporter",
+      "position": [2520, 0, -289],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "25-retry",
+      "group": "25 Exhaust Vents",
+      "type": "checkpointSpawn",
+      "position": [2520, 0.06, -294]
+    },
+    {
+      "id": "25-checkpoint",
+      "group": "25 Exhaust Vents",
+      "type": "checkpoint",
+      "position": [2520, 1, -295],
+      "spawn": "25-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "25-ledge-a",
+      "group": "25 Exhaust Vents",
+      "type": "box",
+      "position": [2520, -0.35, -309],
+      "size": [12, 0.7, 6],
+      "color": "#747888"
+    },
+    {
+      "id": "25-vent-floor",
+      "group": "25 Exhaust Vents",
+      "type": "box",
+      "position": [2520, -8.25, -336],
+      "size": [40, 0.5, 54],
+      "color": "#c8203f",
+      "glow": 0.9,
+      "solid": false
+    },
+    {
+      "id": "25-vent-floor-kill",
+      "group": "25 Exhaust Vents",
+      "type": "killPlane",
+      "position": [2520, -8.6, -336],
+      "size": [40, 54]
+    },
+    {
+      "id": "25-shaft-w",
+      "group": "25 Exhaust Vents",
+      "type": "box",
+      "position": [2499.5, 9, -336],
+      "size": [1, 34, 54],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "25-shaft-e",
+      "group": "25 Exhaust Vents",
+      "type": "box",
+      "position": [2540.5, 9, -336],
+      "size": [1, 34, 54],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "25-shaft-n",
+      "group": "25 Exhaust Vents",
+      "type": "box",
+      "position": [2520, 9, -363.5],
+      "size": [40, 34, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "25-vent-1-stack",
+      "group": "25 Exhaust Vents",
+      "type": "cylinder",
+      "position": [2520, -5.5, -317],
+      "radius": 3,
+      "height": 5,
+      "color": "#4b4f60"
+    },
+    {
+      "id": "25-vent-1-grate",
+      "group": "25 Exhaust Vents",
+      "type": "cylinder",
+      "position": [2520, -2.98, -317],
+      "radius": 2.6,
+      "innerRadius": 0.65,
+      "height": 0.04,
+      "color": "#3fe0ff",
+      "glow": 2.5,
+      "solid": false
+    },
+    {
+      "id": "25-vent-1-plume-1",
+      "group": "25 Exhaust Vents",
+      "type": "cylinder",
+      "position": [2520, -0.7999999999999998, -317],
+      "radius": 2.8080000000000003,
+      "innerRadius": 2.688,
+      "height": 0.1,
+      "color": "#3fe0ff",
+      "glow": 1.25,
+      "solid": false
+    },
+    {
+      "id": "25-vent-1-plume-2",
+      "group": "25 Exhaust Vents",
+      "type": "cylinder",
+      "position": [2520, 1.4000000000000004, -317],
+      "radius": 3.016,
+      "innerRadius": 2.896,
+      "height": 0.1,
+      "color": "#3fe0ff",
+      "glow": 0.9000000000000001,
+      "solid": false
+    },
+    {
+      "id": "25-vent-1-plume-3",
+      "group": "25 Exhaust Vents",
+      "type": "cylinder",
+      "position": [2520, 3.6000000000000005, -317],
+      "radius": 3.224,
+      "innerRadius": 3.104,
+      "height": 0.1,
+      "color": "#3fe0ff",
+      "glow": 0.5500000000000003,
+      "solid": false
+    },
+    {
+      "id": "25-vent-1",
+      "group": "25 Exhaust Vents",
+      "type": "jumpPad",
+      "position": [2520, -2.96, -317],
+      "radius": 2.6,
+      "target": [2510, 6.06, -323],
+      "apex": 3,
+      "guided": true,
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "25-tunnel-feed",
+      "group": "25 Exhaust Vents",
+      "type": "box",
+      "position": [2510, 5.65, -323],
+      "size": [6, 0.7, 6],
+      "color": "#5d6478"
+    },
+    {
+      "id": "25-tunnel-roof",
+      "group": "25 Exhaust Vents",
+      "type": "box",
+      "position": [2510, 11, -332],
+      "size": [6, 0.6, 12],
+      "color": "#5d6478"
+    },
+    {
+      "id": "25-tunnel-wall-a",
+      "group": "25 Exhaust Vents",
+      "type": "box",
+      "position": [2506.8, 8.5, -332],
+      "size": [0.6, 5, 12],
+      "color": "#5d6478"
+    },
+    {
+      "id": "25-tunnel-wall-b",
+      "group": "25 Exhaust Vents",
+      "type": "box",
+      "position": [2513.2, 8.5, -332],
+      "size": [0.6, 5, 12],
+      "color": "#5d6478"
+    },
+    {
+      "id": "25-tunnel-floor",
+      "group": "25 Exhaust Vents",
+      "type": "box",
+      "position": [2510, 5.65, -332],
+      "size": [6, 0.7, 12],
+      "color": "#5d6478",
+      "surface": "skate"
+    },
+    {
+      "id": "25-tunnel-draft",
+      "group": "25 Exhaust Vents",
+      "type": "accelZone",
+      "position": [2510, 8.4, -334],
+      "size": [5.4, 4.6, 6],
+      "speed": 16,
+      "duration": 0.3,
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "25-tunnel-chevrons",
+      "group": "25 Exhaust Vents",
+      "type": "box",
+      "position": [2510, 6.03, -334],
+      "size": [1.2, 0.04, 6],
+      "color": "#3fe0ff",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "25-vent-2-stack",
+      "group": "25 Exhaust Vents",
+      "type": "cylinder",
+      "position": [2510, -4, -346],
+      "radius": 4.4,
+      "height": 8,
+      "color": "#4b4f60"
+    },
+    {
+      "id": "25-vent-2-grate",
+      "group": "25 Exhaust Vents",
+      "type": "cylinder",
+      "position": [2510, 0.02, -346],
+      "innerRadius": 1,
+      "height": 0.04,
+      "color": "#3fe0ff",
+      "glow": 2.5,
+      "solid": false
+    },
+    {
+      "id": "25-vent-2-plume-1",
+      "group": "25 Exhaust Vents",
+      "type": "cylinder",
+      "position": [2510, 2.2, -346],
+      "radius": 4.32,
+      "innerRadius": 4.2,
+      "height": 0.1,
+      "color": "#3fe0ff",
+      "glow": 1.25,
+      "solid": false
+    },
+    {
+      "id": "25-vent-2-plume-2",
+      "group": "25 Exhaust Vents",
+      "type": "cylinder",
+      "position": [2510, 4.4, -346],
+      "radius": 4.64,
+      "innerRadius": 4.52,
+      "height": 0.1,
+      "color": "#3fe0ff",
+      "glow": 0.9000000000000001,
+      "solid": false
+    },
+    {
+      "id": "25-vent-2-plume-3",
+      "group": "25 Exhaust Vents",
+      "type": "cylinder",
+      "position": [2510, 6.6000000000000005, -346],
+      "radius": 4.96,
+      "innerRadius": 4.84,
+      "height": 0.1,
+      "color": "#3fe0ff",
+      "glow": 0.5500000000000003,
+      "solid": false
+    },
+    {
+      "id": "25-vent-2",
+      "group": "25 Exhaust Vents",
+      "type": "jumpPad",
+      "position": [2510, 0.04, -346],
+      "radius": 4,
+      "target": [2524, 14.06, -357],
+      "guided": true,
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "25-top-walk",
+      "group": "25 Exhaust Vents",
+      "type": "box",
+      "position": [2526, 13.65, -357],
+      "size": [16, 0.7, 6],
+      "color": "#5d6478"
+    },
+    {
+      "id": "25-vent-drone",
+      "group": "25 Exhaust Vents",
+      "type": "enemy",
+      "position": [2528, 12, -340],
+      "enemy": "drone",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "25-tunnel-armor",
+      "group": "25 Exhaust Vents",
+      "type": "pickup",
+      "position": [2510, 6.5, -329],
+      "item": "armor"
+    },
+    {
+      "id": "25-mid-spawn",
+      "group": "25 Exhaust Vents",
+      "type": "checkpointSpawn",
+      "position": [2510, 6.06, -322]
+    },
+    {
+      "id": "25-mid",
+      "group": "25 Exhaust Vents",
+      "type": "checkpoint",
+      "position": [2510, 7.5, -323],
+      "spawn": "25-mid-spawn",
+      "size": [6, 3, 6]
+    },
+    {
+      "id": "25-runout",
+      "group": "25 Exhaust Vents",
+      "type": "box",
+      "position": [2536, 13.65, -357],
+      "size": [8, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "25-finish",
+      "name": "Return to selector",
+      "group": "25 Exhaust Vents",
+      "type": "teleporter",
+      "position": [2536, 14, -359.5],
+      "rotation": [0, 90, 0],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    }
+  ]
+}

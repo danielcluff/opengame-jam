@@ -1,0 +1,54 @@
+# Level Design Lab (bays 21+)
+
+A companion to the [Garbage Collection workshop](garbage-collection-workshop.md): the workshop's bays are short
+movement snippets; the lab's bays are whole rooms, each built around one idea borrowed from Quake (1996) or
+Jedi Knight: Dark Forces II (1997) and turned toward this game (surf, portals, movers, flags, the neon mind-world).
+
+Open it with `?zone=level-lab&save=off`. Same rules as the workshop: walk into a numbered cube on the selector
+deck, the white cube at the end of a bay returns you, the orange cube behind the start leaves early, falling
+respawns you at the bay entrance. Bays that use flags reset them when you enter (a flag trigger on the start deck).
+
+The coordinate source is `scripts/gen-level-lab.ts` (`node scripts/gen-level-lab.ts`). Once a bay is hand-tuned in
+the editor, patch the zone in place instead of regenerating it.
+
+## What the research pointed at
+
+Sources: Quake Wiki level pages (E1M1, E1M7, E1M8, E2M3, E2M6, E3M2, E3M4, E4M3 …) and frame grids sampled from
+full Quake and Jedi Knight longplays.
+
+**Quake** builds levels as small rule sets the player learns and then sees twisted:
+
+- *Bait and trap.* The Vaults of Zin show the Silver Key across from the start; it only releases zombies. The
+  reward you can see is the lure.
+- *Pickup as trigger.* In E1M1, taking the nailgun kills the lights and opens a wall with a Grunt behind it.
+- *Arena as weapon.* Chthon can't be shot to death: you lower the Electric Terminals onto him with buttons.
+- *A rule for the whole level.* Ziggurat Vertigo runs at 1/8 gravity; every jump and fall in it is rebuilt
+  around that one change.
+- *Machines that ignore you.* The Dismal Oubliette's tower elevator never stops moving between floors; its
+  finale is a slow lift down a deep shaft while things come at you.
+- *Hub and spokes.* The Oubliette is four parts off one bridge above a pit; Crypt of Decay is a tower ringed
+  by canals; the Elder God Shrine opens movable walls into shortcuts back to places you have been.
+- *Secrets you see first.* Most secrets are visible from the main route (a ledge, a grate, a gap) and reached
+  some other way; E3M4 hides a wind tunnel.
+- *Deathmatch shapes.* DM3's crate maze and DM6's stacked layers: routes in three dimensions, items as anchors.
+
+**Jedi Knight** builds places at a scale Quake never tried, and gives them a job:
+
+- *Vertical cities.* Nar Shaddaa: towers above a void, conveyors carrying crates across it, a landing pad
+  with only sky around it.
+- *Change the machine to make the path.* On the fuel station you drain the fuel lines and then walk through them.
+- *The level falls apart.* The Sulon Star's interior tilts more and more as it crashes; floors become walls.
+- *Air as a road.* The Valley approach rides the airflows of mining exhaust ports.
+- *Timed crossings.* Bridges that retract unless you are fast (Force Speed).
+- *Water channels as routes.* Sulon's irrigation channels lead out of the compound and into Barons Hed.
+- *Long elevators and huge shafts.* Gray industrial shafts with catwalks, seen from the middle.
+
+## Bays
+
+| Bay | Name | Borrowed from | Playtest beat |
+| --- | --- | --- | --- |
+| 21 | Lockstep Lift | Quake E2M6 tower elevator | A lift that never stops runs up a four-storey ring tower. Hop off at the right floor, fight across the balcony, catch it again; the exit bridge is on the roof. |
+| 22 | Grounding Pylons | Quake E1M7 (Chthon's electrodes) | A core on an island in a hot pit, drones overhead. Four switches on the ring each drop a hanging pylon as a bridge. The room is the weapon: what if a pylon could land *on* something? |
+| 23 | Bait Pedestal | Quake E3M2 (the Silver Key bait) | The exit is visible behind a shutter; a mega health sits on a pedestal. Taking it lifts the shutter and drops four alcove walls full of crawlers. |
+| 24 | Blackout Armory | Quake E1M1 (nailgun lights-out) | Take the Packet Burst: the white lamps die, red emergency strips come on, two wall panels slide away. The exit switch is inside the ambush closet. |
+| 25 | Exhaust Vents | JK Valley exhaust ports, Quake E3M4 wind tunnel | Drop onto a glowing vent grate and it throws you up to a duct. The duct's draft (frictionless floor) flings you across the shaft onto a second vent that lifts you to the exit. Miss and it's the hot floor. |
