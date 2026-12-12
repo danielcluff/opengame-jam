@@ -144,7 +144,7 @@ function define(number: number, name: string, build: (b: Bay) => void, startY = 
 define(21, 'Lockstep Lift', (b) => {
   const cz = -26; // tower center
   const levels = [0, 9, 18, 27];
-  b.floor('approach', 0, 0, -9, 10, 6);
+  b.floor('approach', 0, 0, -11, 10, 14);
   b.box('pit-floor', [0, -2.35, cz], [8, 0.7, 8], dark);
   levels.forEach((y, i) => {
     // Ring balcony around a 8x8 shaft: four slabs.
@@ -437,7 +437,7 @@ define(28, 'Listing Deck', (b) => {
 // 29 Ziggurat Vertigo (Quake E1M8: one rule changes every jump; here, long floating pad arcs around a stepped temple)
 define(29, 'Ziggurat Vertigo', (b) => {
   const cz = -46;
-  b.floor('approach', 0, 0, -9, 10, 6);
+  b.floor('approach', 0, 0, -11, 10, 14);
   b.lava('moat', 0, cz, 60, 64, -2);
   const stones: [number, number, number][] = [[-2, -15, 0.3], [1, -20, 0.8], [-1, -25, 1.4]];
   stones.forEach(([x, z, top], i) => b.add({ id: `stone-${i}`, type: 'cylinder', position: [x, (top - 2) / 2, z], radius: 1.6, height: top + 2, color: steel }));
@@ -539,7 +539,7 @@ function portalFrame(b: Bay, key: string, center: Vec3, yaw: number, w: number, 
 define(31, 'Layer Cake', (b) => {
   const cz = -32;
   b.floor('ground', 0, 0, cz, 40, 40, gray);
-  b.floor('approach', 0, 0, -9, 10, 6);
+  b.floor('approach', 0, 0, -11, 10, 14);
   for (const [k, x, z] of [[0, -20.5, 0], [1, 20.5, 0], [2, 0, -20.5]] as [number, number, number][]) {
     b.wall(`wall-${k}`, x === 0 ? -20 : x, x === 0 ? cz + z : cz - 20, x === 0 ? 20 : x, x === 0 ? cz + z : cz + 20, 0, 18, 1, dark);
   }
@@ -571,7 +571,7 @@ define(32, 'Block Maze', (b) => {
   const cells = 8;
   const size = 5;
   b.floor('maze-floor', 0, 0, cz, cells * size + 4, cells * size + 4, gray);
-  b.floor('approach', 0, 0, -9, 10, 6);
+  b.floor('approach', 0, 0, -11, 10, 14);
   let seed = 7;
   const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
   const heights = [0, 0, 0, 1.2, 1.2, 2.4, 4.5];
@@ -707,6 +707,173 @@ define(35, 'Recursion', (b) => {
   b.add({ id: 'beyond-gap', type: 'killPlane', position: [0, -6, z0 - 47], size: [20, 30] });
   b.end(0, 0, z0 - 59, 14, 10);
 }, 0, 14);
+
+/**
+ * A wall along X (at z) or along Z (at x) from a0 to a1, bottom y0, `height` tall, with rectangular holes
+ * [center along the wall, width, bottom, height].
+ */
+function holedWall(b: Bay, key: string, axis: 'x' | 'z', at: number, a0: number, a1: number, y0: number, height: number, holes: [number, number, number, number][], tint = steel, thick = 1) {
+  const top = y0 + height;
+  const place = (name: string, from: number, to: number, bottom: number, upTo: number) => {
+    if (to - from < 0.01 || upTo - bottom < 0.01) return;
+    const c = (from + to) / 2;
+    const pos: Vec3 = axis === 'x' ? [c, (bottom + upTo) / 2, at] : [at, (bottom + upTo) / 2, c];
+    const size: Vec3 = axis === 'x' ? [to - from, upTo - bottom, thick] : [thick, upTo - bottom, to - from];
+    b.box(`${key}-${name}`, pos, size, tint);
+  };
+  const sorted = [...holes].sort((p, q) => p[0] - q[0]);
+  let cursor = a0;
+  sorted.forEach(([c, w, bottom, h], i) => {
+    place(`span-${i}`, cursor, c - w / 2, y0, top);
+    place(`below-${i}`, c - w / 2, c + w / 2, y0, bottom);
+    place(`above-${i}`, c - w / 2, c + w / 2, bottom + h, top);
+    cursor = c + w / 2;
+  });
+  place('span-end', cursor, a1, y0, top);
+}
+
+// 36 Peepholes (Quake's windows onto the next arena; here the windows are portals into a room 90 m away)
+define(36, 'Peepholes', (b) => {
+  // Room A: you start here. Its north wall has two windows and a door, all portals into room B.
+  const az = -24;
+  b.floor('room-a', 0, 0, az, 24, 24, gray);
+  b.wall('a-west', -12.5, az + 12, -12.5, az - 12, 0, 6);
+  b.wall('a-east', 12.5, az + 12, 12.5, az - 12, 0, 6);
+  holedWall(b, 'a-north', 'x', az - 12.5, -13, 13, 0, 6, [[-7, 3, 1.2, 2], [0, 4, 0, 4], [7, 3, 1.2, 2]]);
+  b.box('a-cover', [0, 1, az + 2], [6, 2, 1.5], dark);
+  // Room B: 90 m east. Windows land in its west wall, the door in its south wall; behind each is open air.
+  const bx = 90;
+  const bz = -70;
+  b.floor('room-b', bx, 0, bz, 30, 30, gray);
+  holedWall(b, 'b-west', 'z', bx - 15.5, bz - 15, bz + 15, 0, 8, [[bz - 6, 3, 1.2, 2], [bz + 6, 3, 1.2, 2]]);
+  holedWall(b, 'b-south', 'x', bz + 15.5, bx - 15, bx + 15, 0, 8, [[bx, 4, 0, 4]]);
+  b.wall('b-east', bx + 15.5, bz - 15, bx + 15.5, bz + 15, 0, 8);
+  b.wall('b-north', bx - 15, bz - 15.5, bx + 15, bz - 15.5, 0, 8);
+  b.floor('b-door-sill', bx, 0, bz + 15.5, 4, 1.2, dark);
+  const windows: [string, Vec3, number, Vec3, number, [number, number]][] = [
+    ['win-l', [-7, 2.2, az - 12.5], 0, [bx - 15.5, 2.2, bz + 6], 270, [3, 2]],
+    ['win-r', [7, 2.2, az - 12.5], 0, [bx - 15.5, 2.2, bz - 6], 270, [3, 2]],
+    ['door', [0, 2, az - 12.5], 0, [bx, 2, bz + 15.5], 0, [4, 4]],
+  ];
+  for (const [key, from, fromYaw, to, toYaw, size] of windows) {
+    b.add({ id: `${key}-a`, type: 'portal', position: from, rotation: [0, fromYaw, 0], size, target: b.ref(`${key}-b`), viewDistance: 50 });
+    b.add({ id: `${key}-b`, type: 'portal', position: to, rotation: [0, toYaw, 0], size, target: b.ref(`${key}-a`), viewDistance: 50 });
+  }
+  // Inside B: a perch, sentinels, the prize, the exit in the far corner.
+  b.floor('b-perch', bx + 8, 4, bz - 8, 10, 10, steel, 4);
+  b.add({ id: 'b-perch-pad', type: 'jumpPad', position: [bx - 4, 0.04, bz + 6], radius: 1.3, target: b.at([bx + 6, 4.06, bz - 6]), apex: 2, color: b.color });
+  b.enemy('b-crimson', 'crimson', [bx + 8, 8, bz - 8]);
+  b.enemy('b-spider', 'spider', [bx - 4, 0.05, bz - 6]);
+  b.enemy('b-tripod', 'tripod', [bx + 8, 0.05, bz + 8]);
+  b.pickup('b-mega', 'megaHealth', [bx + 10, 4.5, bz - 10]);
+  b.add(teleporter('finish', 'Return to selector', [bx + 11, 0, bz + 11], 'selector-return', white, 0, 3));
+}, 0, 14);
+
+// 37 Shaft Descent (Quake E2M6's finale: a slow lift down a deep shaft while things come at you)
+define(37, 'Shaft Descent', (b) => {
+  const cz = -24;
+  const depth = 52;
+  b.floor('approach', 0, 0, -11, 10, 14);
+  b.wall('shaft-w', -9, cz + 8, -9, cz - 8, -depth, depth + 4, 1, dark);
+  b.wall('shaft-e', 9, cz + 8, 9, cz - 8, -depth, depth + 4, 1, dark);
+  b.wall('shaft-n', -9, cz - 8.5, 9, cz - 8.5, -depth + 6, depth - 2, 1, dark);
+  b.wall('shaft-s', -9, cz + 8.5, 9, cz + 8.5, -depth, depth - 1, 1, dark);
+  for (let k = 1; k <= 5; k++) {
+    const y = -k * 9;
+    b.strip(`depth-w-${k}`, [-8.45, y, cz], [0.1, 0.25, 16], k % 2 ? b.color : palette[2], 2);
+    b.strip(`depth-e-${k}`, [8.45, y, cz], [0.1, 0.25, 16], k % 2 ? b.color : palette[2], 2);
+  }
+  b.floor('lift', 0, 0, cz, 12, 12, orange, 0.8);
+  b.box('lift-cover', [0, 1, cz], [2, 2, 5], dark);
+  b.mover('lift-descent', ['lift'], [0, 0, cz], [[0, -depth, 0]], { duration: 20, wait: 6 });
+  // Fliers wait at depths along the walls; they wake as the lift passes.
+  const fliers: [string, 'drone' | 'crimson', number, number][] = [
+    ['drone-a', 'drone', -6, -12], ['drone-b', 'drone', 6, -20], ['crimson-a', 'crimson', -5, -28],
+    ['drone-c', 'drone', 5, -40],
+  ];
+  for (const [key, kind, x, y] of fliers) b.enemy(key, kind, [x, y, cz - 6], { activation: 22, aggro: 18 });
+  // Ledges along the way: a health on one, armor on another, if you dare step off.
+  b.floor('ledge-health', -7.5, -22, cz + 5, 2, 4, steel);
+  b.pickup('ledge-health-item', 'health', [-7.5, -21.5, cz + 5]);
+  b.floor('ledge-armor', 7.5, -36, cz - 4, 2, 4, steel);
+  b.pickup('ledge-armor-item', 'armor', [7.5, -35.5, cz - 4]);
+  // The bottom: the exit corridor opens to the north.
+  b.floor('bottom', 0, -depth - 0.8, cz, 18, 17, dark);
+  b.floor('bottom-hall', 0, -depth, cz - 14, 8, 12, gray);
+  b.end(0, -depth, cz - 25, 12, 10);
+  b.checkpoint('bottom-cp', [0, -depth + 1.5, cz - 12], [8, 3, 4], [0, -depth + 0.06, cz - 12], 0);
+});
+
+// 38 Roundabout (JK Sulon irrigation channels as a frictionless ring you circle until you choose an exit)
+define(38, 'Roundabout', (b) => {
+  const cz = -40;
+  const R = 22;
+  const k = 0.5523 * R;
+  b.floor('drop-deck', 0, 8, -12, 10, 8, steel, 8);
+  b.floor('drop-lip', 0, 8, cz + R + 5, 6, 6, steel, 8);
+  b.add({
+    id: 'ring', type: 'surfRamp', position: [0, 0, cz], profile: 'halfpipe', halfWidth: 6, depth: 4, surface: 'skate', shader: 'neon', color: b.color, closed: true,
+    points: [
+      { p: [0, 0, R], in: [-k, 0, 0], out: [k, 0, 0] },
+      { p: [R, 0, 0], in: [0, 0, k], out: [0, 0, -k] },
+      { p: [0, 0, -R], in: [k, 0, 0], out: [-k, 0, 0] },
+      { p: [-R, 0, 0], in: [0, 0, -k], out: [0, 0, k] },
+    ],
+  });
+  b.add({ id: 'ring-kick', type: 'rampBoost', ramp: b.ref('ring'), from: 20, to: 34, speed: 14, duration: 0.5, color: b.color });
+  b.add({ id: 'island', type: 'cylinder', position: [0, 1.7, cz], radius: R - 6.2, height: 4.6, color: dark });
+  b.add({ id: 'island-pad', type: 'jumpPad', position: [0, 4.04, cz], radius: 1.4, target: b.at([0, 8.06, cz - R - 9]), apex: 3, color: b.color });
+  // Exits over the outer lip at three bearings: health (west), the high ledge (north), the way out (east).
+  b.floor('exit-west', -R - 10, 4.4, cz, 6, 10, gray);
+  b.pickup('west-health', 'health', [-R - 10, 4.9, cz]);
+  b.floor('exit-north', 0, 8, cz - R - 9, 10, 6, gray);
+  b.pickup('north-armor', 'heavyArmor', [0, 8.5, cz - R - 9]);
+  b.floor('exit-east', R + 10, 4.4, cz, 6, 10, gray);
+  b.add(teleporter('finish', 'Return to selector', [R + 11, 4.4, cz], 'selector-return', white, 270, 3));
+  b.lava('outside', 0, cz, 90, 90, -6);
+});
+
+// 39 Crusher Hall (Quake crushers; here they stop low enough to slide under)
+define(39, 'Crusher Hall', (b) => {
+  b.floor('hall', 0, 0, -32, 6, 52, gray);
+  b.wall('hall-w', -3.5, -6, -3.5, -58, 0, 7, 1, dark);
+  b.wall('hall-e', 3.5, -6, 3.5, -58, 0, 7, 1, dark);
+  b.box('hall-roof', [0, 7.25, -32], [8, 0.5, 52], steel);
+  // Each crusher drops to 1.2 m: stand and it pushes you; crouch or slide and you pass.
+  const crushers: [number, number, number][] = [[-16, 1.4, 0.6], [-26, 1.1, 0.4], [-36, 1.7, 0.3], [-46, 0.9, 0.5]];
+  crushers.forEach(([z, duration, wait], i) => {
+    b.box(`crusher-${i}`, [0, 4.6, z], [5.6, 4.6, 3], orange);
+    b.strip(`crusher-${i}-warn`, [0, 0.02, z], [5.6, 0.04, 3], hot, 1.2);
+    b.mover(`crusher-${i}-stroke`, [`crusher-${i}`], [0, 4.6, z], [[0, -1.1, 0]], { duration, wait, ease: true });
+  });
+  b.strip('slide-hint', [0, 0.02, -10], [0.3, 0.04, 6], b.color, 2);
+  b.end(0, 0, -63, 14, 10);
+});
+
+// 40 Glimpse (Quake's secrets: you see the prize from the main route long before you find the way to it)
+define(40, 'Glimpse', (b) => {
+  const cz = -28;
+  b.floor('route', 0, 0, cz, 12, 44, gray);
+  b.wall('route-w', -6.5, -6, -6.5, cz - 22, 0, 6, 1, dark);
+  // East wall: a window 2 m up (too high to jump) onto the vault, and near the end a crawl hole hidden by crates.
+  holedWall(b, 'route-e', 'z', 6.5, cz - 22, -6, 0, 6, [[cz, 8, 2, 3], [cz - 16, 3, 0, 2.4]], dark);
+  b.floor('vault', 12, 0.6, cz, 10, 10, steel, 1.3);
+  b.wall('vault-e', 17.5, cz + 5.5, 17.5, cz - 5.5, 0, 6, 1, dark);
+  b.wall('vault-n', 7, cz - 5.5, 17, cz - 5.5, 0, 6, 1, dark);
+  b.wall('vault-s', 7, cz + 5.5, 17, cz + 5.5, 0, 6, 1, dark);
+  b.strip('vault-glow', [12, 5.8, cz], [10, 0.2, 0.2], palette[2], 2);
+  b.pickup('vault-armor', 'heavyArmor', [12, 1.3, cz]);
+  // The way in: the crawl hole behind the crates opens on a pad that throws you over the vault wall.
+  const hz = cz - 16;
+  b.floor('alcove', 9, 0, hz, 4, 3, dark);
+  b.wall('alcove-e', 11, hz + 1.5, 11, hz - 1.5, 0, 2.4, 0.6, dark);
+  for (const [i, y] of [[0, 0.5], [1, 1.5]] as [number, number][]) b.add({ id: `crate-${i}`, type: 'dynamicBox', position: [5.6, y, hz], size: [1, 1, 2.6], density: 0.4, color: orange });
+  b.add({ id: 'alcove-pad', type: 'jumpPad', position: [9.4, 0.04, hz], radius: 0.9, target: b.at([12, 0.66, cz - 2]), apex: 9.5, guided: true, color: b.color });
+  // Leave the vault through the window, back onto the route.
+  b.add({ id: 'vault-hatch', type: 'jumpPad', position: [10.5, 0.64, cz + 1], target: b.at([1, 0.06, cz + 1]), apex: 2, guided: true, radius: 0.9, color: palette[2] });
+  b.add({ id: 'route-crawlers', type: 'enemySpawn', enemy: 'crawler', position: [0, 0.05, cz - 10], count: 3, radius: 4, activation: 24, respawn: 25, aggro: 20 });
+  b.end(0, 0, cz - 27, 12, 10);
+});
 
 for (const [number, name, build, startY, entryWidth] of bays) build(bay(number, name, startY, entryWidth));
 

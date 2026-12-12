@@ -171,8 +171,8 @@
       "id": "21-approach",
       "group": "21 Lockstep Lift",
       "type": "box",
-      "position": [1480, -0.35, -309],
-      "size": [10, 0.7, 6],
+      "position": [1480, -0.35, -311],
+      "size": [10, 0.7, 14],
       "color": "#747888"
     },
     {
@@ -4543,8 +4543,8 @@
       "id": "29-approach",
       "group": "29 Ziggurat Vertigo",
       "type": "box",
-      "position": [2260, -0.35, -609],
-      "size": [10, 0.7, 6],
+      "position": [2260, -0.35, -611],
+      "size": [10, 0.7, 14],
       "color": "#747888"
     },
     {
@@ -5443,8 +5443,8 @@
       "id": "31-approach",
       "group": "31 Layer Cake",
       "type": "box",
-      "position": [1480, -0.35, -909],
-      "size": [10, 0.7, 6],
+      "position": [1480, -0.35, -911],
+      "size": [10, 0.7, 14],
       "color": "#747888"
     },
     {
@@ -5792,8 +5792,8 @@
       "id": "32-approach",
       "group": "32 Block Maze",
       "type": "box",
-      "position": [1740, -0.35, -909],
-      "size": [10, 0.7, 6],
+      "position": [1740, -0.35, -911],
+      "size": [10, 0.7, 14],
       "color": "#747888"
     },
     {
@@ -7842,6 +7842,1915 @@
       "group": "35 Recursion",
       "type": "teleporter",
       "position": [2520, 0, -1011.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-36",
+      "name": "36 Peepholes",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [1976, 0, -41],
+      "target": "36-entry",
+      "color": "#9dff5c"
+    },
+    {
+      "id": "number-36-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.49, 0.022, -38.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-36-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.85, 0.022, -38.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-36-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.85, 0.022, -37.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-36-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.49, 0.022, -37.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-36-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.49, 0.022, -38],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-36-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.51, 0.022, -38.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-36-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.87, 0.022, -37.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-36-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.51, 0.022, -37.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-36-1-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.15, 0.022, -37.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-36-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.15, 0.022, -38.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-36-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.51, 0.022, -38],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "36-start-deck",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1480, -0.35, -1196],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "36-entry",
+      "name": "36 Peepholes",
+      "group": "36 Peepholes",
+      "type": "teleporter",
+      "position": [1480, 0, -1194],
+      "color": "#9dff5c"
+    },
+    {
+      "id": "36-leave",
+      "name": "Leave bay",
+      "group": "36 Peepholes",
+      "type": "teleporter",
+      "position": [1480, 0, -1189],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "36-retry",
+      "group": "36 Peepholes",
+      "type": "checkpointSpawn",
+      "position": [1480, 0.06, -1194]
+    },
+    {
+      "id": "36-checkpoint",
+      "group": "36 Peepholes",
+      "type": "checkpoint",
+      "position": [1480, 1, -1195],
+      "spawn": "36-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "36-room-a",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1480, -0.35, -1224],
+      "size": [24, 0.7, 24],
+      "color": "#747888"
+    },
+    {
+      "id": "36-a-west",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1467.5, 3, -1224],
+      "size": [1, 6, 24],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-a-east",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1492.5, 3, -1224],
+      "size": [1, 6, 24],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-a-north-span-0",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1469.25, 3, -1236.5],
+      "size": [4.5, 6, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-a-north-below-0",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1473, 0.6, -1236.5],
+      "size": [3, 1.2, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-a-north-above-0",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1473, 4.6, -1236.5],
+      "size": [3, 2.8, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-a-north-span-1",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1476.25, 3, -1236.5],
+      "size": [3.5, 6, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-a-north-above-1",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1480, 5, -1236.5],
+      "size": [4, 2, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-a-north-span-2",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1483.75, 3, -1236.5],
+      "size": [3.5, 6, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-a-north-below-2",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1487, 0.6, -1236.5],
+      "size": [3, 1.2, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-a-north-above-2",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1487, 4.6, -1236.5],
+      "size": [3, 2.8, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-a-north-span-end",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1490.75, 3, -1236.5],
+      "size": [4.5, 6, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-a-cover",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1480, 1, -1222],
+      "size": [6, 2, 1.5],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "36-room-b",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1570, -0.35, -1270],
+      "size": [30, 0.7, 30],
+      "color": "#747888"
+    },
+    {
+      "id": "36-b-west-span-0",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1554.5, 4, -1281.25],
+      "size": [1, 8, 7.5],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-b-west-below-0",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1554.5, 0.6, -1276],
+      "size": [1, 1.2, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-b-west-above-0",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1554.5, 5.6, -1276],
+      "size": [1, 4.8, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-b-west-span-1",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1554.5, 4, -1270],
+      "size": [1, 8, 9],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-b-west-below-1",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1554.5, 0.6, -1264],
+      "size": [1, 1.2, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-b-west-above-1",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1554.5, 5.6, -1264],
+      "size": [1, 4.8, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-b-west-span-end",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1554.5, 4, -1258.75],
+      "size": [1, 8, 7.5],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-b-south-span-0",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1561.5, 4, -1254.5],
+      "size": [13, 8, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-b-south-above-0",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1570, 6, -1254.5],
+      "size": [4, 4, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-b-south-span-end",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1578.5, 4, -1254.5],
+      "size": [13, 8, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-b-east",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1585.5, 4, -1270],
+      "size": [1, 8, 30],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-b-north",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1570, 4, -1285.5],
+      "size": [30, 8, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-b-door-sill",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1570, -0.35, -1254.5],
+      "size": [4, 0.7, 1.2],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "36-win-l-a",
+      "group": "36 Peepholes",
+      "type": "portal",
+      "position": [1473, 2.2, -1236.5],
+      "size": [3, 2],
+      "target": "36-win-l-b",
+      "viewDistance": 50
+    },
+    {
+      "id": "36-win-l-b",
+      "group": "36 Peepholes",
+      "type": "portal",
+      "position": [1554.5, 2.2, -1264],
+      "rotation": [0, 270, 0],
+      "size": [3, 2],
+      "target": "36-win-l-a",
+      "viewDistance": 50
+    },
+    {
+      "id": "36-win-r-a",
+      "group": "36 Peepholes",
+      "type": "portal",
+      "position": [1487, 2.2, -1236.5],
+      "size": [3, 2],
+      "target": "36-win-r-b",
+      "viewDistance": 50
+    },
+    {
+      "id": "36-win-r-b",
+      "group": "36 Peepholes",
+      "type": "portal",
+      "position": [1554.5, 2.2, -1276],
+      "rotation": [0, 270, 0],
+      "size": [3, 2],
+      "target": "36-win-r-a",
+      "viewDistance": 50
+    },
+    {
+      "id": "36-door-a",
+      "group": "36 Peepholes",
+      "type": "portal",
+      "position": [1480, 2, -1236.5],
+      "size": [4, 4],
+      "target": "36-door-b",
+      "viewDistance": 50
+    },
+    {
+      "id": "36-door-b",
+      "group": "36 Peepholes",
+      "type": "portal",
+      "position": [1570, 2, -1254.5],
+      "size": [4, 4],
+      "target": "36-door-a",
+      "viewDistance": 50
+    },
+    {
+      "id": "36-b-perch",
+      "group": "36 Peepholes",
+      "type": "box",
+      "position": [1578, 2, -1278],
+      "size": [10, 4, 10],
+      "color": "#5d6478"
+    },
+    {
+      "id": "36-b-perch-pad",
+      "group": "36 Peepholes",
+      "type": "jumpPad",
+      "position": [1566, 0.04, -1264],
+      "radius": 1.3,
+      "target": [1576, 4.06, -1276],
+      "apex": 2,
+      "color": "#9dff5c"
+    },
+    {
+      "id": "36-b-crimson",
+      "group": "36 Peepholes",
+      "type": "enemy",
+      "position": [1578, 8, -1278],
+      "enemy": "crimson",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "36-b-spider",
+      "group": "36 Peepholes",
+      "type": "enemy",
+      "position": [1566, 0.05, -1276],
+      "enemy": "spider",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "36-b-tripod",
+      "group": "36 Peepholes",
+      "type": "enemy",
+      "position": [1578, 0.05, -1262],
+      "enemy": "tripod",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "36-b-mega",
+      "group": "36 Peepholes",
+      "type": "pickup",
+      "position": [1580, 4.5, -1280],
+      "item": "megaHealth"
+    },
+    {
+      "id": "36-finish",
+      "name": "Return to selector",
+      "group": "36 Peepholes",
+      "type": "teleporter",
+      "position": [1581, 0, -1259],
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-37",
+      "name": "37 Shaft Descent",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [1988, 0, -41],
+      "target": "37-entry",
+      "color": "#9dff5c"
+    },
+    {
+      "id": "number-37-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.49, 0.022, -38.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-37-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.85, 0.022, -38.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-37-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.85, 0.022, -37.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-37-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.49, 0.022, -37.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-37-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.49, 0.022, -38],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-37-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.51, 0.022, -38.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-37-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.87, 0.022, -38.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-37-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.87, 0.022, -37.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "37-start-deck",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1740, -0.35, -1196],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "37-entry",
+      "name": "37 Shaft Descent",
+      "group": "37 Shaft Descent",
+      "type": "teleporter",
+      "position": [1740, 0, -1194],
+      "color": "#9dff5c"
+    },
+    {
+      "id": "37-leave",
+      "name": "Leave bay",
+      "group": "37 Shaft Descent",
+      "type": "teleporter",
+      "position": [1740, 0, -1189],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "37-retry",
+      "group": "37 Shaft Descent",
+      "type": "checkpointSpawn",
+      "position": [1740, 0.06, -1194]
+    },
+    {
+      "id": "37-checkpoint",
+      "group": "37 Shaft Descent",
+      "type": "checkpoint",
+      "position": [1740, 1, -1195],
+      "spawn": "37-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "37-approach",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1740, -0.35, -1211],
+      "size": [10, 0.7, 14],
+      "color": "#747888"
+    },
+    {
+      "id": "37-shaft-w",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1731, -24, -1224],
+      "size": [1, 56, 16],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "37-shaft-e",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1749, -24, -1224],
+      "size": [1, 56, 16],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "37-shaft-n",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1740, -21, -1232.5],
+      "size": [18, 50, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "37-shaft-s",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1740, -26.5, -1215.5],
+      "size": [18, 51, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "37-depth-w-1",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1731.55, -9, -1224],
+      "size": [0.1, 0.25, 16],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "37-depth-e-1",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1748.45, -9, -1224],
+      "size": [0.1, 0.25, 16],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "37-depth-w-2",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1731.55, -18, -1224],
+      "size": [0.1, 0.25, 16],
+      "color": "#ffb347",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "37-depth-e-2",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1748.45, -18, -1224],
+      "size": [0.1, 0.25, 16],
+      "color": "#ffb347",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "37-depth-w-3",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1731.55, -27, -1224],
+      "size": [0.1, 0.25, 16],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "37-depth-e-3",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1748.45, -27, -1224],
+      "size": [0.1, 0.25, 16],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "37-depth-w-4",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1731.55, -36, -1224],
+      "size": [0.1, 0.25, 16],
+      "color": "#ffb347",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "37-depth-e-4",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1748.45, -36, -1224],
+      "size": [0.1, 0.25, 16],
+      "color": "#ffb347",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "37-depth-w-5",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1731.55, -45, -1224],
+      "size": [0.1, 0.25, 16],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "37-depth-e-5",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1748.45, -45, -1224],
+      "size": [0.1, 0.25, 16],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "37-lift",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1740, -0.4, -1224],
+      "size": [12, 0.8, 12],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "37-lift-cover",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1740, 1, -1224],
+      "size": [2, 2, 5],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "37-lift-descent",
+      "group": "37 Shaft Descent",
+      "type": "mover",
+      "position": [1740, 0, -1224],
+      "targets": [
+        "37-lift"
+      ],
+      "path": [
+        [0, -52, 0]
+      ],
+      "duration": 20,
+      "wait": 6
+    },
+    {
+      "id": "37-drone-a",
+      "group": "37 Shaft Descent",
+      "type": "enemy",
+      "position": [1734, -12, -1230],
+      "enemy": "drone",
+      "ai": "patrol",
+      "aggro": 18,
+      "activation": 22,
+      "respawn": 25
+    },
+    {
+      "id": "37-drone-b",
+      "group": "37 Shaft Descent",
+      "type": "enemy",
+      "position": [1746, -20, -1230],
+      "enemy": "drone",
+      "ai": "patrol",
+      "aggro": 18,
+      "activation": 22,
+      "respawn": 25
+    },
+    {
+      "id": "37-crimson-a",
+      "group": "37 Shaft Descent",
+      "type": "enemy",
+      "position": [1735, -28, -1230],
+      "enemy": "crimson",
+      "ai": "patrol",
+      "aggro": 18,
+      "activation": 22,
+      "respawn": 25
+    },
+    {
+      "id": "37-drone-c",
+      "group": "37 Shaft Descent",
+      "type": "enemy",
+      "position": [1745, -40, -1230],
+      "enemy": "drone",
+      "ai": "patrol",
+      "aggro": 18,
+      "activation": 22,
+      "respawn": 25
+    },
+    {
+      "id": "37-ledge-health",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1732.5, -22.35, -1219],
+      "size": [2, 0.7, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "37-ledge-health-item",
+      "group": "37 Shaft Descent",
+      "type": "pickup",
+      "position": [1732.5, -21.5, -1219]
+    },
+    {
+      "id": "37-ledge-armor",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1747.5, -36.35, -1228],
+      "size": [2, 0.7, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "37-ledge-armor-item",
+      "group": "37 Shaft Descent",
+      "type": "pickup",
+      "position": [1747.5, -35.5, -1228],
+      "item": "armor"
+    },
+    {
+      "id": "37-bottom",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1740, -53.15, -1224],
+      "size": [18, 0.7, 17],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "37-bottom-hall",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1740, -52.35, -1238],
+      "size": [8, 0.7, 12],
+      "color": "#747888"
+    },
+    {
+      "id": "37-runout",
+      "group": "37 Shaft Descent",
+      "type": "box",
+      "position": [1740, -52.35, -1249],
+      "size": [12, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "37-finish",
+      "name": "Return to selector",
+      "group": "37 Shaft Descent",
+      "type": "teleporter",
+      "position": [1740, -52, -1251.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "37-bottom-cp-spawn",
+      "group": "37 Shaft Descent",
+      "type": "checkpointSpawn",
+      "position": [1740, -51.94, -1236]
+    },
+    {
+      "id": "37-bottom-cp",
+      "group": "37 Shaft Descent",
+      "type": "checkpoint",
+      "position": [1740, -50.5, -1236],
+      "spawn": "37-bottom-cp-spawn",
+      "size": [8, 3, 4]
+    },
+    {
+      "id": "select-38",
+      "name": "38 Roundabout",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2000, 0, -41],
+      "target": "38-entry",
+      "color": "#9dff5c"
+    },
+    {
+      "id": "number-38-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.49, 0.022, -38.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-38-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.85, 0.022, -38.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-38-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.85, 0.022, -37.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-38-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.49, 0.022, -37.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-38-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.49, 0.022, -38],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-38-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -38.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-38-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.87, 0.022, -38.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-38-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.87, 0.022, -37.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-38-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -37.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-38-1-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.15, 0.022, -37.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-38-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.15, 0.022, -38.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-38-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -38],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "38-start-deck",
+      "group": "38 Roundabout",
+      "type": "box",
+      "position": [2000, -0.35, -1196],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "38-entry",
+      "name": "38 Roundabout",
+      "group": "38 Roundabout",
+      "type": "teleporter",
+      "position": [2000, 0, -1194],
+      "color": "#9dff5c"
+    },
+    {
+      "id": "38-leave",
+      "name": "Leave bay",
+      "group": "38 Roundabout",
+      "type": "teleporter",
+      "position": [2000, 0, -1189],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "38-retry",
+      "group": "38 Roundabout",
+      "type": "checkpointSpawn",
+      "position": [2000, 0.06, -1194]
+    },
+    {
+      "id": "38-checkpoint",
+      "group": "38 Roundabout",
+      "type": "checkpoint",
+      "position": [2000, 1, -1195],
+      "spawn": "38-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "38-drop-deck",
+      "group": "38 Roundabout",
+      "type": "box",
+      "position": [2000, 4, -1212],
+      "size": [10, 8, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "38-drop-lip",
+      "group": "38 Roundabout",
+      "type": "box",
+      "position": [2000, 4, -1213],
+      "size": [6, 8, 6],
+      "color": "#5d6478"
+    },
+    {
+      "id": "38-ring",
+      "group": "38 Roundabout",
+      "type": "surfRamp",
+      "position": [2000, 0, -1240],
+      "points": [
+        { "p": [0, 0, 22], "in": [-12.1506, 0, 0], "out": [12.1506, 0, 0] },
+        { "p": [22, 0, 0], "in": [0, 0, 12.1506], "out": [0, 0, -12.1506] },
+        { "p": [0, 0, -22], "in": [12.1506, 0, 0], "out": [-12.1506, 0, 0] },
+        { "p": [-22, 0, 0], "in": [0, 0, -12.1506], "out": [0, 0, 12.1506] }
+      ],
+      "profile": "halfpipe",
+      "halfWidth": 6,
+      "surface": "skate",
+      "closed": true,
+      "shader": "neon",
+      "color": "#9dff5c"
+    },
+    {
+      "id": "38-ring-kick",
+      "group": "38 Roundabout",
+      "type": "rampBoost",
+      "position": [2000, 0, -1200],
+      "ramp": "38-ring",
+      "from": 20,
+      "to": 34,
+      "speed": 14,
+      "color": "#9dff5c"
+    },
+    {
+      "id": "38-island",
+      "group": "38 Roundabout",
+      "type": "cylinder",
+      "position": [2000, 1.7, -1240],
+      "radius": 15.8,
+      "height": 4.6,
+      "color": "#4b4f60"
+    },
+    {
+      "id": "38-island-pad",
+      "group": "38 Roundabout",
+      "type": "jumpPad",
+      "position": [2000, 4.04, -1240],
+      "radius": 1.4,
+      "target": [2000, 8.06, -1271],
+      "apex": 3,
+      "color": "#9dff5c"
+    },
+    {
+      "id": "38-exit-west",
+      "group": "38 Roundabout",
+      "type": "box",
+      "position": [1968, 4.050000000000001, -1240],
+      "size": [6, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "38-west-health",
+      "group": "38 Roundabout",
+      "type": "pickup",
+      "position": [1968, 4.9, -1240]
+    },
+    {
+      "id": "38-exit-north",
+      "group": "38 Roundabout",
+      "type": "box",
+      "position": [2000, 7.65, -1271],
+      "size": [10, 0.7, 6],
+      "color": "#747888"
+    },
+    {
+      "id": "38-north-armor",
+      "group": "38 Roundabout",
+      "type": "pickup",
+      "position": [2000, 8.5, -1271],
+      "item": "heavyArmor"
+    },
+    {
+      "id": "38-exit-east",
+      "group": "38 Roundabout",
+      "type": "box",
+      "position": [2032, 4.050000000000001, -1240],
+      "size": [6, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "38-finish",
+      "name": "Return to selector",
+      "group": "38 Roundabout",
+      "type": "teleporter",
+      "position": [2033, 4.4, -1240],
+      "rotation": [0, 270, 0],
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "38-outside",
+      "group": "38 Roundabout",
+      "type": "box",
+      "position": [2000, -6.25, -1240],
+      "size": [90, 0.5, 90],
+      "color": "#c8203f",
+      "glow": 0.9,
+      "solid": false
+    },
+    {
+      "id": "38-outside-kill",
+      "group": "38 Roundabout",
+      "type": "killPlane",
+      "position": [2000, -6.6, -1240],
+      "size": [90, 90]
+    },
+    {
+      "id": "select-39",
+      "name": "39 Crusher Hall",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2012, 0, -41],
+      "target": "39-entry",
+      "color": "#9dff5c"
+    },
+    {
+      "id": "number-39-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.49, 0.022, -38.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-39-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.85, 0.022, -38.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-39-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.85, 0.022, -37.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-39-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.49, 0.022, -37.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-39-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.49, 0.022, -38],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-39-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.51, 0.022, -38.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-39-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.87, 0.022, -38.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-39-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.87, 0.022, -37.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-39-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.51, 0.022, -37.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-39-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.15, 0.022, -38.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-39-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.51, 0.022, -38],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "39-start-deck",
+      "group": "39 Crusher Hall",
+      "type": "box",
+      "position": [2260, -0.35, -1196],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "39-entry",
+      "name": "39 Crusher Hall",
+      "group": "39 Crusher Hall",
+      "type": "teleporter",
+      "position": [2260, 0, -1194],
+      "color": "#9dff5c"
+    },
+    {
+      "id": "39-leave",
+      "name": "Leave bay",
+      "group": "39 Crusher Hall",
+      "type": "teleporter",
+      "position": [2260, 0, -1189],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "39-retry",
+      "group": "39 Crusher Hall",
+      "type": "checkpointSpawn",
+      "position": [2260, 0.06, -1194]
+    },
+    {
+      "id": "39-checkpoint",
+      "group": "39 Crusher Hall",
+      "type": "checkpoint",
+      "position": [2260, 1, -1195],
+      "spawn": "39-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "39-hall",
+      "group": "39 Crusher Hall",
+      "type": "box",
+      "position": [2260, -0.35, -1232],
+      "size": [6, 0.7, 52],
+      "color": "#747888"
+    },
+    {
+      "id": "39-hall-w",
+      "group": "39 Crusher Hall",
+      "type": "box",
+      "position": [2256.5, 3.5, -1232],
+      "size": [1, 7, 52],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "39-hall-e",
+      "group": "39 Crusher Hall",
+      "type": "box",
+      "position": [2263.5, 3.5, -1232],
+      "size": [1, 7, 52],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "39-hall-roof",
+      "group": "39 Crusher Hall",
+      "type": "box",
+      "position": [2260, 7.25, -1232],
+      "size": [8, 0.5, 52],
+      "color": "#5d6478"
+    },
+    {
+      "id": "39-crusher-0",
+      "group": "39 Crusher Hall",
+      "type": "box",
+      "position": [2260, 4.6, -1216],
+      "size": [5.6, 4.6, 3],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "39-crusher-0-warn",
+      "group": "39 Crusher Hall",
+      "type": "box",
+      "position": [2260, 0.02, -1216],
+      "size": [5.6, 0.04, 3],
+      "color": "#ff3355",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "39-crusher-0-stroke",
+      "group": "39 Crusher Hall",
+      "type": "mover",
+      "position": [2260, 4.6, -1216],
+      "targets": [
+        "39-crusher-0"
+      ],
+      "path": [
+        [0, -1.1, 0]
+      ],
+      "duration": 1.4,
+      "wait": 0.6
+    },
+    {
+      "id": "39-crusher-1",
+      "group": "39 Crusher Hall",
+      "type": "box",
+      "position": [2260, 4.6, -1226],
+      "size": [5.6, 4.6, 3],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "39-crusher-1-warn",
+      "group": "39 Crusher Hall",
+      "type": "box",
+      "position": [2260, 0.02, -1226],
+      "size": [5.6, 0.04, 3],
+      "color": "#ff3355",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "39-crusher-1-stroke",
+      "group": "39 Crusher Hall",
+      "type": "mover",
+      "position": [2260, 4.6, -1226],
+      "targets": [
+        "39-crusher-1"
+      ],
+      "path": [
+        [0, -1.1, 0]
+      ],
+      "duration": 1.1,
+      "wait": 0.4
+    },
+    {
+      "id": "39-crusher-2",
+      "group": "39 Crusher Hall",
+      "type": "box",
+      "position": [2260, 4.6, -1236],
+      "size": [5.6, 4.6, 3],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "39-crusher-2-warn",
+      "group": "39 Crusher Hall",
+      "type": "box",
+      "position": [2260, 0.02, -1236],
+      "size": [5.6, 0.04, 3],
+      "color": "#ff3355",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "39-crusher-2-stroke",
+      "group": "39 Crusher Hall",
+      "type": "mover",
+      "position": [2260, 4.6, -1236],
+      "targets": [
+        "39-crusher-2"
+      ],
+      "path": [
+        [0, -1.1, 0]
+      ],
+      "duration": 1.7,
+      "wait": 0.3
+    },
+    {
+      "id": "39-crusher-3",
+      "group": "39 Crusher Hall",
+      "type": "box",
+      "position": [2260, 4.6, -1246],
+      "size": [5.6, 4.6, 3],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "39-crusher-3-warn",
+      "group": "39 Crusher Hall",
+      "type": "box",
+      "position": [2260, 0.02, -1246],
+      "size": [5.6, 0.04, 3],
+      "color": "#ff3355",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "39-crusher-3-stroke",
+      "group": "39 Crusher Hall",
+      "type": "mover",
+      "position": [2260, 4.6, -1246],
+      "targets": [
+        "39-crusher-3"
+      ],
+      "path": [
+        [0, -1.1, 0]
+      ],
+      "duration": 0.9,
+      "wait": 0.5
+    },
+    {
+      "id": "39-slide-hint",
+      "group": "39 Crusher Hall",
+      "type": "box",
+      "position": [2260, 0.02, -1210],
+      "size": [0.3, 0.04, 6],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "39-runout",
+      "group": "39 Crusher Hall",
+      "type": "box",
+      "position": [2260, -0.35, -1263],
+      "size": [14, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "39-finish",
+      "name": "Return to selector",
+      "group": "39 Crusher Hall",
+      "type": "teleporter",
+      "position": [2260, 0, -1265.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-40",
+      "name": "40 Glimpse",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2024, 0, -41],
+      "target": "40-entry",
+      "color": "#9dff5c"
+    },
+    {
+      "id": "number-40-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.85, 0.022, -38.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-40-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.85, 0.022, -37.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-40-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.13, 0.022, -38.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-40-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -38],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-40-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -38.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-40-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.87, 0.022, -38.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-40-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.87, 0.022, -37.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-40-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -37.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-40-1-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.15, 0.022, -37.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-40-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.15, 0.022, -38.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "40-start-deck",
+      "group": "40 Glimpse",
+      "type": "box",
+      "position": [2520, -0.35, -1196],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "40-entry",
+      "name": "40 Glimpse",
+      "group": "40 Glimpse",
+      "type": "teleporter",
+      "position": [2520, 0, -1194],
+      "color": "#9dff5c"
+    },
+    {
+      "id": "40-leave",
+      "name": "Leave bay",
+      "group": "40 Glimpse",
+      "type": "teleporter",
+      "position": [2520, 0, -1189],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "40-retry",
+      "group": "40 Glimpse",
+      "type": "checkpointSpawn",
+      "position": [2520, 0.06, -1194]
+    },
+    {
+      "id": "40-checkpoint",
+      "group": "40 Glimpse",
+      "type": "checkpoint",
+      "position": [2520, 1, -1195],
+      "spawn": "40-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "40-route",
+      "group": "40 Glimpse",
+      "type": "box",
+      "position": [2520, -0.35, -1228],
+      "size": [12, 0.7, 44],
+      "color": "#747888"
+    },
+    {
+      "id": "40-route-w",
+      "group": "40 Glimpse",
+      "type": "box",
+      "position": [2513.5, 3, -1228],
+      "size": [1, 6, 44],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "40-route-e-span-0",
+      "group": "40 Glimpse",
+      "type": "box",
+      "position": [2526.5, 3, -1247.75],
+      "size": [1, 6, 4.5],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "40-route-e-above-0",
+      "group": "40 Glimpse",
+      "type": "box",
+      "position": [2526.5, 4.2, -1244],
+      "size": [1, 3.6, 3],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "40-route-e-span-1",
+      "group": "40 Glimpse",
+      "type": "box",
+      "position": [2526.5, 3, -1237.25],
+      "size": [1, 6, 10.5],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "40-route-e-below-1",
+      "group": "40 Glimpse",
+      "type": "box",
+      "position": [2526.5, 1, -1228],
+      "size": [1, 2, 8],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "40-route-e-above-1",
+      "group": "40 Glimpse",
+      "type": "box",
+      "position": [2526.5, 5.5, -1228],
+      "size": [1, 1, 8],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "40-route-e-span-end",
+      "group": "40 Glimpse",
+      "type": "box",
+      "position": [2526.5, 3, -1215],
+      "size": [1, 6, 18],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "40-vault",
+      "group": "40 Glimpse",
+      "type": "box",
+      "position": [2532, -0.050000000000000044, -1228],
+      "size": [10, 1.3, 10],
+      "color": "#5d6478"
+    },
+    {
+      "id": "40-vault-e",
+      "group": "40 Glimpse",
+      "type": "box",
+      "position": [2537.5, 3, -1228],
+      "size": [1, 6, 11],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "40-vault-n",
+      "group": "40 Glimpse",
+      "type": "box",
+      "position": [2532, 3, -1233.5],
+      "size": [10, 6, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "40-vault-s",
+      "group": "40 Glimpse",
+      "type": "box",
+      "position": [2532, 3, -1222.5],
+      "size": [10, 6, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "40-vault-glow",
+      "group": "40 Glimpse",
+      "type": "box",
+      "position": [2532, 5.8, -1228],
+      "size": [10, 0.2, 0.2],
+      "color": "#ffb347",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "40-vault-armor",
+      "group": "40 Glimpse",
+      "type": "pickup",
+      "position": [2532, 1.3, -1228],
+      "item": "heavyArmor"
+    },
+    {
+      "id": "40-alcove",
+      "group": "40 Glimpse",
+      "type": "box",
+      "position": [2529, -0.35, -1244],
+      "size": [4, 0.7, 3],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "40-alcove-e",
+      "group": "40 Glimpse",
+      "type": "box",
+      "position": [2531, 1.2, -1244],
+      "size": [0.6, 2.4, 3],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "40-crate-0",
+      "group": "40 Glimpse",
+      "type": "dynamicBox",
+      "position": [2525.6, 0.5, -1244],
+      "size": [1, 1, 2.6],
+      "density": 0.4,
+      "color": "#ff9a56"
+    },
+    {
+      "id": "40-crate-1",
+      "group": "40 Glimpse",
+      "type": "dynamicBox",
+      "position": [2525.6, 1.5, -1244],
+      "size": [1, 1, 2.6],
+      "density": 0.4,
+      "color": "#ff9a56"
+    },
+    {
+      "id": "40-alcove-pad",
+      "group": "40 Glimpse",
+      "type": "jumpPad",
+      "position": [2529.4, 0.04, -1244],
+      "radius": 0.9,
+      "target": [2532, 0.66, -1230],
+      "apex": 9.5,
+      "guided": true,
+      "color": "#9dff5c"
+    },
+    {
+      "id": "40-vault-hatch",
+      "group": "40 Glimpse",
+      "type": "jumpPad",
+      "position": [2530.5, 0.64, -1227],
+      "radius": 0.9,
+      "target": [2521, 0.06, -1227],
+      "apex": 2,
+      "guided": true,
+      "color": "#ffb347"
+    },
+    {
+      "id": "40-route-crawlers",
+      "group": "40 Glimpse",
+      "type": "enemySpawn",
+      "position": [2520, 0.05, -1238],
+      "count": 3,
+      "radius": 4,
+      "activation": 24,
+      "respawn": 25,
+      "aggro": 20
+    },
+    {
+      "id": "40-runout",
+      "group": "40 Glimpse",
+      "type": "box",
+      "position": [2520, -0.35, -1255],
+      "size": [12, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "40-finish",
+      "name": "Return to selector",
+      "group": "40 Glimpse",
+      "type": "teleporter",
+      "position": [2520, 0, -1257.5],
       "size": 4,
       "target": "selector-return",
       "color": "#e6f2ff"

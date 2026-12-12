@@ -62,6 +62,11 @@ full Quake and Jedi Knight longplays.
 | 33 | Rush Bridge | JK Force Speed bridges | A switch runs a 44 m bridge out of the deck for 3 s, then pulls it back, dragging you with it. Walking pace is too slow; hit the kick pad (frictionless) and you cross at ~17 m/s. |
 | 34 | Spoke Hub | Quake E2M6 (four parts off one bridge) | A disc over a pit with four door frames. Each door is a portal into a wing far away (jump, fight, lift, skate), each holding a key; each key drops one of the four rings sealing the exit. |
 | 35 | Recursion | Portals | A corridor whose far end brings you back in at its start, markers repeating. The way out is a niche behind you on the first lap: its switch breaks the loop and a bridge appears past the far end. |
+| 36 | Peepholes | Quake windows into the next arena | Room A's two high windows and its door are portals into room B, 90 m away. Scout B's perch, three enemies and the mega health before you step through. |
+| 37 | Shaft Descent | Quake E2M6 finale lift | A slow 20 s lift down a 52 m shaft; drones and a crimson wake as you pass their depth. Ledges with health and armor if you step off; the exit is at the bottom. |
+| 38 | Roundabout | JK Sulon channels | A closed skate halfpipe ring around an island with a boost on one side. Circle as long as you like and pick an exit over the lip: health west, heavy armor north (island pad), the finish east. |
+| 39 | Crusher Hall | Quake crushers | Four crushers on their own rhythms stop 1.2 m above the floor: standing, you wait for each one; crouched, you pass straight under. |
+| 40 | Glimpse | Quake secrets | The vault and its heavy armor are seen through a window 2 m up from the main route. The way in is a hole behind two crates near the end, with a pad over the vault wall; a pad in the vault throws you back out through the window. |
 
 Portal notes from building 34/35: a link may lead back into its own zone (the renderer now draws the zone in such
 views and hides the exit's own panel), and keep the space behind each exit portal empty: a view can show what's
