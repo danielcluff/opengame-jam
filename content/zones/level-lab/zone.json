@@ -2723,6 +2723,2594 @@
       "size": 4,
       "target": "selector-return",
       "color": "#e6f2ff"
+    },
+    {
+      "id": "select-26",
+      "name": "26 Cargo Lanes",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [1976, 0, -19],
+      "target": "26-entry",
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "number-26-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.49, 0.022, -16.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-26-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.85, 0.022, -16.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-26-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.49, 0.022, -15.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-26-0-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.13, 0.022, -15.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-26-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.49, 0.022, -16],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-26-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.51, 0.022, -16.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-26-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.87, 0.022, -15.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-26-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.51, 0.022, -15.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-26-1-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.15, 0.022, -15.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-26-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.15, 0.022, -16.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-26-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.51, 0.022, -16],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "26-start-deck",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1480, -0.35, -596],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "26-entry",
+      "name": "26 Cargo Lanes",
+      "group": "26 Cargo Lanes",
+      "type": "teleporter",
+      "position": [1480, 0, -594],
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "26-leave",
+      "name": "Leave bay",
+      "group": "26 Cargo Lanes",
+      "type": "teleporter",
+      "position": [1480, 0, -589],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "26-retry",
+      "group": "26 Cargo Lanes",
+      "type": "checkpointSpawn",
+      "position": [1480, 0.06, -594]
+    },
+    {
+      "id": "26-checkpoint",
+      "group": "26 Cargo Lanes",
+      "type": "checkpoint",
+      "position": [1480, 1, -595],
+      "spawn": "26-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "26-dock",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1480, -0.35, -609],
+      "size": [14, 0.7, 6],
+      "color": "#747888"
+    },
+    {
+      "id": "26-rail-0",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1480, -1.2, -616],
+      "size": [46, 0.1, 0.3],
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "26-rail-0-west",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1456.5, -1.6, -616],
+      "size": [1, 1, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "26-rail-0-east",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1503.5, -1.6, -616],
+      "size": [1, 1, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "26-crate-0-0",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1462, -1, -616],
+      "size": [4, 2, 4],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "26-lane-0-0",
+      "group": "26 Cargo Lanes",
+      "type": "mover",
+      "position": [1462, 0, -616],
+      "targets": [
+        "26-crate-0-0"
+      ],
+      "path": [
+        [18, 0, 0]
+      ],
+      "duration": 5.5,
+      "wait": 0.2,
+      "ease": false
+    },
+    {
+      "id": "26-crate-0-1",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1474, -1, -616],
+      "size": [4, 2, 4],
+      "color": "#7c96aa"
+    },
+    {
+      "id": "26-lane-0-1",
+      "group": "26 Cargo Lanes",
+      "type": "mover",
+      "position": [1474, 0, -616],
+      "targets": [
+        "26-crate-0-1"
+      ],
+      "path": [
+        [18, 0, 0]
+      ],
+      "duration": 5.5,
+      "wait": 0.2,
+      "ease": false
+    },
+    {
+      "id": "26-crate-0-2",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1486, -1, -616],
+      "size": [4, 2, 4],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "26-lane-0-2",
+      "group": "26 Cargo Lanes",
+      "type": "mover",
+      "position": [1486, 0, -616],
+      "targets": [
+        "26-crate-0-2"
+      ],
+      "path": [
+        [18, 0, 0]
+      ],
+      "duration": 5.5,
+      "wait": 0.2,
+      "ease": false
+    },
+    {
+      "id": "26-rail-1",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1480, -0.6, -622],
+      "size": [46, 0.1, 0.3],
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "26-rail-1-west",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1456.5, -1, -622],
+      "size": [1, 1, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "26-rail-1-east",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1503.5, -1, -622],
+      "size": [1, 1, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "26-crate-1-0",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1466, -0.4, -622],
+      "size": [4, 2, 4],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "26-lane-1-0",
+      "group": "26 Cargo Lanes",
+      "type": "mover",
+      "position": [1466, 0.6, -622],
+      "targets": [
+        "26-crate-1-0"
+      ],
+      "path": [
+        [-18, 0, 0]
+      ],
+      "duration": 3.8,
+      "wait": 0.2,
+      "ease": false
+    },
+    {
+      "id": "26-crate-1-1",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1484, -0.4, -622],
+      "size": [4, 2, 4],
+      "color": "#7c96aa"
+    },
+    {
+      "id": "26-lane-1-1",
+      "group": "26 Cargo Lanes",
+      "type": "mover",
+      "position": [1484, 0.6, -622],
+      "targets": [
+        "26-crate-1-1"
+      ],
+      "path": [
+        [-18, 0, 0]
+      ],
+      "duration": 3.8,
+      "wait": 0.2,
+      "ease": false
+    },
+    {
+      "id": "26-rail-2",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1480, 0, -628],
+      "size": [46, 0.1, 0.3],
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "26-rail-2-west",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1456.5, -0.40000000000000013, -628],
+      "size": [1, 1, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "26-rail-2-east",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1503.5, -0.40000000000000013, -628],
+      "size": [1, 1, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "26-crate-2-0",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1462, 0.19999999999999996, -628],
+      "size": [4, 2, 4],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "26-lane-2-0",
+      "group": "26 Cargo Lanes",
+      "type": "mover",
+      "position": [1462, 1.2, -628],
+      "targets": [
+        "26-crate-2-0"
+      ],
+      "path": [
+        [18, 0, 0]
+      ],
+      "duration": 6.5,
+      "wait": 0.2,
+      "ease": false
+    },
+    {
+      "id": "26-crate-2-1",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1474, 0.19999999999999996, -628],
+      "size": [4, 2, 4],
+      "color": "#7c96aa"
+    },
+    {
+      "id": "26-lane-2-1",
+      "group": "26 Cargo Lanes",
+      "type": "mover",
+      "position": [1474, 1.2, -628],
+      "targets": [
+        "26-crate-2-1"
+      ],
+      "path": [
+        [18, 0, 0]
+      ],
+      "duration": 6.5,
+      "wait": 0.2,
+      "ease": false
+    },
+    {
+      "id": "26-crate-2-2",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1486, 0.19999999999999996, -628],
+      "size": [4, 2, 4],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "26-lane-2-2",
+      "group": "26 Cargo Lanes",
+      "type": "mover",
+      "position": [1486, 1.2, -628],
+      "targets": [
+        "26-crate-2-2"
+      ],
+      "path": [
+        [18, 0, 0]
+      ],
+      "duration": 6.5,
+      "wait": 0.2,
+      "ease": false
+    },
+    {
+      "id": "26-rail-3",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1480, 0, -634],
+      "size": [46, 0.1, 0.3],
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "26-rail-3-west",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1456.5, -0.40000000000000013, -634],
+      "size": [1, 1, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "26-rail-3-east",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1503.5, -0.40000000000000013, -634],
+      "size": [1, 1, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "26-crate-3-0",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1466, 0.19999999999999996, -634],
+      "size": [4, 2, 4],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "26-lane-3-0",
+      "group": "26 Cargo Lanes",
+      "type": "mover",
+      "position": [1466, 1.2, -634],
+      "targets": [
+        "26-crate-3-0"
+      ],
+      "path": [
+        [-18, 0, 0]
+      ],
+      "duration": 3.2,
+      "wait": 0.2,
+      "ease": false
+    },
+    {
+      "id": "26-crate-3-1",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1484, 0.19999999999999996, -634],
+      "size": [4, 2, 4],
+      "color": "#7c96aa"
+    },
+    {
+      "id": "26-lane-3-1",
+      "group": "26 Cargo Lanes",
+      "type": "mover",
+      "position": [1484, 1.2, -634],
+      "targets": [
+        "26-crate-3-1"
+      ],
+      "path": [
+        [-18, 0, 0]
+      ],
+      "duration": 3.2,
+      "wait": 0.2,
+      "ease": false
+    },
+    {
+      "id": "26-rail-4",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1480, 0.6000000000000001, -640],
+      "size": [46, 0.1, 0.3],
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "26-rail-4-west",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1456.5, 0.19999999999999996, -640],
+      "size": [1, 1, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "26-rail-4-east",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1503.5, 0.19999999999999996, -640],
+      "size": [1, 1, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "26-crate-4-0",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1462, 0.8, -640],
+      "size": [4, 2, 4],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "26-lane-4-0",
+      "group": "26 Cargo Lanes",
+      "type": "mover",
+      "position": [1462, 1.8, -640],
+      "targets": [
+        "26-crate-4-0"
+      ],
+      "path": [
+        [18, 0, 0]
+      ],
+      "duration": 4.6,
+      "wait": 0.2,
+      "ease": false
+    },
+    {
+      "id": "26-crate-4-1",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1474, 0.8, -640],
+      "size": [4, 2, 4],
+      "color": "#7c96aa"
+    },
+    {
+      "id": "26-lane-4-1",
+      "group": "26 Cargo Lanes",
+      "type": "mover",
+      "position": [1474, 1.8, -640],
+      "targets": [
+        "26-crate-4-1"
+      ],
+      "path": [
+        [18, 0, 0]
+      ],
+      "duration": 4.6,
+      "wait": 0.2,
+      "ease": false
+    },
+    {
+      "id": "26-crate-4-2",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1486, 0.8, -640],
+      "size": [4, 2, 4],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "26-lane-4-2",
+      "group": "26 Cargo Lanes",
+      "type": "mover",
+      "position": [1486, 1.8, -640],
+      "targets": [
+        "26-crate-4-2"
+      ],
+      "path": [
+        [18, 0, 0]
+      ],
+      "duration": 4.6,
+      "wait": 0.2,
+      "ease": false
+    },
+    {
+      "id": "26-landing-pad",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1480, 2.05, -651],
+      "size": [18, 0.7, 12],
+      "color": "#5d6478"
+    },
+    {
+      "id": "26-pad-ring",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1480, 2.42, -651],
+      "size": [10, 0.04, 0.4],
+      "color": "#ff4fd8",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "26-pad-mark",
+      "group": "26 Cargo Lanes",
+      "type": "cylinder",
+      "position": [1480, 2.43, -651],
+      "innerRadius": 3.7,
+      "height": 0.04,
+      "color": "#ff4fd8",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "26-tower-0",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1420, -15, -630],
+      "size": [14, 90, 14],
+      "color": "#2a2d3a"
+    },
+    {
+      "id": "26-tower-0-seam",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1427.05, -15, -630],
+      "size": [0.1, 90, 0.6],
+      "color": "#ff4fd8",
+      "glow": 1.8,
+      "solid": false
+    },
+    {
+      "id": "26-tower-0-cap",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1420, 30.1, -630],
+      "size": [9.799999999999999, 0.2, 9.799999999999999],
+      "color": "#ffb347",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "26-tower-1",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1535, 0, -610],
+      "size": [18, 120, 18],
+      "color": "#2a2d3a"
+    },
+    {
+      "id": "26-tower-1-seam",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1544.05, 0, -610],
+      "size": [0.1, 120, 0.6],
+      "color": "#ff4fd8",
+      "glow": 1.8,
+      "solid": false
+    },
+    {
+      "id": "26-tower-1-cap",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1535, 60.1, -610],
+      "size": [12.6, 0.2, 12.6],
+      "color": "#ffb347",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "26-tower-2",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1440, 10, -710],
+      "size": [20, 140, 20],
+      "color": "#2a2d3a"
+    },
+    {
+      "id": "26-tower-2-seam",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1450.05, 10, -710],
+      "size": [0.1, 140, 0.6],
+      "color": "#ff4fd8",
+      "glow": 1.8,
+      "solid": false
+    },
+    {
+      "id": "26-tower-2-cap",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1440, 80.1, -710],
+      "size": [14, 0.2, 14],
+      "color": "#ffb347",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "26-tower-3",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1550, -25, -690],
+      "size": [12, 70, 12],
+      "color": "#2a2d3a"
+    },
+    {
+      "id": "26-tower-3-seam",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1556.05, -25, -690],
+      "size": [0.1, 70, 0.6],
+      "color": "#ff4fd8",
+      "glow": 1.8,
+      "solid": false
+    },
+    {
+      "id": "26-tower-3-cap",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1550, 10.100000000000001, -690],
+      "size": [8.399999999999999, 0.2, 8.399999999999999],
+      "color": "#ffb347",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "26-tower-4",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1490, 20, -750],
+      "size": [24, 160, 24],
+      "color": "#2a2d3a"
+    },
+    {
+      "id": "26-tower-4-seam",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1502.05, 20, -750],
+      "size": [0.1, 160, 0.6],
+      "color": "#ff4fd8",
+      "glow": 1.8,
+      "solid": false
+    },
+    {
+      "id": "26-tower-4-cap",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1490, 100.1, -750],
+      "size": [16.799999999999997, 0.2, 16.799999999999997],
+      "color": "#ffb347",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "26-tower-5",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1390, -5, -670],
+      "size": [16, 110, 16],
+      "color": "#2a2d3a"
+    },
+    {
+      "id": "26-tower-5-seam",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1398.05, -5, -670],
+      "size": [0.1, 110, 0.6],
+      "color": "#ff4fd8",
+      "glow": 1.8,
+      "solid": false
+    },
+    {
+      "id": "26-tower-5-cap",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1390, 50.1, -670],
+      "size": [11.2, 0.2, 11.2],
+      "color": "#ffb347",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "26-lane-drone",
+      "group": "26 Cargo Lanes",
+      "type": "enemy",
+      "position": [1490, 8, -630],
+      "enemy": "drone",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "26-void",
+      "group": "26 Cargo Lanes",
+      "type": "killPlane",
+      "position": [1480, -14, -630],
+      "size": [80, 60]
+    },
+    {
+      "id": "26-runout",
+      "group": "26 Cargo Lanes",
+      "type": "box",
+      "position": [1480, 2.05, -662],
+      "size": [14, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "26-finish",
+      "name": "Return to selector",
+      "group": "26 Cargo Lanes",
+      "type": "teleporter",
+      "position": [1480, 2.4, -664.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-27",
+      "name": "27 Fuel Line",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [1988, 0, -19],
+      "target": "27-entry",
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "number-27-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.49, 0.022, -16.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-27-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.85, 0.022, -16.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-27-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.49, 0.022, -15.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-27-0-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.13, 0.022, -15.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-27-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.49, 0.022, -16],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-27-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.51, 0.022, -16.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-27-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.87, 0.022, -16.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-27-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.87, 0.022, -15.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "27-start-deck",
+      "group": "27 Fuel Line",
+      "type": "box",
+      "position": [1740, -0.35, -596],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "27-entry",
+      "name": "27 Fuel Line",
+      "group": "27 Fuel Line",
+      "type": "teleporter",
+      "position": [1740, 0, -594],
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "27-leave",
+      "name": "Leave bay",
+      "group": "27 Fuel Line",
+      "type": "teleporter",
+      "position": [1740, 0, -589],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "27-retry",
+      "group": "27 Fuel Line",
+      "type": "checkpointSpawn",
+      "position": [1740, 0.06, -594]
+    },
+    {
+      "id": "27-checkpoint",
+      "group": "27 Fuel Line",
+      "type": "checkpoint",
+      "position": [1740, 1, -595],
+      "spawn": "27-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "27-rearm",
+      "group": "27 Fuel Line",
+      "type": "flagTrigger",
+      "position": [1740, 1.5, -600],
+      "flag": "lab27-drained",
+      "value": false,
+      "size": [14, 3, 4]
+    },
+    {
+      "id": "27-channel-floor",
+      "group": "27 Fuel Line",
+      "type": "box",
+      "position": [1740, -2.75, -632],
+      "size": [8, 0.7, 52],
+      "color": "#5d6478",
+      "surface": "skate"
+    },
+    {
+      "id": "27-channel-south",
+      "group": "27 Fuel Line",
+      "type": "box",
+      "position": [1740, -1.2, -606.5],
+      "size": [8, 2.4, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "27-channel-west",
+      "group": "27 Fuel Line",
+      "type": "box",
+      "position": [1735.5, 0.8000000000000003, -632],
+      "size": [1, 6.4, 52],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "27-channel-east",
+      "group": "27 Fuel Line",
+      "type": "box",
+      "position": [1744.5, 0.8000000000000003, -626],
+      "size": [1, 6.4, 40],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "27-channel-east-end",
+      "group": "27 Fuel Line",
+      "type": "box",
+      "position": [1744.5, -1.2, -652],
+      "size": [1, 2.4, 12],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "27-exit-step",
+      "group": "27 Fuel Line",
+      "type": "box",
+      "position": [1740, -1.5499999999999998, -659.5],
+      "size": [8, 0.7, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "27-fuel",
+      "group": "27 Fuel Line",
+      "type": "water",
+      "position": [1740, -0.5, -620],
+      "when": "!lab27-drained",
+      "color": "#d07a1c"
+    },
+    {
+      "id": "27-boost",
+      "group": "27 Fuel Line",
+      "type": "accelZone",
+      "position": [1740, -1.2, -612],
+      "when": "lab27-drained",
+      "size": [7, 2.4, 4],
+      "speed": 14,
+      "duration": 0.4,
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "27-drained-lights",
+      "group": "27 Fuel Line",
+      "type": "box",
+      "position": [1740, -2.38, -632],
+      "when": "lab27-drained",
+      "size": [0.4, 0.04, 50],
+      "color": "#ff4fd8",
+      "glow": 2.4,
+      "solid": false
+    },
+    {
+      "id": "27-rim-walk",
+      "group": "27 Fuel Line",
+      "type": "box",
+      "position": [1747, -0.35, -626],
+      "size": [4, 0.7, 40],
+      "color": "#747888"
+    },
+    {
+      "id": "27-pump-house",
+      "group": "27 Fuel Line",
+      "type": "box",
+      "position": [1751, -0.35, -650],
+      "size": [12, 0.7, 12],
+      "color": "#747888"
+    },
+    {
+      "id": "27-pump-back",
+      "group": "27 Fuel Line",
+      "type": "box",
+      "position": [1751, 2, -656.5],
+      "size": [12, 4, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "27-pump-side",
+      "group": "27 Fuel Line",
+      "type": "box",
+      "position": [1757.5, 2, -650],
+      "size": [1, 4, 12],
+      "color": "#5d6478"
+    },
+    {
+      "id": "27-pump-roof",
+      "group": "27 Fuel Line",
+      "type": "box",
+      "position": [1751, 4.25, -650],
+      "size": [12, 0.5, 13],
+      "color": "#5d6478"
+    },
+    {
+      "id": "27-pump-drum",
+      "group": "27 Fuel Line",
+      "type": "cylinder",
+      "position": [1753, 1.5, -652],
+      "radius": 1.8,
+      "height": 3,
+      "color": "#d07a1c",
+      "glow": 0.6
+    },
+    {
+      "id": "27-drain-valve-post",
+      "group": "27 Fuel Line",
+      "type": "box",
+      "position": [1749, 0.85, -654],
+      "size": [0.6, 1.7, 0.6],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "27-drain-valve",
+      "name": "Drain the fuel line",
+      "group": "27 Fuel Line",
+      "type": "switch",
+      "position": [1749, 1.15, -653.65],
+      "rotation": [0, 180, 0],
+      "flag": "lab27-drained",
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "27-rim-crawler",
+      "group": "27 Fuel Line",
+      "type": "enemy",
+      "position": [1747, 0.05, -634],
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "27-pump-spider",
+      "group": "27 Fuel Line",
+      "type": "enemy",
+      "position": [1752, 0.05, -646],
+      "enemy": "spider",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "27-line-drone",
+      "group": "27 Fuel Line",
+      "type": "enemy",
+      "position": [1740, 5, -640],
+      "enemy": "drone",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "27-runout",
+      "group": "27 Fuel Line",
+      "type": "box",
+      "position": [1740, -0.35, -666],
+      "size": [14, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "27-finish",
+      "name": "Return to selector",
+      "group": "27 Fuel Line",
+      "type": "teleporter",
+      "position": [1740, 0, -668.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-28",
+      "name": "28 Listing Deck",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2000, 0, -19],
+      "target": "28-entry",
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "number-28-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.49, 0.022, -16.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-28-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.85, 0.022, -16.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-28-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.49, 0.022, -15.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-28-0-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.13, 0.022, -15.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-28-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.49, 0.022, -16],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-28-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -16.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-28-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.87, 0.022, -16.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-28-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.87, 0.022, -15.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-28-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -15.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-28-1-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.15, 0.022, -15.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-28-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.15, 0.022, -16.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-28-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -16],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "28-start-deck",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [2000, -0.35, -596],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "28-entry",
+      "name": "28 Listing Deck",
+      "group": "28 Listing Deck",
+      "type": "teleporter",
+      "position": [2000, 0, -594],
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "28-leave",
+      "name": "Leave bay",
+      "group": "28 Listing Deck",
+      "type": "teleporter",
+      "position": [2000, 0, -589],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "28-retry",
+      "group": "28 Listing Deck",
+      "type": "checkpointSpawn",
+      "position": [2000, 0.06, -594]
+    },
+    {
+      "id": "28-checkpoint",
+      "group": "28 Listing Deck",
+      "type": "checkpoint",
+      "position": [2000, 1, -595],
+      "spawn": "28-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "28-deck-a-floor",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [2000.0365849621437, -0.34808266337889565, -613],
+      "rotation": [0, 0, 6],
+      "size": [8, 0.7, 14],
+      "color": "#747888"
+    },
+    {
+      "id": "28-deck-a-ceiling",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [1999.440772721518, 5.320692140220261, -613],
+      "rotation": [0, 0, 6],
+      "size": [8, 0.7, 14],
+      "color": "#5d6478"
+    },
+    {
+      "id": "28-deck-a-wall-l",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [1995.4125085969788, 2.0316059232063908, -613],
+      "rotation": [0, 0, 6],
+      "size": [0.7, 5, 14],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "28-deck-a-wall-r",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [2004.064849086683, 2.941003553634976, -613],
+      "rotation": [0, 0, 6],
+      "size": [0.7, 5, 14],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "28-deck-a-lamp",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [1999.4982633763152, 4.773705097767712, -613],
+      "size": [1.2, 0.1, 12],
+      "color": "#ff3355",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "28-deck-b-floor",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [2000.08467266346, -0.33960350419659874, -627],
+      "rotation": [0, 0, 14],
+      "size": [8, 0.7, 14],
+      "color": "#747888"
+    },
+    {
+      "id": "28-deck-b-ceiling",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [1998.7057178585417, 5.191082135576581, -627],
+      "rotation": [0, 0, 14],
+      "size": [8, 0.7, 14],
+      "color": "#5d6478"
+    },
+    {
+      "id": "28-deck-b-wall-l",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [1995.1744088517003, 1.3733790698314365, -627],
+      "rotation": [0, 0, 14],
+      "size": [0.7, 5, 14],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "28-deck-b-wall-r",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [2003.6159816703014, 3.4780995615485457, -627],
+      "rotation": [0, 0, 14],
+      "size": [0.7, 5, 14],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "28-deck-b-lamp",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [1998.8387749011215, 4.657419486124783, -627],
+      "size": [1.2, 0.1, 12],
+      "color": "#ff3355",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "28-deck-c-floor",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [2000.1423578250765, -0.3197409101749103, -641],
+      "rotation": [0, 0, 24],
+      "size": [8, 0.7, 14],
+      "color": "#747888"
+    },
+    {
+      "id": "28-deck-c-ceiling",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [1997.8239589595444, 4.887468198387914, -641],
+      "rotation": [0, 0, 24],
+      "size": [8, 0.7, 14],
+      "color": "#5d6478"
+    },
+    {
+      "id": "28-deck-c-wall-l",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [1995.0092356515652, 0.5145592467267717, -641],
+      "rotation": [0, 0, 24],
+      "size": [0.7, 5, 14],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "28-deck-c-wall-r",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [2002.957081133056, 4.0531680414862326, -641],
+      "rotation": [0, 0, 24],
+      "size": [0.7, 5, 14],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "28-deck-c-lamp",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [1998.0476641132361, 4.385018196684484, -641],
+      "size": [1.2, 0.1, 12],
+      "color": "#ff3355",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "28-deck-d-floor",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [2000.1957175162147, -0.29016315039426455, -655],
+      "rotation": [0, 0, 34],
+      "size": [8, 0.7, 14],
+      "color": "#747888"
+    },
+    {
+      "id": "28-deck-d-ceiling",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [1997.0083179664316, 4.4353510131694724, -655],
+      "rotation": [0, 0, 34],
+      "size": [8, 0.7, 14],
+      "color": "#5d6478"
+    },
+    {
+      "id": "28-deck-d-wall-l",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [1994.9957043007087, -0.3598951987101451, -655],
+      "rotation": [0, 0, 34],
+      "size": [0.7, 5, 14],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "28-deck-d-wall-r",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [2002.2083311819376, 4.505083061485353, -655],
+      "rotation": [0, 0, 34],
+      "size": [0.7, 5, 14],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "28-deck-d-lamp",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [1997.3158740633405, 3.9793803482641996, -655],
+      "size": [1.2, 0.1, 12],
+      "color": "#ff3355",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "28-crate-b",
+      "group": "28 Listing Deck",
+      "type": "dynamicBox",
+      "position": [2001.5, 1, -626],
+      "size": [1.2, 1.2, 1.2],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "28-crate-c",
+      "group": "28 Listing Deck",
+      "type": "dynamicBox",
+      "position": [2001.5, 1.5, -638],
+      "size": [1.4, 1.4, 1.4],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "28-crate-d",
+      "group": "28 Listing Deck",
+      "type": "dynamicBox",
+      "position": [2000, 1.5, -651],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "28-hull-plate",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [2000.2867032155011, -0.2007517527228661, -675],
+      "rotation": [0, 0, 55],
+      "size": [12, 0.7, 40],
+      "color": "#ff4fd8",
+      "surface": "skate"
+    },
+    {
+      "id": "28-hull-boost",
+      "group": "28 Listing Deck",
+      "type": "accelZone",
+      "position": [2000, 1, -658],
+      "size": [12, 6, 4],
+      "speed": 16,
+      "duration": 0.4,
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "28-hull-chevrons",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [2000, 0.05, -658],
+      "size": [0.4, 0.04, 4],
+      "color": "#ff4fd8",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "28-breach",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [1994, -8.25, -676],
+      "size": [24, 0.5, 44],
+      "color": "#c8203f",
+      "glow": 0.9,
+      "solid": false
+    },
+    {
+      "id": "28-breach-kill",
+      "group": "28 Listing Deck",
+      "type": "killPlane",
+      "position": [1994, -8.6, -676],
+      "size": [24, 44]
+    },
+    {
+      "id": "28-hangar-lip",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [2006, -4.35, -704],
+      "size": [24, 0.7, 10],
+      "color": "#5d6478"
+    },
+    {
+      "id": "28-hangar-door-l",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [1998, 0, -709.5],
+      "size": [8, 8, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "28-hangar-door-r",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [2014, 0, -709.5],
+      "size": [8, 8, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "28-hangar-sky",
+      "group": "28 Listing Deck",
+      "type": "box",
+      "position": [2006, 0, -710.2],
+      "size": [8, 8, 0.2],
+      "color": "#ffb347",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "28-hangar-tripod",
+      "group": "28 Listing Deck",
+      "type": "enemy",
+      "position": [2008, -3.95, -703],
+      "enemy": "tripod",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "28-hull-spawn",
+      "group": "28 Listing Deck",
+      "type": "checkpointSpawn",
+      "position": [2000, 0.4, -650]
+    },
+    {
+      "id": "28-hull",
+      "group": "28 Listing Deck",
+      "type": "checkpoint",
+      "position": [2000, 1.5, -652],
+      "spawn": "28-hull-spawn",
+      "size": [8, 4, 6]
+    },
+    {
+      "id": "28-finish",
+      "name": "Return to selector",
+      "group": "28 Listing Deck",
+      "type": "teleporter",
+      "position": [2002, -4, -706],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-29",
+      "name": "29 Ziggurat Vertigo",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2012, 0, -19],
+      "target": "29-entry",
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "number-29-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.49, 0.022, -16.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-29-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.85, 0.022, -16.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-29-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.49, 0.022, -15.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-29-0-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.13, 0.022, -15.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-29-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.49, 0.022, -16],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-29-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.51, 0.022, -16.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-29-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.87, 0.022, -16.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-29-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.87, 0.022, -15.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-29-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.51, 0.022, -15.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-29-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.15, 0.022, -16.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-29-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.51, 0.022, -16],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "29-start-deck",
+      "group": "29 Ziggurat Vertigo",
+      "type": "box",
+      "position": [2260, -0.35, -596],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "29-entry",
+      "name": "29 Ziggurat Vertigo",
+      "group": "29 Ziggurat Vertigo",
+      "type": "teleporter",
+      "position": [2260, 0, -594],
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "29-leave",
+      "name": "Leave bay",
+      "group": "29 Ziggurat Vertigo",
+      "type": "teleporter",
+      "position": [2260, 0, -589],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "29-retry",
+      "group": "29 Ziggurat Vertigo",
+      "type": "checkpointSpawn",
+      "position": [2260, 0.06, -594]
+    },
+    {
+      "id": "29-checkpoint",
+      "group": "29 Ziggurat Vertigo",
+      "type": "checkpoint",
+      "position": [2260, 1, -595],
+      "spawn": "29-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "29-approach",
+      "group": "29 Ziggurat Vertigo",
+      "type": "box",
+      "position": [2260, -0.35, -609],
+      "size": [10, 0.7, 6],
+      "color": "#747888"
+    },
+    {
+      "id": "29-moat",
+      "group": "29 Ziggurat Vertigo",
+      "type": "box",
+      "position": [2260, -2.25, -646],
+      "size": [60, 0.5, 64],
+      "color": "#c8203f",
+      "glow": 0.9,
+      "solid": false
+    },
+    {
+      "id": "29-moat-kill",
+      "group": "29 Ziggurat Vertigo",
+      "type": "killPlane",
+      "position": [2260, -2.6, -646],
+      "size": [60, 64]
+    },
+    {
+      "id": "29-stone-0",
+      "group": "29 Ziggurat Vertigo",
+      "type": "cylinder",
+      "position": [2258, -0.85, -615],
+      "radius": 1.6,
+      "height": 2.3,
+      "color": "#5d6478"
+    },
+    {
+      "id": "29-stone-1",
+      "group": "29 Ziggurat Vertigo",
+      "type": "cylinder",
+      "position": [2261, -0.6, -620],
+      "radius": 1.6,
+      "height": 2.8,
+      "color": "#5d6478"
+    },
+    {
+      "id": "29-stone-2",
+      "group": "29 Ziggurat Vertigo",
+      "type": "cylinder",
+      "position": [2259, -0.30000000000000004, -625],
+      "radius": 1.6,
+      "height": 3.4,
+      "color": "#5d6478"
+    },
+    {
+      "id": "29-tier-0",
+      "group": "29 Ziggurat Vertigo",
+      "type": "box",
+      "position": [2260, 0, -646],
+      "size": [34, 4, 34],
+      "color": "#747888"
+    },
+    {
+      "id": "29-tier-0-edge",
+      "group": "29 Ziggurat Vertigo",
+      "type": "box",
+      "position": [2260, 2.02, -629.3],
+      "size": [33, 0.04, 0.2],
+      "color": "#ff4fd8",
+      "glow": 1.8,
+      "solid": false
+    },
+    {
+      "id": "29-tier-1",
+      "group": "29 Ziggurat Vertigo",
+      "type": "box",
+      "position": [2260, 2.25, -646],
+      "size": [24, 8.5, 24],
+      "color": "#5d6478"
+    },
+    {
+      "id": "29-tier-1-edge",
+      "group": "29 Ziggurat Vertigo",
+      "type": "box",
+      "position": [2260, 6.52, -634.3],
+      "size": [23, 0.04, 0.2],
+      "color": "#ff4fd8",
+      "glow": 1.8,
+      "solid": false
+    },
+    {
+      "id": "29-tier-2",
+      "group": "29 Ziggurat Vertigo",
+      "type": "box",
+      "position": [2260, 4.5, -646],
+      "size": [15, 13, 15],
+      "color": "#747888"
+    },
+    {
+      "id": "29-tier-2-edge",
+      "group": "29 Ziggurat Vertigo",
+      "type": "box",
+      "position": [2260, 11.02, -638.8],
+      "size": [14, 0.04, 0.2],
+      "color": "#ff4fd8",
+      "glow": 1.8,
+      "solid": false
+    },
+    {
+      "id": "29-tier-3",
+      "group": "29 Ziggurat Vertigo",
+      "type": "box",
+      "position": [2260, 6.75, -646],
+      "size": [7, 17.5, 7],
+      "color": "#5d6478"
+    },
+    {
+      "id": "29-tier-3-edge",
+      "group": "29 Ziggurat Vertigo",
+      "type": "box",
+      "position": [2260, 15.52, -642.8],
+      "size": [6, 0.04, 0.2],
+      "color": "#ff4fd8",
+      "glow": 1.8,
+      "solid": false
+    },
+    {
+      "id": "29-pad-1",
+      "group": "29 Ziggurat Vertigo",
+      "type": "jumpPad",
+      "position": [2260, 2.04, -632],
+      "radius": 1.4,
+      "target": [2270, 6.56, -648],
+      "apex": 8,
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "29-pad-1-ring",
+      "group": "29 Ziggurat Vertigo",
+      "type": "cylinder",
+      "position": [2260, 2.07, -632],
+      "radius": 1.8,
+      "innerRadius": 1.5,
+      "height": 0.05,
+      "color": "#ff4fd8",
+      "glow": 2.4,
+      "solid": false
+    },
+    {
+      "id": "29-pad-2",
+      "group": "29 Ziggurat Vertigo",
+      "type": "jumpPad",
+      "position": [2250.5, 6.54, -644],
+      "radius": 1.4,
+      "target": [2259, 11.06, -652],
+      "apex": 8,
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "29-pad-2-ring",
+      "group": "29 Ziggurat Vertigo",
+      "type": "cylinder",
+      "position": [2250.5, 6.57, -644],
+      "radius": 1.8,
+      "innerRadius": 1.5,
+      "height": 0.05,
+      "color": "#ff4fd8",
+      "glow": 2.4,
+      "solid": false
+    },
+    {
+      "id": "29-pad-3",
+      "group": "29 Ziggurat Vertigo",
+      "type": "jumpPad",
+      "position": [2265.5, 11.04, -642],
+      "radius": 1.4,
+      "target": [2260, 15.56, -646],
+      "apex": 8,
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "29-pad-3-ring",
+      "group": "29 Ziggurat Vertigo",
+      "type": "cylinder",
+      "position": [2265.5, 11.069999999999999, -642],
+      "radius": 1.8,
+      "innerRadius": 1.5,
+      "height": 0.05,
+      "color": "#ff4fd8",
+      "glow": 2.4,
+      "solid": false
+    },
+    {
+      "id": "29-apex-quad",
+      "group": "29 Ziggurat Vertigo",
+      "type": "pickup",
+      "position": [2260, 16.3, -646],
+      "item": "megaHealth"
+    },
+    {
+      "id": "29-tier-crawler",
+      "group": "29 Ziggurat Vertigo",
+      "type": "enemy",
+      "position": [2250, 2.05, -660],
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "29-tier-crimson",
+      "group": "29 Ziggurat Vertigo",
+      "type": "enemy",
+      "position": [2272, 12, -654],
+      "enemy": "crimson",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "29-tier-drone",
+      "group": "29 Ziggurat Vertigo",
+      "type": "enemy",
+      "position": [2250, 14, -640],
+      "enemy": "drone",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "29-pad-out",
+      "group": "29 Ziggurat Vertigo",
+      "type": "jumpPad",
+      "position": [2257.8, 15.54, -647.5],
+      "radius": 1.4,
+      "target": [2260, 0.06, -688],
+      "apex": 8,
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "29-pad-out-ring",
+      "group": "29 Ziggurat Vertigo",
+      "type": "cylinder",
+      "position": [2257.8, 15.569999999999999, -647.5],
+      "radius": 1.8,
+      "innerRadius": 1.5,
+      "height": 0.05,
+      "color": "#ff4fd8",
+      "glow": 2.4,
+      "solid": false
+    },
+    {
+      "id": "29-runout",
+      "group": "29 Ziggurat Vertigo",
+      "type": "box",
+      "position": [2260, -0.35, -690],
+      "size": [14, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "29-finish",
+      "name": "Return to selector",
+      "group": "29 Ziggurat Vertigo",
+      "type": "teleporter",
+      "position": [2260, 0, -692.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-30",
+      "name": "30 Moat Keep",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2024, 0, -19],
+      "target": "30-entry",
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "number-30-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -16.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-30-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.85, 0.022, -16.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-30-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.85, 0.022, -15.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-30-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -15.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-30-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -16],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-30-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -16.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-30-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.87, 0.022, -16.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-30-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.87, 0.022, -15.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-30-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -15.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-30-1-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.15, 0.022, -15.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-30-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.15, 0.022, -16.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "30-start-deck",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2520, -0.35, -596],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "30-entry",
+      "name": "30 Moat Keep",
+      "group": "30 Moat Keep",
+      "type": "teleporter",
+      "position": [2520, 0, -594],
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "30-leave",
+      "name": "Leave bay",
+      "group": "30 Moat Keep",
+      "type": "teleporter",
+      "position": [2520, 0, -589],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "30-retry",
+      "group": "30 Moat Keep",
+      "type": "checkpointSpawn",
+      "position": [2520, 0.06, -594]
+    },
+    {
+      "id": "30-checkpoint",
+      "group": "30 Moat Keep",
+      "type": "checkpoint",
+      "position": [2520, 1, -595],
+      "spawn": "30-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "30-bank-s",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2520, -0.35, -623],
+      "size": [52, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "30-bank-n",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2520, -0.35, -665],
+      "size": [52, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "30-bank-w",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2499, -0.35, -644],
+      "size": [10, 0.7, 32],
+      "color": "#747888"
+    },
+    {
+      "id": "30-bank-e",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2541, -0.35, -644],
+      "size": [10, 0.7, 32],
+      "color": "#747888"
+    },
+    {
+      "id": "30-approach",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2520, -0.35, -613],
+      "size": [14, 0.7, 14],
+      "color": "#747888"
+    },
+    {
+      "id": "30-moat-bed",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2520, -3.35, -644],
+      "size": [32, 0.7, 32],
+      "color": "#3a4050"
+    },
+    {
+      "id": "30-moat-water",
+      "group": "30 Moat Keep",
+      "type": "water",
+      "position": [2520, -0.4, -632],
+      "maxRadius": 50
+    },
+    {
+      "id": "30-keep-floor",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2520, -0.35, -642],
+      "size": [16, 0.7, 12],
+      "color": "#747888"
+    },
+    {
+      "id": "30-cellar-floor",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2520, -3.35, -650],
+      "size": [16, 0.7, 4],
+      "color": "#3a4050"
+    },
+    {
+      "id": "30-keep-w",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2511.5, 5.1, -644],
+      "size": [1, 16.2, 16],
+      "color": "#5d6478"
+    },
+    {
+      "id": "30-keep-e",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2528.5, 5.1, -644],
+      "size": [1, 16.2, 16],
+      "color": "#5d6478"
+    },
+    {
+      "id": "30-keep-s-a",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2514.25, 5.1, -635.5],
+      "size": [6.5, 16.2, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "30-keep-s-b",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2525.75, 5.1, -635.5],
+      "size": [6.5, 16.2, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "30-keep-s-sill",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2520, -1.5, -635.5],
+      "size": [5, 3, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "30-keep-s-lintel",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2520, 8.6, -635.5],
+      "size": [5, 9.2, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "30-keep-n-a",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2514.5, 5.1, -652.5],
+      "size": [7, 16.2, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "30-keep-n-b",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2525.5, 5.1, -652.5],
+      "size": [7, 16.2, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "30-keep-n-over",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2520, 6.1, -652.5],
+      "size": [4, 14.2, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "30-keep-n-culvert-top",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2520, -0.5, -652.5],
+      "size": [4, 1, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "30-drawbridge",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2520, 0, -639],
+      "size": [4.6, 0.5, 7.6],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "30-drawbridge-run",
+      "group": "30 Moat Keep",
+      "type": "mover",
+      "position": [2520, 0.25, -639],
+      "targets": [
+        "30-drawbridge"
+      ],
+      "path": [
+        [0, 0, 8]
+      ],
+      "mode": "once",
+      "duration": 2,
+      "on": false
+    },
+    {
+      "id": "30-bridge-switch-post",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2524, 0.85, -626],
+      "size": [0.6, 1.7, 0.6],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "30-bridge-switch",
+      "name": "Lower the drawbridge",
+      "group": "30 Moat Keep",
+      "type": "switch",
+      "position": [2524, 1.15, -625.65],
+      "rotation": [0, 180, 0],
+      "target": "30-drawbridge-run",
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "30-ledge-0",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2514.5, 0.85, -639],
+      "size": [4, 0.7, 4],
+      "color": "#747888"
+    },
+    {
+      "id": "30-ledge-1",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2514.5, 2.05, -644],
+      "size": [4, 0.7, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "30-ledge-2",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2514.5, 3.25, -648.5],
+      "size": [4, 0.7, 4],
+      "color": "#747888"
+    },
+    {
+      "id": "30-ledge-3",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2519, 4.45, -649.5],
+      "size": [4, 0.7, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "30-ledge-4",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2523.5, 5.65, -649.5],
+      "size": [4, 0.7, 4],
+      "color": "#747888"
+    },
+    {
+      "id": "30-ledge-5",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2525.5, 6.8500000000000005, -645],
+      "size": [4, 0.7, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "30-ledge-6",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2525.5, 8.05, -640.5],
+      "size": [4, 0.7, 4],
+      "color": "#747888"
+    },
+    {
+      "id": "30-ledge-7",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2521, 9.25, -638.5],
+      "size": [4, 0.7, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "30-ledge-8",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2516.5, 10.450000000000001, -638.5],
+      "size": [4, 0.7, 4],
+      "color": "#747888"
+    },
+    {
+      "id": "30-ledge-9",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2514.5, 11.65, -643],
+      "size": [4, 0.7, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "30-roof-w",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2514.5, 12.85, -648],
+      "size": [5, 0.7, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "30-roof-walk",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2520, 12.85, -654],
+      "size": [6, 0.7, 6],
+      "color": "#747888"
+    },
+    {
+      "id": "30-keep-crawler",
+      "group": "30 Moat Keep",
+      "type": "enemy",
+      "position": [2523, 0.05, -642],
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "30-moat-drone",
+      "group": "30 Moat Keep",
+      "type": "enemy",
+      "position": [2502, 6, -644],
+      "enemy": "drone",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "30-roof-crimson",
+      "group": "30 Moat Keep",
+      "type": "enemy",
+      "position": [2528, 18, -652],
+      "enemy": "crimson",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "30-cellar-armor",
+      "group": "30 Moat Keep",
+      "type": "pickup",
+      "position": [2520, -2.5, -650],
+      "item": "heavyArmor"
+    },
+    {
+      "id": "30-runout",
+      "group": "30 Moat Keep",
+      "type": "box",
+      "position": [2520, 12.85, -661],
+      "size": [8, 0.7, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "30-finish",
+      "name": "Return to selector",
+      "group": "30 Moat Keep",
+      "type": "teleporter",
+      "position": [2520, 13.2, -662.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
     }
   ]
 }

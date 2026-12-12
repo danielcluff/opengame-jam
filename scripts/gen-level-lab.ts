@@ -327,6 +327,188 @@ define(25, 'Exhaust Vents', (b) => {
   b.end(16, 14, -57, 8, 10, 90);
 });
 
+// 26 Cargo Lanes (JK Nar Shaddaa: crates carried across a void between towers)
+define(26, 'Cargo Lanes', (b) => {
+  b.floor('dock', 0, 0, -9, 14, 6);
+  const lanes = [
+    // z, top, crate count, travel duration (s), direction
+    [-16, 0, 3, 5.5, 1],
+    [-22, 0.6, 2, 3.8, -1],
+    [-28, 1.2, 3, 6.5, 1],
+    [-34, 1.2, 2, 3.2, -1],
+    [-40, 1.8, 3, 4.6, 1],
+  ] as const;
+  lanes.forEach(([z, top, count, duration, dir], i) => {
+    b.strip(`rail-${i}`, [0, top - 1.2, z], [46, 0.1, 0.3], b.color, 1.4);
+    b.box(`rail-${i}-west`, [-23.5, top - 1.6, z], [1, 1, 1], steel);
+    b.box(`rail-${i}-east`, [23.5, top - 1.6, z], [1, 1, 1], steel);
+    for (let k = 0; k < count; k++) {
+      const x = -18 + (36 / count) * k + (i % 2) * 4;
+      b.floor(`crate-${i}-${k}`, x, top, z, 4, 4, k % 2 ? '#7c96aa' : orange, 2);
+      b.mover(`lane-${i}-${k}`, [`crate-${i}-${k}`], [x, top, z], [[dir * 18, 0, 0]], { duration, wait: 0.2, ease: false });
+    }
+  });
+  b.floor('landing-pad', 0, 2.4, -51, 18, 12, steel);
+  b.strip('pad-ring', [0, 2.42, -51], [10, 0.04, 0.4]);
+  b.add({ id: 'pad-mark', type: 'cylinder', position: [0, 2.43, -51], radius: 4, innerRadius: 3.7, height: 0.04, color: b.color, glow: 2, solid: false });
+  // The city: tall dark towers with glowing seams, far below and far away.
+  for (const [k, x, z, h, w] of [[0, -60, -30, 90, 14], [1, 55, -10, 120, 18], [2, -40, -110, 140, 20], [3, 70, -90, 70, 12], [4, 10, -150, 160, 24], [5, -90, -70, 110, 16]] as number[][]) {
+    b.box(`tower-${k}`, [x, h / 2 - 60, z], [w, h, w], '#2a2d3a');
+    b.strip(`tower-${k}-seam`, [x + w / 2 + 0.05, h / 2 - 60, z], [0.1, h, 0.6], k % 2 ? palette[1] : b.color, 1.8);
+    b.strip(`tower-${k}-cap`, [x, h - 59.9, z], [w * 0.7, 0.2, w * 0.7], palette[2], 2);
+  }
+  b.enemy('lane-drone', 'drone', [10, 8, -30]);
+  b.add({ id: 'void', type: 'killPlane', position: [0, -14, -30], size: [80, 60] });
+  b.end(0, 2.4, -62, 14, 10);
+}, 0, 14);
+
+// 27 Fuel Line (JK Sulon Star fuel station: drain the line, then run through it)
+define(27, 'Fuel Line', (b) => {
+  const drained = b.flag('drained');
+  b.trigger('rearm', drained, [0, 1.5, 0], [14, 3, 4], false);
+  // A channel 8 wide, floor 2.4 below the deck, flooded to just under the lip.
+  b.box('channel-floor', [0, -2.75, -32], [8, 0.7, 52], steel, { surface: 'skate' } as Partial<EntityInput>);
+  b.wall('channel-south', -4, -6.5, 4, -6.5, -2.4, 2.4);
+  b.wall('channel-west', -4.5, -6, -4.5, -58, -2.4, 6.4, 1, dark);
+  b.wall('channel-east', 4.5, -6, 4.5, -46, -2.4, 6.4, 1, dark);
+  b.wall('channel-east-end', 4.5, -46, 4.5, -58, -2.4, 2.4, 1, dark);
+  b.floor('exit-step', 0, -1.2, -59.5, 8, 3, steel);
+  b.add({ id: 'fuel', type: 'water', position: [0, -0.5, -20], maxRadius: 60, cell: 1, color: '#d07a1c', when: `!${drained}` });
+  b.add({ id: 'boost', type: 'accelZone', position: [0, -1.2, -12], size: [7, 2.4, 4], speed: 14, duration: 0.4, color: b.color, when: drained });
+  b.strip('drained-lights', [0, -2.38, -32], [0.4, 0.04, 50], b.color, 2.4, drained);
+  // The long way: a catwalk along the east rim to the pump house and its drain valve.
+  b.floor('rim-walk', 7, 0, -26, 4, 40, gray);
+  b.floor('pump-house', 11, 0, -50, 12, 12, gray);
+  b.wall('pump-back', 5, -56.5, 17, -56.5, 0, 4);
+  b.wall('pump-side', 17.5, -44, 17.5, -56, 0, 4);
+  b.box('pump-roof', [11, 4.25, -50], [12, 0.5, 13], steel);
+  b.add({ id: 'pump-drum', type: 'cylinder', position: [13, 1.5, -52], radius: 1.8, height: 3, color: '#d07a1c', glow: 0.6 });
+  b.switchPost('drain-valve', 9, 0, -54, 180, '', 'Drain the fuel line', { flag: drained });
+  b.enemy('rim-crawler', 'crawler', [7, 0.05, -34]);
+  b.enemy('pump-spider', 'spider', [12, 0.05, -46]);
+  b.enemy('line-drone', 'drone', [0, 5, -40]);
+  b.end(0, 0, -66, 14, 10);
+});
+
+// 28 Listing Deck (JK Sulon Star crash: every corridor rolls further until the floor is a surf wall)
+define(28, 'Listing Deck', (b) => {
+  /** A corridor segment rolled `roll` degrees about the line along its floor center (x = 0, y = 0). */
+  function segment(key: string, z0: number, length: number, roll: number, width = 8, height = 5) {
+    const r = (roll * Math.PI) / 180;
+    const place = (x: number, y: number): [number, number] => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)];
+    const z = z0 - length / 2;
+    const part = (name: string, x: number, y: number, size: Vec3, tint: string) => {
+      const [px, py] = place(x, y);
+      b.box(`${key}-${name}`, [px, py, z], size, tint, { rotation: [0, 0, roll] } as Partial<EntityInput>);
+    };
+    part('floor', 0, -0.35, [width, 0.7, length], gray);
+    part('ceiling', 0, height + 0.35, [width, 0.7, length], steel);
+    part('wall-l', -width / 2 - 0.35, height / 2, [0.7, height, length], dark);
+    part('wall-r', width / 2 + 0.35, height / 2, [0.7, height, length], dark);
+    const [lx, ly] = place(0, height - 0.2);
+    b.strip(`${key}-lamp`, [lx, ly, z], [1.2, 0.1, length - 2], hot, 1.6);
+  }
+  segment('deck-a', -6, 14, 6);
+  segment('deck-b', -20, 14, 14);
+  segment('deck-c', -34, 14, 24);
+  segment('deck-d', -48, 14, 34);
+  b.add({ id: 'crate-b', type: 'dynamicBox', position: [1.5, 1, -26], size: [1.2, 1.2, 1.2], color: orange });
+  b.add({ id: 'crate-c', type: 'dynamicBox', position: [1.5, 1.5, -38], size: [1.4, 1.4, 1.4], color: orange });
+  b.add({ id: 'crate-d', type: 'dynamicBox', position: [0, 1.5, -51], size: [1, 1, 1], color: orange });
+  // The ship has rolled past walking: the next stretch is a wall you surf along.
+  // The ship has rolled past walking: the next stretch is the hull plate itself, steep enough to surf.
+  {
+    const roll = 55;
+    const r = (roll * Math.PI) / 180;
+    b.box('hull-plate', [0.35 * Math.sin(r), -0.35 * Math.cos(r), -75], [12, 0.7, 40], b.color, { rotation: [0, 0, roll], surface: 'skate' } as Partial<EntityInput>);
+    b.add({ id: 'hull-boost', type: 'accelZone', position: [0, 1, -58], size: [12, 6, 4], speed: 16, duration: 0.4, color: b.color });
+    b.strip('hull-chevrons', [0, 0.05, -58], [0.4, 0.04, 4]);
+  }
+  b.lava('breach', -6, -76, 24, 44, -8);
+  b.floor('hangar-lip', 6, -4, -104, 24, 10, steel);
+  b.box('hangar-door-l', [-2, 0, -109.5], [8, 8, 1], dark);
+  b.box('hangar-door-r', [14, 0, -109.5], [8, 8, 1], dark);
+  b.strip('hangar-sky', [6, 0, -110.2], [8, 8, 0.2], palette[2], 1.2);
+  b.enemy('hangar-tripod', 'tripod', [8, -3.95, -103]);
+  b.checkpoint('hull', [0, 1.5, -52], [8, 4, 6], [0, 0.4, -50], 0);
+  b.add(teleporter('finish', 'Return to selector', [2, -4, -106], 'selector-return', white, 0, 4));
+});
+
+// 29 Ziggurat Vertigo (Quake E1M8: one rule changes every jump; here, long floating pad arcs around a stepped temple)
+define(29, 'Ziggurat Vertigo', (b) => {
+  const cz = -46;
+  b.floor('approach', 0, 0, -9, 10, 6);
+  b.lava('moat', 0, cz, 60, 64, -2);
+  const stones: [number, number, number][] = [[-2, -15, 0.3], [1, -20, 0.8], [-1, -25, 1.4]];
+  stones.forEach(([x, z, top], i) => b.add({ id: `stone-${i}`, type: 'cylinder', position: [x, (top - 2) / 2, z], radius: 1.6, height: top + 2, color: steel }));
+  const tiers = [[34, 2], [24, 6.5], [15, 11], [7, 15.5]] as const;
+  tiers.forEach(([size, top], i) => {
+    b.floor(`tier-${i}`, 0, top, cz, size, size, i % 2 ? steel : gray, top + 2);
+    b.strip(`tier-${i}-edge`, [0, top + 0.02, cz + size / 2 - 0.3], [size - 1, 0.04, 0.2], b.color, 1.8);
+  });
+  /** Each pad floats you a long way up and around to the next tier (apex 8: lots of hang time). */
+  const pad = (key: string, from: Vec3, to: Vec3) => {
+    b.add({ id: key, type: 'jumpPad', position: from, radius: 1.4, target: b.at(to), apex: 8, color: b.color });
+    b.add({ id: `${key}-ring`, type: 'cylinder', position: [from[0], from[1] + 0.03, from[2]], radius: 1.8, innerRadius: 1.5, height: 0.05, color: b.color, glow: 2.4, solid: false });
+  };
+  pad('pad-1', [0, 2.04, cz + 14], [10, 6.56, cz - 2]);
+  pad('pad-2', [-9.5, 6.54, cz + 2], [-1, 11.06, cz - 6]);
+  pad('pad-3', [5.5, 11.04, cz + 4], [0, 15.56, cz]);
+  b.pickup('apex-quad', 'megaHealth', [0, 16.3, cz]);
+  b.enemy('tier-crawler', 'crawler', [-10, 2.05, cz - 14]);
+  b.enemy('tier-crimson', 'crimson', [12, 12, cz - 8]);
+  b.enemy('tier-drone', 'drone', [-10, 14, cz + 6]);
+  // Leave from the top by a long pad back out over the moat.
+  pad('pad-out', [-2.2, 15.54, cz - 1.5], [0, 0.06, cz - 42]);
+  b.end(0, 0, cz - 44, 14, 10);
+});
+
+// 30 Moat Keep (Quake E2M3: a tower ringed by canals; the front door is a drawbridge, the back door is underwater)
+define(30, 'Moat Keep', (b) => {
+  const cz = -44;
+  const keep = 16;
+  const moat = 8;
+  const outer = keep + moat * 2;
+  // Outer bank (ring of decks) and the moat bed.
+  b.floor('bank-s', 0, 0, cz + outer / 2 + 5, outer + 20, 10);
+  b.floor('bank-n', 0, 0, cz - outer / 2 - 5, outer + 20, 10);
+  b.floor('bank-w', -outer / 2 - 5, 0, cz, 10, outer);
+  b.floor('bank-e', outer / 2 + 5, 0, cz, 10, outer);
+  b.floor('approach', 0, 0, -13, 14, 14);
+  b.floor('moat-bed', 0, -3, cz, outer, outer, '#3a4050');
+  b.add({ id: 'moat-water', type: 'water', position: [0, -0.4, cz + keep / 2 + moat / 2], maxRadius: 50, cell: 1 });
+  // The keep: four walls, a doorway on the south (drawbridge) and an underwater culvert on the north.
+  const h = 13.2;
+  const k2 = keep / 2;
+  b.floor('keep-floor', 0, 0, cz + 2, keep, keep - 4, gray);
+  b.floor('cellar-floor', 0, -3, cz - k2 + 2, keep, 4, '#3a4050');
+  b.wall('keep-w', -k2 - 0.5, cz - k2, -k2 - 0.5, cz + k2, -3, h + 3);
+  b.wall('keep-e', k2 + 0.5, cz - k2, k2 + 0.5, cz + k2, -3, h + 3);
+  b.wall('keep-s-a', -k2 - 1, cz + k2 + 0.5, -2.5, cz + k2 + 0.5, -3, h + 3);
+  b.wall('keep-s-b', 2.5, cz + k2 + 0.5, k2 + 1, cz + k2 + 0.5, -3, h + 3);
+  b.wall('keep-s-sill', -2.5, cz + k2 + 0.5, 2.5, cz + k2 + 0.5, -3, 3);
+  b.box('keep-s-lintel', [0, (h + 4) / 2, cz + k2 + 0.5], [5, h - 4, 1], steel);
+  b.wall('keep-n-a', -k2 - 1, cz - k2 - 0.5, -2, cz - k2 - 0.5, -3, h + 3);
+  b.wall('keep-n-b', 2, cz - k2 - 0.5, k2 + 1, cz - k2 - 0.5, -3, h + 3);
+  b.box('keep-n-over', [0, (h - 1) / 2, cz - k2 - 0.5], [4, h + 1, 1], steel);
+  // Culvert under the north wall: 2 m high, -3 to -1, so it's underwater.
+  b.box('keep-n-culvert-top', [0, -0.5, cz - k2 - 0.5], [4, 1, 1], steel);
+  // Drawbridge: slides out of the keep over the moat when the switch on the bank is used.
+  b.floor('drawbridge', 0, 0.25, cz + k2 - 3, 4.6, 7.6, orange, 0.5);
+  b.mover('drawbridge-run', ['drawbridge'], [0, 0.25, cz + k2 - 3], [[0, 0, 8]], { mode: 'once', on: false, duration: 2 });
+  b.switchPost('bridge-switch', 4, 0, cz + outer / 2 + 2, 180, 'drawbridge-run', 'Lower the drawbridge');
+  // Climb inside: ledges spiral up the walls to the roof.
+  const ledges: [number, number, number][] = [[-5.5, 1.2, cz + 5], [-5.5, 2.4, cz], [-5.5, 3.6, cz - 4.5], [-1, 4.8, cz - 5.5], [3.5, 6, cz - 5.5], [5.5, 7.2, cz - 1], [5.5, 8.4, cz + 3.5], [1, 9.6, cz + 5.5], [-3.5, 10.8, cz + 5.5], [-5.5, 12, cz + 1]];
+  ledges.forEach(([x, y, z], i) => b.floor(`ledge-${i}`, x, y, z, 4, 4, i % 2 ? steel : gray));
+  b.floor('roof-w', -5.5, 13.2, cz - 4, 5, 8, gray);
+  b.floor('roof-walk', 0, 13.2, cz - 10, 6, 6, gray);
+  b.enemy('keep-crawler', 'crawler', [3, 0.05, cz + 2]);
+  b.enemy('moat-drone', 'drone', [-18, 6, cz]);
+  b.enemy('roof-crimson', 'crimson', [8, 18, cz - 8]);
+  b.pickup('cellar-armor', 'heavyArmor', [0, -2.5, cz - k2 + 2]);
+  b.end(0, 13.2, cz - 17, 8, 8);
+});
+
 for (const [number, name, build, startY, entryWidth] of bays) build(bay(number, name, startY, entryWidth));
 
 const zone = parseZone({

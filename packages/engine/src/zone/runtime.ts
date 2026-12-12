@@ -685,7 +685,7 @@ export class ZoneRuntime {
   /** Water surface height at a point inside any of this zone's water, else null. */
   waterAt(x: number, y: number, z: number, above = 0): number | null {
     for (const inst of this.entities.values()) {
-      if (!inst.water) continue;
+      if (!inst.water || inst.hidden || inst.disabled) continue; // water switched off by a flag is gone
       const s = waterSurfaceAt(inst.water, x, y, z, above);
       if (s !== null) return s;
     }
