@@ -19431,8 +19431,8 @@
       "id": "62-high-ledge",
       "group": "62 Flood Room",
       "type": "box",
-      "position": [1744, 6.25, -2731.5],
-      "size": [6, 0.7, 3],
+      "position": [1744, 3.3, -2731.25],
+      "size": [6, 6.6, 3.5],
       "color": "#5d6478"
     },
     {

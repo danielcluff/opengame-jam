@@ -1463,7 +1463,9 @@ define(62, 'Flood Room', (b) => {
   holedWall(b, 'room-n', 'x', cz - 9.5, -9, 9, 0, 10, [[4, 3, 6.9, 3]], steel);
   b.switchPost('valve', -6, 0, cz - 6, 0, '', 'Open the valve', { flag: flooded } as Partial<EntityInput>);
   b.add({ id: 'flood', type: 'water', position: [0, 6.8, cz], maxRadius: 14, cell: 1, when: flooded } as EntityInput);
-  b.floor('high-ledge', 4, 6.6, cz - 7.5, 6, 3, steel);
+  // Solid to the floor, its face on a fill-cell boundary (cells are 1 m around the water's position): a cell the face
+  // cuts through reads the ledge top and leaves a dry strip in front of it that drops swimmers to the floor.
+  b.floor('high-ledge', 4, 6.6, cz - 7.25, 6, 3.5, steel, 6.6);
   for (let k = 1; k <= 3; k++) b.strip(`level-${k}`, [0, k * 2.2, cz - 8.95], [18, 0.12, 0.1], b.color, 1.6);
   b.floor('out-hall', 4, 6.9, cz - 15, 3, 10);
   b.end(4, 6.9, cz - 25, 8, 10);

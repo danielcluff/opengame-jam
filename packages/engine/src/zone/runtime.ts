@@ -841,6 +841,7 @@ export class ZoneRuntime {
     this.root.add(inst.object);
     if (def.type === 'dynamicBox' || old.def.type === 'dynamicBox') this.rebuildReader();
     if (def.type === 'surfRamp') this.rebuildBoosts(id);
+    this.waterDirty = true; // a water entity shown again (flags) needs its fill, and new geometry changes where water goes
   }
 
   /** Rebuild the ramp boosts attached to ramp `rampId` (it was built, changed, shown, hidden or removed). */
