@@ -25,7 +25,7 @@ function teleporter(id: string, name: string, position: Vec3, target: string, co
 
 // Selector deck: rows of 5 numbered gates, one row per 5 bays.
 entities.push(
-  deck('selector-deck', OX, 0, OZ - 32, 70, 96, dark),
+  deck('selector-deck', OX, 0, OZ - 38, 70, 108, dark),
   { id: 'spawn', type: 'spawn', position: [OX, 0.06, OZ + 10] },
   { id: 'selector-checkpoint', type: 'checkpoint', position: [OX, 1, OZ + 6], size: [16, 4, 10], spawn: 'spawn' },
   { id: 'fall-reset', type: 'killPlane', position: [OX, -60, OZ - 1200], size: [3000, 4000] },
@@ -1288,6 +1288,144 @@ define(55, 'Alarm Vault', (b) => {
   b.floor('north-hall', 6, 0, cz - 16, 4, 11);
   b.end(6, 0, cz - 26, 8, 10);
   b.trigger('rearm', alarm, [0, 1, 6], [10, 2, 8], false);
+});
+
+/** Bezier points through `pts` with smooth handles (Catmull-Rom tangents), for curves that pass through given spots. */
+function smoothPoints(pts: Vec3[]): { p: Vec3; in: Vec3; out: Vec3 }[] {
+  return pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)];
+    const c = pts[Math.min(pts.length - 1, i + 1)];
+    const span = i === 0 || i === pts.length - 1 ? 1 : 2;
+    const h: Vec3 = [((c[0] - a[0]) / span) / 3, ((c[1] - a[1]) / span) / 3, ((c[2] - a[2]) / span) / 3];
+    return { p, in: [-h[0], -h[1], -h[2]], out: h };
+  });
+}
+
+// 56 Sneak (JK's stormtrooper yards: guards walk a beat with short eyes; stay in the dark lanes between the crates)
+define(56, 'Sneak', (b) => {
+  const cz = -38;
+  b.floor('approach', 0, 0, -11, 8, 10, dark);
+  b.floor('yard', 0, 0, cz, 40, 44, dark);
+  b.wall('yard-w', -20.5, cz + 22, -20.5, cz - 22, 0, 5, 1, steel);
+  b.wall('yard-e', 20.5, cz + 22, 20.5, cz - 22, 0, 5, 1, steel);
+  holedWall(b, 'yard-s', 'x', cz + 22.5, -21, 21, 0, 5, [[0, 5, 0, 4]], steel);
+  holedWall(b, 'yard-n', 'x', cz - 22.5, -21, 21, 0, 5, [[-14, 5, 0, 4]], steel);
+  // The beat: a lit square the guards walk; crate stacks make dark lanes across it.
+  const beat: [number, number][] = [[-12, 12], [12, 12], [12, -12], [-12, -12]];
+  beat.forEach(([x, z], i) => {
+    const [nx, nz] = beat[(i + 1) % 4];
+    b.add({ id: `wp-${i}`, type: 'waypoint', position: [x, 0.5, cz + z], next: b.ref(`wp-${(i + 1) % 4}`), wait: 1.5 });
+    b.strip(`beat-${i}`, [(x + nx) / 2, 0.02, cz + (z + nz) / 2], [Math.abs(nx - x) + 3, 0.04, Math.abs(nz - z) + 3], palette[2], 0.35);
+  });
+  b.add({ id: 'guard-drone', type: 'enemySpawn', enemy: 'drone', position: [-12, 3, cz + 12], count: 1, radius: 0, activation: 50, respawn: 30, patrol: b.ref('wp-0'), aggro: 9 });
+  b.add({ id: 'guard-walker', type: 'enemySpawn', enemy: 'crawler', position: [12, 0.05, cz - 12], count: 2, radius: 1, activation: 50, respawn: 30, patrol: b.ref('wp-2'), aggro: 8 });
+  for (const [i, x, z, h] of [[0, -6, -16, 2.6], [1, 6, -16, 2.6], [2, -16, -30, 3.4], [3, 16, -30, 3.4], [4, -6, -46, 2.6], [5, 6, -46, 2.6], [6, 0, -38, 4], [7, -16, -48, 3], [8, 16, -48, 3]] as number[][]) {
+    b.box(`stack-${i}`, [x, h / 2, z], [3, h, 3], orange);
+  }
+  b.pickup('reward', 'megaHealth', [0, 4.5, cz]);
+  b.floor('approach-n', -14, 0, cz - 26.5, 6, 9, dark);
+  b.end(-14, 0, cz - 36, 8, 10);
+});
+
+// 57 Wraparound (portals in a room's side walls joined to each other: walk out east, come in west)
+define(57, 'Wraparound', (b) => {
+  const cz = -26;
+  const W = 20;
+  const D = 16;
+  b.floor('hall', 5, 0, -12, 4, 12);
+  b.floor('room', 0, 0, cz, W, D, gray);
+  holedWall(b, 'room-s', 'x', cz + D / 2 + 0.5, -W / 2, W / 2, 0, 5, [[5, 4, 0, 4]], dark);
+  holedWall(b, 'room-n', 'x', cz - D / 2 - 0.5, -W / 2, W / 2, 0, 5, [[-5, 4, 0, 4]], dark);
+  // A wall splits the room: the only way from the east half to the west half is out through the east wall.
+  b.wall('divider', 0, cz + D / 2, 0, cz - D / 2, 0, 5, 1, steel);
+  b.add({ id: 'wrap-east', type: 'portal', position: [W / 2, 2.5, cz], rotation: [0, 270, 0], size: [D, 5], target: b.ref('wrap-west'), viewDistance: 60 });
+  b.add({ id: 'wrap-west', type: 'portal', position: [-W / 2, 2.5, cz], rotation: [0, 270, 0], size: [D, 5], target: b.ref('wrap-east'), viewDistance: 60 });
+  for (const sx of [-1, 1]) {
+    b.box(`lintel-${sx > 0 ? 'e' : 'w'}`, [sx * (W / 2), 5.3, cz], [0.6, 0.6, D + 2], b.color, { glow: 1.2, solid: false } as Partial<EntityInput>);
+  }
+  b.enemy('spider', 'spider', [-5, 0.05, cz]);
+  b.pickup('east-health', 'health', [6, 0.5, cz - 5]);
+  b.floor('exit-hall', -5, 0, cz - D / 2 - 6, 4, 11);
+  b.end(-5, 0, cz - D / 2 - 16, 8, 10);
+});
+
+// 58 Corkscrew (CS surf around a tower: a two-sided surf ramp spiraling down two turns)
+define(58, 'Corkscrew', (b) => {
+  const cz = -44;
+  const R = 16;
+  const per = 8;
+  const turns = 2;
+  const drop = 1.8;
+  const ridge = 4 * Math.tan((58 * Math.PI) / 180); // the surf profile's base is on the curve, its ridge this far above
+  const top = 37 - 2 - ridge;
+  const t0 = Math.PI / 2; // start on the east side heading north (-Z), the way you arrive
+  const k = (4 / 3) * Math.tan(Math.PI / (2 * per)) * R;
+  const points: { p: Vec3; in: Vec3; out: Vec3 }[] = [];
+  for (let i = 0; i <= turns * per; i++) {
+    const t = t0 + (i / per) * Math.PI * 2;
+    const tx = Math.cos(t);
+    const tz = -Math.sin(t);
+    points.push({ p: [R * Math.sin(t), top - i * drop, R * Math.cos(t)], in: [-tx * k, drop / 3, -tz * k], out: [tx * k, -drop / 3, tz * k] });
+  }
+  // A straight lead-in under the end of the chute, so the drop lands on the ridge, not against the wedge's end.
+  points.unshift({ p: [R, top + 0.8, 12], in: [0, 0, 4], out: [0, -0.27, -4] });
+  b.add({ id: 'tower', type: 'cylinder', position: [0, (top + 12) / 2, cz], radius: 7, height: top + 12, color: dark });
+  for (let i = 0; i < 6; i++) b.add({ id: `tower-band-${i}`, type: 'cylinder', position: [0, 3 + i * 6, cz], radius: 7.05, height: 0.3, color: b.color, glow: 1.6, solid: false });
+  b.add({ id: 'screw', type: 'surfRamp', position: [0, 0, cz], profile: 'surf', halfWidth: 4, angle: 58, color: b.color, points });
+  // From the start deck east along a bridge, then north down a chute that drops you onto the ridge heading along it.
+  b.floor('bridge', 8, 37, -10, 20, 8, steel);
+  b.floor('chute', R, 37, -26, 4, 24, steel);
+  b.strip('chute-line', [R, 37.02, -26], [0.3, 0.04, 24], b.color, 1.6);
+  b.floor('runout', R, 0, cz - 12, 10, 16, gray);
+  b.add(teleporter('finish', 'Return to selector', [R, 0, cz - 17], 'selector-return', white, 0, 4));
+  b.add({ id: 'catch', type: 'killPlane', position: [0, -4, cz], size: [70, 70] });
+  b.floor('catch-glow', 0, -5, cz, 70, 70, dark, 0.5);
+}, 37, 8);
+
+// 59 Waterslide (JK's Sulon flumes: a skate halfpipe snaking downhill into a pool)
+define(59, 'Waterslide', (b) => {
+  const pts: Vec3[] = [[0, 18, -5], [0, 15.5, -22], [5, 12.5, -38], [0, 9.5, -54], [-5, 6.5, -70], [0, 3.5, -84], [0, 1.6, -92]];
+  b.add({ id: 'flume', type: 'surfRamp', position: [0, 0, 0], profile: 'halfpipe', halfWidth: 3, depth: 3.5, surface: 'skate', shader: 'neon', color: b.color, points: smoothPoints(pts) });
+  // The pool: a basin the water fills, steps out on the far side.
+  const pz = -106;
+  const pl = 34;
+  b.floor('pool-floor', 0, -3, pz, 22, pl, dark);
+  b.wall('pool-w', -11.5, pz + pl / 2, -11.5, pz - pl / 2, -3, 3.4, 1, steel);
+  b.wall('pool-e', 11.5, pz + pl / 2, 11.5, pz - pl / 2, -3, 3.4, 1, steel);
+  b.wall('pool-s', -11.5, pz + pl / 2 + 0.5, 11.5, pz + pl / 2 + 0.5, -3, 3.4, 1, steel);
+  b.wall('pool-n', -11.5, pz - pl / 2 - 0.5, 11.5, pz - pl / 2 - 0.5, -3, 3.4, 1, steel);
+  b.add({ id: 'pool', type: 'water', position: [0, -0.2, pz], maxRadius: 30, cell: 1 });
+  for (let k = 0; k < 4; k++) b.floor(`steps-${k}`, 0, -2.2 + k * 0.6, pz - pl / 2 + 2 - k * 0.01, 6, 3 - k * 0.5, steel);
+  b.floor('deck-out', 0, 0.4, pz - pl / 2 - 3, 10, 6, steel);
+  b.end(0, 0.4, pz - pl / 2 - 11, 10, 10);
+  b.add({ id: 'spill', type: 'killPlane', position: [0, -4, -50], size: [60, 120] });
+}, 18, 8);
+
+// 60 Fortify (Quake's arena as a weapon: step in and the room rebuilds itself for the fight)
+define(60, 'Fortify', (b) => {
+  const cz = -32;
+  const fight = b.flag('fight');
+  b.floor('approach', 0, 0, -10, 8, 8);
+  b.floor('arena', 0, 0, cz, 36, 36, gray);
+  b.wall('arena-w', -18.5, cz + 18, -18.5, cz - 18, 0, 6, 1, dark);
+  b.wall('arena-e', 18.5, cz + 18, 18.5, cz - 18, 0, 6, 1, dark);
+  holedWall(b, 'arena-s', 'x', cz + 18.5, -19, 19, 0, 6, [[0, 6, 0, 5]], dark);
+  holedWall(b, 'arena-n', 'x', cz - 18.5, -19, 19, 0, 6, [[0, 6, 0, 5]], dark);
+  b.trigger('enter', fight, [0, 1.5, cz + 10], [12, 3, 4], true);
+  // Cover rises out of the floor in a ring, the entrance shuts behind you; health appears in the corners.
+  const cover: [number, number, number, number][] = [[-8, -6, 4, 1.2], [8, -6, 4, 1.2], [-8, 6, 1.2, 4], [8, 6, 1.2, 4], [0, -12, 6, 1.2], [-13, 0, 1.2, 5], [13, 0, 1.2, 5]];
+  cover.forEach(([x, z, w, l], i) => {
+    b.box(`cover-${i}`, [x, -1.6, cz + z], [w, 3, l], orange);
+    b.mover(`cover-${i}-rise`, [`cover-${i}`], [x, -1.6, cz + z], [[0, 3.1, 0]], { mode: 'once', active: fight, duration: 1.2 + i * 0.15, ease: true });
+  });
+  b.box('gate', [0, 8.6, cz + 18.5], [6.4, 5, 1.2], hot);
+  b.mover('gate-drop', ['gate'], [0, 8.6, cz + 18.5], [[0, -6.1, 0]], { mode: 'once', active: fight, duration: 0.5, ease: true });
+  b.add({ id: 'wave-crawlers', type: 'enemySpawn', enemy: 'crawler', position: [0, 0.05, cz - 10], count: 5, radius: 6, activation: 50, respawn: 0, aggro: 50, when: fight } as EntityInput);
+  b.add({ id: 'wave-drones', type: 'enemySpawn', enemy: 'drone', position: [0, 6, cz - 4], count: 2, radius: 8, activation: 50, respawn: 0, aggro: 50, when: fight } as EntityInput);
+  for (const [i, x, z] of [[0, -15, -15], [1, 15, -15], [2, -15, 15], [3, 15, 15]] as number[][]) b.pickup(`corner-${i}`, 'health', [x, 0.5, cz + z], { when: fight } as Partial<EntityInput>);
+  b.floor('exit-hall', 0, 0, cz - 23, 6, 10);
+  b.end(0, 0, cz - 33, 10, 10);
+  b.trigger('rearm', fight, [0, 1, 6], [10, 2, 8], false);
 });
 
 for (const [number, name, build, startY, entryWidth] of bays) build(bay(number, name, startY, entryWidth));

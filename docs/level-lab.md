@@ -82,6 +82,11 @@ full Quake and Jedi Knight longplays.
 | 53 | Piano Keys | Rhythm platforming | A 5×5 grid of columns rising and falling at different tempos, each row reaching higher. Hop up the rising notes to the ledge at 6.8 m. |
 | 54 | Counterweight | JK lifts | Two linked lifts: stand on whichever is down and it rises while the other sinks. Ride A up (dead end), drop onto B, ride B to the exit side. |
 | 55 | Alarm Vault | Quake: the prize changes the level | Taking the armor from the altar sets an alarm: the way in shuts, red lights, crawlers and a drone appear in the closets, and the north exit's shutter grinds open over 4 s. |
+| 56 | Sneak | JK patrol yards | A dark yard where a drone and two crawlers walk a lit square beat (waypoints, short 8-9 m aggro). Crate stacks make dark lanes across it; mega health on the middle stack. |
+| 57 | Wraparound | Portals | A room split by a wall; its east and west walls are one portal pair. Enter the east half, walk out east, come in on the west side to reach the exit. |
+| 58 | Corkscrew | CS surf | A two-sided surf ramp spiraling two turns (29 m) down around a tower. A chute drops you onto a straight lead-in on the ridge; a runout and finish at the bottom. |
+| 59 | Waterslide | JK Sulon flumes | A skate halfpipe snaking 17 m downhill through four bends, launching you into a long pool; steps out on the far side. |
+| 60 | Fortify | Quake: the arena as a weapon | Walking in rebuilds the arena: seven cover blocks rise out of the floor, the gate slams, crawlers and drones arrive, health appears in the corners. |
 
 Portal notes from building 34/35: a link may lead back into its own zone (the renderer now draws the zone in such
 views and hides the exit's own panel), and keep the space behind each exit portal empty: a view can show what's
@@ -93,3 +98,8 @@ of a box like a surf ramp (state `surf`), which saves players from gaps beside f
 floor top beside the edge (45) makes a lip deadly. Equal-height roof gaps of 5.5 m are already too far from a run.
 Movers carry riders (48) and push the player out of their way (39, 50), but a push doesn't throw: make a
 piston's stroke cross the whole lane if it should shove someone into a hazard.
+
+Surf ramp notes from 58-59: the `surf` profile's base is on the curve and its ridge `halfWidth × tan(angle)` above
+it, so put the curve that far below where riders should land. Riders dropping onto the first meter of a wedge hit
+its end face: start the curve with a straight lead-in under the drop. Halfpipe bends of ±10 m over 14 m launch
+riders over the wall at ~15 m/s; ±5 m with 3.5 m walls holds them.
