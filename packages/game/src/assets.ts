@@ -5,6 +5,8 @@
 //                  unloaded (models used everywhere: companion, enemies).
 //   ZoneAssets     owner = zone id: when a zone loads (current or neighbour, so usually well before the player
 //                  gets there) its entities' assets start loading; when it unloads they're released.
+//   model-cache    downloads go through a one-day device cache (Cache Storage, keyed by the content-hashed
+//                  file name), so an unchanged model isn't downloaded again after a reload or a new deploy.
 //   makeWarmer     compiles a freshly loaded model's pipelines in the background through the real scene pass
 //                  (renderer.compileAsync, the same render target and clipping as the game) and uploads its
 //                  textures, so its first frame on screen doesn't stall on shader compilation.
@@ -16,6 +18,7 @@
 import * as THREE from 'three/webgpu';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { Entity, World, ZoneRuntime } from '@game/engine';
+import { fetchModelBytes, modelCacheState } from './model-cache';
 
 export type { GLTF };
 
@@ -62,8 +65,8 @@ export class AssetStreamer {
     e.status = 'loading';
     e.error = undefined;
     const t0 = performance.now();
-    e.promise = gltfLoader()
-      .loadAsync(url, (p) => (e.bytes = p.loaded))
+    e.promise = fetchModelBytes(url, (loaded) => (e.bytes = loaded))
+      .then((bytes) => gltfLoader().parseAsync(bytes, new URL('.', new URL(url, location.href)).href))
       .then((gltf) => {
         if (this.entries.get(url) !== e) {
           disposeScene(gltf.scene); // unloaded while loading
@@ -153,6 +156,11 @@ export class AssetStreamer {
       error: e.error,
     }));
     return { loadedMb: Math.round(list.reduce((a, e) => a + (e.status === 'ready' ? e.mb : 0), 0) * 10) / 10, assets: list };
+  }
+
+  /** What the one-day device cache holds (`__sandbox.assets.cacheState()`). */
+  cacheState() {
+    return modelCacheState();
   }
 
   private letGo(owner: string, url: string) {

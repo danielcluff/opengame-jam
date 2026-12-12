@@ -12,6 +12,9 @@ export default defineConfig({
   resolve: {
     // three addons import 'three'; point them at the WebGPU build so there is one copy of the core
     alias: [{ find: /^three$/, replacement: 'three/webgpu' }],
+    // One copy of three: vendor/elate-particles has its own node_modules, and a second copy breaks TSL in
+    // builds (its compute shaders read the other copy's node stack: "Cannot read properties of null (reading 'If')").
+    dedupe: ['three'],
   },
   server: {
     port: 5173,

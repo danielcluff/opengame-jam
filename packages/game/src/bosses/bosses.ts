@@ -11,7 +11,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
-import { CreatureBoss, creaturePreview, creatureProfiles, creatureUrl } from './creature';
+import { bossShipped, CreatureBoss, creaturePreview, creatureProfiles, creatureUrl } from './creature';
 import type { AssetProvider } from '../assets';
 import { parseBossProfile, type BossProfile, type BossKind, bossNames, parseEntity, type Entity, type ZoneSet } from '@game/engine';
 import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
@@ -434,7 +434,7 @@ export class BossSystem {
   /** A zone's boss models stream in with it (assets.ts); not for bosses whose arena is already completed. */
   readonly assetProvider: AssetProvider = {
     urls: (def, zone) => {
-      if (def.type !== 'boss' || (def.ai !== 'idle' && this.skip?.(`${zone}/${def.id}`))) return [];
+      if (def.type !== 'boss' || !bossShipped(def.boss) || (def.ai !== 'idle' && this.skip?.(`${zone}/${def.id}`))) return [];
       const url = creatureUrl(def.boss);
       return url ? [url] : [];
     },
@@ -448,6 +448,7 @@ export class BossSystem {
 
   /** A dormant boss at `at` for shader warm-up (loading). Returns a function that removes it. */
   warmup(at: THREE.Vector3) {
+    if (!bossShipped('garbageCollector')) return () => {}; // cut: nothing of it to compile
     const def = parseEntity({ id: 'warmup', type: 'boss', position: [at.x, at.y, at.z] }) as BossDef;
     const gc = new GarbageCollector('@warmup', def, this);
     gc.root.traverse((o) => (o.frustumCulled = false));
@@ -472,6 +473,7 @@ export class BossSystem {
     const seen = new Set<string>();
     for (const { key, def } of this.world.entities()) {
       if (def.type !== 'boss' || (!editing && def.ai !== 'idle' && this.skip?.(key))) continue;
+      if (!bossShipped(def.boss) && !(editing && import.meta.env.DEV)) continue; // cut from the game
       seen.add(key);
       const cur = this.bosses.get(key);
       // Preserve the playing clip while the placement is dragged or rotated.

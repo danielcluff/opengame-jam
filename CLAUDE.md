@@ -65,7 +65,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `compileAsync` into the scene pass + backdrop target, then texture uploads) before they're shown. Startup awaits
   only the start zone's models. New model users: import with `?url`, load through `assets`, warm before adding to the
   scene, release on dispose; add an `AssetProvider` if a zone entity needs it. Decoders (Draco/meshopt/KTX2) go in
-  `gltfLoader()`. MCP: assets_state.
+  `gltfLoader()`. MCP: assets_state. Downloads go through a one-day device cache (`model-cache.ts`, Cache Storage,
+  production builds only, keyed by the content-hashed file name so an unchanged model survives reloads and new
+  deploys; `__sandbox.assets.cacheState()`).
 - Particles (`packages/game/src/particles.ts`): elate-particles (own library, listed under "Own libraries" in THIRD_PARTY_NOTICES.md; git submodule `vendor/elate-particles`,
   a workspace package; its docs: `vendor/elate-particles/README.md`, `docs/DESIGN.md`). One `ParticleWorld`
   (`createParticles`, added to the scene, `update(dt, camera)` in `render()` after everything moved, dt 0 while paused).
@@ -83,7 +85,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   or idle, until one notices the player (`aggro` m + line of sight, or hurt) and alerts its wave. Aware drones hold a point
   and drift slowly sideways under fire, fire 3-round Buffer Overflow plasma bursts (holding still, then sliding a few m), ease apart from each other and slide out of each other's line of fire (`enemyTuning.drone`). Tool/boss spawns start aware.
   Bosses (`bosses/`): parts model on one kinematic body (plates shield a core; broken plates become debris).
-  Garbage Collector tuning in `gcTuning`. MCP: boss_state, boss_reset.
+  Garbage Collector tuning in `gcTuning`. MCP: boss_state, boss_reset. Only `SHIPPED_BOSSES` (`bosses/creature.ts`:
+  Emberclaw Leviathan) are built and loaded in play; the others (Garbage Collector, Neon Thornburst, Celestial Manta)
+  show only in the dev editor and their models stay out of builds (`devModel`).
 - Dialogue (`packages/game/src/dialogue/`): Ink stories in `content/story/` (conventions: its README.md), compiled at
   build time by `packages/editor/src/ink-plugin.ts` (`import story from '….ink'`). `Dialogue` runs conversations
   (pause the game, wheel UI) and barks (`bark_<event>`, own Ink flow, no pause); `dialogueTrigger` entities start

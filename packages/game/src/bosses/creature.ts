@@ -5,20 +5,32 @@ import { BodyType } from '@game/box3d-wasm';
 import { eulerQuat, bossNames, type Entity, type BossKind } from '@game/engine';
 import type { BossSystem } from './bosses';
 import { assets, warmModel } from '../assets';
-import thornUrl from '../../../../art/characters/neon-thornburst-game.glb?url';
-import mantaUrl from '../../../../art/characters/celestial-manta-game.glb?url';
 import clawUrl from '../../../../art/characters/emberclaw-leviathan-game.glb?url';
 
 type CreatureKind = Exclude<BossKind, 'garbageCollector'>;
 type BossDef = Extract<Entity, { type: 'boss' }>;
+/**
+ * Dev-only URL of a model that isn't shipped. Not an import (and not a literal `new URL(…)`), so builds don't
+ * copy the file into the deploy; the dev server serves it from the repo.
+ */
+const devModel = (file: string) => (import.meta.env.DEV ? new URL('../../../../art/characters/' + file, import.meta.url).href : '');
+
+/**
+ * Bosses in the game. Others aren't built or loaded in play (dev: still shown in the editor). Their models are
+ * dev-only (`devModel`) so builds don't ship the files; to bring one back, add it here and import its model
+ * with `?url` like Emberclaw's.
+ */
+export const SHIPPED_BOSSES: ReadonlySet<BossKind> = new Set<BossKind>(['emberclawLeviathan']);
+export const bossShipped = (kind: BossKind) => SHIPPED_BOSSES.has(kind);
+
 export const creatureProfiles = {
-  neonThornburst: { url: thornUrl, scale: 5, lift: 3.9, radius: 1.9, hp: 900, color: 0xff48da, speed: 0 },
-  celestialManta: { url: mantaUrl, scale: 7, lift: 4.5, radius: 2.4, hp: 1100, color: 0x80ffdf, speed: 4 },
+  neonThornburst: { url: devModel('neon-thornburst-game.glb'), scale: 5, lift: 3.9, radius: 1.9, hp: 900, color: 0xff48da, speed: 0 },
+  celestialManta: { url: devModel('celestial-manta-game.glb'), scale: 7, lift: 4.5, radius: 2.4, hp: 1100, color: 0x80ffdf, speed: 4 },
   emberclawLeviathan: { url: clawUrl, scale: 6, lift: 2.55, radius: 3, hp: 1500, color: 0xff9450, speed: 2 },
 };
 /** Model URL of a boss kind (null: built from primitives). Bosses stream in with their zone (assets.ts). */
 export function creatureUrl(kind: BossKind) {
-  return kind === 'garbageCollector' ? null : creatureProfiles[kind].url;
+  return kind === 'garbageCollector' ? null : creatureProfiles[kind].url || null;
 }
 
 export async function creaturePreview(kind: CreatureKind) {
