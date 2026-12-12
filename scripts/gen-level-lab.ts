@@ -25,10 +25,10 @@ function teleporter(id: string, name: string, position: Vec3, target: string, co
 
 // Selector deck: rows of 5 numbered gates, one row per 5 bays.
 entities.push(
-  deck('selector-deck', OX, 0, OZ - 26, 70, 84, dark),
+  deck('selector-deck', OX, 0, OZ - 32, 70, 96, dark),
   { id: 'spawn', type: 'spawn', position: [OX, 0.06, OZ + 10] },
   { id: 'selector-checkpoint', type: 'checkpoint', position: [OX, 1, OZ + 6], size: [16, 4, 10], spawn: 'spawn' },
-  { id: 'fall-reset', type: 'killPlane', position: [OX, -60, OZ - 600], size: [3000, 3000] },
+  { id: 'fall-reset', type: 'killPlane', position: [OX, -60, OZ - 1200], size: [3000, 4000] },
   teleporter('selector-return', 'Lab arrival', [OX, 0, OZ + 4], '', white),
 );
 
@@ -1139,6 +1139,155 @@ define(50, 'Piston Alley', (b) => {
     if (i < pistons - 1) b.strip(`pocket-${i}`, [-5, 0.02, z - 3.75], [3, 0.04, 2.4], b.color, 0.8);
   }
   b.end(-1.5, 0, -8 - L - 5, 8, 10);
+});
+
+// 51 Surf Bowl (Quake DM's round arenas as an octagon of surf plates around a pillar; ride the walls to reach the top)
+define(51, 'Surf Bowl', (b) => {
+  const cz = -26;
+  const inner = 8;
+  const L = 10;
+  const tilt = 55;
+  const t = (tilt * Math.PI) / 180;
+  const outer = inner + L * Math.cos(t);
+  const w = 2 * outer * Math.tan(Math.PI / 8) + 0.4;
+  for (let k = 0; k < 8; k++) {
+    const phi = (k * Math.PI) / 4;
+    const rc = inner + (L / 2) * Math.cos(t) + 0.3 * Math.sin(t);
+    const yc = (L / 2) * Math.sin(t) - 0.3 * Math.cos(t);
+    b.box(`plate-${k}`, [rc * Math.sin(phi), yc, cz + rc * Math.cos(phi)], [w, 0.6, L], k % 2 ? steel : gray, { rotation: [-tilt, k * 45, 0] } as Partial<EntityInput>);
+  }
+  b.floor('approach', 0, 10, -9, 6, 6, steel);
+  b.lava('pit', 0, cz, 18, 18, -0.4);
+  // Dropping in from the deck gives no speed along the wall: a kick on the entry plate sends you around it.
+  b.add({ id: 'entry-kick', type: 'accelZone', position: [0, 5.5, cz + outer - 3.5], rotation: [0, -90, 0], size: [6, 5, 5], speed: 15, duration: 0.4, color: b.color });
+  // Kicks on three more plates along the way around keep a rider going (counter-clockwise seen from above).
+  for (const k of [2, 4, 6]) {
+    const phi = (k * Math.PI) / 4;
+    const rm = inner + (L / 2) * Math.cos(t);
+    b.add({ id: `kick-${k}`, type: 'accelZone', position: [rm * Math.sin(phi), 4.5, cz + rm * Math.cos(phi)], rotation: [0, k * 45 - 90, 0], size: [6, 5, 5], speed: 12, duration: 0.4, color: b.color });
+  }
+  b.add({ id: 'pillar', type: 'cylinder', position: [0, 3, cz], radius: 2.2, height: 6, color: dark });
+  b.add({ id: 'pillar-ring', type: 'cylinder', position: [0, 6.05, cz], radius: 2.2, innerRadius: 1.8, height: 0.1, color: b.color, glow: 2, solid: false });
+  b.pickup('mega', 'megaHealth', [0, 6.5, cz]);
+  b.add({ id: 'pillar-pad', type: 'jumpPad', position: [0, 6.04, cz - 1], radius: 0.8, target: b.at([0, 9.06, cz - outer - 4]), apex: 2, color: palette[2] });
+  b.floor('rim-exit', 0, 9, cz - outer - 4, 10, 6, steel);
+  b.add({ id: 'outside', type: 'killPlane', position: [0, -3, cz - 6], size: [60, 60] });
+  b.end(0, 9, cz - outer - 12, 10, 10);
+}, 10, 10);
+
+// 52 Paternoster (JK's industrial lifts: a chain of open cars going up one side and down the other, never stopping)
+define(52, 'Paternoster', (b) => {
+  const z = -18;
+  const H = 24;
+  const corners: [number, number][] = [[-3, 0], [-3, H], [3, H], [3, 0]];
+  const seg = corners.map((c, i) => { const d = corners[(i + 1) % 4]; return Math.hypot(d[0] - c[0], d[1] - c[1]); });
+  const total = seg.reduce((a, v) => a + v, 0);
+  const cars = 6;
+  for (let i = 0; i < cars; i++) {
+    let d = (i * total) / cars + 1;
+    let k = 0;
+    while (d > seg[k]) d -= seg[k++];
+    const [cx0, cy0] = corners[k];
+    const [cx1, cy1] = corners[(k + 1) % 4];
+    const f = d / seg[k];
+    const p: [number, number] = [cx0 + (cx1 - cx0) * f, cy0 + (cy1 - cy0) * f];
+    const path: Vec3[] = [1, 2, 3, 4].map((j) => { const c = corners[(k + j) % 4]; return [c[0] - p[0], c[1] - p[1], 0]; });
+    b.floor(`car-${i}`, p[0], p[1], z, 4, 4, i % 2 ? orange : steel, 0.4);
+    b.mover(`car-${i}-chain`, [`car-${i}`], [p[0], p[1], z], path, { mode: 'loop', speed: 2, wait: 0, ease: false });
+  }
+  b.floor('pit', 0, -3, z, 12, 8, dark);
+  b.floor('approach', -3, 0, -11, 6, 10);
+  b.wall('back', -6, z - 2.6, 6, z - 2.6, -3, H + 6, 1, dark);
+  for (let k = 1; k <= 5; k++) b.strip(`floor-mark-${k}`, [0, k * 4, z - 2.05], [12, 0.15, 0.1], b.color, 1.6);
+  b.enemy('crimson', 'crimson', [-10, 14, z + 4]);
+  b.floor('ledge-mid', -8, 12, z, 4, 4, steel);
+  b.pickup('ledge-mid-armor', 'armor', [-8, 12.5, z]);
+  b.floor('top-ledge', -8, H, z, 4, 4, steel);
+  b.floor('top-walk', -8, H, z - 9, 4, 14, steel);
+  b.end(-8, H, z - 20, 8, 8);
+});
+
+// 53 Piano Keys (rising and falling columns at different tempos; hop up the high notes to the exit)
+define(53, 'Piano Keys', (b) => {
+  const cols = 5;
+  const rows = 5;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x = (c - 2) * 3.4;
+      const z = -10 - r * 3.4;
+      const key = `key-${r}-${c}`;
+      const black = (r + c) % 2 === 1;
+      b.box(key, [x, -5, z], [3, 10, 3], black ? dark : steel);
+      b.strip(`${key}-top`, [x, 0.02, z], [2.6, 0.04, 2.6], black ? palette[1] : b.color, 0.8);
+      const duration = 1.6 + ((r * 7 + c * 3) % 5) * 0.45;
+      b.mover(`${key}-note`, [key, `${key}-top`], [x, 0, z], [[0, 1.2 + r * 1.2, 0]], { duration, wait: 0.4 + (c % 3) * 0.3, ease: true });
+    }
+  }
+  b.floor('approach', 0, 0, -7, 6, 2.4);
+  b.floor('exit-ledge', 0, 6.8, -10 - rows * 3.4 - 1, 16, 4, steel);
+  b.end(0, 6.8, -10 - rows * 3.4 - 8, 10, 10);
+  b.add({ id: 'pit', type: 'killPlane', position: [0, -4, -22], size: [30, 30] });
+  b.floor('pit-glow', 0, -5, -22, 30, 30, dark, 0.5);
+});
+
+// 54 Counterweight (two linked lifts: whichever you stand on at the bottom rises and the other sinks)
+define(54, 'Counterweight', (b) => {
+  const z = -20;
+  const H = 12;
+  const up = b.flag('a-up');
+  b.floor('approach', 0, 0, -11.5, 16, 11);
+  b.floor('lift-a', -4, 0, z, 4, 4, orange, 0.5);
+  b.floor('lift-b', 4, H, z, 4, 4, palette[1], 0.5);
+  b.mover('lift-a-move', ['lift-a'], [-4, 0, z], [[0, H, 0]], { mode: 'once', active: up, duration: 3, ease: true });
+  b.mover('lift-b-move', ['lift-b'], [4, H, z], [[0, -H, 0]], { mode: 'once', active: up, duration: 3, ease: true });
+  b.trigger('call-a', up, [-4, 1, z], [3.6, 2, 3.6], true);
+  b.trigger('call-b', up, [4, 1, z], [3.6, 2, 3.6], false);
+  b.add({ id: 'cable-a', type: 'cylinder', position: [-4, H / 2 + 4, z], radius: 0.08, height: H + 8, color: hot, glow: 1.2, solid: false });
+  b.add({ id: 'cable-b', type: 'cylinder', position: [4, H / 2 + 4, z], radius: 0.08, height: H + 8, color: hot, glow: 1.2, solid: false });
+  b.box('pulley', [0, H + 8, z], [10, 0.6, 0.6], steel);
+  b.floor('shaft-floor', 0, -0.6, z, 14, 6, dark);
+  // Ride A up: it's a dead end on the west, except you can now see the east ledge is where B was.
+  b.floor('west-ledge', -9, H, z, 6, 4, steel);
+  b.pickup('west-shard', 'armorShard', [-9, H + 0.5, z]);
+  // Drop onto B (now down): it rises, A sinks, and the east ledge leads out.
+  b.floor('east-ledge', 9, H, z, 6, 4, steel);
+  b.floor('east-walk', 9, H, z - 9, 4, 14, steel);
+  b.end(9, H, z - 21, 8, 10);
+  b.wall('back', -12, z - 2.6, 12, z - 2.6, -1, H + 9, 1, dark);
+});
+
+// 55 Alarm Vault (Quake: taking the prize changes the level; the way in shuts and a new way out opens)
+define(55, 'Alarm Vault', (b) => {
+  const cz = -28;
+  const alarm = b.flag('alarm');
+  b.floor('hall', 0, 0, -12, 8, 12);
+  b.floor('vault', 0, 0, cz, 20, 20, gray);
+  b.wall('vault-w', -10.5, cz + 10, -10.5, cz - 10, 0, 7, 1, dark);
+  holedWall(b, 'vault-s', 'x', cz + 10.5, -11, 11, 0, 7, [[0, 6, 0, 5]], dark);
+  holedWall(b, 'vault-n', 'x', cz - 10.5, -11, 11, 0, 7, [[6, 4, 0, 4]], dark);
+  holedWall(b, 'vault-e', 'z', 10.5, cz - 11, cz + 11, 0, 7, [[cz - 4, 3, 0, 3], [cz + 4, 3, 0, 3]], dark);
+  b.add({ id: 'altar', type: 'cylinder', position: [0, 0.125, cz], radius: 1.6, height: 0.25, color: steel });
+  b.pickup('prize', 'heavyArmor', [0, 0.8, cz]);
+  b.trigger('lift-prize', alarm, [0, 1.5, cz], [3.2, 3, 3.2], true);
+  // The way in shuts, the north exit's shutter rises.
+  b.box('in-shutter', [0, 7.5, cz + 10.5], [6.4, 5, 1.2], hot);
+  b.mover('in-shutter-drop', ['in-shutter'], [0, 7.5, cz + 10.5], [[0, -5, 0]], { mode: 'once', active: alarm, duration: 0.6, ease: true });
+  b.box('out-shutter', [6, 2, cz - 10.5], [4.4, 4, 1.2], hot);
+  b.mover('out-shutter-rise', ['out-shutter'], [6, 2, cz - 10.5], [[0, 4.2, 0]], { mode: 'once', active: alarm, duration: 4, wait: 0 });
+  // Closets in the east wall hold the response; it exists only once the alarm is on.
+  for (const [i, dz] of [[0, -4], [1, 4]] as number[][]) {
+    b.floor(`closet-${i}`, 13, 0, cz + dz, 4, 4, dark);
+    b.wall(`closet-${i}-back`, 15.5, cz + dz - 2, 15.5, cz + dz + 2, 0, 4, 1, dark);
+    b.add({ id: `response-${i}`, type: 'enemySpawn', enemy: 'crawler', position: [13, 0.05, cz + dz], count: 2, radius: 1, activation: 40, respawn: 0, aggro: 40, when: alarm } as EntityInput);
+  }
+  b.enemy('response-drone', 'drone', [0, 6, cz - 6], { when: alarm, activation: 40, aggro: 40 } as Partial<EntityInput>);
+  for (const side of [-1, 1]) {
+    b.strip(`calm-${side}`, [side * 9.9, 6.6, cz], [0.1, 0.2, 20], white, 1.6, `!${alarm}`);
+    b.strip(`alarm-${side}`, [side * 9.9, 6.6, cz], [0.1, 0.2, 20], hot, 2.4, alarm);
+  }
+  b.floor('north-hall', 6, 0, cz - 16, 4, 11);
+  b.end(6, 0, cz - 26, 8, 10);
+  b.trigger('rearm', alarm, [0, 1, 6], [10, 2, 8], false);
 });
 
 for (const [number, name, build, startY, entryWidth] of bays) build(bay(number, name, startY, entryWidth));

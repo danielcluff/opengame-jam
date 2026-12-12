@@ -77,6 +77,11 @@ full Quake and Jedi Knight longplays.
 | 48 | Tram | JK moving platforms | A car loops a track over the void. A bridge 1.3 m over the car sweeps you off unless you crouch, a beam on the far side unless you jump, and you jump off at station 2 as it passes. |
 | 49 | Sprint Door | Quake timed doors | The switch is at the start, the door 44 m away stays open 5.2 s. Two knee-high hurdles: walk and you're stopped, hop them at speed and you make it. |
 | 50 | Piston Alley | Quake pushers | Seven pistons on their own rhythms shove you across the lane into a lava trench. Glowing pockets against the wall between them are safe. |
+| 51 | Surf Bowl | Quake DM round arenas | An octagon of 55° plates around a lava pit and a pillar with mega health. Drop in, kicks on four plates carry you around the wall, and the ride flings you up onto the north rim and the exit. The pillar is a jump off the wall. |
+| 52 | Paternoster | JK industrial lifts | Six open cars on a never-stopping vertical loop (up the west side, over, down the east). Step on at the bottom, off at the armor ledge halfway or the top walkway; a crimson flier circles. |
+| 53 | Piano Keys | Rhythm platforming | A 5×5 grid of columns rising and falling at different tempos, each row reaching higher. Hop up the rising notes to the ledge at 6.8 m. |
+| 54 | Counterweight | JK lifts | Two linked lifts: stand on whichever is down and it rises while the other sinks. Ride A up (dead end), drop onto B, ride B to the exit side. |
+| 55 | Alarm Vault | Quake: the prize changes the level | Taking the armor from the altar sets an alarm: the way in shuts, red lights, crawlers and a drone appear in the closets, and the north exit's shutter grinds open over 4 s. |
 
 Portal notes from building 34/35: a link may lead back into its own zone (the renderer now draws the zone in such
 views and hides the exit's own panel), and keep the space behind each exit portal empty: a view can show what's
