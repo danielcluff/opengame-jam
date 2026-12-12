@@ -68,10 +68,15 @@ full Quake and Jedi Knight longplays.
 | 39 | Crusher Hall | Quake crushers | Four crushers on their own rhythms stop 1.2 m above the floor: standing, you wait for each one; crouched, you pass straight under. |
 | 40 | Glimpse | Quake secrets | The vault and its heavy armor are seen through a window 2 m up from the main route. The way in is a hole behind two crates near the end, with a pad over the vault wall; a pad in the vault throws you back out through the window. |
 | 41 | Rooftops | JK Nar Shaddaa | Roof to roof over a deadly street: short hops, a pad up to a tower roof, a slide down its slope into a long jump, a beam, a drop to the last roof. |
-| 42 | Helix | JK's giant shafts | A three-turn flat spiral (19 m radius, 38 m climb) around a core, drones circling outside, armor halfway. Falling off only costs the height. |
+| 42 | Helix | JK's giant shafts | A three-turn flat spiral (15 m radius, 38 m climb) around a core, drones circling outside, armor halfway. Falling off only costs the height. |
 | 43 | Switchboard | Quake teleporter puzzles | Five closed rooms joined only by pads, each pad in the color of the room it leads to. A→D→B→E is the way; wrong turns lead back to A; C is a dead end that knows B. |
 | 44 | Collapse | JK: the level falls apart | A bridge of 4 m tiles: stepping on one drops the one behind you (flag trigger + one-shot mover). Tile 7 is already gone: jump. The start deck raises them all again. |
 | 45 | Crosswinds | Quake currents, JK channels | A frictionless channel over lava with low push zones alternating sideways and grip islands between. Steer against each push or hop it. |
+| 46 | Overwatch | Quake DM perches | A tower with the long gun (Zero Day) over a walled courtyard of crawlers, drones and a tripod. Snipe, then a pad on the perch throws you over the yard to the exit, or fight through on foot. |
+| 47 | Pillar Forest | JK caverns | 42 seeded pillars in a dim 50 m hall: cover everywhere, sightlines of a few meters, spiders and crawlers hunting between them. Exit in the far corner. |
+| 48 | Tram | JK moving platforms | A car loops a track over the void. A bridge 1.3 m over the car sweeps you off unless you crouch, a beam on the far side unless you jump, and you jump off at station 2 as it passes. |
+| 49 | Sprint Door | Quake timed doors | The switch is at the start, the door 44 m away stays open 5.2 s. Two knee-high hurdles: walk and you're stopped, hop them at speed and you make it. |
+| 50 | Piston Alley | Quake pushers | Seven pistons on their own rhythms shove you across the lane into a lava trench. Glowing pockets against the wall between them are safe. |
 
 Portal notes from building 34/35: a link may lead back into its own zone (the renderer now draws the zone in such
 views and hides the exit's own panel), and keep the space behind each exit portal empty: a view can show what's
@@ -81,3 +86,5 @@ Movement notes from 41-45: on a frictionless floor, holding forward cancels a pu
 (Q3 ground acceleration), but a sideways push stays, so currents should push sideways. The capsule rides the edge
 of a box like a surf ramp (state `surf`), which saves players from gaps beside floors; a kill plane just under the
 floor top beside the edge (45) makes a lip deadly. Equal-height roof gaps of 5.5 m are already too far from a run.
+Movers carry riders (48) and push the player out of their way (39, 50), but a push doesn't throw: make a
+piston's stroke cross the whole lane if it should shove someone into a hazard.

@@ -19,8 +19,8 @@
     {
       "id": "selector-deck",
       "type": "box",
-      "position": [2000, -0.35, -20],
-      "size": [70, 0.7, 72],
+      "position": [2000, -0.35, -26],
+      "size": [70, 0.7, 84],
       "color": "#4b4f60"
     },
     {
@@ -11836,8 +11836,8 @@
       "id": "45-channel",
       "group": "45 Crosswinds",
       "type": "box",
-      "position": [2520, -0.35, -1544],
-      "size": [8, 0.7, 72],
+      "position": [2520, -0.35, -1543],
+      "size": [8, 0.7, 74],
       "color": "#4b4f60",
       "surface": "skate"
     },
@@ -12060,6 +12060,2349 @@
       "group": "45 Crosswinds",
       "type": "teleporter",
       "position": [2520, 0, -1587.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-46",
+      "name": "46 Overwatch",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [1976, 0, -63],
+      "target": "46-entry",
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "number-46-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.85, 0.022, -60.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-46-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.85, 0.022, -59.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-46-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.13, 0.022, -60.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-46-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.49, 0.022, -60],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-46-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.51, 0.022, -60.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-46-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.87, 0.022, -59.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-46-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.51, 0.022, -59.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-46-1-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.15, 0.022, -59.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-46-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.15, 0.022, -60.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-46-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.51, 0.022, -60],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "46-start-deck",
+      "group": "46 Overwatch",
+      "type": "box",
+      "position": [1480, -0.35, -1796],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "46-entry",
+      "name": "46 Overwatch",
+      "group": "46 Overwatch",
+      "type": "teleporter",
+      "position": [1480, 0, -1794],
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "46-leave",
+      "name": "Leave bay",
+      "group": "46 Overwatch",
+      "type": "teleporter",
+      "position": [1480, 0, -1789],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "46-retry",
+      "group": "46 Overwatch",
+      "type": "checkpointSpawn",
+      "position": [1480, 0.06, -1794]
+    },
+    {
+      "id": "46-checkpoint",
+      "group": "46 Overwatch",
+      "type": "checkpoint",
+      "position": [1480, 1, -1795],
+      "spawn": "46-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "46-approach",
+      "group": "46 Overwatch",
+      "type": "box",
+      "position": [1480, -0.35, -1814],
+      "size": [10, 0.7, 16],
+      "color": "#747888"
+    },
+    {
+      "id": "46-yard",
+      "group": "46 Overwatch",
+      "type": "box",
+      "position": [1480, -0.35, -1844],
+      "size": [44, 0.7, 44],
+      "color": "#747888"
+    },
+    {
+      "id": "46-yard-w",
+      "group": "46 Overwatch",
+      "type": "box",
+      "position": [1457.5, 3, -1844],
+      "size": [1, 6, 44],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "46-yard-e",
+      "group": "46 Overwatch",
+      "type": "box",
+      "position": [1502.5, 3, -1844],
+      "size": [1, 6, 44],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "46-yard-n-span-0",
+      "group": "46 Overwatch",
+      "type": "box",
+      "position": [1467, 3, -1866.5],
+      "size": [20, 6, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "46-yard-n-above-0",
+      "group": "46 Overwatch",
+      "type": "box",
+      "position": [1480, 5.5, -1866.5],
+      "size": [6, 1, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "46-yard-n-span-end",
+      "group": "46 Overwatch",
+      "type": "box",
+      "position": [1493, 3, -1866.5],
+      "size": [20, 6, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "46-yard-s-span-0",
+      "group": "46 Overwatch",
+      "type": "box",
+      "position": [1466.5, 3, -1821.5],
+      "size": [19, 6, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "46-yard-s-above-0",
+      "group": "46 Overwatch",
+      "type": "box",
+      "position": [1480, 5.5, -1821.5],
+      "size": [8, 1, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "46-yard-s-span-end",
+      "group": "46 Overwatch",
+      "type": "box",
+      "position": [1493.5, 3, -1821.5],
+      "size": [19, 6, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "46-cover-0",
+      "group": "46 Overwatch",
+      "type": "box",
+      "position": [1470, 1.1, -1836],
+      "size": [3, 2.2, 1.2],
+      "color": "#5d6478"
+    },
+    {
+      "id": "46-cover-1",
+      "group": "46 Overwatch",
+      "type": "box",
+      "position": [1489, 1.1, -1850],
+      "size": [3, 2.2, 1.2],
+      "color": "#5d6478"
+    },
+    {
+      "id": "46-cover-2",
+      "group": "46 Overwatch",
+      "type": "box",
+      "position": [1476, 1.1, -1856],
+      "size": [3, 2.2, 1.2],
+      "color": "#5d6478"
+    },
+    {
+      "id": "46-cover-3",
+      "group": "46 Overwatch",
+      "type": "box",
+      "position": [1493, 1.1, -1834],
+      "size": [3, 2.2, 1.2],
+      "color": "#5d6478"
+    },
+    {
+      "id": "46-tower",
+      "group": "46 Overwatch",
+      "type": "box",
+      "position": [1468, 6, -1814],
+      "size": [8, 12, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "46-tower-pad",
+      "group": "46 Overwatch",
+      "type": "jumpPad",
+      "position": [1480, 0.04, -1814],
+      "radius": 1.2,
+      "target": [1468, 12.06, -1814],
+      "apex": 3,
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "46-long-gun",
+      "group": "46 Overwatch",
+      "type": "pickup",
+      "position": [1468, 12.5, -1816],
+      "item": "weapon",
+      "weapon": "zeroDay"
+    },
+    {
+      "id": "46-perch-shard",
+      "group": "46 Overwatch",
+      "type": "pickup",
+      "position": [1466, 12.5, -1812],
+      "item": "armorShard"
+    },
+    {
+      "id": "46-perch-parapet",
+      "group": "46 Overwatch",
+      "type": "box",
+      "position": [1468, 12.5, -1818.25],
+      "size": [8, 1, 0.5],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "46-perch-zip",
+      "group": "46 Overwatch",
+      "type": "jumpPad",
+      "position": [1470.5, 12.04, -1811.5],
+      "radius": 0.9,
+      "target": [1480, 0.06, -1870],
+      "guided": true,
+      "color": "#ffb347"
+    },
+    {
+      "id": "46-yard-crawlers",
+      "group": "46 Overwatch",
+      "type": "enemySpawn",
+      "position": [1480, 0.05, -1848],
+      "count": 4,
+      "radius": 8,
+      "activation": 40,
+      "respawn": 25,
+      "aggro": 30
+    },
+    {
+      "id": "46-yard-drone-a",
+      "group": "46 Overwatch",
+      "type": "enemy",
+      "position": [1470, 7, -1854],
+      "enemy": "drone",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 40,
+      "respawn": 25
+    },
+    {
+      "id": "46-yard-drone-b",
+      "group": "46 Overwatch",
+      "type": "enemy",
+      "position": [1490, 8, -1840],
+      "enemy": "drone",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 40,
+      "respawn": 25
+    },
+    {
+      "id": "46-yard-tripod",
+      "group": "46 Overwatch",
+      "type": "enemy",
+      "position": [1480, 0.05, -1860],
+      "enemy": "tripod",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 40,
+      "respawn": 25
+    },
+    {
+      "id": "46-runout",
+      "group": "46 Overwatch",
+      "type": "box",
+      "position": [1480, -0.35, -1872],
+      "size": [12, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "46-finish",
+      "name": "Return to selector",
+      "group": "46 Overwatch",
+      "type": "teleporter",
+      "position": [1480, 0, -1874.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-47",
+      "name": "47 Pillar Forest",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [1988, 0, -63],
+      "target": "47-entry",
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "number-47-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.85, 0.022, -60.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-47-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.85, 0.022, -59.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-47-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.13, 0.022, -60.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-47-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.49, 0.022, -60],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-47-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.51, 0.022, -60.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-47-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.87, 0.022, -60.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-47-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.87, 0.022, -59.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "47-start-deck",
+      "group": "47 Pillar Forest",
+      "type": "box",
+      "position": [1740, -0.35, -1796],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "47-entry",
+      "name": "47 Pillar Forest",
+      "group": "47 Pillar Forest",
+      "type": "teleporter",
+      "position": [1740, 0, -1794],
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "47-leave",
+      "name": "Leave bay",
+      "group": "47 Pillar Forest",
+      "type": "teleporter",
+      "position": [1740, 0, -1789],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "47-retry",
+      "group": "47 Pillar Forest",
+      "type": "checkpointSpawn",
+      "position": [1740, 0.06, -1794]
+    },
+    {
+      "id": "47-checkpoint",
+      "group": "47 Pillar Forest",
+      "type": "checkpoint",
+      "position": [1740, 1, -1795],
+      "spawn": "47-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "47-ground",
+      "group": "47 Pillar Forest",
+      "type": "box",
+      "position": [1740, -0.35, -1840],
+      "size": [50, 0.7, 50],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "47-approach",
+      "group": "47 Pillar Forest",
+      "type": "box",
+      "position": [1740, -0.35, -1811],
+      "size": [8, 0.7, 10],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "47-rim-w",
+      "group": "47 Pillar Forest",
+      "type": "box",
+      "position": [1714.5, 2.5, -1840],
+      "size": [1, 5, 50],
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-rim-e",
+      "group": "47 Pillar Forest",
+      "type": "box",
+      "position": [1765.5, 2.5, -1840],
+      "size": [1, 5, 50],
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-rim-s-span-0",
+      "group": "47 Pillar Forest",
+      "type": "box",
+      "position": [1725.5, 2.5, -1814.5],
+      "size": [23, 5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-rim-s-above-0",
+      "group": "47 Pillar Forest",
+      "type": "box",
+      "position": [1740, 4.5, -1814.5],
+      "size": [6, 1, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-rim-s-span-end",
+      "group": "47 Pillar Forest",
+      "type": "box",
+      "position": [1754.5, 2.5, -1814.5],
+      "size": [23, 5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-rim-n-span-0",
+      "group": "47 Pillar Forest",
+      "type": "box",
+      "position": [1734.75, 2.5, -1865.5],
+      "size": [41.5, 5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-rim-n-above-0",
+      "group": "47 Pillar Forest",
+      "type": "box",
+      "position": [1758, 4.5, -1865.5],
+      "size": [5, 1, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-rim-n-span-end",
+      "group": "47 Pillar Forest",
+      "type": "box",
+      "position": [1763.25, 2.5, -1865.5],
+      "size": [5.5, 5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-0",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1719.6222811058371, 4.943193618155265, -1832.3211225385974],
+      "radius": 1.422340146705825,
+      "height": 9.88638723631053,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-0-glow",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1719.6222811058371, 0.15, -1832.3211225385974],
+      "radius": 1.482340146705825,
+      "height": 0.3,
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "47-pillar-1",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1748.8339456141312, 4.255148605681163, -1823.8759602586515],
+      "radius": 1.2683994705494488,
+      "height": 8.510297211362326,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-2",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1745.5962273959035, 5.282629338821982, -1856.2060286851656],
+      "radius": 0.8819046854804313,
+      "height": 10.565258677643964,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-3",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1732.882242184954, 3.151303194138504, -1832.155369598563],
+      "radius": 1.7675816933322528,
+      "height": 6.302606388277008,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-3-glow",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1732.882242184954, 0.15, -1832.155369598563],
+      "radius": 1.8275816933322528,
+      "height": 0.3,
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "47-pillar-4",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1736.3748752739048, 4.9528061802990795, -1827.4710709373198],
+      "radius": 0.9927707644112136,
+      "height": 9.905612360598159,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-5",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1729.9297510627002, 3.813480481331684, -1822.67363820474],
+      "radius": 1.5540682376865935,
+      "height": 7.626960962663368,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-6",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1730.857732164541, 4.166466853270742, -1846.0952668414407],
+      "radius": 0.9712603943620439,
+      "height": 8.332933706541484,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-6-glow",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1730.857732164541, 0.15, -1846.0952668414407],
+      "radius": 1.031260394362044,
+      "height": 0.3,
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "47-pillar-7",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1744.9381811478531, 5.808417271178604, -1827.9893145058204],
+      "radius": 1.039779471037704,
+      "height": 11.616834542357209,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-8",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1740.9430272085062, 5.0690781977671, -1830.541541843248],
+      "radius": 1.157658466797004,
+      "height": 10.1381563955342,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-9",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1733.8529059885564, 4.99727715691298, -1842.2088300569064],
+      "radius": 1.5548355758700851,
+      "height": 9.99455431382596,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-9-glow",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1733.8529059885564, 0.15, -1842.2088300569064],
+      "radius": 1.6148355758700852,
+      "height": 0.3,
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "47-pillar-10",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1722.8610226724866, 4.237184083310128, -1826.7916372071875],
+      "radius": 1.5738381901046616,
+      "height": 8.474368166620255,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-11",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1737.9385143517875, 3.3529019885257836, -1859.3891012122754],
+      "radius": 1.0344062300253718,
+      "height": 6.705803977051567,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-12",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1739.881970509777, 3.2237418687192183, -1843.7214690891294],
+      "radius": 1.7817305076697194,
+      "height": 6.447483737438437,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-12-glow",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1739.881970509777, 0.15, -1843.7214690891294],
+      "radius": 1.8417305076697195,
+      "height": 0.3,
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "47-pillar-13",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1755.7857019154221, 4.429609291189918, -1849.707858878847],
+      "radius": 1.050401784014331,
+      "height": 8.859218582379835,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-14",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1754.1115918160524, 3.4433693182127265, -1826.4762858734246],
+      "radius": 0.9765847919290743,
+      "height": 6.886738636425453,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-15",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1753.498035182709, 5.708151210293314, -1842.5226176833014],
+      "radius": 1.7091197169005123,
+      "height": 11.416302420586629,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-15-glow",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1753.498035182709, 0.15, -1842.5226176833014],
+      "radius": 1.7691197169005124,
+      "height": 0.3,
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "47-pillar-16",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1732.623890903428, 5.89739368380736, -1818.2653561758486],
+      "radius": 1.4039688645433346,
+      "height": 11.79478736761472,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-17",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1718.1883791519222, 3.4956445521634487, -1819.911250760696],
+      "radius": 1.740211998429347,
+      "height": 6.991289104326897,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-18",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1720.529212795691, 5.298007810765885, -1857.5202182769033],
+      "radius": 0.8922932342554379,
+      "height": 10.59601562153177,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-18-glow",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1720.529212795691, 0.15, -1857.5202182769033],
+      "radius": 0.952293234255438,
+      "height": 0.3,
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "47-pillar-19",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1727.0938512599969, 3.6172810351637015, -1833.6416000496984],
+      "radius": 0.9907021780411733,
+      "height": 7.234562070327403,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-20",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1746.8409430299334, 3.642376643272468, -1836.2703772748544],
+      "radius": 0.8442321123501585,
+      "height": 7.284753286544936,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-21",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1737.103806215435, 5.42426193172509, -1852.3287423516892],
+      "radius": 0.9206890953431736,
+      "height": 10.84852386345018,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-21-glow",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1737.103806215435, 0.15, -1852.3287423516892],
+      "radius": 0.9806890953431735,
+      "height": 0.3,
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "47-pillar-22",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1758.8652925797414, 4.570291008865732, -1835.0275877593342],
+      "radius": 1.6333165532753957,
+      "height": 9.140582017731465,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-23",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1743.2587802719872, 3.8809971947977293, -1849.679822049737],
+      "radius": 0.7307764497872222,
+      "height": 7.761994389595459,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-24",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1728.3919976636694, 4.919869549032179, -1839.6950036917767],
+      "radius": 0.7018280520586557,
+      "height": 9.839739098064358,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-24-glow",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1728.3919976636694, 0.15, -1839.6950036917767],
+      "radius": 0.7618280520586558,
+      "height": 0.3,
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "47-pillar-25",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1728.4581287433002, 5.247519036985485, -1828.2299488449748],
+      "radius": 1.131246063980503,
+      "height": 10.49503807397097,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-26",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1720.5983543792725, 4.052460503347647, -1839.4576235538884],
+      "radius": 1.443027443106312,
+      "height": 8.104921006695294,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-27",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1730.7369618888358, 3.703695004995628, -1851.881289677584],
+      "radius": 0.829116349927258,
+      "height": 7.407390009991256,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-27-glow",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1730.7369618888358, 0.15, -1851.881289677584],
+      "radius": 0.8891163499272581,
+      "height": 0.3,
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "47-pillar-28",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1752.3400330323168, 4.001966932324661, -1857.0647502681843],
+      "radius": 0.8685637085871433,
+      "height": 8.003933864649323,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-29",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1723.1963943943347, 4.058247217031425, -1822.19911072608],
+      "radius": 0.7386514904337483,
+      "height": 8.11649443406285,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-30",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1758.131971705828, 4.960991843567222, -1839.95150988917],
+      "radius": 0.7243366124800747,
+      "height": 9.921983687134444,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-30-glow",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1758.131971705828, 0.15, -1839.95150988917],
+      "radius": 0.7843366124800748,
+      "height": 0.3,
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "47-pillar-31",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1722.5061902836953, 3.389922964749786, -1850.4595928531694],
+      "radius": 0.8905792700970352,
+      "height": 6.779845929499572,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-32",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1743.8179934693667, 4.435288976352, -1822.983618055455],
+      "radius": 1.1082845239511547,
+      "height": 8.870577952704,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-33",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1761.5035674641874, 5.901837794018759, -1845.5416255309633],
+      "radius": 1.49749791607959,
+      "height": 11.803675588037517,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-33-glow",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1761.5035674641874, 0.15, -1845.5416255309633],
+      "radius": 1.55749791607959,
+      "height": 0.3,
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "47-pillar-34",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1748.0123192127908, 3.1878048402143686, -1860.9508811709945],
+      "radius": 1.5135123809925397,
+      "height": 6.375609680428737,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-35",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1761.995031865309, 3.435971490979168, -1857.4994397307742],
+      "radius": 0.822918849972001,
+      "height": 6.871942981958336,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-36",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1750.9802291178892, 4.372868953154301, -1831.289129398101],
+      "radius": 1.6400577529240938,
+      "height": 8.745737906308602,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-36-glow",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1750.9802291178892, 0.15, -1831.289129398101],
+      "radius": 1.700057752924094,
+      "height": 0.3,
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "47-pillar-37",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1750.1441772451105, 3.8085083978329863, -1846.8129486542316],
+      "radius": 0.8193048453138254,
+      "height": 7.617016795665973,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-38",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1749.8788511062776, 4.60065952977227, -1818.149361929064],
+      "radius": 1.7418514847213882,
+      "height": 9.20131905954454,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-39",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1737.4136411467694, 4.284727833498947, -1836.9330538333702],
+      "radius": 0.7041092676148836,
+      "height": 8.569455666997895,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-39-glow",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1737.4136411467694, 0.15, -1836.9330538333702],
+      "radius": 0.7641092676148835,
+      "height": 0.3,
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "47-pillar-40",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1756.530911526206, 4.420711040422983, -1820.969936256269],
+      "radius": 1.3070341030666923,
+      "height": 8.841422080845966,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-pillar-41",
+      "group": "47 Pillar Forest",
+      "type": "cylinder",
+      "position": [1761.5163138541545, 3.8904687481843574, -1851.3130494554648],
+      "radius": 0.8894515676325667,
+      "height": 7.780937496368715,
+      "color": "#5d6478"
+    },
+    {
+      "id": "47-spider-a",
+      "group": "47 Pillar Forest",
+      "type": "enemy",
+      "position": [1728, 0.05, -1846],
+      "enemy": "spider",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "47-spider-b",
+      "group": "47 Pillar Forest",
+      "type": "enemy",
+      "position": [1750, 0.05, -1836],
+      "enemy": "spider",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "47-spider-c",
+      "group": "47 Pillar Forest",
+      "type": "enemy",
+      "position": [1744, 0.05, -1856],
+      "enemy": "spider",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "47-crawlers",
+      "group": "47 Pillar Forest",
+      "type": "enemySpawn",
+      "position": [1732, 0.05, -1854],
+      "count": 3,
+      "radius": 5,
+      "activation": 30,
+      "respawn": 25,
+      "aggro": 14
+    },
+    {
+      "id": "47-health-a",
+      "group": "47 Pillar Forest",
+      "type": "pickup",
+      "position": [1722, 0.5, -1822]
+    },
+    {
+      "id": "47-health-b",
+      "group": "47 Pillar Forest",
+      "type": "pickup",
+      "position": [1756, 0.5, -1844]
+    },
+    {
+      "id": "47-runout",
+      "group": "47 Pillar Forest",
+      "type": "box",
+      "position": [1758, -0.35, -1870],
+      "size": [8, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "47-finish",
+      "name": "Return to selector",
+      "group": "47 Pillar Forest",
+      "type": "teleporter",
+      "position": [1758, 0, -1872.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-48",
+      "name": "48 Tram",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2000, 0, -63],
+      "target": "48-entry",
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "number-48-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.85, 0.022, -60.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-48-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.85, 0.022, -59.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-48-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.13, 0.022, -60.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-48-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.49, 0.022, -60],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-48-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -60.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-48-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.87, 0.022, -60.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-48-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.87, 0.022, -59.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-48-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -59.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-48-1-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.15, 0.022, -59.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-48-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.15, 0.022, -60.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-48-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -60],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "48-start-deck",
+      "group": "48 Tram",
+      "type": "box",
+      "position": [2000, -0.35, -1796],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "48-entry",
+      "name": "48 Tram",
+      "group": "48 Tram",
+      "type": "teleporter",
+      "position": [2000, 0, -1794],
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "48-leave",
+      "name": "Leave bay",
+      "group": "48 Tram",
+      "type": "teleporter",
+      "position": [2000, 0, -1789],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "48-retry",
+      "group": "48 Tram",
+      "type": "checkpointSpawn",
+      "position": [2000, 0.06, -1794]
+    },
+    {
+      "id": "48-checkpoint",
+      "group": "48 Tram",
+      "type": "checkpoint",
+      "position": [2000, 1, -1795],
+      "spawn": "48-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "48-station-1",
+      "group": "48 Tram",
+      "type": "box",
+      "position": [2000, -0.35, -1804],
+      "size": [8, 0.7, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "48-car",
+      "group": "48 Tram",
+      "type": "box",
+      "position": [2000, -0.25, -1809],
+      "size": [5, 0.5, 5],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "48-car-rail-w",
+      "group": "48 Tram",
+      "type": "box",
+      "position": [1997.6, 0.03, -1809],
+      "size": [0.15, 0.04, 5],
+      "color": "#ff3355",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "48-car-rail-e",
+      "group": "48 Tram",
+      "type": "box",
+      "position": [2002.4, 0.03, -1809],
+      "size": [0.15, 0.04, 5],
+      "color": "#ff3355",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "48-car-run",
+      "group": "48 Tram",
+      "type": "mover",
+      "position": [2000, 0, -1809],
+      "targets": [
+        "48-car"
+      ],
+      "path": [
+        [0, 0, -60],
+        [30, 0, -60],
+        [30, 0, 0]
+      ],
+      "mode": "loop",
+      "speed": 5,
+      "wait": 4
+    },
+    {
+      "id": "48-track-w",
+      "group": "48 Tram",
+      "type": "box",
+      "position": [2000, -3, -1839],
+      "size": [0.4, 0.1, 60],
+      "color": "#ff4fd8",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "48-track-n",
+      "group": "48 Tram",
+      "type": "box",
+      "position": [2015, -3, -1869],
+      "size": [30, 0.1, 0.4],
+      "color": "#ff4fd8",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "48-track-e",
+      "group": "48 Tram",
+      "type": "box",
+      "position": [2030, -3, -1839],
+      "size": [0.4, 0.1, 60],
+      "color": "#ff4fd8",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "48-track-s",
+      "group": "48 Tram",
+      "type": "box",
+      "position": [2015, -3, -1809],
+      "size": [30, 0.1, 0.4],
+      "color": "#ff4fd8",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "48-bridge",
+      "group": "48 Tram",
+      "type": "box",
+      "position": [2000, 1.7, -1840],
+      "size": [12, 0.8, 2],
+      "color": "#5d6478"
+    },
+    {
+      "id": "48-bridge-post-w",
+      "group": "48 Tram",
+      "type": "box",
+      "position": [1994.5, -3, -1840],
+      "size": [1, 9.4, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "48-bridge-post-e",
+      "group": "48 Tram",
+      "type": "box",
+      "position": [2005.5, -3, -1840],
+      "size": [1, 9.4, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "48-bridge-warn",
+      "group": "48 Tram",
+      "type": "box",
+      "position": [2000, 1.28, -1839],
+      "size": [5, 0.04, 0.1],
+      "color": "#ff3355",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "48-beam",
+      "group": "48 Tram",
+      "type": "box",
+      "position": [2015, 0.45, -1869],
+      "size": [1, 0.5, 8],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "48-beam-post-n",
+      "group": "48 Tram",
+      "type": "box",
+      "position": [2015, -3, -1873.5],
+      "size": [1, 7.4, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "48-beam-post-s",
+      "group": "48 Tram",
+      "type": "box",
+      "position": [2015, -3, -1864.5],
+      "size": [1, 7.4, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "48-station-2",
+      "group": "48 Tram",
+      "type": "box",
+      "position": [2036, -0.35, -1869],
+      "size": [6, 0.7, 6],
+      "color": "#5d6478"
+    },
+    {
+      "id": "48-runout",
+      "group": "48 Tram",
+      "type": "box",
+      "position": [2036, -0.35, -1879],
+      "size": [6, 0.7, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "48-finish",
+      "name": "Return to selector",
+      "group": "48 Tram",
+      "type": "teleporter",
+      "position": [2036, 0, -1880.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "48-void",
+      "group": "48 Tram",
+      "type": "killPlane",
+      "position": [2015, -8, -1840],
+      "size": [70, 90]
+    },
+    {
+      "id": "48-void-glow",
+      "group": "48 Tram",
+      "type": "box",
+      "position": [2015, -9.25, -1840],
+      "size": [70, 0.5, 90],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "select-49",
+      "name": "49 Sprint Door",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2012, 0, -63],
+      "target": "49-entry",
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "number-49-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.85, 0.022, -60.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-49-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.85, 0.022, -59.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-49-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.13, 0.022, -60.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-49-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.49, 0.022, -60],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-49-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.51, 0.022, -60.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-49-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.87, 0.022, -60.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-49-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.87, 0.022, -59.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-49-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.51, 0.022, -59.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-49-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.15, 0.022, -60.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-49-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.51, 0.022, -60],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "49-start-deck",
+      "group": "49 Sprint Door",
+      "type": "box",
+      "position": [2260, -0.35, -1796],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "49-entry",
+      "name": "49 Sprint Door",
+      "group": "49 Sprint Door",
+      "type": "teleporter",
+      "position": [2260, 0, -1794],
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "49-leave",
+      "name": "Leave bay",
+      "group": "49 Sprint Door",
+      "type": "teleporter",
+      "position": [2260, 0, -1789],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "49-retry",
+      "group": "49 Sprint Door",
+      "type": "checkpointSpawn",
+      "position": [2260, 0.06, -1794]
+    },
+    {
+      "id": "49-checkpoint",
+      "group": "49 Sprint Door",
+      "type": "checkpoint",
+      "position": [2260, 1, -1795],
+      "spawn": "49-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "49-hall",
+      "group": "49 Sprint Door",
+      "type": "box",
+      "position": [2260, -0.35, -1829],
+      "size": [8, 0.7, 46],
+      "color": "#747888"
+    },
+    {
+      "id": "49-hall-w",
+      "group": "49 Sprint Door",
+      "type": "box",
+      "position": [2255.5, 3, -1830],
+      "size": [1, 6, 44],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "49-hall-e",
+      "group": "49 Sprint Door",
+      "type": "box",
+      "position": [2264.5, 3, -1830],
+      "size": [1, 6, 44],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "49-start-switch-post",
+      "group": "49 Sprint Door",
+      "type": "box",
+      "position": [2262.5, 0.85, -1806.5],
+      "size": [0.6, 1.7, 0.6],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "49-start-switch",
+      "name": "Open the far door",
+      "group": "49 Sprint Door",
+      "type": "switch",
+      "position": [2262.5, 1.15, -1806.15],
+      "rotation": [0, 180, 0],
+      "target": "49-far-door",
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "49-hurdle-0",
+      "group": "49 Sprint Door",
+      "type": "box",
+      "position": [2260, 0.25, -1820],
+      "size": [8, 0.5, 0.4],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "49-hurdle-0-glow",
+      "group": "49 Sprint Door",
+      "type": "box",
+      "position": [2260, 0.52, -1820],
+      "size": [8, 0.04, 0.4],
+      "color": "#ff3355",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "49-hurdle-1",
+      "group": "49 Sprint Door",
+      "type": "box",
+      "position": [2260, 0.25, -1834],
+      "size": [8, 0.5, 0.4],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "49-hurdle-1-glow",
+      "group": "49 Sprint Door",
+      "type": "box",
+      "position": [2260, 0.52, -1834],
+      "size": [8, 0.04, 0.4],
+      "color": "#ff3355",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "49-pace-1",
+      "group": "49 Sprint Door",
+      "type": "box",
+      "position": [2260, 0.02, -1816.8],
+      "size": [8, 0.04, 0.3],
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "49-pace-2",
+      "group": "49 Sprint Door",
+      "type": "box",
+      "position": [2260, 0.02, -1825.6],
+      "size": [8, 0.04, 0.3],
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "49-pace-3",
+      "group": "49 Sprint Door",
+      "type": "box",
+      "position": [2260, 0.02, -1834.4],
+      "size": [8, 0.04, 0.3],
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "49-pace-4",
+      "group": "49 Sprint Door",
+      "type": "box",
+      "position": [2260, 0.02, -1843.2],
+      "size": [8, 0.04, 0.3],
+      "color": "#ff4fd8",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "49-far-door",
+      "group": "49 Sprint Door",
+      "type": "door",
+      "position": [2260, 0, -1852],
+      "size": [8, 6, 0.6],
+      "stayOpen": 5.2,
+      "color": "#ff9a56",
+      "lights": [
+        "49-door-light"
+      ]
+    },
+    {
+      "id": "49-door-light",
+      "group": "49 Sprint Door",
+      "type": "box",
+      "position": [2260, 6.2, -1851.6],
+      "size": [8, 0.2, 0.2],
+      "color": "#ff3355",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "49-runout",
+      "group": "49 Sprint Door",
+      "type": "box",
+      "position": [2260, -0.35, -1858],
+      "size": [10, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "49-finish",
+      "name": "Return to selector",
+      "group": "49 Sprint Door",
+      "type": "teleporter",
+      "position": [2260, 0, -1860.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-50",
+      "name": "50 Piston Alley",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2024, 0, -63],
+      "target": "50-entry",
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "number-50-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -60.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-50-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.85, 0.022, -59.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-50-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -59.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-50-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.13, 0.022, -60.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-50-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -60],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-50-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -60.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-50-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.87, 0.022, -60.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-50-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.87, 0.022, -59.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-50-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -59.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-50-1-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.15, 0.022, -59.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-50-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.15, 0.022, -60.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "50-start-deck",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2520, -0.35, -1796],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "50-entry",
+      "name": "50 Piston Alley",
+      "group": "50 Piston Alley",
+      "type": "teleporter",
+      "position": [2520, 0, -1794],
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "50-leave",
+      "name": "Leave bay",
+      "group": "50 Piston Alley",
+      "type": "teleporter",
+      "position": [2520, 0, -1789],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "50-retry",
+      "group": "50 Piston Alley",
+      "type": "checkpointSpawn",
+      "position": [2520, 0.06, -1794]
+    },
+    {
+      "id": "50-checkpoint",
+      "group": "50 Piston Alley",
+      "type": "checkpoint",
+      "position": [2520, 1, -1795],
+      "spawn": "50-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "50-lane",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2517.25, -0.35, -1837],
+      "size": [7.5, 0.7, 62],
+      "color": "#747888"
+    },
+    {
+      "id": "50-trench",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2522.5, -1.75, -1838],
+      "size": [3, 0.5, 60],
+      "color": "#c8203f",
+      "glow": 0.9,
+      "solid": false
+    },
+    {
+      "id": "50-trench-kill",
+      "group": "50 Piston Alley",
+      "type": "killPlane",
+      "position": [2522.5, -2.1, -1838],
+      "size": [3, 60]
+    },
+    {
+      "id": "50-trench-far",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2524.5, 1.5, -1838],
+      "size": [1, 7, 60],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "50-trench-lip",
+      "group": "50 Piston Alley",
+      "type": "killPlane",
+      "position": [2522.5, -0.06, -1838],
+      "size": [3, 60]
+    },
+    {
+      "id": "50-piston-wall",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2513.5, 3, -1838],
+      "size": [1, 6, 60],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "50-piston-0",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2515, 1.5, -1814],
+      "size": [3, 3, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "50-piston-0-face",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2516.52, 1.5, -1814],
+      "size": [0.04, 2.6, 2.6],
+      "color": "#ff3355",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "50-piston-0-stroke",
+      "group": "50 Piston Alley",
+      "type": "mover",
+      "position": [2515, 1.5, -1814],
+      "targets": [
+        "50-piston-0"
+      ],
+      "path": [
+        [6, 0, 0]
+      ],
+      "duration": 0.5
+    },
+    {
+      "id": "50-pocket-0",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2515, 0.02, -1817.75],
+      "size": [3, 0.04, 2.4],
+      "color": "#ff4fd8",
+      "glow": 0.8,
+      "solid": false
+    },
+    {
+      "id": "50-piston-1",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2515, 1.5, -1821.5],
+      "size": [3, 3, 3],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "50-piston-1-face",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2516.52, 1.5, -1821.5],
+      "size": [0.04, 2.6, 2.6],
+      "color": "#ff3355",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "50-piston-1-stroke",
+      "group": "50 Piston Alley",
+      "type": "mover",
+      "position": [2515, 1.5, -1821.5],
+      "targets": [
+        "50-piston-1"
+      ],
+      "path": [
+        [6, 0, 0]
+      ],
+      "duration": 0.5,
+      "wait": 1.45
+    },
+    {
+      "id": "50-pocket-1",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2515, 0.02, -1825.25],
+      "size": [3, 0.04, 2.4],
+      "color": "#ff4fd8",
+      "glow": 0.8,
+      "solid": false
+    },
+    {
+      "id": "50-piston-2",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2515, 1.5, -1829],
+      "size": [3, 3, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "50-piston-2-face",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2516.52, 1.5, -1829],
+      "size": [0.04, 2.6, 2.6],
+      "color": "#ff3355",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "50-piston-2-stroke",
+      "group": "50 Piston Alley",
+      "type": "mover",
+      "position": [2515, 1.5, -1829],
+      "targets": [
+        "50-piston-2"
+      ],
+      "path": [
+        [6, 0, 0]
+      ],
+      "duration": 0.5,
+      "wait": 1.9
+    },
+    {
+      "id": "50-pocket-2",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2515, 0.02, -1832.75],
+      "size": [3, 0.04, 2.4],
+      "color": "#ff4fd8",
+      "glow": 0.8,
+      "solid": false
+    },
+    {
+      "id": "50-piston-3",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2515, 1.5, -1836.5],
+      "size": [3, 3, 3],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "50-piston-3-face",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2516.52, 1.5, -1836.5],
+      "size": [0.04, 2.6, 2.6],
+      "color": "#ff3355",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "50-piston-3-stroke",
+      "group": "50 Piston Alley",
+      "type": "mover",
+      "position": [2515, 1.5, -1836.5],
+      "targets": [
+        "50-piston-3"
+      ],
+      "path": [
+        [6, 0, 0]
+      ],
+      "duration": 0.5
+    },
+    {
+      "id": "50-pocket-3",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2515, 0.02, -1840.25],
+      "size": [3, 0.04, 2.4],
+      "color": "#ff4fd8",
+      "glow": 0.8,
+      "solid": false
+    },
+    {
+      "id": "50-piston-4",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2515, 1.5, -1844],
+      "size": [3, 3, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "50-piston-4-face",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2516.52, 1.5, -1844],
+      "size": [0.04, 2.6, 2.6],
+      "color": "#ff3355",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "50-piston-4-stroke",
+      "group": "50 Piston Alley",
+      "type": "mover",
+      "position": [2515, 1.5, -1844],
+      "targets": [
+        "50-piston-4"
+      ],
+      "path": [
+        [6, 0, 0]
+      ],
+      "duration": 0.5,
+      "wait": 1.45
+    },
+    {
+      "id": "50-pocket-4",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2515, 0.02, -1847.75],
+      "size": [3, 0.04, 2.4],
+      "color": "#ff4fd8",
+      "glow": 0.8,
+      "solid": false
+    },
+    {
+      "id": "50-piston-5",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2515, 1.5, -1851.5],
+      "size": [3, 3, 3],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "50-piston-5-face",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2516.52, 1.5, -1851.5],
+      "size": [0.04, 2.6, 2.6],
+      "color": "#ff3355",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "50-piston-5-stroke",
+      "group": "50 Piston Alley",
+      "type": "mover",
+      "position": [2515, 1.5, -1851.5],
+      "targets": [
+        "50-piston-5"
+      ],
+      "path": [
+        [6, 0, 0]
+      ],
+      "duration": 0.5,
+      "wait": 1.9
+    },
+    {
+      "id": "50-pocket-5",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2515, 0.02, -1855.25],
+      "size": [3, 0.04, 2.4],
+      "color": "#ff4fd8",
+      "glow": 0.8,
+      "solid": false
+    },
+    {
+      "id": "50-piston-6",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2515, 1.5, -1859],
+      "size": [3, 3, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "50-piston-6-face",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2516.52, 1.5, -1859],
+      "size": [0.04, 2.6, 2.6],
+      "color": "#ff3355",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "50-piston-6-stroke",
+      "group": "50 Piston Alley",
+      "type": "mover",
+      "position": [2515, 1.5, -1859],
+      "targets": [
+        "50-piston-6"
+      ],
+      "path": [
+        [6, 0, 0]
+      ],
+      "duration": 0.5
+    },
+    {
+      "id": "50-runout",
+      "group": "50 Piston Alley",
+      "type": "box",
+      "position": [2518.5, -0.35, -1873],
+      "size": [8, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "50-finish",
+      "name": "Return to selector",
+      "group": "50 Piston Alley",
+      "type": "teleporter",
+      "position": [2518.5, 0, -1875.5],
       "size": 4,
       "target": "selector-return",
       "color": "#e6f2ff"

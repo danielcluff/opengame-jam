@@ -25,7 +25,7 @@ function teleporter(id: string, name: string, position: Vec3, target: string, co
 
 // Selector deck: rows of 5 numbered gates, one row per 5 bays.
 entities.push(
-  deck('selector-deck', OX, 0, OZ - 20, 70, 72, dark),
+  deck('selector-deck', OX, 0, OZ - 26, 70, 84, dark),
   { id: 'spawn', type: 'spawn', position: [OX, 0.06, OZ + 10] },
   { id: 'selector-checkpoint', type: 'checkpoint', position: [OX, 1, OZ + 6], size: [16, 4, 10], spawn: 'spawn' },
   { id: 'fall-reset', type: 'killPlane', position: [OX, -60, OZ - 600], size: [3000, 3000] },
@@ -1004,7 +1004,7 @@ define(44, 'Collapse', (b) => {
 // A push against your heading is cancelled by running, but a push to the side stays: steer against it, or jump it.
 define(45, 'Crosswinds', (b) => {
   const L = 72;
-  b.box('channel', [0, -0.35, -8 - L / 2], [8, 0.7, L], dark, { surface: 'skate' } as Partial<EntityInput>);
+  b.box('channel', [0, -0.35, -7 - L / 2], [8, 0.7, L + 2], dark, { surface: 'skate' } as Partial<EntityInput>);
   b.lava('gutter', 0, -8 - L / 2, 40, L + 4, -2);
   // Box edges catch the capsule like a surf ramp; kill planes just under the floor top beside it make the lip deadly.
   for (const sx of [-1, 1]) b.add({ id: `lip-${sx > 0 ? 'e' : 'w'}`, type: 'killPlane', position: [sx * 14, -0.06, -8 - L / 2], size: [20, L] });
@@ -1017,6 +1017,128 @@ define(45, 'Crosswinds', (b) => {
     b.floor(`grip-${i}`, 0, 0.05, z - 5.5, 3, 2.5, gray, 0.4);
   }
   b.end(0, 0, -8 - L - 5, 8, 10);
+});
+
+// 46 Overwatch (Quake DM perches: a tower with the long gun over a courtyard; the courtyard is the other way through)
+define(46, 'Overwatch', (b) => {
+  const cz = -44;
+  b.floor('approach', 0, 0, -14, 10, 16);
+  b.floor('yard', 0, 0, cz, 44, 44, gray);
+  b.wall('yard-w', -22.5, cz + 22, -22.5, cz - 22, 0, 6, 1, dark);
+  b.wall('yard-e', 22.5, cz + 22, 22.5, cz - 22, 0, 6, 1, dark);
+  holedWall(b, 'yard-n', 'x', cz - 22.5, -23, 23, 0, 6, [[0, 6, 0, 5]], dark);
+  holedWall(b, 'yard-s', 'x', cz + 22.5, -23, 23, 0, 6, [[0, 8, 0, 5]], dark);
+  for (const [i, x, z] of [[0, -10, -36], [1, 9, -50], [2, -4, -56], [3, 13, -34]] as number[][]) b.box(`cover-${i}`, [x, 1.1, z], [3, 2.2, 1.2], steel);
+  // The tower: a pad at its foot, the long gun on top, and a pad that throws you over the yard to the exit.
+  b.floor('tower', -12, 12, -14, 8, 8, steel, 12);
+  b.add({ id: 'tower-pad', type: 'jumpPad', position: [0, 0.04, -14], radius: 1.2, target: b.at([-12, 12.06, -14]), apex: 3, color: b.color });
+  b.pickup('long-gun', 'weapon', [-12, 12.5, -16], { weapon: 'zeroDay' } as Partial<EntityInput>);
+  b.pickup('perch-shard', 'armorShard', [-14, 12.5, -12]);
+  b.box('perch-parapet', [-12, 12.5, -18.25], [8, 1, 0.5], dark);
+  b.add({ id: 'perch-zip', type: 'jumpPad', position: [-9.5, 12.04, -11.5], radius: 0.9, target: b.at([0, 0.06, cz - 26]), apex: 4, guided: true, color: palette[2] });
+  b.add({ id: 'yard-crawlers', type: 'enemySpawn', enemy: 'crawler', position: [0, 0.05, cz - 4], count: 4, radius: 8, activation: 40, respawn: 25, aggro: 30 });
+  b.enemy('yard-drone-a', 'drone', [-10, 7, cz - 10], { activation: 40 });
+  b.enemy('yard-drone-b', 'drone', [10, 8, cz + 4], { activation: 40 });
+  b.enemy('yard-tripod', 'tripod', [0, 0.05, cz - 16], { activation: 40 });
+  b.end(0, 0, cz - 28, 12, 10);
+});
+
+// 47 Pillar Forest (JK's dark caverns: dense cover, short sightlines, things that hunt you between the pillars)
+define(47, 'Pillar Forest', (b) => {
+  const cz = -40;
+  b.floor('ground', 0, 0, cz, 50, 50, dark);
+  b.floor('approach', 0, 0, -11, 8, 10, dark);
+  b.wall('rim-w', -25.5, cz + 25, -25.5, cz - 25, 0, 5, 1, steel);
+  b.wall('rim-e', 25.5, cz + 25, 25.5, cz - 25, 0, 5, 1, steel);
+  holedWall(b, 'rim-s', 'x', cz + 25.5, -26, 26, 0, 5, [[0, 6, 0, 4]], steel);
+  holedWall(b, 'rim-n', 'x', cz - 25.5, -26, 26, 0, 5, [[18, 5, 0, 4]], steel);
+  let seed = 4711;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  const placed: [number, number, number][] = [];
+  for (let tries = 0; placed.length < 42 && tries < 600; tries++) {
+    const x = -22 + rand() * 44;
+    const z = cz - 22 + rand() * 44;
+    const r = 0.7 + rand() * 1.1;
+    if (Math.hypot(x, z - (cz + 22)) < 6 || Math.hypot(x - 18, z - (cz - 22)) < 6) continue; // keep the doors clear
+    if (placed.some(([px, pz, pr]) => Math.hypot(px - x, pz - z) < pr + r + 2.2)) continue;
+    placed.push([x, z, r]);
+  }
+  placed.forEach(([x, z, r], i) => {
+    const h = 6 + rand() * 6;
+    b.add({ id: `pillar-${i}`, type: 'cylinder', position: [x, h / 2, z], radius: r, height: h, color: steel });
+    if (i % 3 === 0) b.add({ id: `pillar-${i}-glow`, type: 'cylinder', position: [x, 0.15, z], radius: r + 0.06, height: 0.3, color: i % 2 ? b.color : palette[1], glow: 1.4, solid: false });
+  });
+  b.enemy('spider-a', 'spider', [-12, 0.05, cz - 6]);
+  b.enemy('spider-b', 'spider', [10, 0.05, cz + 4]);
+  b.enemy('spider-c', 'spider', [4, 0.05, cz - 16]);
+  b.add({ id: 'crawlers', type: 'enemySpawn', enemy: 'crawler', position: [-8, 0.05, cz - 14], count: 3, radius: 5, activation: 30, respawn: 25, aggro: 14 });
+  b.pickup('health-a', 'health', [-18, 0.5, cz + 18]);
+  b.pickup('health-b', 'health', [16, 0.5, cz - 4]);
+  b.end(18, 0, cz - 30, 8, 10);
+});
+
+// 48 Tram (JK's moving platforms through the city: ride a car around a loop, duck the bridge, hop the beam, jump off)
+define(48, 'Tram', (b) => {
+  b.floor('station-1', 0, 0, -4, 8, 4, steel);
+  b.floor('car', 0, 0, -9, 5, 5, orange, 0.5);
+  b.strip('car-rail-w', [-2.4, 0.03, -9], [0.15, 0.04, 5], hot, 1.6);
+  b.strip('car-rail-e', [2.4, 0.03, -9], [0.15, 0.04, 5], hot, 1.6);
+  b.mover('car-run', ['car'], [0, 0, -9], [[0, 0, -60], [30, 0, -60], [30, 0, 0]], { mode: 'loop', speed: 5, wait: 4 });
+  // Track markers under the loop.
+  for (const [key, x, z, w, l] of [['track-w', 0, -39, 0.4, 60], ['track-n', 15, -69, 30, 0.4], ['track-e', 30, -39, 0.4, 60], ['track-s', 15, -9, 30, 0.4]] as [string, number, number, number, number][]) {
+    b.strip(key, [x, -3, z], [w, 0.1, l], b.color, 1.2);
+  }
+  // The low bridge: 1.3 m over the car, so stand and it sweeps you off; crouch to pass.
+  b.box('bridge', [0, 1.7, -40], [12, 0.8, 2], steel);
+  b.box('bridge-post-w', [-5.5, -3, -40], [1, 9.4, 1], steel);
+  b.box('bridge-post-e', [5.5, -3, -40], [1, 9.4, 1], steel);
+  b.strip('bridge-warn', [0, 1.28, -39], [5, 0.04, 0.1], hot, 2);
+  // The beam: knee high across the far side; jump it.
+  b.box('beam', [15, 0.45, -69], [1, 0.5, 8], orange);
+  b.box('beam-post-n', [15, -3, -73.5], [1, 7.4, 1], steel);
+  b.box('beam-post-s', [15, -3, -64.5], [1, 7.4, 1], steel);
+  // Station 2 off the far corner: jump off as the car passes.
+  b.floor('station-2', 36, 0, -69, 6, 6, steel);
+  b.end(36, 0, -79, 6, 8);
+  b.add({ id: 'void', type: 'killPlane', position: [15, -8, -40], size: [70, 90] });
+  b.floor('void-glow', 15, -9, -40, 70, 90, dark, 0.5);
+});
+
+// 49 Sprint Door (Quake's timed doors: the switch is here, the door is down there, and it doesn't wait)
+define(49, 'Sprint Door', (b) => {
+  const L = 44;
+  b.floor('hall', 0, 0, -7 - L / 2, 8, L + 2, gray);
+  b.wall('hall-w', -4.5, -8, -4.5, -8 - L, 0, 6, 1, dark);
+  b.wall('hall-e', 4.5, -8, 4.5, -8 - L, 0, 6, 1, dark);
+  b.switchPost('start-switch', 2.5, 0, -6.5, 180, 'far-door', 'Open the far door');
+  for (const [i, z] of [[0, -20], [1, -34]] as number[][]) {
+    b.box(`hurdle-${i}`, [0, 0.25, z], [8, 0.5, 0.4], orange);
+    b.strip(`hurdle-${i}-glow`, [0, 0.52, z], [8, 0.04, 0.4], hot, 1.6);
+  }
+  for (let k = 1; k <= 4; k++) b.strip(`pace-${k}`, [0, 0.02, -8 - k * (L / 5)], [8, 0.04, 0.3], b.color, 1.4);
+  b.add({ id: 'far-door', type: 'door', position: [0, 0, -8 - L], size: [8, 6, 0.6], color: orange, stayOpen: 5.2, lights: [b.ref('door-light')] });
+  b.strip('door-light', [0, 6.2, -8 - L + 0.4], [8, 0.2, 0.2], hot, 2);
+  b.end(0, 0, -8 - L - 6, 10, 10);
+});
+
+// 50 Piston Alley (Quake's pushers: walls that shove you into the trench beside the path)
+define(50, 'Piston Alley', (b) => {
+  const L = 60;
+  b.floor('lane', -2.75, 0, -7 - L / 2, 7.5, L + 2, gray);
+  b.lava('trench', 2.5, -8 - L / 2, 3, L, -1.5);
+  b.wall('trench-far', 4.5, -8, 4.5, -8 - L, -2, 7, 1, dark);
+  b.add({ id: 'trench-lip', type: 'killPlane', position: [2.5, -0.06, -8 - L / 2], size: [3, L] });
+  b.wall('piston-wall', -6.5, -8, -6.5, -8 - L, 0, 6, 1, dark);
+  const pistons = 7;
+  for (let i = 0; i < pistons; i++) {
+    const z = -14 - i * 7.5;
+    b.box(`piston-${i}`, [-5, 1.5, z], [3, 3, 3], i % 2 ? orange : steel);
+    b.strip(`piston-${i}-face`, [-3.48, 1.5, z], [0.04, 2.6, 2.6], hot, 1.2);
+    b.mover(`piston-${i}-stroke`, [`piston-${i}`], [-5, 1.5, z], [[6, 0, 0]], { duration: 0.5, wait: 1 + (i % 3) * 0.45, ease: true });
+    // Safe pockets between pistons, set back against the wall.
+    if (i < pistons - 1) b.strip(`pocket-${i}`, [-5, 0.02, z - 3.75], [3, 0.04, 2.4], b.color, 0.8);
+  }
+  b.end(-1.5, 0, -8 - L - 5, 8, 10);
 });
 
 for (const [number, name, build, startY, entryWidth] of bays) build(bay(number, name, startY, entryWidth));
