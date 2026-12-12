@@ -19,8 +19,8 @@
     {
       "id": "selector-deck",
       "type": "box",
-      "position": [2000, -0.35, -14],
-      "size": [70, 0.7, 60],
+      "position": [2000, -0.35, -20],
+      "size": [70, 0.7, 72],
       "color": "#4b4f60"
     },
     {
@@ -9751,6 +9751,2315 @@
       "group": "40 Glimpse",
       "type": "teleporter",
       "position": [2520, 0, -1257.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-41",
+      "name": "41 Rooftops",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [1976, 0, -52],
+      "target": "41-entry",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "number-41-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.85, 0.022, -49.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-41-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.85, 0.022, -48.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-41-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.13, 0.022, -49.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-41-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.49, 0.022, -49],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-41-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.87, 0.022, -49.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-41-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.87, 0.022, -48.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "41-start-deck",
+      "group": "41 Rooftops",
+      "type": "box",
+      "position": [1480, 19.65, -1496],
+      "size": [10, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "41-entry",
+      "name": "41 Rooftops",
+      "group": "41 Rooftops",
+      "type": "teleporter",
+      "position": [1480, 20, -1494],
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "41-leave",
+      "name": "Leave bay",
+      "group": "41 Rooftops",
+      "type": "teleporter",
+      "position": [1480, 20, -1489],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "41-retry",
+      "group": "41 Rooftops",
+      "type": "checkpointSpawn",
+      "position": [1480, 20.06, -1494]
+    },
+    {
+      "id": "41-checkpoint",
+      "group": "41 Rooftops",
+      "type": "checkpoint",
+      "position": [1480, 21, -1495],
+      "spawn": "41-retry",
+      "size": [10, 4, 13]
+    },
+    {
+      "id": "41-r1",
+      "group": "41 Rooftops",
+      "type": "box",
+      "position": [1480, -5, -1511],
+      "size": [10, 50, 10],
+      "color": "#5d6478"
+    },
+    {
+      "id": "41-r1-edge",
+      "group": "41 Rooftops",
+      "type": "box",
+      "position": [1480, 20.02, -1506.3],
+      "size": [10, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "41-r2",
+      "group": "41 Rooftops",
+      "type": "box",
+      "position": [1482, -6, -1524],
+      "size": [8, 48, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "41-r2-edge",
+      "group": "41 Rooftops",
+      "type": "box",
+      "position": [1482, 18.02, -1520.3],
+      "size": [8, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "41-r3",
+      "group": "41 Rooftops",
+      "type": "box",
+      "position": [1478, -6, -1535.5],
+      "size": [8, 48, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "41-r3-edge",
+      "group": "41 Rooftops",
+      "type": "box",
+      "position": [1478, 18.02, -1531.8],
+      "size": [8, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "41-r3-pad",
+      "group": "41 Rooftops",
+      "type": "jumpPad",
+      "position": [1478, 18.04, -1537],
+      "radius": 1.3,
+      "target": [1490, 26.06, -1550],
+      "apex": 3,
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "41-r4",
+      "group": "41 Rooftops",
+      "type": "box",
+      "position": [1490, -2, -1550],
+      "size": [8, 56, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "41-r4-edge",
+      "group": "41 Rooftops",
+      "type": "box",
+      "position": [1490, 26.02, -1546.3],
+      "size": [8, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "41-r4-antenna",
+      "group": "41 Rooftops",
+      "type": "cylinder",
+      "position": [1492.5, 30, -1552.5],
+      "radius": 0.25,
+      "height": 8,
+      "color": "#ff3355",
+      "glow": 1.4
+    },
+    {
+      "id": "41-r4-slope",
+      "group": "41 Rooftops",
+      "type": "box",
+      "position": [1490, 21.247646457387035, -1560.837772722606],
+      "rotation": [-32.7352262721076, 0, 0],
+      "size": [6, 0.6, 16.64331697709324],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "41-r5",
+      "group": "41 Rooftops",
+      "type": "box",
+      "position": [1490, -8, -1577],
+      "size": [10, 44, 14],
+      "color": "#5d6478"
+    },
+    {
+      "id": "41-r5-edge",
+      "group": "41 Rooftops",
+      "type": "box",
+      "position": [1490, 14.02, -1570.3],
+      "size": [10, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "41-r5-health",
+      "group": "41 Rooftops",
+      "type": "pickup",
+      "position": [1492, 14.5, -1582]
+    },
+    {
+      "id": "41-r5-crimson",
+      "group": "41 Rooftops",
+      "type": "enemy",
+      "position": [1486, 18, -1584],
+      "enemy": "crimson",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "41-r5-cp-spawn",
+      "group": "41 Rooftops",
+      "type": "checkpointSpawn",
+      "position": [1490, 14.06, -1578]
+    },
+    {
+      "id": "41-r5-cp",
+      "group": "41 Rooftops",
+      "type": "checkpoint",
+      "position": [1490, 15.5, -1578],
+      "spawn": "41-r5-cp-spawn",
+      "size": [10, 3, 5]
+    },
+    {
+      "id": "41-beam",
+      "group": "41 Rooftops",
+      "type": "box",
+      "position": [1490, 13.85, -1594.5],
+      "size": [0.7, 0.3, 21],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "41-r6",
+      "group": "41 Rooftops",
+      "type": "box",
+      "position": [1490, -8, -1609],
+      "size": [8, 44, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "41-r6-edge",
+      "group": "41 Rooftops",
+      "type": "box",
+      "position": [1490, 14.02, -1605.3],
+      "size": [8, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "41-r7",
+      "group": "41 Rooftops",
+      "type": "box",
+      "position": [1490, -10, -1621],
+      "size": [10, 40, 10],
+      "color": "#5d6478"
+    },
+    {
+      "id": "41-r7-edge",
+      "group": "41 Rooftops",
+      "type": "box",
+      "position": [1490, 10.02, -1616.3],
+      "size": [10, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "41-finish",
+      "name": "Return to selector",
+      "group": "41 Rooftops",
+      "type": "teleporter",
+      "position": [1490, 10, -1624],
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "41-street",
+      "group": "41 Rooftops",
+      "type": "killPlane",
+      "position": [1480, -2, -1570],
+      "size": [80, 140]
+    },
+    {
+      "id": "41-street-glow",
+      "group": "41 Rooftops",
+      "type": "box",
+      "position": [1480, -3.25, -1570],
+      "size": [80, 0.5, 140],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "select-42",
+      "name": "42 Helix",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [1988, 0, -52],
+      "target": "42-entry",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "number-42-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.85, 0.022, -49.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-42-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.85, 0.022, -48.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-42-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.13, 0.022, -49.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-42-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.49, 0.022, -49],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-42-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.51, 0.022, -49.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-42-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.87, 0.022, -49.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-42-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.51, 0.022, -48.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-42-1-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.15, 0.022, -48.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-42-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.51, 0.022, -49],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "42-start-deck",
+      "group": "42 Helix",
+      "type": "box",
+      "position": [1740, -0.35, -1496],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "42-entry",
+      "name": "42 Helix",
+      "group": "42 Helix",
+      "type": "teleporter",
+      "position": [1740, 0, -1494],
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "42-leave",
+      "name": "Leave bay",
+      "group": "42 Helix",
+      "type": "teleporter",
+      "position": [1740, 0, -1489],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "42-retry",
+      "group": "42 Helix",
+      "type": "checkpointSpawn",
+      "position": [1740, 0.06, -1494]
+    },
+    {
+      "id": "42-checkpoint",
+      "group": "42 Helix",
+      "type": "checkpoint",
+      "position": [1740, 1, -1495],
+      "spawn": "42-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "42-approach",
+      "group": "42 Helix",
+      "type": "box",
+      "position": [1740, -0.35, -1516],
+      "size": [10, 0.7, 22],
+      "color": "#747888"
+    },
+    {
+      "id": "42-ground",
+      "group": "42 Helix",
+      "type": "cylinder",
+      "position": [1740, -0.35, -1544],
+      "radius": 21,
+      "height": 0.7,
+      "color": "#747888"
+    },
+    {
+      "id": "42-helix",
+      "group": "42 Helix",
+      "type": "surfRamp",
+      "position": [1740, 0, -1544],
+      "points": [
+        { "p": [0, 0.2, 15], "in": [-3.9782473475931597, -0.5333333333333333, 0], "out": [3.9782473475931597, 0.5333333333333333, 0] },
+        { "p": [10.606601717798211, 1.8, 10.606601717798213], "in": [-2.8130456767205194, -0.5333333333333333, 2.813045676720519], "out": [2.8130456767205194, 0.5333333333333333, -2.813045676720519] },
+        { "p": [15, 3.4000000000000004, 9.18485099360515e-16], "in": [-2.4359739402232053e-16, -0.5333333333333333, 3.9782473475931597], "out": [2.4359739402232053e-16, 0.5333333333333333, -3.9782473475931597] },
+        { "p": [10.606601717798213, 5.000000000000001, -10.606601717798211], "in": [2.813045676720519, -0.5333333333333333, 2.8130456767205194], "out": [-2.813045676720519, 0.5333333333333333, -2.8130456767205194] },
+        { "p": [1.83697019872103e-15, 6.6000000000000005, -15], "in": [3.9782473475931597, -0.5333333333333333, 4.871947880446411e-16], "out": [-3.9782473475931597, 0.5333333333333333, -4.871947880446411e-16] },
+        { "p": [-10.606601717798211, 8.2, -10.606601717798215], "in": [2.81304567672052, -0.5333333333333333, -2.813045676720519], "out": [-2.81304567672052, 0.5333333333333333, 2.813045676720519] },
+        { "p": [-15, 9.8, -2.7554552980815444e-15], "in": [7.307921820669616e-16, -0.5333333333333333, -3.9782473475931597], "out": [-7.307921820669616e-16, 0.5333333333333333, 3.9782473475931597] },
+        { "p": [-10.606601717798215, 11.4, 10.60660171779821], "in": [-2.8130456767205185, -0.5333333333333333, -2.81304567672052], "out": [2.8130456767205185, 0.5333333333333333, 2.81304567672052] },
+        { "p": [-3.67394039744206e-15, 13, 15], "in": [-3.9782473475931597, -0.5333333333333333, -9.743895760892821e-16], "out": [3.9782473475931597, 0.5333333333333333, 9.743895760892821e-16] },
+        { "p": [10.60660171779821, 14.6, 10.606601717798215], "in": [-2.81304567672052, -0.5333333333333333, 2.8130456767205185], "out": [2.81304567672052, 0.5333333333333333, -2.8130456767205185] },
+        { "p": [15, 16.2, 4.592425496802574e-15], "in": [-1.2179869701116028e-15, -0.5333333333333333, 3.9782473475931597], "out": [1.2179869701116028e-15, 0.5333333333333333, -3.9782473475931597] },
+        { "p": [10.606601717798226, 17.8, -10.6066017177982], "in": [2.8130456767205163, -0.5333333333333333, 2.8130456767205225], "out": [-2.8130456767205163, 0.5333333333333333, -2.8130456767205225] },
+        { "p": [5.510910596163089e-15, 19.400000000000002, -15], "in": [3.9782473475931597, -0.5333333333333333, 1.4615843641339232e-15], "out": [-3.9782473475931597, 0.5333333333333333, -1.4615843641339232e-15] },
+        { "p": [-10.606601717798219, 21, -10.606601717798206], "in": [2.8130456767205176, -0.5333333333333333, -2.8130456767205207], "out": [-2.8130456767205176, 0.5333333333333333, 2.8130456767205207] },
+        { "p": [-15, 22.6, -6.429395695523604e-15], "in": [1.7051817581562438e-15, -0.5333333333333333, -3.9782473475931597], "out": [-1.7051817581562438e-15, 0.5333333333333333, 3.9782473475931597] },
+        { "p": [-10.606601717798227, 24.2, 10.606601717798199], "in": [-2.813045676720516, -0.5333333333333333, -2.813045676720523], "out": [2.813045676720516, 0.5333333333333333, 2.813045676720523] },
+        { "p": [-7.34788079488412e-15, 25.8, 15], "in": [-3.9782473475931597, -0.5333333333333333, -1.9487791521785643e-15], "out": [3.9782473475931597, 0.5333333333333333, 1.9487791521785643e-15] },
+        { "p": [10.606601717798217, 27.400000000000002, 10.606601717798208], "in": [-2.813045676720518, -0.5333333333333333, 2.8130456767205203], "out": [2.813045676720518, 0.5333333333333333, -2.8130456767205203] },
+        { "p": [15, 29, 8.266365894244635e-15], "in": [-2.192376546200885e-15, -0.5333333333333333, 3.9782473475931597], "out": [2.192376546200885e-15, 0.5333333333333333, -3.9782473475931597] },
+        { "p": [10.60660171779823, 30.6, -10.606601717798197], "in": [2.8130456767205154, -0.5333333333333333, 2.8130456767205234], "out": [-2.8130456767205154, 0.5333333333333333, -2.8130456767205234] },
+        { "p": [9.184850993605149e-15, 32.2, -15], "in": [3.9782473475931597, -0.5333333333333333, 2.4359739402232055e-15], "out": [-3.9782473475931597, 0.5333333333333333, -2.4359739402232055e-15] },
+        { "p": [-10.606601717798215, 33.800000000000004, -10.60660171779821], "in": [2.8130456767205185, -0.5333333333333333, -2.81304567672052], "out": [-2.8130456767205185, 0.5333333333333333, 2.81304567672052] },
+        { "p": [-15, 35.400000000000006, -3.674868868396942e-14], "in": [9.74635821896854e-15, -0.5333333333333333, -3.9782473475931597], "out": [-9.74635821896854e-15, 0.5333333333333333, 3.9782473475931597] },
+        { "p": [-10.606601717798231, 37.00000000000001, 10.606601717798197], "in": [-2.8130456767205154, -0.5333333333333333, -2.813045676720524], "out": [2.8130456767205154, 0.5333333333333333, 2.813045676720524] },
+        { "p": [-1.1021821192326178e-14, 38.60000000000001, 15], "in": [-3.9782473475931597, -0.5333333333333333, -2.9231687282678464e-15], "out": [3.9782473475931597, 0.5333333333333333, 2.9231687282678464e-15] }
+      ],
+      "profile": "flat",
+      "halfWidth": 3,
+      "thickness": 0.6,
+      "shader": "neon",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "42-core",
+      "group": "42 Helix",
+      "type": "cylinder",
+      "position": [1740, 19.300000000000004, -1544],
+      "radius": 7,
+      "height": 42.60000000000001,
+      "color": "#4b4f60"
+    },
+    {
+      "id": "42-core-band-1",
+      "group": "42 Helix",
+      "type": "cylinder",
+      "position": [1740, 9.8, -1544],
+      "radius": 7.05,
+      "height": 0.3,
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "42-core-band-2",
+      "group": "42 Helix",
+      "type": "cylinder",
+      "position": [1740, 22.6, -1544],
+      "radius": 7.05,
+      "height": 0.3,
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "42-core-band-3",
+      "group": "42 Helix",
+      "type": "cylinder",
+      "position": [1740, 35.400000000000006, -1544],
+      "radius": 7.05,
+      "height": 0.3,
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "42-drone-0",
+      "group": "42 Helix",
+      "type": "enemy",
+      "position": [1718, 9, -1544],
+      "enemy": "drone",
+      "ai": "patrol",
+      "aggro": 22,
+      "activation": 26,
+      "respawn": 25
+    },
+    {
+      "id": "42-drone-1",
+      "group": "42 Helix",
+      "type": "enemy",
+      "position": [1740, 19, -1566],
+      "enemy": "drone",
+      "ai": "patrol",
+      "aggro": 22,
+      "activation": 26,
+      "respawn": 25
+    },
+    {
+      "id": "42-drone-2",
+      "group": "42 Helix",
+      "type": "enemy",
+      "position": [1762, 29, -1544],
+      "enemy": "drone",
+      "ai": "patrol",
+      "aggro": 22,
+      "activation": 26,
+      "respawn": 25
+    },
+    {
+      "id": "42-drone-3",
+      "group": "42 Helix",
+      "type": "enemy",
+      "position": [1718, 34, -1544],
+      "enemy": "drone",
+      "ai": "patrol",
+      "aggro": 22,
+      "activation": 26,
+      "respawn": 25
+    },
+    {
+      "id": "42-mid-armor",
+      "group": "42 Helix",
+      "type": "pickup",
+      "position": [1725, 23.2, -1544],
+      "item": "armor"
+    },
+    {
+      "id": "42-summit",
+      "group": "42 Helix",
+      "type": "box",
+      "position": [1740, 38.25000000000001, -1523],
+      "size": [10, 0.7, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "42-finish",
+      "name": "Return to selector",
+      "group": "42 Helix",
+      "type": "teleporter",
+      "position": [1740, 38.60000000000001, -1521],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-43",
+      "name": "43 Switchboard",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2000, 0, -52],
+      "target": "43-entry",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "number-43-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.85, 0.022, -49.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-43-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.85, 0.022, -48.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-43-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.13, 0.022, -49.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-43-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.49, 0.022, -49],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-43-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -49.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-43-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.87, 0.022, -49.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-43-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.87, 0.022, -48.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-43-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -48.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-43-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -49],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "43-start-deck",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2000, -0.35, -1496],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "43-entry",
+      "name": "43 Switchboard",
+      "group": "43 Switchboard",
+      "type": "teleporter",
+      "position": [2000, 0, -1494],
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "43-leave",
+      "name": "Leave bay",
+      "group": "43 Switchboard",
+      "type": "teleporter",
+      "position": [2000, 0, -1489],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "43-retry",
+      "group": "43 Switchboard",
+      "type": "checkpointSpawn",
+      "position": [2000, 0.06, -1494]
+    },
+    {
+      "id": "43-checkpoint",
+      "group": "43 Switchboard",
+      "type": "checkpoint",
+      "position": [2000, 1, -1495],
+      "spawn": "43-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "43-room-a",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2000, -0.35, -1528],
+      "size": [18, 0.7, 18],
+      "color": "#747888"
+    },
+    {
+      "id": "43-room-a-n",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2000, 2.5, -1537.5],
+      "size": [19, 5, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "43-room-a-w",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [1990.5, 2.5, -1528],
+      "size": [1, 5, 18],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "43-room-a-e",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2009.5, 2.5, -1528],
+      "size": [1, 5, 18],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "43-room-a-band",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2000, 4.6, -1536.95],
+      "size": [18, 0.3, 0.1],
+      "color": "#e6f2ff",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "43-room-a-band-w",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [1991.05, 4.6, -1528],
+      "size": [0.1, 0.3, 18],
+      "color": "#e6f2ff",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "43-room-a-band-e",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2008.95, 4.6, -1528],
+      "size": [0.1, 0.3, 18],
+      "color": "#e6f2ff",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "43-room-b",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [1960, -0.35, -1572],
+      "size": [18, 0.7, 18],
+      "color": "#747888"
+    },
+    {
+      "id": "43-room-b-s",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [1960, 2.5, -1562.5],
+      "size": [19, 5, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "43-room-b-n",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [1960, 2.5, -1581.5],
+      "size": [19, 5, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "43-room-b-w",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [1950.5, 2.5, -1572],
+      "size": [1, 5, 18],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "43-room-b-e",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [1969.5, 2.5, -1572],
+      "size": [1, 5, 18],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "43-room-b-band",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [1960, 4.6, -1580.95],
+      "size": [18, 0.3, 0.1],
+      "color": "#3fe0ff",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "43-room-b-band-w",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [1951.05, 4.6, -1572],
+      "size": [0.1, 0.3, 18],
+      "color": "#3fe0ff",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "43-room-b-band-e",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [1968.95, 4.6, -1572],
+      "size": [0.1, 0.3, 18],
+      "color": "#3fe0ff",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "43-arrive-b",
+      "name": "Room B",
+      "group": "43 Switchboard",
+      "type": "teleporter",
+      "position": [1960, 0, -1566],
+      "size": 2.4,
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "43-room-c",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2000, -0.35, -1572],
+      "size": [18, 0.7, 18],
+      "color": "#747888"
+    },
+    {
+      "id": "43-room-c-s",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2000, 2.5, -1562.5],
+      "size": [19, 5, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "43-room-c-n",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2000, 2.5, -1581.5],
+      "size": [19, 5, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "43-room-c-w",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [1990.5, 2.5, -1572],
+      "size": [1, 5, 18],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "43-room-c-e",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2009.5, 2.5, -1572],
+      "size": [1, 5, 18],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "43-room-c-band",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2000, 4.6, -1580.95],
+      "size": [18, 0.3, 0.1],
+      "color": "#ff4fd8",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "43-room-c-band-w",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [1991.05, 4.6, -1572],
+      "size": [0.1, 0.3, 18],
+      "color": "#ff4fd8",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "43-room-c-band-e",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2008.95, 4.6, -1572],
+      "size": [0.1, 0.3, 18],
+      "color": "#ff4fd8",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "43-arrive-c",
+      "name": "Room C",
+      "group": "43 Switchboard",
+      "type": "teleporter",
+      "position": [2000, 0, -1566],
+      "size": 2.4,
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "43-room-d",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2040, -0.35, -1572],
+      "size": [18, 0.7, 18],
+      "color": "#747888"
+    },
+    {
+      "id": "43-room-d-s",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2040, 2.5, -1562.5],
+      "size": [19, 5, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "43-room-d-n",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2040, 2.5, -1581.5],
+      "size": [19, 5, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "43-room-d-w",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2030.5, 2.5, -1572],
+      "size": [1, 5, 18],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "43-room-d-e",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2049.5, 2.5, -1572],
+      "size": [1, 5, 18],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "43-room-d-band",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2040, 4.6, -1580.95],
+      "size": [18, 0.3, 0.1],
+      "color": "#ffb347",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "43-room-d-band-w",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2031.05, 4.6, -1572],
+      "size": [0.1, 0.3, 18],
+      "color": "#ffb347",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "43-room-d-band-e",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2048.95, 4.6, -1572],
+      "size": [0.1, 0.3, 18],
+      "color": "#ffb347",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "43-arrive-d",
+      "name": "Room D",
+      "group": "43 Switchboard",
+      "type": "teleporter",
+      "position": [2040, 0, -1566],
+      "size": 2.4,
+      "color": "#ffb347"
+    },
+    {
+      "id": "43-room-e",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2000, -0.35, -1616],
+      "size": [18, 0.7, 18],
+      "color": "#747888"
+    },
+    {
+      "id": "43-room-e-s",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2000, 2.5, -1606.5],
+      "size": [19, 5, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "43-room-e-n",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2000, 2.5, -1625.5],
+      "size": [19, 5, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "43-room-e-w",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [1990.5, 2.5, -1616],
+      "size": [1, 5, 18],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "43-room-e-e",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2009.5, 2.5, -1616],
+      "size": [1, 5, 18],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "43-room-e-band",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2000, 4.6, -1624.95],
+      "size": [18, 0.3, 0.1],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "43-room-e-band-w",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [1991.05, 4.6, -1616],
+      "size": [0.1, 0.3, 18],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "43-room-e-band-e",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2008.95, 4.6, -1616],
+      "size": [0.1, 0.3, 18],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "43-arrive-e",
+      "name": "Room E",
+      "group": "43 Switchboard",
+      "type": "teleporter",
+      "position": [2000, 0, -1610],
+      "size": 2.4,
+      "color": "#9dff5c"
+    },
+    {
+      "id": "43-arrive-a",
+      "name": "Room A",
+      "group": "43 Switchboard",
+      "type": "teleporter",
+      "position": [2000, 0, -1522],
+      "size": 2.4,
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "43-pad-a-b",
+      "name": "To B",
+      "group": "43 Switchboard",
+      "type": "teleporter",
+      "position": [1995, 0, -1533],
+      "size": 2.4,
+      "target": "43-arrive-b",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "43-pad-a-c",
+      "name": "To C",
+      "group": "43 Switchboard",
+      "type": "teleporter",
+      "position": [2000, 0, -1533],
+      "size": 2.4,
+      "target": "43-arrive-c",
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "43-pad-a-d",
+      "name": "To D",
+      "group": "43 Switchboard",
+      "type": "teleporter",
+      "position": [2005, 0, -1533],
+      "size": 2.4,
+      "target": "43-arrive-d",
+      "color": "#ffb347"
+    },
+    {
+      "id": "43-pad-b-a",
+      "name": "To A",
+      "group": "43 Switchboard",
+      "type": "teleporter",
+      "position": [1955, 0, -1577],
+      "size": 2.4,
+      "target": "43-arrive-a",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "43-pad-b-c",
+      "name": "To C",
+      "group": "43 Switchboard",
+      "type": "teleporter",
+      "position": [1960, 0, -1577],
+      "size": 2.4,
+      "target": "43-arrive-c",
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "43-pad-b-e",
+      "name": "To E",
+      "group": "43 Switchboard",
+      "type": "teleporter",
+      "position": [1965, 0, -1577],
+      "size": 2.4,
+      "target": "43-arrive-e",
+      "color": "#9dff5c"
+    },
+    {
+      "id": "43-pad-c-a",
+      "name": "To A",
+      "group": "43 Switchboard",
+      "type": "teleporter",
+      "position": [1996, 0, -1577],
+      "size": 2.4,
+      "target": "43-arrive-a",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "43-pad-c-b",
+      "name": "To B",
+      "group": "43 Switchboard",
+      "type": "teleporter",
+      "position": [2004, 0, -1577],
+      "size": 2.4,
+      "target": "43-arrive-b",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "43-pad-d-a",
+      "name": "To A",
+      "group": "43 Switchboard",
+      "type": "teleporter",
+      "position": [2035, 0, -1577],
+      "size": 2.4,
+      "target": "43-arrive-a",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "43-pad-d-c",
+      "name": "To C",
+      "group": "43 Switchboard",
+      "type": "teleporter",
+      "position": [2040, 0, -1577],
+      "size": 2.4,
+      "target": "43-arrive-c",
+      "color": "#ff4fd8"
+    },
+    {
+      "id": "43-pad-d-b",
+      "name": "To B",
+      "group": "43 Switchboard",
+      "type": "teleporter",
+      "position": [2045, 0, -1577],
+      "size": 2.4,
+      "target": "43-arrive-b",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "43-hint-a",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2002.5, 0.02, -1528],
+      "size": [5, 0.04, 0.2],
+      "color": "#ffb347",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "43-d-tripod",
+      "group": "43 Switchboard",
+      "type": "enemy",
+      "position": [2044, 0.05, -1576],
+      "enemy": "tripod",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "43-b-spider",
+      "group": "43 Switchboard",
+      "type": "enemy",
+      "position": [1964, 0.05, -1570],
+      "enemy": "spider",
+      "ai": "patrol",
+      "aggro": 30,
+      "activation": 70,
+      "respawn": 25
+    },
+    {
+      "id": "43-runout",
+      "group": "43 Switchboard",
+      "type": "box",
+      "position": [2000, -0.35, -1622],
+      "size": [12, 0.7, 4],
+      "color": "#747888"
+    },
+    {
+      "id": "43-finish",
+      "name": "Return to selector",
+      "group": "43 Switchboard",
+      "type": "teleporter",
+      "position": [2000, 0, -1621.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-44",
+      "name": "44 Collapse",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2012, 0, -52],
+      "target": "44-entry",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "number-44-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.85, 0.022, -49.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-44-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.85, 0.022, -48.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-44-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.13, 0.022, -49.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-44-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.49, 0.022, -49],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-44-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.87, 0.022, -49.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-44-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.87, 0.022, -48.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-44-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.15, 0.022, -49.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-44-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.51, 0.022, -49],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "44-start-deck",
+      "group": "44 Collapse",
+      "type": "box",
+      "position": [2260, -0.35, -1496],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "44-entry",
+      "name": "44 Collapse",
+      "group": "44 Collapse",
+      "type": "teleporter",
+      "position": [2260, 0, -1494],
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "44-leave",
+      "name": "Leave bay",
+      "group": "44 Collapse",
+      "type": "teleporter",
+      "position": [2260, 0, -1489],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "44-retry",
+      "group": "44 Collapse",
+      "type": "checkpointSpawn",
+      "position": [2260, 0.06, -1494]
+    },
+    {
+      "id": "44-checkpoint",
+      "group": "44 Collapse",
+      "type": "checkpoint",
+      "position": [2260, 1, -1495],
+      "spawn": "44-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "44-tile-0",
+      "group": "44 Collapse",
+      "type": "box",
+      "position": [2260, -0.25, -1508],
+      "size": [4, 0.5, 3.85],
+      "color": "#747888"
+    },
+    {
+      "id": "44-tile-1",
+      "group": "44 Collapse",
+      "type": "box",
+      "position": [2260, -0.25, -1512],
+      "size": [4, 0.5, 3.85],
+      "color": "#5d6478"
+    },
+    {
+      "id": "44-step-1",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1512],
+      "flag": "lab44-t1",
+      "size": [4, 2, 3.6]
+    },
+    {
+      "id": "44-tile-0-drop",
+      "group": "44 Collapse",
+      "type": "mover",
+      "position": [2260, 0, -1508],
+      "targets": [
+        "44-tile-0"
+      ],
+      "path": [
+        [0, -40, 0]
+      ],
+      "mode": "once",
+      "duration": 1.6,
+      "active": "lab44-t1"
+    },
+    {
+      "id": "44-tile-2",
+      "group": "44 Collapse",
+      "type": "box",
+      "position": [2260, -0.25, -1516],
+      "size": [4, 0.5, 3.85],
+      "color": "#747888"
+    },
+    {
+      "id": "44-step-2",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1516],
+      "flag": "lab44-t2",
+      "size": [4, 2, 3.6]
+    },
+    {
+      "id": "44-tile-1-drop",
+      "group": "44 Collapse",
+      "type": "mover",
+      "position": [2260, 0, -1512],
+      "targets": [
+        "44-tile-1"
+      ],
+      "path": [
+        [0, -40, 0]
+      ],
+      "mode": "once",
+      "duration": 1.6,
+      "active": "lab44-t2"
+    },
+    {
+      "id": "44-tile-3",
+      "group": "44 Collapse",
+      "type": "box",
+      "position": [2260, -0.25, -1520],
+      "size": [4, 0.5, 3.85],
+      "color": "#5d6478"
+    },
+    {
+      "id": "44-step-3",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1520],
+      "flag": "lab44-t3",
+      "size": [4, 2, 3.6]
+    },
+    {
+      "id": "44-tile-2-drop",
+      "group": "44 Collapse",
+      "type": "mover",
+      "position": [2260, 0, -1516],
+      "targets": [
+        "44-tile-2"
+      ],
+      "path": [
+        [0, -40, 0]
+      ],
+      "mode": "once",
+      "duration": 1.6,
+      "active": "lab44-t3"
+    },
+    {
+      "id": "44-tile-4",
+      "group": "44 Collapse",
+      "type": "box",
+      "position": [2260, -0.25, -1524],
+      "size": [4, 0.5, 3.85],
+      "color": "#747888"
+    },
+    {
+      "id": "44-step-4",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1524],
+      "flag": "lab44-t4",
+      "size": [4, 2, 3.6]
+    },
+    {
+      "id": "44-tile-3-drop",
+      "group": "44 Collapse",
+      "type": "mover",
+      "position": [2260, 0, -1520],
+      "targets": [
+        "44-tile-3"
+      ],
+      "path": [
+        [0, -40, 0]
+      ],
+      "mode": "once",
+      "duration": 1.6,
+      "active": "lab44-t4"
+    },
+    {
+      "id": "44-tile-5",
+      "group": "44 Collapse",
+      "type": "box",
+      "position": [2260, -0.25, -1528],
+      "size": [4, 0.5, 3.85],
+      "color": "#5d6478"
+    },
+    {
+      "id": "44-step-5",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1528],
+      "flag": "lab44-t5",
+      "size": [4, 2, 3.6]
+    },
+    {
+      "id": "44-tile-4-drop",
+      "group": "44 Collapse",
+      "type": "mover",
+      "position": [2260, 0, -1524],
+      "targets": [
+        "44-tile-4"
+      ],
+      "path": [
+        [0, -40, 0]
+      ],
+      "mode": "once",
+      "duration": 1.6,
+      "active": "lab44-t5"
+    },
+    {
+      "id": "44-tile-6",
+      "group": "44 Collapse",
+      "type": "box",
+      "position": [2260, -0.25, -1532],
+      "size": [4, 0.5, 3.85],
+      "color": "#747888"
+    },
+    {
+      "id": "44-step-6",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1532],
+      "flag": "lab44-t6",
+      "size": [4, 2, 3.6]
+    },
+    {
+      "id": "44-tile-5-drop",
+      "group": "44 Collapse",
+      "type": "mover",
+      "position": [2260, 0, -1528],
+      "targets": [
+        "44-tile-5"
+      ],
+      "path": [
+        [0, -40, 0]
+      ],
+      "mode": "once",
+      "duration": 1.6,
+      "active": "lab44-t6"
+    },
+    {
+      "id": "44-tile-8",
+      "group": "44 Collapse",
+      "type": "box",
+      "position": [2260, -0.25, -1540],
+      "size": [4, 0.5, 3.85],
+      "color": "#747888"
+    },
+    {
+      "id": "44-step-8-b",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1540],
+      "flag": "lab44-t8",
+      "size": [4, 2, 3.6]
+    },
+    {
+      "id": "44-tile-6-drop",
+      "group": "44 Collapse",
+      "type": "mover",
+      "position": [2260, 0, -1532],
+      "targets": [
+        "44-tile-6"
+      ],
+      "path": [
+        [0, -40, 0]
+      ],
+      "mode": "once",
+      "duration": 1.6,
+      "active": "lab44-t8"
+    },
+    {
+      "id": "44-tile-9",
+      "group": "44 Collapse",
+      "type": "box",
+      "position": [2260, -0.25, -1544],
+      "size": [4, 0.5, 3.85],
+      "color": "#5d6478"
+    },
+    {
+      "id": "44-step-9",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1544],
+      "flag": "lab44-t9",
+      "size": [4, 2, 3.6]
+    },
+    {
+      "id": "44-tile-8-drop",
+      "group": "44 Collapse",
+      "type": "mover",
+      "position": [2260, 0, -1540],
+      "targets": [
+        "44-tile-8"
+      ],
+      "path": [
+        [0, -40, 0]
+      ],
+      "mode": "once",
+      "duration": 1.6,
+      "active": "lab44-t9"
+    },
+    {
+      "id": "44-tile-10",
+      "group": "44 Collapse",
+      "type": "box",
+      "position": [2260, -0.25, -1548],
+      "size": [4, 0.5, 3.85],
+      "color": "#747888"
+    },
+    {
+      "id": "44-step-10",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1548],
+      "flag": "lab44-t10",
+      "size": [4, 2, 3.6]
+    },
+    {
+      "id": "44-tile-9-drop",
+      "group": "44 Collapse",
+      "type": "mover",
+      "position": [2260, 0, -1544],
+      "targets": [
+        "44-tile-9"
+      ],
+      "path": [
+        [0, -40, 0]
+      ],
+      "mode": "once",
+      "duration": 1.6,
+      "active": "lab44-t10"
+    },
+    {
+      "id": "44-tile-11",
+      "group": "44 Collapse",
+      "type": "box",
+      "position": [2260, -0.25, -1552],
+      "size": [4, 0.5, 3.85],
+      "color": "#5d6478"
+    },
+    {
+      "id": "44-step-11",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1552],
+      "flag": "lab44-t11",
+      "size": [4, 2, 3.6]
+    },
+    {
+      "id": "44-tile-10-drop",
+      "group": "44 Collapse",
+      "type": "mover",
+      "position": [2260, 0, -1548],
+      "targets": [
+        "44-tile-10"
+      ],
+      "path": [
+        [0, -40, 0]
+      ],
+      "mode": "once",
+      "duration": 1.6,
+      "active": "lab44-t11"
+    },
+    {
+      "id": "44-tile-12",
+      "group": "44 Collapse",
+      "type": "box",
+      "position": [2260, -0.25, -1556],
+      "size": [4, 0.5, 3.85],
+      "color": "#747888"
+    },
+    {
+      "id": "44-step-12",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1556],
+      "flag": "lab44-t12",
+      "size": [4, 2, 3.6]
+    },
+    {
+      "id": "44-tile-11-drop",
+      "group": "44 Collapse",
+      "type": "mover",
+      "position": [2260, 0, -1552],
+      "targets": [
+        "44-tile-11"
+      ],
+      "path": [
+        [0, -40, 0]
+      ],
+      "mode": "once",
+      "duration": 1.6,
+      "active": "lab44-t12"
+    },
+    {
+      "id": "44-rearm-1",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1494],
+      "flag": "lab44-t1",
+      "value": false,
+      "size": [10, 2, 8]
+    },
+    {
+      "id": "44-rearm-2",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1494],
+      "flag": "lab44-t2",
+      "value": false,
+      "size": [10, 2, 8]
+    },
+    {
+      "id": "44-rearm-3",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1494],
+      "flag": "lab44-t3",
+      "value": false,
+      "size": [10, 2, 8]
+    },
+    {
+      "id": "44-rearm-4",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1494],
+      "flag": "lab44-t4",
+      "value": false,
+      "size": [10, 2, 8]
+    },
+    {
+      "id": "44-rearm-5",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1494],
+      "flag": "lab44-t5",
+      "value": false,
+      "size": [10, 2, 8]
+    },
+    {
+      "id": "44-rearm-6",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1494],
+      "flag": "lab44-t6",
+      "value": false,
+      "size": [10, 2, 8]
+    },
+    {
+      "id": "44-rearm-8",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1494],
+      "flag": "lab44-t8",
+      "value": false,
+      "size": [10, 2, 8]
+    },
+    {
+      "id": "44-rearm-9",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1494],
+      "flag": "lab44-t9",
+      "value": false,
+      "size": [10, 2, 8]
+    },
+    {
+      "id": "44-rearm-10",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1494],
+      "flag": "lab44-t10",
+      "value": false,
+      "size": [10, 2, 8]
+    },
+    {
+      "id": "44-rearm-11",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1494],
+      "flag": "lab44-t11",
+      "value": false,
+      "size": [10, 2, 8]
+    },
+    {
+      "id": "44-rearm-12",
+      "group": "44 Collapse",
+      "type": "flagTrigger",
+      "position": [2260, 1, -1494],
+      "flag": "lab44-t12",
+      "value": false,
+      "size": [10, 2, 8]
+    },
+    {
+      "id": "44-runout",
+      "group": "44 Collapse",
+      "type": "box",
+      "position": [2260, -0.35, -1563],
+      "size": [10, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "44-finish",
+      "name": "Return to selector",
+      "group": "44 Collapse",
+      "type": "teleporter",
+      "position": [2260, 0, -1565.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "44-abyss",
+      "group": "44 Collapse",
+      "type": "killPlane",
+      "position": [2260, -12, -1536],
+      "size": [40, 80]
+    },
+    {
+      "id": "44-abyss-glow",
+      "group": "44 Collapse",
+      "type": "box",
+      "position": [2260, -14.25, -1536],
+      "size": [40, 0.5, 80],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "44-abyss-line",
+      "group": "44 Collapse",
+      "type": "box",
+      "position": [2260, -13.9, -1536],
+      "size": [0.3, 0.04, 70],
+      "color": "#ff3355",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "select-45",
+      "name": "45 Crosswinds",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2024, 0, -52],
+      "target": "45-entry",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "number-45-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.85, 0.022, -49.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-45-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.85, 0.022, -48.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-45-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.13, 0.022, -49.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-45-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -49],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-45-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -49.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-45-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.87, 0.022, -48.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-45-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -48.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-45-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.15, 0.022, -49.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-45-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -49],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "45-start-deck",
+      "group": "45 Crosswinds",
+      "type": "box",
+      "position": [2520, -0.35, -1496],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "45-entry",
+      "name": "45 Crosswinds",
+      "group": "45 Crosswinds",
+      "type": "teleporter",
+      "position": [2520, 0, -1494],
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "45-leave",
+      "name": "Leave bay",
+      "group": "45 Crosswinds",
+      "type": "teleporter",
+      "position": [2520, 0, -1489],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "45-retry",
+      "group": "45 Crosswinds",
+      "type": "checkpointSpawn",
+      "position": [2520, 0.06, -1494]
+    },
+    {
+      "id": "45-checkpoint",
+      "group": "45 Crosswinds",
+      "type": "checkpoint",
+      "position": [2520, 1, -1495],
+      "spawn": "45-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "45-channel",
+      "group": "45 Crosswinds",
+      "type": "box",
+      "position": [2520, -0.35, -1544],
+      "size": [8, 0.7, 72],
+      "color": "#4b4f60",
+      "surface": "skate"
+    },
+    {
+      "id": "45-gutter",
+      "group": "45 Crosswinds",
+      "type": "box",
+      "position": [2520, -2.25, -1544],
+      "size": [40, 0.5, 76],
+      "color": "#c8203f",
+      "glow": 0.9,
+      "solid": false
+    },
+    {
+      "id": "45-gutter-kill",
+      "group": "45 Crosswinds",
+      "type": "killPlane",
+      "position": [2520, -2.6, -1544],
+      "size": [40, 76]
+    },
+    {
+      "id": "45-lip-w",
+      "group": "45 Crosswinds",
+      "type": "killPlane",
+      "position": [2506, -0.06, -1544],
+      "size": [20, 72]
+    },
+    {
+      "id": "45-lip-e",
+      "group": "45 Crosswinds",
+      "type": "killPlane",
+      "position": [2534, -0.06, -1544],
+      "size": [20, 72]
+    },
+    {
+      "id": "45-wind-0",
+      "group": "45 Crosswinds",
+      "type": "accelZone",
+      "position": [2520, 0.15, -1516],
+      "rotation": [0, -90, 0],
+      "size": [8, 0.3, 2],
+      "speed": 7,
+      "duration": 0.3,
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "45-wind-0-arrow",
+      "group": "45 Crosswinds",
+      "type": "box",
+      "position": [2522, 0.02, -1516],
+      "size": [3, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "45-grip-0",
+      "group": "45 Crosswinds",
+      "type": "box",
+      "position": [2520, -0.15000000000000002, -1521.5],
+      "size": [3, 0.4, 2.5],
+      "color": "#747888"
+    },
+    {
+      "id": "45-wind-1",
+      "group": "45 Crosswinds",
+      "type": "accelZone",
+      "position": [2520, 0.15, -1527],
+      "rotation": [0, 90, 0],
+      "size": [8, 0.3, 2],
+      "speed": 7,
+      "duration": 0.3,
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "45-wind-1-arrow",
+      "group": "45 Crosswinds",
+      "type": "box",
+      "position": [2518, 0.02, -1527],
+      "size": [3, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "45-grip-1",
+      "group": "45 Crosswinds",
+      "type": "box",
+      "position": [2520, -0.15000000000000002, -1532.5],
+      "size": [3, 0.4, 2.5],
+      "color": "#747888"
+    },
+    {
+      "id": "45-wind-2",
+      "group": "45 Crosswinds",
+      "type": "accelZone",
+      "position": [2520, 0.15, -1538],
+      "rotation": [0, -90, 0],
+      "size": [8, 0.3, 2],
+      "speed": 7,
+      "duration": 0.3,
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "45-wind-2-arrow",
+      "group": "45 Crosswinds",
+      "type": "box",
+      "position": [2522, 0.02, -1538],
+      "size": [3, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "45-grip-2",
+      "group": "45 Crosswinds",
+      "type": "box",
+      "position": [2520, -0.15000000000000002, -1543.5],
+      "size": [3, 0.4, 2.5],
+      "color": "#747888"
+    },
+    {
+      "id": "45-wind-3",
+      "group": "45 Crosswinds",
+      "type": "accelZone",
+      "position": [2520, 0.15, -1549],
+      "rotation": [0, 90, 0],
+      "size": [8, 0.3, 2],
+      "speed": 7,
+      "duration": 0.3,
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "45-wind-3-arrow",
+      "group": "45 Crosswinds",
+      "type": "box",
+      "position": [2518, 0.02, -1549],
+      "size": [3, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "45-grip-3",
+      "group": "45 Crosswinds",
+      "type": "box",
+      "position": [2520, -0.15000000000000002, -1554.5],
+      "size": [3, 0.4, 2.5],
+      "color": "#747888"
+    },
+    {
+      "id": "45-wind-4",
+      "group": "45 Crosswinds",
+      "type": "accelZone",
+      "position": [2520, 0.15, -1560],
+      "rotation": [0, -90, 0],
+      "size": [8, 0.3, 2],
+      "speed": 7,
+      "duration": 0.3,
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "45-wind-4-arrow",
+      "group": "45 Crosswinds",
+      "type": "box",
+      "position": [2522, 0.02, -1560],
+      "size": [3, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "45-grip-4",
+      "group": "45 Crosswinds",
+      "type": "box",
+      "position": [2520, -0.15000000000000002, -1565.5],
+      "size": [3, 0.4, 2.5],
+      "color": "#747888"
+    },
+    {
+      "id": "45-wind-5",
+      "group": "45 Crosswinds",
+      "type": "accelZone",
+      "position": [2520, 0.15, -1571],
+      "rotation": [0, 90, 0],
+      "size": [8, 0.3, 2],
+      "speed": 7,
+      "duration": 0.3,
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "45-wind-5-arrow",
+      "group": "45 Crosswinds",
+      "type": "box",
+      "position": [2518, 0.02, -1571],
+      "size": [3, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "45-grip-5",
+      "group": "45 Crosswinds",
+      "type": "box",
+      "position": [2520, -0.15000000000000002, -1576.5],
+      "size": [3, 0.4, 2.5],
+      "color": "#747888"
+    },
+    {
+      "id": "45-runout",
+      "group": "45 Crosswinds",
+      "type": "box",
+      "position": [2520, -0.35, -1585],
+      "size": [8, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "45-finish",
+      "name": "Return to selector",
+      "group": "45 Crosswinds",
+      "type": "teleporter",
+      "position": [2520, 0, -1587.5],
       "size": 4,
       "target": "selector-return",
       "color": "#e6f2ff"

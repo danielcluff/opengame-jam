@@ -67,7 +67,17 @@ full Quake and Jedi Knight longplays.
 | 38 | Roundabout | JK Sulon channels | A closed skate halfpipe ring around an island with a boost on one side. Circle as long as you like and pick an exit over the lip: health west, heavy armor north (island pad), the finish east. |
 | 39 | Crusher Hall | Quake crushers | Four crushers on their own rhythms stop 1.2 m above the floor: standing, you wait for each one; crouched, you pass straight under. |
 | 40 | Glimpse | Quake secrets | The vault and its heavy armor are seen through a window 2 m up from the main route. The way in is a hole behind two crates near the end, with a pad over the vault wall; a pad in the vault throws you back out through the window. |
+| 41 | Rooftops | JK Nar Shaddaa | Roof to roof over a deadly street: short hops, a pad up to a tower roof, a slide down its slope into a long jump, a beam, a drop to the last roof. |
+| 42 | Helix | JK's giant shafts | A three-turn flat spiral (19 m radius, 38 m climb) around a core, drones circling outside, armor halfway. Falling off only costs the height. |
+| 43 | Switchboard | Quake teleporter puzzles | Five closed rooms joined only by pads, each pad in the color of the room it leads to. A→D→B→E is the way; wrong turns lead back to A; C is a dead end that knows B. |
+| 44 | Collapse | JK: the level falls apart | A bridge of 4 m tiles: stepping on one drops the one behind you (flag trigger + one-shot mover). Tile 7 is already gone: jump. The start deck raises them all again. |
+| 45 | Crosswinds | Quake currents, JK channels | A frictionless channel over lava with low push zones alternating sideways and grip islands between. Steer against each push or hop it. |
 
 Portal notes from building 34/35: a link may lead back into its own zone (the renderer now draws the zone in such
 views and hides the exit's own panel), and keep the space behind each exit portal empty: a view can show what's
 behind its exit when the clip plane isn't available.
+
+Movement notes from 41-45: on a frictionless floor, holding forward cancels a push against your heading within ~0.1 s
+(Q3 ground acceleration), but a sideways push stays, so currents should push sideways. The capsule rides the edge
+of a box like a surf ramp (state `surf`), which saves players from gaps beside floors; a kill plane just under the
+floor top beside the edge (45) makes a lip deadly. Equal-height roof gaps of 5.5 m are already too far from a run.

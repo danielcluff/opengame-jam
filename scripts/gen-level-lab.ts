@@ -23,9 +23,9 @@ function teleporter(id: string, name: string, position: Vec3, target: string, co
   return { id, name, type: 'teleporter', position, target, size, color, rotation: [0, yaw, 0] };
 }
 
-// Selector deck: 4 rows of 5 numbered cubes.
+// Selector deck: rows of 5 numbered gates, one row per 5 bays.
 entities.push(
-  deck('selector-deck', OX, 0, OZ - 14, 70, 60, dark),
+  deck('selector-deck', OX, 0, OZ - 20, 70, 72, dark),
   { id: 'spawn', type: 'spawn', position: [OX, 0.06, OZ + 10] },
   { id: 'selector-checkpoint', type: 'checkpoint', position: [OX, 1, OZ + 6], size: [16, 4, 10], spawn: 'spawn' },
   { id: 'fall-reset', type: 'killPlane', position: [OX, -60, OZ - 600], size: [3000, 3000] },
@@ -873,6 +873,150 @@ define(40, 'Glimpse', (b) => {
   b.add({ id: 'vault-hatch', type: 'jumpPad', position: [10.5, 0.64, cz + 1], target: b.at([1, 0.06, cz + 1]), apex: 2, guided: true, radius: 0.9, color: palette[2] });
   b.add({ id: 'route-crawlers', type: 'enemySpawn', enemy: 'crawler', position: [0, 0.05, cz - 10], count: 3, radius: 4, activation: 24, respawn: 25, aggro: 20 });
   b.end(0, 0, cz - 27, 12, 10);
+});
+
+// 41 Rooftops (JK's Nar Shaddaa: a vertical city where the route is roof to roof over a drop)
+define(41, 'Rooftops', (b) => {
+  const roof = (key: string, x: number, z: number, w: number, l: number, top: number, tint = steel) => {
+    b.floor(key, x, top, z, w, l, tint, top + 30);
+    b.strip(`${key}-edge`, [x, top + 0.02, z + l / 2 - 0.3], [w, 0.04, 0.3], b.color, 1.6);
+  };
+  roof('r1', 0, -11, 10, 10, 20);
+  roof('r2', 2, -24, 8, 8, 18);
+  roof('r3', -2, -35.5, 8, 8, 18);
+  b.add({ id: 'r3-pad', type: 'jumpPad', position: [-2, 18.04, -37], radius: 1.3, target: b.at([10, 26.06, -50]), apex: 3, color: b.color });
+  roof('r4', 10, -50, 8, 8, 26);
+  b.add({ id: 'r4-antenna', type: 'cylinder', position: [12.5, 30, -52.5], radius: 0.25, height: 8, color: hot, glow: 1.4 });
+  ramp(b, 'r4-slope', 10, 26, -54, 17, -68, 6, orange);
+  roof('r5', 10, -77, 10, 14, 14);
+  b.pickup('r5-health', 'health', [12, 14.5, -82]);
+  b.enemy('r5-crimson', 'crimson', [6, 18, -84]);
+  b.checkpoint('r5-cp', [10, 15.5, -78], [10, 3, 5], [10, 14.06, -78], 0);
+  // A beam to the last roof, a long hop off its end down to a ledge, the finish.
+  b.box('beam', [10, 13.85, -94.5], [0.7, 0.3, 21], orange);
+  roof('r6', 10, -109, 8, 8, 14);
+  roof('r7', 10, -121, 10, 10, 10);
+  b.add(teleporter('finish', 'Return to selector', [10, 10, -124], 'selector-return', white, 0, 3));
+  b.add({ id: 'street', type: 'killPlane', position: [0, -2, -70], size: [80, 140] });
+  b.floor('street-glow', 0, -3, -70, 80, 140, dark, 0.5);
+}, 20, 10);
+
+// 42 Helix (JK's giant shafts: one long climb on a spiral around a core, with fliers watching from inside it)
+define(42, 'Helix', (b) => {
+  const cz = -44;
+  const R = 15;
+  const turns = 3;
+  const perTurn = 8;
+  const rise = 1.6; // per point
+  const k = (4 / 3) * Math.tan(Math.PI / (2 * perTurn)) * R;
+  const points: { p: Vec3; in: Vec3; out: Vec3 }[] = [];
+  for (let i = 0; i <= turns * perTurn; i++) {
+    const t = (i / perTurn) * Math.PI * 2;
+    const y = 0.2 + i * rise;
+    const tx = Math.cos(t);
+    const tz = -Math.sin(t);
+    const dy = rise / 3;
+    points.push({ p: [R * Math.sin(t), y, R * Math.cos(t)], in: [-tx * k, -dy, -tz * k], out: [tx * k, dy, tz * k] });
+  }
+  b.floor('approach', 0, 0, -16, 10, 22);
+  b.add({ id: 'ground', type: 'cylinder', position: [0, -0.35, cz], radius: R + 6, height: 0.7, color: gray });
+  b.add({ id: 'helix', type: 'surfRamp', position: [0, 0, cz], profile: 'flat', halfWidth: 3, thickness: 0.6, shader: 'neon', color: b.color, points });
+  const top = 0.2 + turns * perTurn * rise;
+  b.add({ id: 'core', type: 'cylinder', position: [0, top / 2, cz], radius: 7, height: top + 4, color: dark });
+  for (let i = 1; i <= turns; i++) b.add({ id: `core-band-${i}`, type: 'cylinder', position: [0, i * perTurn * rise - 3, cz], radius: 7.05, height: 0.3, color: b.color, glow: 1.6, solid: false });
+  const fliers: [number, number][] = [[1.5, 9], [2.25, 19], [3, 29], [3.5, 34]];
+  fliers.forEach(([turn, y], i) => {
+    const t = turn * Math.PI * 2 + Math.PI / 2;
+    b.enemy(`drone-${i}`, 'drone', [(R + 7) * Math.sin(t), y, cz + (R + 7) * Math.cos(t)], { activation: 26, aggro: 22 });
+  });
+  b.pickup('mid-armor', 'armor', [-R, 23.2, cz]);
+  b.floor('summit', 0, top, cz + R + 6, 10, 8, steel);
+  b.add(teleporter('finish', 'Return to selector', [0, top, cz + R + 8], 'selector-return', white, 180, 3));
+});
+
+// 43 Switchboard (Quake's teleporter puzzles: rooms that only connect through pads; read the colors to find the way)
+define(43, 'Switchboard', (b) => {
+  const rooms: Record<string, { at: [number, number]; tint: string }> = {
+    a: { at: [0, -28], tint: white },
+    b: { at: [-40, -72], tint: palette[0] },
+    c: { at: [0, -72], tint: palette[1] },
+    d: { at: [40, -72], tint: palette[2] },
+    e: { at: [0, -116], tint: palette[3] },
+  };
+  for (const [key, { at: [x, z], tint }] of Object.entries(rooms)) {
+    b.floor(`room-${key}`, x, 0, z, 18, 18, gray);
+    if (key !== 'a') b.wall(`room-${key}-s`, x - 9.5, z + 9.5, x + 9.5, z + 9.5, 0, 5, 1, dark);
+    b.wall(`room-${key}-n`, x - 9.5, z - 9.5, x + 9.5, z - 9.5, 0, 5, 1, dark);
+    b.wall(`room-${key}-w`, x - 9.5, z - 9, x - 9.5, z + 9, 0, 5, 1, dark);
+    b.wall(`room-${key}-e`, x + 9.5, z - 9, x + 9.5, z + 9, 0, 5, 1, dark);
+    b.strip(`room-${key}-band`, [x, 4.6, z - 8.95], [18, 0.3, 0.1], tint, 2);
+    b.strip(`room-${key}-band-w`, [x - 8.95, 4.6, z], [0.1, 0.3, 18], tint, 2);
+    b.strip(`room-${key}-band-e`, [x + 8.95, 4.6, z], [0.1, 0.3, 18], tint, 2);
+    if (key !== 'a') b.add(teleporter(`arrive-${key}`, `Room ${key.toUpperCase()}`, [x, 0, z + 6], '', tint, 0, 2.4));
+  }
+  b.add(teleporter('arrive-a', 'Room A', [0, 0, -22], '', white, 0, 2.4));
+  // Pads take the color of the room they lead to. Wrong turns lead back to A; C is a dead end that only knows B.
+  const pads: [string, string, number][] = [
+    ['a', 'b', -5], ['a', 'c', 0], ['a', 'd', 5],
+    ['b', 'a', -5], ['b', 'c', 0], ['b', 'e', 5],
+    ['c', 'a', -4], ['c', 'b', 4],
+    ['d', 'a', -5], ['d', 'c', 0], ['d', 'b', 5],
+  ];
+  for (const [from, to, dx] of pads) {
+    const [x, z] = rooms[from].at;
+    b.add(teleporter(`pad-${from}-${to}`, `To ${to.toUpperCase()}`, [x + dx, 0, z - 5], b.ref(`arrive-${to}`), rooms[to].tint, 0, 2.4));
+  }
+  // A hint at A: a line of the right color (D) on the floor.
+  b.strip('hint-a', [2.5, 0.02, -28], [5, 0.04, 0.2], palette[2], 1.4);
+  b.enemy('d-tripod', 'tripod', [44, 0.05, -76]);
+  b.enemy('b-spider', 'spider', [-36, 0.05, -70]);
+  b.end(0, 0, -122, 12, 4);
+});
+
+// 44 Collapse (JK: the level falls apart behind you; each tile you step on drops the one you left)
+define(44, 'Collapse', (b) => {
+  const tiles = 13;
+  const z0 = -6;
+  const len = 4;
+  for (let i = 0; i < tiles; i++) {
+    const z = z0 - len / 2 - i * len;
+    if (i === 7) continue; // already gone: jump it
+    b.floor(`tile-${i}`, 0, 0, z, 4, len - 0.15, i % 2 ? steel : gray, 0.5);
+    if (i > 0 && i - 1 !== 7) {
+      b.trigger(`step-${i}`, b.flag(`t${i}`), [0, 1, z], [4, 2, len - 0.4]);
+      b.mover(`tile-${i - 1}-drop`, [`tile-${i - 1}`], [0, 0, z + len], [[0, -40, 0]], { mode: 'once', active: b.flag(`t${i}`), duration: 1.6, ease: true });
+    }
+    if (i === 8) {
+      b.trigger(`step-${i}-b`, b.flag('t8'), [0, 1, z], [4, 2, len - 0.4]);
+      b.mover('tile-6-drop', ['tile-6'], [0, 0, z + 2 * len], [[0, -40, 0]], { mode: 'once', active: b.flag('t8'), duration: 1.6, ease: true });
+    }
+  }
+  // Re-arm: walking back onto the start deck raises every tile.
+  for (let i = 1; i < tiles; i++) if (i !== 7) b.trigger(`rearm-${i}`, b.flag(`t${i}`), [0, 1, 6], [10, 2, 8], false);
+  const farZ = z0 - tiles * len;
+  b.end(0, 0, farZ - 5, 10, 10);
+  b.add({ id: 'abyss', type: 'killPlane', position: [0, -12, -36], size: [40, 80] });
+  b.floor('abyss-glow', 0, -14, -36, 40, 80, dark, 0.5);
+  b.strip('abyss-line', [0, -13.9, -36], [0.3, 0.04, 70], hot, 1.4);
+});
+
+// 45 Crosswinds (Quake's currents and JK's water channels as push zones on a frictionless floor over lava).
+// A push against your heading is cancelled by running, but a push to the side stays: steer against it, or jump it.
+define(45, 'Crosswinds', (b) => {
+  const L = 72;
+  b.box('channel', [0, -0.35, -8 - L / 2], [8, 0.7, L], dark, { surface: 'skate' } as Partial<EntityInput>);
+  b.lava('gutter', 0, -8 - L / 2, 40, L + 4, -2);
+  // Box edges catch the capsule like a surf ramp; kill planes just under the floor top beside it make the lip deadly.
+  for (const sx of [-1, 1]) b.add({ id: `lip-${sx > 0 ? 'e' : 'w'}`, type: 'killPlane', position: [sx * 14, -0.06, -8 - L / 2], size: [20, L] });
+  for (let i = 0; i < 6; i++) {
+    const z = -16 - i * 11;
+    const side = i % 2 ? 90 : -90; // alternate: toward the east gutter (-90), then the west (90)
+    b.add({ id: `wind-${i}`, type: 'accelZone', position: [0, 0.15, z], rotation: [0, side, 0], size: [8, 0.3, 2], speed: 7, duration: 0.3, color: palette[0] });
+    b.strip(`wind-${i}-arrow`, [side > 0 ? -2 : 2, 0.02, z], [3, 0.04, 0.3], palette[0], 1.6);
+    // Grip islands (ordinary floor) between the winds: the only places that stop a slide.
+    b.floor(`grip-${i}`, 0, 0.05, z - 5.5, 3, 2.5, gray, 0.4);
+  }
+  b.end(0, 0, -8 - L - 5, 8, 10);
 });
 
 for (const [number, name, build, startY, entryWidth] of bays) build(bay(number, name, startY, entryWidth));
