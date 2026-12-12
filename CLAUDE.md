@@ -105,7 +105,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   fired once-only triggers, the Ink story state. `?save=off` / `?save=new`. MCP: progress_state/set/reset.
 - Flags and difficulty (`packages/game/src/flags.ts`, engine `zone/conditions.ts`): any entity's `when` ("hard",
   "!hard", "arena-1:done", "returnPath !hard": all terms must hold) decides whether it exists; unset = always. Flags:
-  `normal`/`hard` (difficulty, asked on a new save, `?difficulty=`), `<zone>:done` (arena completed), custom ones set by
+  `normal`/`hard` (difficulty; for launch always Normal: `DIFFICULTY_CHOICE` off in flags.ts, no menu choice or prompt, Hard saves load as Normal; `?difficulty=` still switches it), `<zone>:done` (arena completed), custom ones set by
   `flagTrigger` boxes or zone.json `completeFlags`. Saved in `ogj-save-v1` (`flags`, `difficulty`). Unmet entities are
   `hidden` (no body, not drawn) via `World.setShown`, and `World.entities()`/`get()` skip them, so systems needn't check.
   Editor: toolbar "show: all/normal/hard" previews a difficulty (hidden rows dimmed; Play here switches the game to it).
@@ -126,7 +126,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   mutes `combat.sfx`. `opengame.json` (repo root): build command/output, `requires.renderer: "webgpu"`; the title is a
   placeholder. Deploy is `opengame deploy .` with the OpenGame CLI: every deploy starts a review (5 deploys a day), so
   only with the user's approval. Production builds start in `wake-chamber`.
-- Main menu (`packages/game/src/menu/`): `MainMenu` = panel on the left (Continue/Start, New game → Normal / Hard →
+- Main menu (`packages/game/src/menu/`): `MainMenu` = panel on the left (Continue/Start, New game → (Normal / Hard while `DIFFICULTY_CHOICE` is on) →
   first empty save slot or pick one to replace, Load game, Options); `MenuScene` = the 3D scene behind it, empty for now
   (design it there; it renders straight to the screen, no post). Shown at startup in builds (not with `?zone=`); in dev
   only with `?menu` (`?menu=off` skips it). While it's open the game is paused and not drawn. `play(slot, difficulty?)`

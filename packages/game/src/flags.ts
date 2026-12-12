@@ -12,11 +12,18 @@ import type { Progress } from './progress';
 
 const tmp = new THREE.Vector3();
 
+/**
+ * Off for the jam launch: every game is Normal. No difficulty screen in the menu or prompt in game, and saves
+ * made on Hard load as Normal. Hard content and the code for it stay (`?difficulty=hard`, MCP and the editor's
+ * preview still switch it for testing). Set true to offer the choice again.
+ */
+export const DIFFICULTY_CHOICE = false;
+
 export class Flags {
   readonly custom = new Set<string>();
   difficulty: Difficulty = 'normal';
   /** The difficulty was picked (or came from the save / URL): no start prompt needed. */
-  chosen = false;
+  chosen = !DIFFICULTY_CHOICE;
   /** Editor open: it controls which entities show (its difficulty preview). */
   suspended = false;
   private inside = new Set<string>();
@@ -85,6 +92,10 @@ export class Flags {
 
   load(saved: { flags?: string[]; difficulty?: Difficulty } | null) {
     for (const f of saved?.flags ?? []) this.custom.add(f);
+    if (!DIFFICULTY_CHOICE) {
+      this.difficulty = 'normal';
+      return;
+    }
     if (saved?.difficulty && (DIFFICULTIES as readonly string[]).includes(saved.difficulty)) {
       this.difficulty = saved.difficulty;
       this.chosen = true;
@@ -95,7 +106,8 @@ export class Flags {
   reset() {
     this.custom.clear();
     this.inside.clear();
-    this.chosen = false;
+    this.chosen = !DIFFICULTY_CHOICE;
+    if (!DIFFICULTY_CHOICE) this.difficulty = 'normal';
     this.apply();
   }
 

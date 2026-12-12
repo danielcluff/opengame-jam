@@ -1,11 +1,13 @@
 // Main menu: a panel on the left over the menu's 3D scene (menu/scene.ts).
 //   Continue (Start when there's no save)  the last played save; Start goes to New game
-//   New game   difficulty (Normal / Hard), then the first empty save slot (all full: pick one to overwrite)
+//   New game   difficulty (Normal / Hard; skipped while DIFFICULTY_CHOICE is off), then the first empty save slot
+//              (all full: pick one to overwrite)
 //   Load game  the save slots
 //   Options    mouse sensitivity, invert Y, field of view, resolution (render scale), volume (settings.ts)
 // Keyboard: arrows move, Enter picks, Esc goes back.
 
 import type { Difficulty } from '@game/engine';
+import { DIFFICULTY_CHOICE } from '../flags';
 import { Progress, SLOTS, type SaveData } from '../progress';
 import { RESOLUTIONS, SETTING_RANGES, defaultSettings, pixelRatioFor, type Settings } from '../settings';
 
@@ -92,13 +94,19 @@ export class MainMenu {
     if (resume) {
       body.append(item('Continue', this.summary(saves[resume - 1]!), () => this.cb.continueGame(resume)));
     } else {
-      body.append(item('Start', '', () => this.go('difficulty')));
+      body.append(item('Start', '', () => this.newGame()));
     }
-    body.append(item('New game', '', () => this.go('difficulty')));
+    body.append(item('New game', '', () => this.newGame()));
     const load = item('Load game', '', () => this.go('load'));
     load.disabled = !saves.some(Boolean);
     body.append(load);
     body.append(item('Options', '', () => this.go('options')));
+  }
+
+  /** New game: pick the difficulty, or straight to a save slot as Normal while the choice is off. */
+  private newGame() {
+    if (DIFFICULTY_CHOICE) this.go('difficulty');
+    else this.startNew('normal');
   }
 
   private difficultyScreen(body: HTMLElement) {
@@ -132,7 +140,7 @@ export class MainMenu {
       });
       body.append(b);
     });
-    body.append(back(() => this.go('difficulty')));
+    body.append(back(() => this.go(DIFFICULTY_CHOICE ? 'difficulty' : 'main')));
   }
 
   private loadScreen(body: HTMLElement) {
@@ -210,7 +218,7 @@ export class MainMenu {
   }
 
   private summary(s: SaveData) {
-    const parts = [s.difficulty === 'hard' ? 'Hard' : 'Normal'];
+    const parts = DIFFICULTY_CHOICE ? [s.difficulty === 'hard' ? 'Hard' : 'Normal'] : [];
     if (s.completed.length) parts.push(`${s.completed.length} arena${s.completed.length > 1 ? 's' : ''} done`);
     if (s.zone) parts.push(this.cb.zoneName?.(s.zone) ?? prettify(s.zone));
     parts.push(new Date(s.savedAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
@@ -227,7 +235,7 @@ export class MainMenu {
       focusables[(i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n]?.focus();
     } else if (e.key === 'Escape' && this.screen !== 'main') {
       e.preventDefault();
-      this.go(this.screen === 'overwrite' ? 'difficulty' : 'main');
+      this.go(this.screen === 'overwrite' && DIFFICULTY_CHOICE ? 'difficulty' : 'main');
     }
     e.stopPropagation(); // the game doesn't see keys while the menu is open
   };
