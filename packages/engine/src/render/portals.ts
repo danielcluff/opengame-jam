@@ -174,13 +174,19 @@ export class PortalRenderer {
       const vcam = this.virtualCamera(slot.camera, camera, link, sky);
       beforeView?.(vcam, link);
       const shown = viewZones(link.exitZone);
-      for (const z of zoneList) z.root.visible = z.id !== link.zone && shown.has(z.id);
+      // The portal's own zone stays hidden, unless the link leads back into it (a same-zone portal)
+      for (const z of zoneList) z.root.visible = shown.has(z.id) && (z.id !== link.zone || link.exitZone === link.zone);
       this.exitPlane(link, vcam);
+      // The exit's own panel lies on the exit plane; it would cover the whole view (a same-zone link can show it)
+      const exitMesh = links.find((l) => l.key === link.exitKey)?.mesh;
+      const exitShown = exitMesh?.visible ?? false;
+      if (exitMesh) exitMesh.visible = false;
       withSky(sky, () => {
         newView(this.renderer);
         this.renderer.setRenderTarget(slot.rt);
         this.renderer.render(this.scene, vcam);
       });
+      if (exitMesh) exitMesh.visible = exitShown;
       KEEP_ALL();
       const view = link.mesh.userData.portalClear ? slot.clear : slot.material;
       link.mesh.material = view;

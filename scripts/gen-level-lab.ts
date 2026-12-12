@@ -509,6 +509,205 @@ define(30, 'Moat Keep', (b) => {
   b.end(0, 13.2, cz - 17, 8, 8);
 });
 
+/** A walkable ramp (box) from (x, y0, z0) up or down to (x, y1, z1) along Z, top surface on that line. */
+function ramp(b: Bay, key: string, x: number, y0: number, z0: number, y1: number, z1: number, width: number, tint = gray) {
+  const depth = 0.6;
+  const run = z0 - z1;
+  const len = Math.hypot(run, y1 - y0);
+  const a = Math.atan2(y1 - y0, run);
+  const cy = (y0 + y1) / 2 - (Math.cos(a) * depth) / 2;
+  const cz = (z0 + z1) / 2 - (Math.sin(a) * depth) / 2 * Math.sign(run);
+  b.box(key, [x, cy, cz], [width, depth, len], tint, { rotation: [(a * 180) / Math.PI * Math.sign(run), 0, 0] } as Partial<EntityInput>);
+}
+
+/** A rectangular frame around a portal opening (posts and lintel), facing along `yaw`. */
+function portalFrame(b: Bay, key: string, center: Vec3, yaw: number, w: number, h: number, tint = steel) {
+  const r = (yaw * Math.PI) / 180;
+  const ax = Math.cos(r);
+  const az = -Math.sin(r); // local +X in world
+  const [x, y, z] = center;
+  const bottom = y - h / 2;
+  const t = 0.6;
+  const rot = { rotation: [0, yaw, 0] } as Partial<EntityInput>;
+  b.box(`${key}-post-l`, [x - ax * (w / 2 + t / 2), bottom + h / 2 + 0.3, z - az * (w / 2 + t / 2)], [t, h + 0.6, 1.2], tint, rot);
+  b.box(`${key}-post-r`, [x + ax * (w / 2 + t / 2), bottom + h / 2 + 0.3, z + az * (w / 2 + t / 2)], [t, h + 0.6, 1.2], tint, rot);
+  b.box(`${key}-lintel`, [x, bottom + h + 0.3, z], [w, 0.6, 1.2], tint, rot);
+  b.box(`${key}-glow`, [x, bottom + h + 0.02, z], [w, 0.04, 1.25], b.color, { ...rot, glow: 2.5, solid: false } as Partial<EntityInput>);
+}
+
+// 31 Layer Cake (Quake DM6: three stacked layers, pads and ramps between them, an item on each)
+define(31, 'Layer Cake', (b) => {
+  const cz = -32;
+  b.floor('ground', 0, 0, cz, 40, 40, gray);
+  b.floor('approach', 0, 0, -9, 10, 6);
+  for (const [k, x, z] of [[0, -20.5, 0], [1, 20.5, 0], [2, 0, -20.5]] as [number, number, number][]) {
+    b.wall(`wall-${k}`, x === 0 ? -20 : x, x === 0 ? cz + z : cz - 20, x === 0 ? 20 : x, x === 0 ? cz + z : cz + 20, 0, 18, 1, dark);
+  }
+  // Middle layer: an L of shelves at 6 m along the west and north walls.
+  b.floor('mid-west', -15, 6, cz, 10, 40, steel, 1);
+  b.floor('mid-north', 2, 6, cz - 15, 24, 10, steel, 1);
+  ramp(b, 'ramp-mid', -6, 0, cz + 16, 6, cz + 2, 4);
+  b.floor('ramp-mid-top', -8, 6, cz + 0.5, 4, 3, steel);
+  b.add({ id: 'pad-mid', type: 'jumpPad', position: [12, 0.04, cz + 12], radius: 1.4, target: b.at([8, 6.06, cz - 15]), apex: 2.5, color: b.color });
+  // Top layer: a bridge across the room at 12 m, reached from the shelves.
+  b.floor('top-bridge', 0, 12, cz - 2, 28, 5, gray, 1);
+  b.floor('top-perch', 14, 12, cz + 10, 8, 8, gray, 1);
+  b.add({ id: 'pad-top', type: 'jumpPad', position: [-15, 6.04, cz + 14], radius: 1.4, target: b.at([-10, 12.06, cz - 2]), apex: 2, color: b.color });
+  b.add({ id: 'drop-pad', type: 'jumpPad', position: [10, 6.04, cz - 15], radius: 1.2, target: b.at([14, 12.06, cz + 10]), apex: 2.5, color: b.color });
+  // Pillars to fight around on the ground, a pit under the bridge with a lift back up.
+  for (const [k, x, z] of [[0, 6, cz + 4], [1, -2, cz - 6], [2, 10, cz - 4]] as [number, number, number][]) b.box(`pillar-${k}`, [x, 3, z], [2, 6, 2], dark);
+  b.pickup('ground-armor', 'armor', [-4, 0.5, cz + 10]);
+  b.pickup('mid-health', 'health', [-15, 6.5, cz - 12]);
+  b.pickup('mid-weapon', 'weapon', [4, 6.5, cz - 16], { weapon: 'bufferOverflow' });
+  b.pickup('top-mega', 'megaHealth', [14, 12.5, cz + 10]);
+  b.add({ id: 'waves', type: 'enemySpawn', enemy: 'crawler', position: [4, 0.05, cz - 4], count: 4, radius: 8, activation: 30, respawn: 20, aggro: 25 });
+  b.add({ id: 'air-waves', type: 'enemySpawn', enemy: 'drone', position: [0, 9, cz], count: 2, radius: 6, activation: 30, respawn: 25, aggro: 30 });
+  b.add(teleporter('finish', 'Return to selector', [0, 12, cz - 2], 'selector-return', white, 0, 3));
+}, 0, 14);
+
+// 32 Block Maze (Quake DM3's crate maze: some blocks you hop, some you climb, some you go around)
+define(32, 'Block Maze', (b) => {
+  const cz = -32;
+  const cells = 8;
+  const size = 5;
+  b.floor('maze-floor', 0, 0, cz, cells * size + 4, cells * size + 4, gray);
+  b.floor('approach', 0, 0, -9, 10, 6);
+  let seed = 7;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  const heights = [0, 0, 0, 1.2, 1.2, 2.4, 4.5];
+  for (let i = 0; i < cells; i++) {
+    for (let j = 0; j < cells; j++) {
+      const x = (i - cells / 2 + 0.5) * size;
+      const z = cz + (j - cells / 2 + 0.5) * size;
+      if ((i === 3 || i === 4) && j === cells - 1) continue; // the entrance stays open
+      if (i === 0 && j === 0) continue; // the exit corner
+      if (i === cells - 1 && j === cells - 1) continue; // the pad corner
+      const h = heights[Math.floor(rand() * heights.length)];
+      if (!h) continue;
+      const w = size - 1 - Math.floor(rand() * 2);
+      b.box(`block-${i}-${j}`, [x, h / 2, z], [w, h, w], h > 3 ? dark : h > 2 ? steel : '#7c96aa');
+      if (h > 3) b.strip(`block-${i}-${j}-cap`, [x, h + 0.02, z], [w - 0.6, 0.04, w - 0.6], b.color, 1.2);
+    }
+  }
+  // A catwalk over the maze for whoever gets up there (rocket jump or the corner pad).
+  b.floor('catwalk', 0, 7, cz - 8, 36, 2.5, steel);
+  b.add({ id: 'corner-pad', type: 'jumpPad', position: [17.5, 0.04, cz + 17.5], radius: 1.2, target: b.at([16, 7.06, cz - 8]), apex: 2, color: b.color });
+  b.pickup('catwalk-armor', 'heavyArmor', [0, 7.5, cz - 8]);
+  b.add({ id: 'maze-crawlers', type: 'enemySpawn', enemy: 'crawler', position: [0, 0.05, cz - 6], count: 5, radius: 14, activation: 28, respawn: 20, aggro: 18 });
+  b.enemy('maze-drone', 'drone', [8, 9, cz - 14]);
+  b.end(-17.5, 0, cz - 25, 10, 8);
+}, 0, 14);
+
+// 33 Rush Bridge (JK: cross with Force Speed before the bridge retracts)
+define(33, 'Rush Bridge', (b) => {
+  b.floor('run-up', 0, 0, -9, 10, 6);
+  b.box('kick-pad', [0, -0.35, -15], [10, 0.7, 6], steel, { surface: 'skate' } as Partial<EntityInput>);
+  b.lava('chasm', 0, -40, 30, 44, -10);
+  b.add({ id: 'kick', type: 'accelZone', position: [0, 1, -15], size: [6, 2, 4], speed: 12, duration: 0.3, color: b.color });
+  b.strip('kick-chevrons', [0, 0.03, -15], [1.2, 0.04, 4]);
+  // The bridge is stowed under the run-up; the switch runs it out and back on a cycle (out 1 s, held 3 s).
+  // It's a frictionless rail 1 m below the deck, so the kick's speed carries all the way across.
+  b.box('bridge', [0, -1.25, 4.5], [5, 0.5, 44], orange, { surface: 'skate' } as Partial<EntityInput>);
+  b.mover('bridge-cycle', ['bridge'], [0, -1, 4.5], [[0, 0, -44]], { mode: 'pingpong', on: false, duration: 1, wait: 3 });
+  b.switchPost('run-switch', 3.5, 0, -8, 180, 'bridge-cycle', 'Run the bridge');
+  b.floor('far-ledge', 0, -1, -66, 14, 10);
+  b.strip('far-lip', [0, -0.98, -61.2], [10, 0.04, 0.3]);
+  b.enemy('far-crimson', 'crimson', [0, 6, -70]);
+  b.end(0, -1, -77, 14, 10);
+});
+
+// 34 Spoke Hub (Quake E2M6: four wings off one bridge; here each door is a portal to a room that can't fit)
+define(34, 'Spoke Hub', (b) => {
+  const cz = -30;
+  b.floor('bridge', 0, 0, -12, 5, 12);
+  b.lava('pit', 0, cz, 50, 40, -12);
+  b.add({ id: 'hub', type: 'cylinder', position: [0, -0.5, cz], radius: 11, height: 1, color: gray });
+  const keys = ['jump', 'fight', 'lift', 'skate'];
+  // The exit sits inside four rings; each key taken in a wing drops one ring.
+  keys.forEach((k, i) => {
+    b.add({ id: `seal-${k}`, type: 'cylinder', position: [0, 0.5 + i * 1.1, cz], radius: 2.4, innerRadius: 2, height: 1, color: palette[i], glow: 0.7, when: `!${b.flag(k)}` });
+  });
+  b.add(teleporter('finish', 'Return to selector', [0, 0, cz], 'selector-return', white, 0, 2.5));
+  for (const k of keys) b.trigger(`rearm-${k}`, b.flag(k), [0, 1.5, 0], [14, 3, 4], false);
+  // Door i on the hub at angle a (facing outward); its room sits far away, entered facing -Z.
+  const doors: [string, number, Vec3][] = [
+    ['jump', 90, [-95, 0, -40]],
+    ['fight', 270, [95, 0, -40]],
+    ['lift', 0, [-95, 0, -140]],
+    ['skate', 180, [95, 0, -140]],
+  ];
+  for (const [k, yaw, room] of doors) {
+    const r = (yaw * Math.PI) / 180;
+    const dx = -Math.sin(r);
+    const dz = -Math.cos(r);
+    const door: Vec3 = [dx * 8.5, 2.5, cz + dz * 8.5];
+    // Hub side: frame + portal facing out from the center (walking out goes through it).
+    portalFrame(b, `door-${k}`, door, yaw, 4, 5);
+    b.add({ id: `door-${k}`, type: 'portal', position: door, rotation: [0, yaw, 0], size: [4, 5], target: b.ref(`room-${k}-door`), viewDistance: 60 });
+    // Room side: a deck behind the portal and its frame; you arrive walking -Z.
+    const [rx, , rz] = room;
+    // Nothing behind the room's portal: a portal view can show what's behind its exit.
+    b.floor(`room-${k}-entry`, rx, 0, rz - 1.5, 8, 3, dark);
+    portalFrame(b, `room-${k}-frame`, [rx, 2.5, rz], 0, 4, 5);
+    b.add({ id: `room-${k}-door`, type: 'portal', position: [rx, 2.5, rz], rotation: [0, 0, 0], size: [4, 5], target: b.ref(`door-${k}`), viewDistance: 60 });
+    if (k === 'fight' || k === 'lift') b.floor(`room-${k}-floor`, rx, 0, rz - 16, 30, 26, gray);
+    b.add({ id: `room-${k}-key`, type: 'cylinder', position: [rx, 0.6, rz - 26], radius: 0.8, height: 1.2, color: palette[keys.indexOf(k)], glow: 2 });
+    b.trigger(`room-${k}-take`, b.flag(k), [rx, 1.5, rz - 26], [3, 3, 3]);
+    b.wall(`room-${k}-back`, rx - 15, rz - 29.5, rx + 15, rz - 29.5, 0, 10, 1, dark);
+    b.strip(`room-${k}-band`, [rx, 6, rz - 28.95], [26, 1.2, 0.1], palette[keys.indexOf(k)], 2.2);
+    b.strip(`room-${k}-band-low`, [rx, 2, rz - 28.95], [26, 0.3, 0.1], palette[keys.indexOf(k)], 1.6);
+  }
+  // What each wing asks of you.
+  const [jx, , jz] = doors[0][2];
+  b.lava('jump-gap', jx, jz - 16, 30, 14, -6);
+  b.floor('room-jump-floor-near', jx, 0, jz - 5, 30, 6, gray);
+  b.floor('room-jump-floor-far', jx, 0, jz - 26, 30, 6, gray);
+  for (const [i, x, z] of [[0, -2, -12], [1, 2, -16], [2, -1, -20]] as [number, number, number][]) b.floor(`jump-stone-${i}`, jx + x, 0.4, jz + z, 3, 3, steel);
+  const [fx, , fz] = doors[1][2];
+  b.enemy('fight-tripod', 'tripod', [fx + 6, 0.05, fz - 20]);
+  b.enemy('fight-crawler', 'crawler', [fx - 6, 0.05, fz - 16]);
+  b.box('fight-cover', [fx, 1.2, fz - 14], [6, 2.4, 1.5], dark);
+  const [lx, , lz] = doors[2][2];
+  b.floor('lift-shelf', lx, 9, lz - 26, 10, 6, steel);
+  b.floor('lift-car', lx, 0, lz - 18, 5, 5, orange, 0.5);
+  b.mover('lift-run', ['lift-car'], [lx, 0, lz - 18], [[0, 9, 0]], { duration: 3, wait: 1.5 });
+  const [sx, , sz] = doors[3][2];
+  b.add({ id: 'skate-pipe', type: 'surfRamp', position: [0, 0, 0], profile: 'halfpipe', halfWidth: 6, depth: 4, surface: 'skate', shader: 'neon', color: b.color, points: [{ p: [sx, 0, sz - 3] }, { p: [sx, -3, sz - 13] }, { p: [sx, 0, sz - 24] }] });
+  b.floor('skate-far', sx, 0, sz - 27, 30, 6, steel);
+}, 0, 5);
+
+// 35 Recursion (a corridor that comes back to itself until you break the loop)
+define(35, 'Recursion', (b) => {
+  const broken = b.flag('broken');
+  b.trigger('rearm', broken, [0, 1.5, 0], [14, 3, 4], false);
+  // A walkway out along x = -12 to the corridor's side door. The corridor runs -Z from z -50; the space behind
+  // its near portal (z -50 back toward the start) stays empty, because a portal view shows what's behind its exit.
+  b.floor('walkway', -12, 0, -32, 4, 52);
+  b.floor('walkway-link', -8.5, 0, -7, 5, 4);
+  b.floor('side-hall', -7, 0, -56, 8, 6);
+  const z0 = -50;
+  b.floor('corridor', 0, 0, z0 - 20, 6, 40, gray);
+  b.wall('corridor-w-a', -3.5, z0, -3.5, z0 - 3, 0, 5);
+  b.wall('corridor-w-b', -3.5, z0 - 9, -3.5, z0 - 40, 0, 5);
+  b.wall('corridor-e-a', 3.5, z0, 3.5, z0 - 22, 0, 5);
+  b.wall('corridor-e-b', 3.5, z0 - 26, 3.5, z0 - 40, 0, 5);
+  b.box('corridor-roof', [0, 5.25, z0 - 20], [8, 0.5, 40], steel);
+  // The loop: walking through the far portal brings you back in at the near one.
+  b.add({ id: 'loop-far', type: 'portal', position: [0, 2.5, z0 - 36], size: [6, 5], target: b.ref('loop-near'), when: `!${broken}` });
+  b.add({ id: 'loop-near', type: 'portal', position: [0, 2.5, z0 - 2], size: [6, 5], target: b.ref('loop-far'), when: `!${broken}` });
+  for (let k = 0; k < 4; k++) b.strip(`marker-${k}`, [0, 0.02, z0 - 10 - k * 7], [5, 0.04, 0.3], k === 2 ? hot : b.color, 2);
+  // The way out: a niche in the east wall, behind you on the first lap.
+  b.floor('niche', 5.5, 0, z0 - 24, 4, 4, dark);
+  b.box('niche-lintel', [3.5, 4, z0 - 24], [1, 2, 4], steel);
+  b.box('niche-back', [8, 2, z0 - 24], [1, 4, 5], dark);
+  b.box('niche-roof', [5.5, 4.25, z0 - 24], [5, 0.5, 5], steel);
+  b.switchPost('break-loop', 6, 0, z0 - 25.5, 0, '', 'Break the loop', { flag: broken });
+  // Past the far portal: nothing until the loop is broken, then a bridge appears to the exit.
+  b.box('beyond', [0, -0.35, z0 - 47], [6, 0.7, 14], steel, { when: broken } as Partial<EntityInput>);
+  b.add({ id: 'beyond-gap', type: 'killPlane', position: [0, -6, z0 - 47], size: [20, 30] });
+  b.end(0, 0, z0 - 59, 14, 10);
+}, 0, 14);
+
 for (const [number, name, build, startY, entryWidth] of bays) build(bay(number, name, startY, entryWidth));
 
 const zone = parseZone({

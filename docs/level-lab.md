@@ -57,3 +57,12 @@ full Quake and Jedi Knight longplays.
 | 28 | Listing Deck | JK Sulon Star crash | Four corridor sections rolled 6°, 14°, 24°, 34°, loose crates sliding to the low side. Then the floor is past walking: a 55° hull plate you surf over a breach, dropping into the hangar. |
 | 29 | Ziggurat Vertigo | Quake E1M8 (1/8 gravity) | A stepped temple in a hot moat. Each tier is too tall to jump; pads with very high arcs float you around and up it, enemies on the terraces, a mega health on top and a long pad back out. |
 | 30 | Moat Keep | Quake E2M3 (tower ringed by canals) | A keep inside a moat. Front door: a switch on the bank runs a drawbridge out. Back door: swim under the north wall through a culvert into the flooded cellar (heavy armor). Climb ledges inside to the roof exit. |
+| 31 | Layer Cake | Quake DM6 (stacked layers) | Three layers in one room: a ground floor with pillars, an L of shelves at 6 m (ramp or pad), a bridge at 12 m (pads). An item anchors each layer; crawler and drone waves keep you moving between them. |
+| 32 | Block Maze | Quake DM3 (crate maze) | A seeded maze of blocks: 1.2 m ones you hop, 2.4 m ones you climb from a lower one, 4.5 m walls you go around. A corner pad reaches a catwalk over it all (heavy armor). Crawlers hunt inside. |
+| 33 | Rush Bridge | JK Force Speed bridges | A switch runs a 44 m bridge out of the deck for 3 s, then pulls it back, dragging you with it. Walking pace is too slow; hit the kick pad (frictionless) and you cross at ~17 m/s. |
+| 34 | Spoke Hub | Quake E2M6 (four parts off one bridge) | A disc over a pit with four door frames. Each door is a portal into a wing far away (jump, fight, lift, skate), each holding a key; each key drops one of the four rings sealing the exit. |
+| 35 | Recursion | Portals | A corridor whose far end brings you back in at its start, markers repeating. The way out is a niche behind you on the first lap: its switch breaks the loop and a bridge appears past the far end. |
+
+Portal notes from building 34/35: a link may lead back into its own zone (the renderer now draws the zone in such
+views and hides the exit's own panel), and keep the space behind each exit portal empty: a view can show what's
+behind its exit when the clip plane isn't available.
