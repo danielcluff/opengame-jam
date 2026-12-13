@@ -25,10 +25,10 @@ function teleporter(id: string, name: string, position: Vec3, target: string, co
 
 // Selector deck: rows of 5 numbered gates, one row per 5 bays.
 entities.push(
-  deck('selector-deck', OX, 0, OZ - 44, 70, 120, dark),
+  deck('selector-deck', OX, 0, OZ - 50, 70, 132, dark),
   { id: 'spawn', type: 'spawn', position: [OX, 0.06, OZ + 10] },
   { id: 'selector-checkpoint', type: 'checkpoint', position: [OX, 1, OZ + 6], size: [16, 4, 10], spawn: 'spawn' },
-  { id: 'fall-reset', type: 'killPlane', position: [OX, -60, OZ - 1200], size: [3000, 4000] },
+  { id: 'fall-reset', type: 'killPlane', position: [OX, -60, OZ - 2400], size: [3000, 6000] },
   teleporter('selector-return', 'Lab arrival', [OX, 0, OZ + 4], '', white),
 );
 
@@ -1544,6 +1544,153 @@ define(65, 'Ski Jump', (b) => {
   b.add({ id: 'chasm', type: 'killPlane', position: [0, -9, -70], size: [40, 80] });
   b.floor('chasm-glow', 0, -10, -70, 40, 80, dark, 0.5);
 }, 30, 6);
+
+// 66 Data Highway (a long gauntlet: pad chain over the void, crushers, pistons, a ferry, then a surf finale)
+define(66, 'Data Highway', (b) => {
+  b.floor('runway', 0, 0, -15, 8, 18);
+  // 1. Pad chain over the void.
+  b.add({ id: 'pad-0', type: 'jumpPad', position: [0, 0.04, -21], radius: 1.2, target: b.at([6, 3.06, -38]), apex: 2.5, guided: true, color: b.color });
+  b.floor('pillar-1', 6, 3, -38, 4, 4, steel, 30);
+  b.add({ id: 'pad-1', type: 'jumpPad', position: [6, 3.04, -38], radius: 1.2, target: b.at([-6, 6.06, -52]), apex: 2.5, guided: true, color: palette[2] });
+  b.floor('pillar-2', -6, 6, -52, 4, 4, steel, 33);
+  b.add({ id: 'pad-2', type: 'jumpPad', position: [-6, 6.04, -52], radius: 1.2, target: b.at([0, 4.06, -68]), apex: 2.5, guided: true, color: b.color });
+  b.enemy('chain-drone', 'drone', [10, 10, -50]);
+  // 2. Crusher corridor (crouch).
+  b.floor('deck-1', 0, 4, -70, 10, 12, steel);
+  b.checkpoint('cp-1', [0, 5.5, -70], [10, 3, 6], [0, 4.06, -70], 0);
+  b.floor('crush-floor', 0, 4, -90, 6, 28, gray);
+  b.wall('crush-w', -3.5, -76, -3.5, -104, 4, 7, 1, dark);
+  b.wall('crush-e', 3.5, -76, 3.5, -104, 4, 7, 1, dark);
+  for (const [i, z, d] of [[0, -82, 1.2], [1, -90, 0.9], [2, -98, 1.5]] as number[][]) {
+    b.box(`crusher-${i}`, [0, 8.6, z], [5.6, 4.6, 3], orange);
+    b.strip(`crusher-${i}-warn`, [0, 4.02, z], [5.6, 0.04, 3], hot, 1.2);
+    b.mover(`crusher-${i}-stroke`, [`crusher-${i}`], [0, 8.6, z], [[0, -1.1, 0]], { duration: d, wait: 0.4, ease: true });
+  }
+  // 3. Piston lane over a lava trench.
+  b.floor('lane', -2.75, 4, -119, 7.5, 30, gray);
+  b.lava('trench', 2.5, -119, 3, 30, 2.5);
+  b.add({ id: 'trench-lip', type: 'killPlane', position: [2.5, 3.94, -119], size: [3, 30] });
+  b.wall('piston-wall', -6.5, -104, -6.5, -134, 4, 6, 1, dark);
+  for (const [i, z] of [[0, -110], [1, -118], [2, -126]] as number[][]) {
+    b.box(`piston-${i}`, [-5, 5.5, z], [3, 3, 3], i % 2 ? orange : steel);
+    b.mover(`piston-${i}-stroke`, [`piston-${i}`], [-5, 5.5, z], [[6, 0, 0]], { duration: 0.5, wait: 1 + i * 0.45, ease: true });
+  }
+  // 4. The ferry.
+  b.floor('deck-2', 0, 4, -138, 10, 8, steel);
+  b.checkpoint('cp-2', [0, 5.5, -138], [10, 3, 6], [0, 4.06, -138], 0);
+  b.floor('ferry', 0, 4, -145, 6, 6, orange, 0.5);
+  b.mover('ferry-run', ['ferry'], [0, 4, -145], [[0, 0, -30]], { duration: 4, wait: 1.5, ease: true });
+  b.floor('deck-3', 0, 4, -182, 10, 8, steel);
+  b.add({ id: 'deck-3-crawlers', type: 'enemySpawn', enemy: 'crawler', position: [0, 4.05, -182], count: 2, radius: 2, activation: 30, respawn: 25, aggro: 20 });
+  // 5. Surf finale: drop off deck 3 onto a two-sided ramp running away from you.
+  const ridge = 4 * Math.tan((58 * Math.PI) / 180);
+  b.add({ id: 'finale', type: 'surfRamp', position: [0, 0, 0], profile: 'surf', halfWidth: 4, angle: 58, color: b.color, points: smoothPoints([[0, 2 - ridge, -183], [0, 1 - ridge, -195], [0, -8 - ridge, -225], [0, -14 - ridge, -248]]) });
+  b.floor('runout', 0, -16, -258, 12, 14, gray);
+  b.add(teleporter('finish', 'Return to selector', [0, -16, -262], 'selector-return', white, 0, 4));
+  b.add({ id: 'void', type: 'killPlane', position: [0, -25, -140], size: [60, 280] });
+  b.floor('void-glow', 0, -26, -140, 60, 280, dark, 0.5);
+});
+
+// 67 Freefall (JK's long drops, made a game: dive 150 m down a shaft, slipping past red kill panels, into a pool)
+define(67, 'Freefall', (b) => {
+  const cz = -30;
+  const top = 150;
+  b.floor('board', 0, top, -11.5, 4, 11, steel);
+  b.wall('shaft-w', -15.5, cz + 15, -15.5, cz - 15, -6, top + 6, 1, dark);
+  b.wall('shaft-e', 15.5, cz + 15, 15.5, cz - 15, -6, top + 6, 1, dark);
+  b.wall('shaft-s', -16, cz + 15.5, 16, cz + 15.5, -6, top - 2, 1, dark);
+  holedWall(b, 'shaft-n', 'x', cz - 15.5, -16, 16, -6, top + 12, [[0, 3, 0.1, 3]], dark);
+  for (let k = 1; k <= 9; k++) {
+    const y = k * 15;
+    b.strip(`depth-w-${k}`, [-14.95, y, cz], [0.1, 0.3, 30], k % 2 ? b.color : palette[2], 2);
+    b.strip(`depth-e-${k}`, [14.95, y, cz], [0.1, 0.3, 30], k % 2 ? b.color : palette[2], 2);
+  }
+  // Kill panels. At 50+ m/s you can only drift a meter or two sideways, so this is a read-it-from-the-top dive: every
+  // panel leaves the same north-east column open, narrowing with depth. Line up on the board, then commit.
+  const panel = (i: number, x0: number, x1: number, z0: number, z1: number, y: number) => {
+    b.box(`panel-${i}`, [(x0 + x1) / 2, y, cz + (z0 + z1) / 2], [x1 - x0, 0.2, z1 - z0], '#c8203f', { glow: 0.8, solid: false } as Partial<EntityInput>);
+    b.add({ id: `panel-${i}-kill`, type: 'killPlane', position: [(x0 + x1) / 2, y, cz + (z0 + z1) / 2], size: [x1 - x0, z1 - z0] });
+  };
+  [[125, 0], [100, 2], [75, 4], [50, 6]].forEach(([y, g], k) => {
+    panel(k * 2, -15, g, -15, 15, y);
+    panel(k * 2 + 1, g, 15, -g, 15, y);
+  });
+  for (const [i, y] of [[0, 112], [1, 87], [2, 62], [3, 37]] as number[][]) b.pickup(`shard-${i}`, 'armorShard', [10.5, y, cz - 10.5]);
+  // A plank out over the open column: walk off its end (momentum carries you to the north wall, inside the column).
+  b.floor('plank-east', 6, top, -16, 10, 1.6, steel);
+  b.floor('plank', 10.5, top, -26.4, 1.6, 21, steel);
+  b.strip('plank-line', [10.5, top + 0.02, -26.4], [0.2, 0.04, 21], b.color, 2);
+  // The pool: water to 0 m in a 6 m deep basin, a ledge on the north side to climb out on.
+  b.floor('pool-floor', 0, -6, cz, 30, 30, dark);
+  b.add({ id: 'pool', type: 'water', position: [0, 0, cz], maxRadius: 24, cell: 1 });
+  b.floor('exit-ledge', 0, -0.2, cz - 13.75, 30, 2.5, steel, 5.8);
+  b.floor('out-hall', 0, 0.1, cz - 21, 4, 10);
+  b.end(0, 0.1, cz - 31, 8, 10);
+}, 150, 8);
+
+// 68 Long Surf (CS surf at length: a 250 m snaking two-sided ramp from 66 m up, with boosts along the way)
+define(68, 'Long Surf', (b) => {
+  const hw = 5;
+  const angle = 60;
+  const ridge = hw * Math.tan((angle * Math.PI) / 180);
+  const base = 66 - 2 - ridge;
+  const pts: Vec3[] = [[0, base, -2], [0, base - 0.5, -14], [0, base - 8, -50], [18, base - 17, -90], [-18, base - 27, -135], [18, base - 37, -180], [0, base - 45, -220], [0, base - 49, -245]];
+  b.add({ id: 'snake', type: 'surfRamp', position: [0, 0, 0], profile: 'surf', halfWidth: hw, angle, color: b.color, points: smoothPoints(pts) });
+  b.add({ id: 'boost-1', type: 'rampBoost', ramp: b.ref('snake'), from: 60, to: 95, speed: 10, color: b.color });
+  b.add({ id: 'boost-2', type: 'rampBoost', ramp: b.ref('snake'), from: 165, to: 200, speed: 10, color: b.color });
+  b.floor('runout', 0, base - 49 + ridge - 4, -258, 14, 16, gray);
+  b.add(teleporter('finish', 'Return to selector', [0, base - 49 + ridge - 4, -262], 'selector-return', white, 0, 4));
+  b.add({ id: 'catch', type: 'killPlane', position: [0, -5, -130], size: [120, 280] });
+  b.floor('catch-glow', 0, -6, -130, 120, 280, dark, 0.5);
+}, 66, 8);
+
+// 69 Fling (Portal's fling: fall 40 m into a floor portal, come out of a wall portal flying flat across a chasm)
+define(69, 'Fling', (b) => {
+  const top = 40;
+  b.floor('board', 0, top, -10, 4, 8, steel);
+  // A tube under the end of the board keeps the fall straight.
+  b.wall('tube-w', -2.5, -14, -2.5, -18, 0, top - 2, 1, dark);
+  b.wall('tube-e', 2.5, -14, 2.5, -18, 0, top - 2, 1, dark);
+  b.wall('tube-n', -3, -18.5, 3, -18.5, 0, top + 3, 1, dark);
+  b.wall('tube-s', -3, -13.5, 3, -13.5, 0, top - 2, 1, dark);
+  for (let k = 1; k <= 4; k++) b.strip(`tube-ring-${k}`, [0, k * 8, -18], [4, 0.3, 0.1], b.color, 2);
+  b.add({ id: 'well', type: 'portal', position: [0, 0.1, -16], rotation: [-90, 0, 0], size: [4, 4], target: b.ref('muzzle'), viewDistance: 120 });
+  b.add({ id: 'muzzle', type: 'portal', position: [0, 12, -40], size: [4, 4], target: b.ref('well'), viewDistance: 120 });
+  b.box('muzzle-frame-top', [0, 14.3, -40], [5.2, 0.6, 0.6], b.color, { glow: 1.4, solid: false } as Partial<EntityInput>);
+  b.box('muzzle-frame-bottom', [0, 9.7, -40], [5.2, 0.6, 0.6], b.color, { glow: 1.4, solid: false } as Partial<EntityInput>);
+  b.add({ id: 'under-well', type: 'killPlane', position: [0, -6, -16], size: [6, 6] });
+  // The landing hill far across the chasm.
+  // The landing hill lies under the flight (about 45 m/s out of the muzzle): touchdown around 60 m out.
+  ramp(b, 'landing', 0, 4, -66, -24, -170, 16, gray, { surface: 'skate' } as Partial<EntityInput>);
+  for (let k = 1; k <= 6; k++) b.strip(`distance-${k}`, [0, 4 - (k * 15 * 28) / 104 + 0.35, -66 - k * 15], [16, 0.05, 0.3], b.color, 1.2);
+  b.floor('outrun', 0, -24, -185, 16, 30, gray);
+  b.end(0, -24, -205, 12, 10);
+  b.add({ id: 'chasm', type: 'killPlane', position: [0, -32, -110], size: [40, 200] });
+  b.floor('chasm-glow', 0, -33, -110, 40, 200, dark, 0.5);
+}, 40, 6);
+
+// 70 Convoy (JK's chase across moving craft: three cars at different speeds and heights, hop forward from car to car)
+define(70, 'Convoy', (b) => {
+  // One shared rhythm: every car takes `d` s per trip and waits `w` s at each end. Car B starts at its far end, so
+  // whenever A waits at its end B waits at its start, and when B waits at its end C waits at its start: hop then.
+  const d = 6;
+  const w = 2.5;
+  const cars: [string, number, number, number][] = [
+    ['car-a', 0, -12, -55],
+    ['car-b', 1.2, -133, 55],
+    ['car-c', 2.4, -144, -62],
+  ];
+  cars.forEach(([key, y, z, run], i) => {
+    b.floor(key, 0, y, z, 6, 10, i === 1 ? orange : steel, 0.6);
+    b.strip(`${key}-nose`, [0, y + 0.02, z - 4.7], [6, 0.04, 0.3], b.color, 2);
+    b.mover(`${key}-run`, [key], [0, y, z], [[0, 0, run]], { duration: d, wait: w, ease: true });
+  });
+  b.floor('terminal', 0, 2.4, -223.5, 12, 23, steel);
+  b.end(0, 2.4, -240, 12, 10);
+  for (const [i, x, z] of [[0, -12, -40], [1, 12, -90], [2, -12, -140], [3, 12, -190]] as number[][]) b.enemy(`escort-${i}`, 'drone', [x, 7, z], { activation: 40, aggro: 30 } as Partial<EntityInput>);
+  b.add({ id: 'void', type: 'killPlane', position: [0, -10, -120], size: [60, 260] });
+  b.floor('void-glow', 0, -11, -120, 60, 260, dark, 0.5);
+});
 
 for (const [number, name, build, startY, entryWidth] of bays) build(bay(number, name, startY, entryWidth));
 

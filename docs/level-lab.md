@@ -92,6 +92,11 @@ full Quake and Jedi Knight longplays.
 | 63 | Shaft Climb | Moving platforms | Fifteen platforms stacked 1.3 m apart up a shaft, each sliding across at its own tempo. Hop up the stack to the top ledge. |
 | 64 | Bigger Inside | Portals | A 6 m hut whose front door opens into a 60 m hall 90 m away; the hall's far door lets you out of the hut's back. |
 | 65 | Ski Jump | Physics | A frictionless in-run, a kicker, a ~22 m flight over a chasm onto a skate landing hill and outrun. |
+| 66 | Data Highway | Long gauntlet | 260 m in five acts with checkpoints: a three-pad chain over the void, a crusher corridor (crouch), a piston lane over a lava trench, a ferry across a gap, then a drop onto a two-sided surf ramp down to the finish. |
+| 67 | Freefall | JK's long drops | A 150 m dive down a shaft. Eight red kill panels at four depths all leave the same north-east column open, narrowing as you fall: at 50+ m/s you can only drift a meter or two, so you line up on the plank at the top and commit. Lands in a pool with a ledge out. |
+| 68 | Long Surf | CS surf | A 250 m two-sided surf ramp snaking down 49 m from a 66 m start, with two ramp boosts. A steering rider holds 16-22 m/s to the finish. |
+| 69 | Fling | Portal | Walk off a board 40 m up into a tube; at the bottom a floor portal turns the fall into a flat flight out of a wall portal at ~45 m/s, across a chasm onto a landing hill ~55 m away. |
+| 70 | Convoy | JK chases | Three cars run 55-62 m over the void on one shared rhythm, each a step higher: when one waits at its end the next waits at its start, so you hop forward car to car and jump off the last onto the terminal. Drones escort. |
 
 Portal notes from building 34/35: a link may lead back into its own zone (the renderer now draws the zone in such
 views and hides the exit's own panel), and keep the space behind each exit portal empty: a view can show what's
@@ -108,3 +113,9 @@ Surf ramp notes from 58-59: the `surf` profile's base is on the curve and its ri
 it, so put the curve that far below where riders should land. Riders dropping onto the first meter of a wedge hit
 its end face: start the curve with a straight lead-in under the drop. Halfpipe bends of ±10 m over 14 m launch
 riders over the wall at ~15 m/s; ±5 m with 3.5 m walls holds them.
+
+Notes from 66-70: movers with the same `duration` and `wait` stay in step (they share the clock from zone load), so
+hand-offs between moving platforms work if a car that should arrive while another leaves starts at its far end
+with a reversed path. In free fall a player drifts only a meter or two per panel at 50+ m/s: make deep drops a
+read-it-from-the-top choice, not a slalom. A floor portal to a wall portal converts a 40 m fall into ~45 m/s of
+flat flight.
