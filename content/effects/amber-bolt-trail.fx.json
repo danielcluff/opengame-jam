@@ -111,14 +111,14 @@
       "duration": 1,
       "looping": true,
       "startDelay": 0,
-      "maxParticles": 160,
+      "maxParticles": 16,
       "space": "world",
       "spawn": [
         {
           "id": "spawn-distance",
           "type": "spawn.distance",
           "params": {
-            "perUnit": 1.6
+            "perUnit": 0.1
           }
         }
       ],
@@ -215,18 +215,6 @@
         }
       ],
       "update": [
-        {
-          "id": "update-gravity",
-          "type": "update.gravity",
-          "params": {
-            "gravity": [
-              0,
-              -9.81,
-              0
-            ],
-            "scale": 0.25
-          }
-        },
         {
           "id": "update-drag",
           "type": "update.drag",

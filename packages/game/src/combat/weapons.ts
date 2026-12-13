@@ -100,8 +100,9 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   disintegrator: {
     id: 'disintegrator', slot: 1, name: 'Disintegrator', blurb: 'Rapid amber bolts. Never runs out.',
     kind: 'projectile', cooldown: 1 / 7, ammo: null, color: 0xffb428, // 70 dmg/s
-    // Fast enough to feel instant up close, slow enough to see each bolt fly (~0.3 s across 35 m)
-    pellets: 1, spread: 0.02, speed: 120, damage: 10, splashDamage: 0, splashRadius: 0, life: 2.1, size: 0.07,
+    // Fast enough to feel instant up close, slow enough to see each bolt fly (~0.23 s across 35 m). Flies straight
+    // (projectiles have no gravity); life keeps the old hitscan's 250 m range
+    pellets: 1, spread: 0.015, speed: 150, damage: 10, splashDamage: 0, splashRadius: 0, life: 250 / 150, size: 0.1,
     straightDown: false, push: 1.15, look: 'bolt', trail: 'amber-bolt-trail', impact: 'amber-bolt-impact',
   },
   bruteForce: {
