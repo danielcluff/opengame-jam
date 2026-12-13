@@ -102,6 +102,11 @@ full Quake and Jedi Knight longplays.
 | 73 | Retreat | Rail shooter | Stepping onto the cart starts a 45 s, 150 m ride; crawler and drone waves on side ledges come for you. An idle rider is killed before the station; walk back over the start line to rearm. |
 | 74 | Siege | Hold the room | Step on the plate: the way in slams shut and the exit grinds open over 30 s while crawlers pour out of two side pens and a drone circles. Pillars for cover, health and armor at each. Waves tuned down from a first try that dealt ~600 damage to an idle player; not yet tuned in a real fight. |
 | 75 | Tightrope | Precision | A 0.8 m skate beam falling 50 m over 150 m. Any strafe input slides you off its edge at once; gusts from the east only shove you onto the corner, where you hang on as long as you don't touch the strafe keys. |
+| 76 | Lift Fight | Elevator ambush | Step onto the open lift (flush in the yard) and it climbs 60 m in 25 s while three drone pairs attack; an idle rider arrives with ~4 HP. Fall off and the lift is gone until you rearm at the start. |
+| 77 | Pinball | Skate table | A 30×50 m skate floor with six bumper posts whose kick zones fling you about. Be thrown into all three lit wall targets to raise the exit gate. Four test shots hit all three. |
+| 78 | Bullet Train | Speed slalom | A launch zone fires you down a 280 m skate tube at ~40 m/s through five gates with one open lane each, then off a kicker over a chasm. At that speed turning does nothing and W blocks strafing: let go of W and strafe (~9 m/s sideways). A scripted rider does that and clears every gate and the jump. |
+| 79 | Spire | Pad climb | Eight guided pads spiral up a 90 m tower at an 11 m radius (any closer and the hop between ledges clips the tower) while drones circle. The last ledge is above the crown: hop down onto it. |
+| 80 | Cascade | Downhill sprint | 14 slabs zigzag down 70 m (5 m drops, 3 m gaps, ±3.2 m side to side). Running off each edge at full speed carries you onto the next; a straight line falls. |
 
 Portal notes from building 34/35: a link may lead back into its own zone (the renderer now draws the zone in such
 views and hides the exit's own panel), and keep the space behind each exit portal empty: a view can show what's
@@ -129,3 +134,8 @@ Notes from 71-75: on a beam narrower than the capsule, gusts push you only onto 
 surf ramp) while any strafe input throws you off. Accel zones fire again at every `runScript` call that starts inside
 them, so test gusts in one script, not closed-loop 0.1 s steps. Movers with `mode: once` + a flag make one-shot set
 pieces (a cart ride, a gate that closes behind you); a `flagTrigger` with `value: false` at the bay start rearms them.
+
+Notes from 76-80: on a skate floor, holding W cancels strafe input entirely; release W to strafe. Gravity is strong:
+a 5 m drop carries a runner only ~6 m forward, and air control can't stop an overshoot, so small landing targets
+(2.5-4 m discs) need a run-up timed to within ~0.05 s. Prefer long slabs you can land on at speed. A player can't step
+onto a mover's body even 0.2 m up: set lifts flush in a cutout.

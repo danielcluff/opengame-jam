@@ -25,7 +25,7 @@ function teleporter(id: string, name: string, position: Vec3, target: string, co
 
 // Selector deck: rows of 5 numbered gates, one row per 5 bays.
 entities.push(
-  deck('selector-deck', OX, 0, OZ - 56, 70, 144, dark),
+  deck('selector-deck', OX, 0, OZ - 62, 70, 156, dark),
   { id: 'spawn', type: 'spawn', position: [OX, 0.06, OZ + 10] },
   { id: 'selector-checkpoint', type: 'checkpoint', position: [OX, 1, OZ + 6], size: [16, 4, 10], spawn: 'spawn' },
   { id: 'fall-reset', type: 'killPlane', position: [OX, -60, OZ - 2400], size: [3000, 6000] },
@@ -60,8 +60,8 @@ function bay(number: number, name: string, startY = 0, entryWidth = 14) {
   function add(entity: EntityInput) {
     entities.push({ ...entity, group, id: ref(entity.id), position: at(entity.position ?? [0, 0, 0]) } as EntityInput);
   }
-  function floor(key: string, x: number, top: number, z: number, width: number, length: number, tint = gray, depth = 0.7) {
-    add(deck(key, x, top, z, width, length, tint, depth));
+  function floor(key: string, x: number, top: number, z: number, width: number, length: number, tint = gray, depth = 0.7, extra: Partial<EntityInput> = {}) {
+    add({ ...deck(key, x, top, z, width, length, tint, depth), ...extra } as EntityInput);
   }
   function box(key: string, position: Vec3, size: Vec3, tint = dark, extra: Partial<EntityInput> = {}) {
     add({ id: key, type: 'box', position, size, color: tint, ...extra } as EntityInput);
@@ -1812,6 +1812,125 @@ define(75, 'Tightrope', (b) => {
   b.add({ id: 'abyss', type: 'killPlane', position: [0, -5, -90], size: [60, 200] });
   b.floor('abyss-glow', 0, -6, -90, 60, 200, dark, 0.5);
 }, 59, 6);
+
+// 76 Lift Fight (the elevator ambush: an open lift climbs 60 m in 25 s while drones come at you; fall off and it's gone)
+define(76, 'Lift Fight', (b) => {
+  const up = b.flag('up');
+  // The lift sits flush in a cutout in the yard (no step onto a moving body).
+  b.floor('yard-front', 0, 0, -8.5, 30, 5, gray);
+  b.floor('yard-back', 0, 0, -25.5, 30, 17, gray);
+  b.floor('yard-w', -9.05, 0, -14, 11.9, 6, gray);
+  b.floor('yard-e', 9.05, 0, -14, 11.9, 6, gray);
+  b.floor('lift', 0, 0, -14, 6, 6, orange, 0.3);
+  for (const [i, x, z] of [[0, -2.8, -11.2], [1, 2.8, -11.2], [2, -2.8, -16.8], [3, 2.8, -16.8]] as number[][]) b.box(`lift-post-${i}`, [x, 1.3, z], [0.3, 2, 0.3], steel);
+  b.trigger('lift-trigger', up, [0, 1.3, -14], [5, 2, 5], true);
+  b.mover('lift-climb', ['lift', 'lift-post-0', 'lift-post-1', 'lift-post-2', 'lift-post-3'], [0, 0, -14], [[0, 60, 0]], { mode: 'once', active: up, duration: 25, ease: true });
+  for (let k = 1; k <= 5; k++) {
+    const tint = k % 2 ? b.color : palette[2];
+    b.strip(`shaft-ring-${k}-w`, [-4.5, k * 12, -14], [0.3, 0.3, 9], tint, 1.4);
+    b.strip(`shaft-ring-${k}-e`, [4.5, k * 12, -14], [0.3, 0.3, 9], tint, 1.4);
+    if (k < 5) b.strip(`shaft-ring-${k}-n`, [0, k * 12, -18.5], [9, 0.3, 0.3], tint, 1.4); // the top ring stays open toward the deck
+    b.strip(`shaft-ring-${k}-s`, [0, k * 12, -9.5], [9, 0.3, 0.3], tint, 1.4);
+  }
+  for (const [i, y, x] of [[0, 18, 12], [1, 32, -12], [2, 46, 12]] as number[][]) b.add({ id: `ambush-${i}`, type: 'enemySpawn', enemy: 'drone', position: [x, y, -14], count: 2, radius: 3, activation: 60, respawn: 0, aggro: 60, when: up } as EntityInput);
+  b.floor('top-deck', 0, 60, -21, 10, 8, steel);
+  b.end(0, 60, -30, 10, 10);
+  b.trigger('rearm', up, [0, 1, 6], [10, 2, 8], false);
+});
+
+// 77 Pinball (a skate table: bumpers fling you about; hit all three targets to raise the exit gate)
+define(77, 'Pinball', (b) => {
+  const cz = -31;
+  const hits = ['a', 'b', 'c'].map((k) => b.flag(`target-${k}`));
+  b.floor('table', 0, 0, cz, 30, 50, gray, 0.5, { surface: 'skate' } as Partial<EntityInput>);
+  for (const [k, x0, z0, x1, z1] of [['w', -15.5, cz + 25, -15.5, cz - 25], ['e', 15.5, cz + 25, 15.5, cz - 25]] as [string, number, number, number, number][]) b.wall(`table-${k}`, x0, z0, x1, z1, 0, 3, 1, dark);
+  holedWall(b, 'table-s', 'x', cz + 25.5, -16, 16, 0, 3, [[0, 5, 0, 3]], dark);
+  holedWall(b, 'table-n', 'x', cz - 25.5, -16, 16, 0, 3, [[0, 4, 0, 3]], dark);
+  // Bumpers: a post with a kick zone around it.
+  const bumpers: [number, number, number][] = [[-6, cz + 8, 135], [6, cz + 8, -135], [0, cz - 2, 180], [-8, cz - 12, 60], [8, cz - 12, -60], [0, cz - 18, 0]];
+  bumpers.forEach(([x, z, yaw], i) => {
+    b.add({ id: `bumper-${i}`, type: 'cylinder', position: [x, 0.75, z], radius: 1.2, height: 1.5, color: hot, glow: 0.6 } as EntityInput);
+    b.add({ id: `bumper-${i}-kick`, type: 'accelZone', position: [x, 1, z], rotation: [0, yaw, 0], size: [5, 2, 5], speed: 18, color: hot });
+  });
+  // Targets on the walls: flung into one, it lights.
+  const targets: [number, number][] = [[-14.6, cz - 4], [14.6, cz - 4], [-14.6, cz - 20]];
+  targets.forEach(([x, z], i) => {
+    b.box(`target-${i}`, [x, 1.5, z], [0.3, 2, 3], palette[i], { glow: 1.2, solid: false } as Partial<EntityInput>);
+    b.trigger(`target-${i}-hit`, hits[i], [x + (x > 0 ? -0.8 : 0.8), 1.5, z], [1.6, 3, 3.4], true);
+    b.trigger(`target-${i}-rearm`, hits[i], [0, 1, 6], [10, 2, 8], false);
+  });
+  b.box('exit-gate', [0, 1.5, cz - 25.5], [4.2, 3, 1.2], hot);
+  b.mover('exit-gate-rise', ['exit-gate'], [0, 1.5, cz - 25.5], [[0, 3.2, 0]], { mode: 'once', active: hits.join(' '), duration: 1, ease: true });
+  b.floor('apron', 0, 0, -6.5, 6, 1);
+  b.floor('out-hall', 0, 0, cz - 31, 5, 10);
+  b.end(0, 0, cz - 41, 10, 10);
+});
+
+// 78 Bullet Train (a 30 m/s skate slalom: one open lane per gate, then a ramp over a chasm that needs the speed)
+define(78, 'Bullet Train', (b) => {
+  b.floor('tube', 0, 0, -146, 12, 280, gray, 0.5, { surface: 'skate' } as Partial<EntityInput>);
+  b.wall('tube-w', -6.5, -6, -6.5, -286, 0, 5, 1, dark);
+  b.wall('tube-e', 6.5, -6, 6.5, -286, 0, 5, 1, dark);
+  b.add({ id: 'launch', type: 'accelZone', position: [0, 1, -18], size: [12, 2, 8], speed: 30, color: b.color });
+  const gates: number[] = [1, 0, 2, 1, 0];
+  gates.forEach((open, g) => {
+    const z = -70 - g * 40;
+    for (let lane = 0; lane < 3; lane++) {
+      if (lane === open) {
+        b.strip(`gate-${g}-open`, [(lane - 1) * 4, 0.03, z + 12], [3.6, 0.04, 6], b.color, 2);
+        continue;
+      }
+      b.box(`gate-${g}-block-${lane}`, [(lane - 1) * 4, 2, z], [4, 4, 1.5], hot);
+    }
+  });
+  ramp(b, 'kicker', 0, 0, -276, 4, -296, 12, gray, { surface: 'skate' } as Partial<EntityInput>);
+  b.floor('landing', 0, -4, -354, 16, 72, gray);
+  b.end(0, -4, -395, 12, 10);
+  b.add({ id: 'chasm', type: 'killPlane', position: [0, -20, -307], size: [40, 22] });
+  b.floor('chasm-glow', 0, -21, -307, 40, 22, dark, 0.5);
+});
+
+// 79 Spire (pad by pad around a 100 m tower, drones circling; a slip drops you back to the yard)
+define(79, 'Spire', (b) => {
+  const cz = -40;
+  b.floor('yard', 0, 0, -38, 44, 64, gray);
+  b.add({ id: 'tower', type: 'cylinder', position: [0, 45, cz], radius: 6, height: 90, color: dark });
+  for (let k = 1; k <= 7; k++) b.add({ id: `tower-band-${k}`, type: 'cylinder', position: [0, k * 12, cz], radius: 6.05, height: 0.3, color: k % 2 ? b.color : palette[2], glow: 1.2, solid: false } as EntityInput);
+  const ledges: Vec3[] = [];
+  for (let k = 0; k < 8; k++) {
+    const a = (k * Math.PI) / 2 + Math.PI / 2;
+    ledges.push([Math.cos(a) * 11, 12 + k * 12, cz + Math.sin(a) * 11]);
+  }
+  b.add({ id: 'pad-start', type: 'jumpPad', position: [0, 0.04, -14], radius: 1.2, target: b.at([ledges[0][0], ledges[0][1] + 0.06, ledges[0][2]]), apex: 3, guided: true, color: b.color });
+  ledges.forEach(([x, y, z], k) => {
+    b.floor(`ledge-${k}`, x, y, z, 4, 4, steel, 0.6);
+    const last = k + 1 === ledges.length;
+    const next: Vec3 = last ? [0, 90, cz] : ledges[k + 1]; // the last ledge is above the crown: hop down onto it
+    b.add({ id: `pad-${k}`, type: 'jumpPad', position: [x, y + 0.04, z], radius: 1.1, target: b.at([next[0], next[1] + 0.06, next[2]]), apex: last ? 2 : 3, guided: true, color: k % 2 ? b.color : palette[2] });
+  });
+  b.add({ id: 'crown', type: 'cylinder', position: [0, 89.75, cz], radius: 7, height: 0.5, color: steel });
+  b.add(teleporter('finish', 'Return to selector', [0, 90, cz], 'selector-return', white, 0, 3));
+  for (const [i, y] of [[0, 30], [1, 55], [2, 80]] as number[][]) b.add({ id: `circlers-${i}`, type: 'enemySpawn', enemy: 'drone', position: [0, y, cz], count: 2, radius: 14, activation: 40, respawn: 20, aggro: 30 } as EntityInput);
+});
+
+// 80 Cascade (a downhill sprint: 14 slabs zigzagging 70 m down a cliff; run off each edge at full speed, steer to the next)
+define(80, 'Cascade', (b) => {
+  const n = 14;
+  const step = 11; // slab start to slab start: 8 m slab + 3 m gap (running off an edge carries ~6 m over a 5 m drop)
+  b.floor('brink', 0, 75, -9, 6, 6, steel);
+  for (let i = 0; i < n; i++) {
+    const x = i % 2 ? 3.2 : -3.2; // no straight line: a straight run is on the edge of every slab
+    const y = 70 - i * 5;
+    const z = -16 - i * step;
+    b.floor(`slab-${i}`, x, y, z, 6, 8, i % 2 ? steel : gray, 1);
+    b.strip(`slab-${i}-lip`, [x, y + 0.02, z - 3.8], [6, 0.04, 0.3], b.color, 2);
+  }
+  const zEnd = -16 - n * step;
+  b.floor('base', 0, 0, zEnd - 4, 16, 24, gray);
+  b.end(0, 0, zEnd - 21, 10, 10);
+  b.add({ id: 'abyss', type: 'killPlane', position: [0, -12, zEnd / 2], size: [60, -zEnd + 40] });
+  b.floor('abyss-glow', 0, -13, zEnd / 2, 60, -zEnd + 40, dark, 0.5);
+}, 75, 6);
 
 for (const [number, name, build, startY, entryWidth] of bays) build(bay(number, name, startY, entryWidth));
 

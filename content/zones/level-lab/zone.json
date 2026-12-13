@@ -19,8 +19,8 @@
     {
       "id": "selector-deck",
       "type": "box",
-      "position": [2000, -0.35, -56],
-      "size": [70, 0.7, 144],
+      "position": [2000, -0.35, -62],
+      "size": [70, 0.7, 156],
       "color": "#4b4f60"
     },
     {
@@ -24851,6 +24851,2222 @@
       "type": "box",
       "position": [2520, -6.25, -3390],
       "size": [60, 0.5, 200],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "select-76",
+      "name": "76 Lift Fight",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [1976, 0, -129],
+      "target": "76-entry",
+      "color": "#9dff5c"
+    },
+    {
+      "id": "number-76-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.49, 0.022, -126.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-76-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.85, 0.022, -126.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-76-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.85, 0.022, -125.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-76-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.51, 0.022, -126.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-76-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.87, 0.022, -125.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-76-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.51, 0.022, -125.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-76-1-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.15, 0.022, -125.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-76-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.15, 0.022, -126.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-76-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.51, 0.022, -126],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "76-start-deck",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1480, -0.35, -3596],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "76-entry",
+      "name": "76 Lift Fight",
+      "group": "76 Lift Fight",
+      "type": "teleporter",
+      "position": [1480, 0, -3594],
+      "color": "#9dff5c"
+    },
+    {
+      "id": "76-leave",
+      "name": "Leave bay",
+      "group": "76 Lift Fight",
+      "type": "teleporter",
+      "position": [1480, 0, -3589],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "76-retry",
+      "group": "76 Lift Fight",
+      "type": "checkpointSpawn",
+      "position": [1480, 0.06, -3594]
+    },
+    {
+      "id": "76-checkpoint",
+      "group": "76 Lift Fight",
+      "type": "checkpoint",
+      "position": [1480, 1, -3595],
+      "spawn": "76-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "76-yard-front",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1480, -0.35, -3608.5],
+      "size": [30, 0.7, 5],
+      "color": "#747888"
+    },
+    {
+      "id": "76-yard-back",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1480, -0.35, -3625.5],
+      "size": [30, 0.7, 17],
+      "color": "#747888"
+    },
+    {
+      "id": "76-yard-w",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1470.95, -0.35, -3614],
+      "size": [11.9, 0.7, 6],
+      "color": "#747888"
+    },
+    {
+      "id": "76-yard-e",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1489.05, -0.35, -3614],
+      "size": [11.9, 0.7, 6],
+      "color": "#747888"
+    },
+    {
+      "id": "76-lift",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1480, -0.15, -3614],
+      "size": [6, 0.3, 6],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "76-lift-post-0",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1477.2, 1.3, -3611.2],
+      "size": [0.3, 2, 0.3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "76-lift-post-1",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1482.8, 1.3, -3611.2],
+      "size": [0.3, 2, 0.3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "76-lift-post-2",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1477.2, 1.3, -3616.8],
+      "size": [0.3, 2, 0.3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "76-lift-post-3",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1482.8, 1.3, -3616.8],
+      "size": [0.3, 2, 0.3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "76-lift-trigger",
+      "group": "76 Lift Fight",
+      "type": "flagTrigger",
+      "position": [1480, 1.3, -3614],
+      "flag": "lab76-up",
+      "size": [5, 2, 5]
+    },
+    {
+      "id": "76-lift-climb",
+      "group": "76 Lift Fight",
+      "type": "mover",
+      "position": [1480, 0, -3614],
+      "targets": [
+        "76-lift",
+        "76-lift-post-0",
+        "76-lift-post-1",
+        "76-lift-post-2",
+        "76-lift-post-3"
+      ],
+      "path": [
+        [0, 60, 0]
+      ],
+      "mode": "once",
+      "duration": 25,
+      "active": "lab76-up"
+    },
+    {
+      "id": "76-shaft-ring-1-w",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1475.5, 12, -3614],
+      "size": [0.3, 0.3, 9],
+      "color": "#9dff5c",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "76-shaft-ring-1-e",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1484.5, 12, -3614],
+      "size": [0.3, 0.3, 9],
+      "color": "#9dff5c",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "76-shaft-ring-1-n",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1480, 12, -3618.5],
+      "size": [9, 0.3, 0.3],
+      "color": "#9dff5c",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "76-shaft-ring-1-s",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1480, 12, -3609.5],
+      "size": [9, 0.3, 0.3],
+      "color": "#9dff5c",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "76-shaft-ring-2-w",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1475.5, 24, -3614],
+      "size": [0.3, 0.3, 9],
+      "color": "#ffb347",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "76-shaft-ring-2-e",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1484.5, 24, -3614],
+      "size": [0.3, 0.3, 9],
+      "color": "#ffb347",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "76-shaft-ring-2-n",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1480, 24, -3618.5],
+      "size": [9, 0.3, 0.3],
+      "color": "#ffb347",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "76-shaft-ring-2-s",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1480, 24, -3609.5],
+      "size": [9, 0.3, 0.3],
+      "color": "#ffb347",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "76-shaft-ring-3-w",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1475.5, 36, -3614],
+      "size": [0.3, 0.3, 9],
+      "color": "#9dff5c",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "76-shaft-ring-3-e",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1484.5, 36, -3614],
+      "size": [0.3, 0.3, 9],
+      "color": "#9dff5c",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "76-shaft-ring-3-n",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1480, 36, -3618.5],
+      "size": [9, 0.3, 0.3],
+      "color": "#9dff5c",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "76-shaft-ring-3-s",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1480, 36, -3609.5],
+      "size": [9, 0.3, 0.3],
+      "color": "#9dff5c",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "76-shaft-ring-4-w",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1475.5, 48, -3614],
+      "size": [0.3, 0.3, 9],
+      "color": "#ffb347",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "76-shaft-ring-4-e",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1484.5, 48, -3614],
+      "size": [0.3, 0.3, 9],
+      "color": "#ffb347",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "76-shaft-ring-4-n",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1480, 48, -3618.5],
+      "size": [9, 0.3, 0.3],
+      "color": "#ffb347",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "76-shaft-ring-4-s",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1480, 48, -3609.5],
+      "size": [9, 0.3, 0.3],
+      "color": "#ffb347",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "76-shaft-ring-5-w",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1475.5, 60, -3614],
+      "size": [0.3, 0.3, 9],
+      "color": "#9dff5c",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "76-shaft-ring-5-e",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1484.5, 60, -3614],
+      "size": [0.3, 0.3, 9],
+      "color": "#9dff5c",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "76-shaft-ring-5-s",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1480, 60, -3609.5],
+      "size": [9, 0.3, 0.3],
+      "color": "#9dff5c",
+      "glow": 1.4,
+      "solid": false
+    },
+    {
+      "id": "76-ambush-0",
+      "group": "76 Lift Fight",
+      "type": "enemySpawn",
+      "position": [1492, 18, -3614],
+      "when": "lab76-up",
+      "enemy": "drone",
+      "count": 2,
+      "radius": 3,
+      "activation": 60,
+      "respawn": 0,
+      "aggro": 60
+    },
+    {
+      "id": "76-ambush-1",
+      "group": "76 Lift Fight",
+      "type": "enemySpawn",
+      "position": [1468, 32, -3614],
+      "when": "lab76-up",
+      "enemy": "drone",
+      "count": 2,
+      "radius": 3,
+      "activation": 60,
+      "respawn": 0,
+      "aggro": 60
+    },
+    {
+      "id": "76-ambush-2",
+      "group": "76 Lift Fight",
+      "type": "enemySpawn",
+      "position": [1492, 46, -3614],
+      "when": "lab76-up",
+      "enemy": "drone",
+      "count": 2,
+      "radius": 3,
+      "activation": 60,
+      "respawn": 0,
+      "aggro": 60
+    },
+    {
+      "id": "76-top-deck",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1480, 59.65, -3621],
+      "size": [10, 0.7, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "76-runout",
+      "group": "76 Lift Fight",
+      "type": "box",
+      "position": [1480, 59.65, -3630],
+      "size": [10, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "76-finish",
+      "name": "Return to selector",
+      "group": "76 Lift Fight",
+      "type": "teleporter",
+      "position": [1480, 60, -3632.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "76-rearm",
+      "group": "76 Lift Fight",
+      "type": "flagTrigger",
+      "position": [1480, 1, -3594],
+      "flag": "lab76-up",
+      "value": false,
+      "size": [10, 2, 8]
+    },
+    {
+      "id": "select-77",
+      "name": "77 Pinball",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [1988, 0, -129],
+      "target": "77-entry",
+      "color": "#9dff5c"
+    },
+    {
+      "id": "number-77-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.49, 0.022, -126.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-77-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.85, 0.022, -126.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-77-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.85, 0.022, -125.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-77-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.51, 0.022, -126.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-77-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.87, 0.022, -126.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-77-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.87, 0.022, -125.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "77-start-deck",
+      "group": "77 Pinball",
+      "type": "box",
+      "position": [1740, -0.35, -3596],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "77-entry",
+      "name": "77 Pinball",
+      "group": "77 Pinball",
+      "type": "teleporter",
+      "position": [1740, 0, -3594],
+      "color": "#9dff5c"
+    },
+    {
+      "id": "77-leave",
+      "name": "Leave bay",
+      "group": "77 Pinball",
+      "type": "teleporter",
+      "position": [1740, 0, -3589],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "77-retry",
+      "group": "77 Pinball",
+      "type": "checkpointSpawn",
+      "position": [1740, 0.06, -3594]
+    },
+    {
+      "id": "77-checkpoint",
+      "group": "77 Pinball",
+      "type": "checkpoint",
+      "position": [1740, 1, -3595],
+      "spawn": "77-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "77-table",
+      "group": "77 Pinball",
+      "type": "box",
+      "position": [1740, -0.25, -3631],
+      "size": [30, 0.5, 50],
+      "color": "#747888",
+      "surface": "skate"
+    },
+    {
+      "id": "77-table-w",
+      "group": "77 Pinball",
+      "type": "box",
+      "position": [1724.5, 1.5, -3631],
+      "size": [1, 3, 50],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "77-table-e",
+      "group": "77 Pinball",
+      "type": "box",
+      "position": [1755.5, 1.5, -3631],
+      "size": [1, 3, 50],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "77-table-s-span-0",
+      "group": "77 Pinball",
+      "type": "box",
+      "position": [1730.75, 1.5, -3605.5],
+      "size": [13.5, 3, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "77-table-s-span-end",
+      "group": "77 Pinball",
+      "type": "box",
+      "position": [1749.25, 1.5, -3605.5],
+      "size": [13.5, 3, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "77-table-n-span-0",
+      "group": "77 Pinball",
+      "type": "box",
+      "position": [1731, 1.5, -3656.5],
+      "size": [14, 3, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "77-table-n-span-end",
+      "group": "77 Pinball",
+      "type": "box",
+      "position": [1749, 1.5, -3656.5],
+      "size": [14, 3, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "77-bumper-0",
+      "group": "77 Pinball",
+      "type": "cylinder",
+      "position": [1734, 0.75, -3623],
+      "radius": 1.2,
+      "height": 1.5,
+      "color": "#ff3355",
+      "glow": 0.6
+    },
+    {
+      "id": "77-bumper-0-kick",
+      "group": "77 Pinball",
+      "type": "accelZone",
+      "position": [1734, 1, -3623],
+      "rotation": [0, 135, 0],
+      "size": [5, 2, 5],
+      "speed": 18,
+      "color": "#ff3355"
+    },
+    {
+      "id": "77-bumper-1",
+      "group": "77 Pinball",
+      "type": "cylinder",
+      "position": [1746, 0.75, -3623],
+      "radius": 1.2,
+      "height": 1.5,
+      "color": "#ff3355",
+      "glow": 0.6
+    },
+    {
+      "id": "77-bumper-1-kick",
+      "group": "77 Pinball",
+      "type": "accelZone",
+      "position": [1746, 1, -3623],
+      "rotation": [0, -135, 0],
+      "size": [5, 2, 5],
+      "speed": 18,
+      "color": "#ff3355"
+    },
+    {
+      "id": "77-bumper-2",
+      "group": "77 Pinball",
+      "type": "cylinder",
+      "position": [1740, 0.75, -3633],
+      "radius": 1.2,
+      "height": 1.5,
+      "color": "#ff3355",
+      "glow": 0.6
+    },
+    {
+      "id": "77-bumper-2-kick",
+      "group": "77 Pinball",
+      "type": "accelZone",
+      "position": [1740, 1, -3633],
+      "rotation": [0, 180, 0],
+      "size": [5, 2, 5],
+      "speed": 18,
+      "color": "#ff3355"
+    },
+    {
+      "id": "77-bumper-3",
+      "group": "77 Pinball",
+      "type": "cylinder",
+      "position": [1732, 0.75, -3643],
+      "radius": 1.2,
+      "height": 1.5,
+      "color": "#ff3355",
+      "glow": 0.6
+    },
+    {
+      "id": "77-bumper-3-kick",
+      "group": "77 Pinball",
+      "type": "accelZone",
+      "position": [1732, 1, -3643],
+      "rotation": [0, 60, 0],
+      "size": [5, 2, 5],
+      "speed": 18,
+      "color": "#ff3355"
+    },
+    {
+      "id": "77-bumper-4",
+      "group": "77 Pinball",
+      "type": "cylinder",
+      "position": [1748, 0.75, -3643],
+      "radius": 1.2,
+      "height": 1.5,
+      "color": "#ff3355",
+      "glow": 0.6
+    },
+    {
+      "id": "77-bumper-4-kick",
+      "group": "77 Pinball",
+      "type": "accelZone",
+      "position": [1748, 1, -3643],
+      "rotation": [0, -60, 0],
+      "size": [5, 2, 5],
+      "speed": 18,
+      "color": "#ff3355"
+    },
+    {
+      "id": "77-bumper-5",
+      "group": "77 Pinball",
+      "type": "cylinder",
+      "position": [1740, 0.75, -3649],
+      "radius": 1.2,
+      "height": 1.5,
+      "color": "#ff3355",
+      "glow": 0.6
+    },
+    {
+      "id": "77-bumper-5-kick",
+      "group": "77 Pinball",
+      "type": "accelZone",
+      "position": [1740, 1, -3649],
+      "size": [5, 2, 5],
+      "speed": 18,
+      "color": "#ff3355"
+    },
+    {
+      "id": "77-target-0",
+      "group": "77 Pinball",
+      "type": "box",
+      "position": [1725.4, 1.5, -3635],
+      "size": [0.3, 2, 3],
+      "color": "#3fe0ff",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "77-target-0-hit",
+      "group": "77 Pinball",
+      "type": "flagTrigger",
+      "position": [1726.2, 1.5, -3635],
+      "flag": "lab77-target-a",
+      "size": [1.6, 3, 3.4]
+    },
+    {
+      "id": "77-target-0-rearm",
+      "group": "77 Pinball",
+      "type": "flagTrigger",
+      "position": [1740, 1, -3594],
+      "flag": "lab77-target-a",
+      "value": false,
+      "size": [10, 2, 8]
+    },
+    {
+      "id": "77-target-1",
+      "group": "77 Pinball",
+      "type": "box",
+      "position": [1754.6, 1.5, -3635],
+      "size": [0.3, 2, 3],
+      "color": "#ff4fd8",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "77-target-1-hit",
+      "group": "77 Pinball",
+      "type": "flagTrigger",
+      "position": [1753.8, 1.5, -3635],
+      "flag": "lab77-target-b",
+      "size": [1.6, 3, 3.4]
+    },
+    {
+      "id": "77-target-1-rearm",
+      "group": "77 Pinball",
+      "type": "flagTrigger",
+      "position": [1740, 1, -3594],
+      "flag": "lab77-target-b",
+      "value": false,
+      "size": [10, 2, 8]
+    },
+    {
+      "id": "77-target-2",
+      "group": "77 Pinball",
+      "type": "box",
+      "position": [1725.4, 1.5, -3651],
+      "size": [0.3, 2, 3],
+      "color": "#ffb347",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "77-target-2-hit",
+      "group": "77 Pinball",
+      "type": "flagTrigger",
+      "position": [1726.2, 1.5, -3651],
+      "flag": "lab77-target-c",
+      "size": [1.6, 3, 3.4]
+    },
+    {
+      "id": "77-target-2-rearm",
+      "group": "77 Pinball",
+      "type": "flagTrigger",
+      "position": [1740, 1, -3594],
+      "flag": "lab77-target-c",
+      "value": false,
+      "size": [10, 2, 8]
+    },
+    {
+      "id": "77-exit-gate",
+      "group": "77 Pinball",
+      "type": "box",
+      "position": [1740, 1.5, -3656.5],
+      "size": [4.2, 3, 1.2],
+      "color": "#ff3355"
+    },
+    {
+      "id": "77-exit-gate-rise",
+      "group": "77 Pinball",
+      "type": "mover",
+      "position": [1740, 1.5, -3656.5],
+      "targets": [
+        "77-exit-gate"
+      ],
+      "path": [
+        [0, 3.2, 0]
+      ],
+      "mode": "once",
+      "duration": 1,
+      "active": "lab77-target-a lab77-target-b lab77-target-c"
+    },
+    {
+      "id": "77-apron",
+      "group": "77 Pinball",
+      "type": "box",
+      "position": [1740, -0.35, -3606.5],
+      "size": [6, 0.7, 1],
+      "color": "#747888"
+    },
+    {
+      "id": "77-out-hall",
+      "group": "77 Pinball",
+      "type": "box",
+      "position": [1740, -0.35, -3662],
+      "size": [5, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "77-runout",
+      "group": "77 Pinball",
+      "type": "box",
+      "position": [1740, -0.35, -3672],
+      "size": [10, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "77-finish",
+      "name": "Return to selector",
+      "group": "77 Pinball",
+      "type": "teleporter",
+      "position": [1740, 0, -3674.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-78",
+      "name": "78 Bullet Train",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2000, 0, -129],
+      "target": "78-entry",
+      "color": "#9dff5c"
+    },
+    {
+      "id": "number-78-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.49, 0.022, -126.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-78-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.85, 0.022, -126.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-78-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.85, 0.022, -125.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-78-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -126.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-78-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.87, 0.022, -126.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-78-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.87, 0.022, -125.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-78-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -125.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-78-1-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.15, 0.022, -125.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-78-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.15, 0.022, -126.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-78-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -126],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "78-start-deck",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [2000, -0.35, -3596],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "78-entry",
+      "name": "78 Bullet Train",
+      "group": "78 Bullet Train",
+      "type": "teleporter",
+      "position": [2000, 0, -3594],
+      "color": "#9dff5c"
+    },
+    {
+      "id": "78-leave",
+      "name": "Leave bay",
+      "group": "78 Bullet Train",
+      "type": "teleporter",
+      "position": [2000, 0, -3589],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "78-retry",
+      "group": "78 Bullet Train",
+      "type": "checkpointSpawn",
+      "position": [2000, 0.06, -3594]
+    },
+    {
+      "id": "78-checkpoint",
+      "group": "78 Bullet Train",
+      "type": "checkpoint",
+      "position": [2000, 1, -3595],
+      "spawn": "78-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "78-tube",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [2000, -0.25, -3746],
+      "size": [12, 0.5, 280],
+      "color": "#747888",
+      "surface": "skate"
+    },
+    {
+      "id": "78-tube-w",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [1993.5, 2.5, -3746],
+      "size": [1, 5, 280],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "78-tube-e",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [2006.5, 2.5, -3746],
+      "size": [1, 5, 280],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "78-launch",
+      "group": "78 Bullet Train",
+      "type": "accelZone",
+      "position": [2000, 1, -3618],
+      "size": [12, 2, 8],
+      "speed": 30,
+      "color": "#9dff5c"
+    },
+    {
+      "id": "78-gate-0-block-0",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [1996, 2, -3670],
+      "size": [4, 4, 1.5],
+      "color": "#ff3355"
+    },
+    {
+      "id": "78-gate-0-open",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [2000, 0.03, -3658],
+      "size": [3.6, 0.04, 6],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "78-gate-0-block-2",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [2004, 2, -3670],
+      "size": [4, 4, 1.5],
+      "color": "#ff3355"
+    },
+    {
+      "id": "78-gate-1-open",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [1996, 0.03, -3698],
+      "size": [3.6, 0.04, 6],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "78-gate-1-block-1",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [2000, 2, -3710],
+      "size": [4, 4, 1.5],
+      "color": "#ff3355"
+    },
+    {
+      "id": "78-gate-1-block-2",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [2004, 2, -3710],
+      "size": [4, 4, 1.5],
+      "color": "#ff3355"
+    },
+    {
+      "id": "78-gate-2-block-0",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [1996, 2, -3750],
+      "size": [4, 4, 1.5],
+      "color": "#ff3355"
+    },
+    {
+      "id": "78-gate-2-block-1",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [2000, 2, -3750],
+      "size": [4, 4, 1.5],
+      "color": "#ff3355"
+    },
+    {
+      "id": "78-gate-2-open",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [2004, 0.03, -3738],
+      "size": [3.6, 0.04, 6],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "78-gate-3-block-0",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [1996, 2, -3790],
+      "size": [4, 4, 1.5],
+      "color": "#ff3355"
+    },
+    {
+      "id": "78-gate-3-open",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [2000, 0.03, -3778],
+      "size": [3.6, 0.04, 6],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "78-gate-3-block-2",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [2004, 2, -3790],
+      "size": [4, 4, 1.5],
+      "color": "#ff3355"
+    },
+    {
+      "id": "78-gate-4-open",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [1996, 0.03, -3818],
+      "size": [3.6, 0.04, 6],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "78-gate-4-block-1",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [2000, 2, -3830],
+      "size": [4, 4, 1.5],
+      "color": "#ff3355"
+    },
+    {
+      "id": "78-gate-4-block-2",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [2004, 2, -3830],
+      "size": [4, 4, 1.5],
+      "color": "#ff3355"
+    },
+    {
+      "id": "78-kicker",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [2000, 1.705825797292724, -3886.0588348405413],
+      "rotation": [11.309932474020213, 0, 0],
+      "size": [12, 0.6, 20.39607805437114],
+      "color": "#747888",
+      "surface": "skate"
+    },
+    {
+      "id": "78-landing",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [2000, -4.35, -3954],
+      "size": [16, 0.7, 72],
+      "color": "#747888"
+    },
+    {
+      "id": "78-runout",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [2000, -4.35, -3995],
+      "size": [12, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "78-finish",
+      "name": "Return to selector",
+      "group": "78 Bullet Train",
+      "type": "teleporter",
+      "position": [2000, -4, -3997.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "78-chasm",
+      "group": "78 Bullet Train",
+      "type": "killPlane",
+      "position": [2000, -20, -3907],
+      "size": [40, 22]
+    },
+    {
+      "id": "78-chasm-glow",
+      "group": "78 Bullet Train",
+      "type": "box",
+      "position": [2000, -21.25, -3907],
+      "size": [40, 0.5, 22],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "select-79",
+      "name": "79 Spire",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2012, 0, -129],
+      "target": "79-entry",
+      "color": "#9dff5c"
+    },
+    {
+      "id": "number-79-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.49, 0.022, -126.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-79-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.85, 0.022, -126.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-79-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.85, 0.022, -125.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-79-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.51, 0.022, -126.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-79-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.87, 0.022, -126.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-79-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.87, 0.022, -125.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-79-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.51, 0.022, -125.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-79-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.15, 0.022, -126.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-79-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.51, 0.022, -126],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "79-start-deck",
+      "group": "79 Spire",
+      "type": "box",
+      "position": [2260, -0.35, -3596],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "79-entry",
+      "name": "79 Spire",
+      "group": "79 Spire",
+      "type": "teleporter",
+      "position": [2260, 0, -3594],
+      "color": "#9dff5c"
+    },
+    {
+      "id": "79-leave",
+      "name": "Leave bay",
+      "group": "79 Spire",
+      "type": "teleporter",
+      "position": [2260, 0, -3589],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "79-retry",
+      "group": "79 Spire",
+      "type": "checkpointSpawn",
+      "position": [2260, 0.06, -3594]
+    },
+    {
+      "id": "79-checkpoint",
+      "group": "79 Spire",
+      "type": "checkpoint",
+      "position": [2260, 1, -3595],
+      "spawn": "79-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "79-yard",
+      "group": "79 Spire",
+      "type": "box",
+      "position": [2260, -0.35, -3638],
+      "size": [44, 0.7, 64],
+      "color": "#747888"
+    },
+    {
+      "id": "79-tower",
+      "group": "79 Spire",
+      "type": "cylinder",
+      "position": [2260, 45, -3640],
+      "radius": 6,
+      "height": 90,
+      "color": "#4b4f60"
+    },
+    {
+      "id": "79-tower-band-1",
+      "group": "79 Spire",
+      "type": "cylinder",
+      "position": [2260, 12, -3640],
+      "radius": 6.05,
+      "height": 0.3,
+      "color": "#9dff5c",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "79-tower-band-2",
+      "group": "79 Spire",
+      "type": "cylinder",
+      "position": [2260, 24, -3640],
+      "radius": 6.05,
+      "height": 0.3,
+      "color": "#ffb347",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "79-tower-band-3",
+      "group": "79 Spire",
+      "type": "cylinder",
+      "position": [2260, 36, -3640],
+      "radius": 6.05,
+      "height": 0.3,
+      "color": "#9dff5c",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "79-tower-band-4",
+      "group": "79 Spire",
+      "type": "cylinder",
+      "position": [2260, 48, -3640],
+      "radius": 6.05,
+      "height": 0.3,
+      "color": "#ffb347",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "79-tower-band-5",
+      "group": "79 Spire",
+      "type": "cylinder",
+      "position": [2260, 60, -3640],
+      "radius": 6.05,
+      "height": 0.3,
+      "color": "#9dff5c",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "79-tower-band-6",
+      "group": "79 Spire",
+      "type": "cylinder",
+      "position": [2260, 72, -3640],
+      "radius": 6.05,
+      "height": 0.3,
+      "color": "#ffb347",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "79-tower-band-7",
+      "group": "79 Spire",
+      "type": "cylinder",
+      "position": [2260, 84, -3640],
+      "radius": 6.05,
+      "height": 0.3,
+      "color": "#9dff5c",
+      "glow": 1.2,
+      "solid": false
+    },
+    {
+      "id": "79-pad-start",
+      "group": "79 Spire",
+      "type": "jumpPad",
+      "position": [2260, 0.04, -3614],
+      "radius": 1.2,
+      "target": [2260, 12.06, -3629],
+      "apex": 3,
+      "guided": true,
+      "color": "#9dff5c"
+    },
+    {
+      "id": "79-ledge-0",
+      "group": "79 Spire",
+      "type": "box",
+      "position": [2260, 11.7, -3629],
+      "size": [4, 0.6, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "79-pad-0",
+      "group": "79 Spire",
+      "type": "jumpPad",
+      "position": [2260, 12.04, -3629],
+      "radius": 1.1,
+      "target": [2249, 24.06, -3640],
+      "apex": 3,
+      "guided": true,
+      "color": "#ffb347"
+    },
+    {
+      "id": "79-ledge-1",
+      "group": "79 Spire",
+      "type": "box",
+      "position": [2249, 23.7, -3640],
+      "size": [4, 0.6, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "79-pad-1",
+      "group": "79 Spire",
+      "type": "jumpPad",
+      "position": [2249, 24.04, -3640],
+      "radius": 1.1,
+      "target": [2260, 36.06, -3651],
+      "apex": 3,
+      "guided": true,
+      "color": "#9dff5c"
+    },
+    {
+      "id": "79-ledge-2",
+      "group": "79 Spire",
+      "type": "box",
+      "position": [2260, 35.7, -3651],
+      "size": [4, 0.6, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "79-pad-2",
+      "group": "79 Spire",
+      "type": "jumpPad",
+      "position": [2260, 36.04, -3651],
+      "radius": 1.1,
+      "target": [2271, 48.06, -3640],
+      "apex": 3,
+      "guided": true,
+      "color": "#ffb347"
+    },
+    {
+      "id": "79-ledge-3",
+      "group": "79 Spire",
+      "type": "box",
+      "position": [2271, 47.7, -3640],
+      "size": [4, 0.6, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "79-pad-3",
+      "group": "79 Spire",
+      "type": "jumpPad",
+      "position": [2271, 48.04, -3640],
+      "radius": 1.1,
+      "target": [2260, 60.06, -3629],
+      "apex": 3,
+      "guided": true,
+      "color": "#9dff5c"
+    },
+    {
+      "id": "79-ledge-4",
+      "group": "79 Spire",
+      "type": "box",
+      "position": [2260, 59.7, -3629],
+      "size": [4, 0.6, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "79-pad-4",
+      "group": "79 Spire",
+      "type": "jumpPad",
+      "position": [2260, 60.04, -3629],
+      "radius": 1.1,
+      "target": [2249, 72.06, -3640],
+      "apex": 3,
+      "guided": true,
+      "color": "#ffb347"
+    },
+    {
+      "id": "79-ledge-5",
+      "group": "79 Spire",
+      "type": "box",
+      "position": [2249, 71.7, -3640],
+      "size": [4, 0.6, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "79-pad-5",
+      "group": "79 Spire",
+      "type": "jumpPad",
+      "position": [2249, 72.04, -3640],
+      "radius": 1.1,
+      "target": [2260, 84.06, -3651],
+      "apex": 3,
+      "guided": true,
+      "color": "#9dff5c"
+    },
+    {
+      "id": "79-ledge-6",
+      "group": "79 Spire",
+      "type": "box",
+      "position": [2260, 83.7, -3651],
+      "size": [4, 0.6, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "79-pad-6",
+      "group": "79 Spire",
+      "type": "jumpPad",
+      "position": [2260, 84.04, -3651],
+      "radius": 1.1,
+      "target": [2271, 96.06, -3640],
+      "apex": 3,
+      "guided": true,
+      "color": "#ffb347"
+    },
+    {
+      "id": "79-ledge-7",
+      "group": "79 Spire",
+      "type": "box",
+      "position": [2271, 95.7, -3640],
+      "size": [4, 0.6, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "79-pad-7",
+      "group": "79 Spire",
+      "type": "jumpPad",
+      "position": [2271, 96.04, -3640],
+      "radius": 1.1,
+      "target": [2260, 90.06, -3640],
+      "apex": 2,
+      "guided": true,
+      "color": "#9dff5c"
+    },
+    {
+      "id": "79-crown",
+      "group": "79 Spire",
+      "type": "cylinder",
+      "position": [2260, 89.75, -3640],
+      "radius": 7,
+      "height": 0.5,
+      "color": "#5d6478"
+    },
+    {
+      "id": "79-finish",
+      "name": "Return to selector",
+      "group": "79 Spire",
+      "type": "teleporter",
+      "position": [2260, 90, -3640],
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "79-circlers-0",
+      "group": "79 Spire",
+      "type": "enemySpawn",
+      "position": [2260, 30, -3640],
+      "enemy": "drone",
+      "count": 2,
+      "radius": 14,
+      "activation": 40,
+      "aggro": 30
+    },
+    {
+      "id": "79-circlers-1",
+      "group": "79 Spire",
+      "type": "enemySpawn",
+      "position": [2260, 55, -3640],
+      "enemy": "drone",
+      "count": 2,
+      "radius": 14,
+      "activation": 40,
+      "aggro": 30
+    },
+    {
+      "id": "79-circlers-2",
+      "group": "79 Spire",
+      "type": "enemySpawn",
+      "position": [2260, 80, -3640],
+      "enemy": "drone",
+      "count": 2,
+      "radius": 14,
+      "activation": 40,
+      "aggro": 30
+    },
+    {
+      "id": "select-80",
+      "name": "80 Cascade",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2024, 0, -129],
+      "target": "80-entry",
+      "color": "#9dff5c"
+    },
+    {
+      "id": "number-80-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -126.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-80-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.85, 0.022, -126.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-80-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.85, 0.022, -125.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-80-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -125.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-80-0-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.13, 0.022, -125.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-80-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.13, 0.022, -126.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-80-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -126],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-80-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -126.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-80-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.87, 0.022, -126.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-80-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.87, 0.022, -125.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-80-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -125.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-80-1-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.15, 0.022, -125.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-80-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.15, 0.022, -126.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#9dff5c",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "80-start-deck",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2520, 74.65, -3596],
+      "size": [6, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "80-entry",
+      "name": "80 Cascade",
+      "group": "80 Cascade",
+      "type": "teleporter",
+      "position": [2520, 75, -3594],
+      "color": "#9dff5c"
+    },
+    {
+      "id": "80-leave",
+      "name": "Leave bay",
+      "group": "80 Cascade",
+      "type": "teleporter",
+      "position": [2520, 75, -3589],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "80-retry",
+      "group": "80 Cascade",
+      "type": "checkpointSpawn",
+      "position": [2520, 75.06, -3594]
+    },
+    {
+      "id": "80-checkpoint",
+      "group": "80 Cascade",
+      "type": "checkpoint",
+      "position": [2520, 76, -3595],
+      "spawn": "80-retry",
+      "size": [6, 4, 13]
+    },
+    {
+      "id": "80-brink",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2520, 74.65, -3609],
+      "size": [6, 0.7, 6],
+      "color": "#5d6478"
+    },
+    {
+      "id": "80-slab-0",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2516.8, 69.5, -3616],
+      "size": [6, 1, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "80-slab-0-lip",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2516.8, 70.02, -3619.8],
+      "size": [6, 0.04, 0.3],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "80-slab-1",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2523.2, 64.5, -3627],
+      "size": [6, 1, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "80-slab-1-lip",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2523.2, 65.02, -3630.8],
+      "size": [6, 0.04, 0.3],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "80-slab-2",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2516.8, 59.5, -3638],
+      "size": [6, 1, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "80-slab-2-lip",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2516.8, 60.02, -3641.8],
+      "size": [6, 0.04, 0.3],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "80-slab-3",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2523.2, 54.5, -3649],
+      "size": [6, 1, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "80-slab-3-lip",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2523.2, 55.02, -3652.8],
+      "size": [6, 0.04, 0.3],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "80-slab-4",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2516.8, 49.5, -3660],
+      "size": [6, 1, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "80-slab-4-lip",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2516.8, 50.02, -3663.8],
+      "size": [6, 0.04, 0.3],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "80-slab-5",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2523.2, 44.5, -3671],
+      "size": [6, 1, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "80-slab-5-lip",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2523.2, 45.02, -3674.8],
+      "size": [6, 0.04, 0.3],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "80-slab-6",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2516.8, 39.5, -3682],
+      "size": [6, 1, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "80-slab-6-lip",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2516.8, 40.02, -3685.8],
+      "size": [6, 0.04, 0.3],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "80-slab-7",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2523.2, 34.5, -3693],
+      "size": [6, 1, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "80-slab-7-lip",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2523.2, 35.02, -3696.8],
+      "size": [6, 0.04, 0.3],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "80-slab-8",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2516.8, 29.5, -3704],
+      "size": [6, 1, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "80-slab-8-lip",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2516.8, 30.02, -3707.8],
+      "size": [6, 0.04, 0.3],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "80-slab-9",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2523.2, 24.5, -3715],
+      "size": [6, 1, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "80-slab-9-lip",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2523.2, 25.02, -3718.8],
+      "size": [6, 0.04, 0.3],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "80-slab-10",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2516.8, 19.5, -3726],
+      "size": [6, 1, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "80-slab-10-lip",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2516.8, 20.02, -3729.8],
+      "size": [6, 0.04, 0.3],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "80-slab-11",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2523.2, 14.5, -3737],
+      "size": [6, 1, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "80-slab-11-lip",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2523.2, 15.02, -3740.8],
+      "size": [6, 0.04, 0.3],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "80-slab-12",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2516.8, 9.5, -3748],
+      "size": [6, 1, 8],
+      "color": "#747888"
+    },
+    {
+      "id": "80-slab-12-lip",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2516.8, 10.02, -3751.8],
+      "size": [6, 0.04, 0.3],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "80-slab-13",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2523.2, 4.5, -3759],
+      "size": [6, 1, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "80-slab-13-lip",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2523.2, 5.02, -3762.8],
+      "size": [6, 0.04, 0.3],
+      "color": "#9dff5c",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "80-base",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2520, -0.35, -3774],
+      "size": [16, 0.7, 24],
+      "color": "#747888"
+    },
+    {
+      "id": "80-runout",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2520, -0.35, -3791],
+      "size": [10, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "80-finish",
+      "name": "Return to selector",
+      "group": "80 Cascade",
+      "type": "teleporter",
+      "position": [2520, 0, -3793.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "80-abyss",
+      "group": "80 Cascade",
+      "type": "killPlane",
+      "position": [2520, -12, -3685],
+      "size": [60, 210]
+    },
+    {
+      "id": "80-abyss-glow",
+      "group": "80 Cascade",
+      "type": "box",
+      "position": [2520, -13.25, -3685],
+      "size": [60, 0.5, 210],
       "color": "#4b4f60"
     }
   ]
