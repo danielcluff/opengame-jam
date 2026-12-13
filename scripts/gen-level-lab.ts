@@ -25,7 +25,7 @@ function teleporter(id: string, name: string, position: Vec3, target: string, co
 
 // Selector deck: rows of 5 numbered gates, one row per 5 bays.
 entities.push(
-  deck('selector-deck', OX, 0, OZ - 50, 70, 132, dark),
+  deck('selector-deck', OX, 0, OZ - 56, 70, 144, dark),
   { id: 'spawn', type: 'spawn', position: [OX, 0.06, OZ + 10] },
   { id: 'selector-checkpoint', type: 'checkpoint', position: [OX, 1, OZ + 6], size: [16, 4, 10], spawn: 'spawn' },
   { id: 'fall-reset', type: 'killPlane', position: [OX, -60, OZ - 2400], size: [3000, 6000] },
@@ -1691,6 +1691,127 @@ define(70, 'Convoy', (b) => {
   b.add({ id: 'void', type: 'killPlane', position: [0, -10, -120], size: [60, 260] });
   b.floor('void-glow', 0, -11, -120, 60, 260, dark, 0.5);
 });
+
+// 71 Cannonball (an extreme jump pad: a 100 m high arc over 150 m to an island in the sky)
+define(71, 'Cannonball', (b) => {
+  b.floor('breech', 0, 0, -16, 10, 20, steel);
+  b.add({ id: 'barrel', type: 'cylinder', position: [0, 1.5, -22], radius: 2.6, innerRadius: 2.1, height: 3, arc: 290, color: orange }); // open toward you
+  b.add({ id: 'cannon', type: 'jumpPad', position: [0, 0.04, -22], radius: 1.8, target: b.at([0, 60.06, -170]), apex: 100, guided: true, color: hot });
+  for (let k = 1; k <= 6; k++) b.add({ id: `tracer-${k}`, type: 'cylinder', position: [0, 2 + k * 12, -22 - k * 7], radius: 1.4, innerRadius: 1.2, height: 0.2, color: b.color, glow: 1.6, solid: false, rotation: [90, 0, 0] } as EntityInput);
+  b.floor('island', 0, 60, -170, 22, 22, gray, 8);
+  b.add({ id: 'island-rock', type: 'cylinder', position: [0, 52, -170], radius: 9, height: 8, color: dark });
+  b.add({ id: 'island-crawlers', type: 'enemySpawn', enemy: 'crawler', position: [0, 60.05, -174], count: 3, radius: 4, activation: 30, respawn: 25, aggro: 20 });
+  b.pickup('island-mega', 'megaHealth', [6, 60.5, -176]);
+  b.add(teleporter('finish', 'Return to selector', [0, 60, -178], 'selector-return', white, 0, 3));
+  b.add({ id: 'sky-catch', type: 'killPlane', position: [0, -10, -100], size: [80, 220] });
+});
+
+// 72 Velodrome (a banked skate oval with boosts on both straights; fly off the far turn onto the exit perch)
+define(72, 'Velodrome', (b) => {
+  const cz = -70;
+  const R = 18;
+  const S = 30; // half the straight
+  const k = 0.5523 * R;
+  const points: { p: Vec3; in: Vec3; out: Vec3 }[] = [
+    { p: [-R, 0, S], in: [0, 0, k], out: [0, 0, -k] },
+    { p: [-R, 0, -S], in: [0, 0, k], out: [0, 0, -k] },
+    { p: [0, 0, -S - R], in: [-k, 0, 0], out: [k, 0, 0] },
+    { p: [R, 0, -S], in: [0, 0, -k], out: [0, 0, k] },
+    { p: [R, 0, S], in: [0, 0, -k], out: [0, 0, k] },
+    { p: [0, 0, S + R], in: [k, 0, 0], out: [-k, 0, 0] },
+  ];
+  b.add({ id: 'track', type: 'surfRamp', position: [0, 0, cz], profile: 'halfpipe', halfWidth: 5, depth: 4, surface: 'skate', shader: 'neon', color: b.color, closed: true, points });
+  b.add({ id: 'boost-west', type: 'rampBoost', ramp: b.ref('track'), from: 4, to: 2 * S - 4, speed: 12, color: b.color });
+  const half = 2 * S + Math.PI * R;
+  b.add({ id: 'boost-east', type: 'rampBoost', ramp: b.ref('track'), from: half + 4, to: half + 2 * S - 4, speed: 12, color: b.color });
+  b.floor('bridge', 0, 6, -12, 6, 12, steel);
+  b.floor('infield', 0, -0.3, cz, 2 * R - 10.4, 2 * S, dark);
+  // Jump off the north wall at full speed: the perch sits just behind it, a little above the rim.
+  b.floor('perch', 0, 3, cz - S - R - 18, 30, 22, steel);
+  b.end(0, 3, cz - S - R - 34, 10, 10);
+  b.add({ id: 'outside', type: 'killPlane', position: [0, -4, cz - 8], size: [80, 140] });
+  b.floor('outside-glow', 0, -5, cz - 8, 80, 140, dark, 0.5);
+}, 6, 6);
+
+// 73 Retreat (a rail shooter: a cart rolls 150 m on its own once you board; crawlers pour in behind and ahead)
+define(73, 'Retreat', (b) => {
+  const go = b.flag('go');
+  const L = 150;
+  b.floor('dock', 0, 0, -7, 8, 2, steel);
+  b.floor('cart', 0, 0, -12, 8, 8, orange, 0.6);
+  b.box('cart-rail-w', [-3.8, 0.5, -12], [0.4, 1, 8], steel);
+  b.box('cart-rail-e', [3.8, 0.5, -12], [0.4, 1, 8], steel);
+  b.box('cart-rail-n', [0, 0.12, -15.8], [7.2, 0.24, 0.4], steel); // a curb you can step over at the station
+  b.mover('cart-run', ['cart', 'cart-rail-w', 'cart-rail-e', 'cart-rail-n'], [0, 0, -12], [[0, 0, -L]], { mode: 'once', active: go, duration: 45, ease: true });
+  b.trigger('board', go, [0, 1.2, -12], [6, 2, 5], true);
+  for (const sx of [-1, 1]) b.strip(`rail-${sx > 0 ? 'e' : 'w'}`, [sx * 4.5, -0.8, -12 - L / 2], [0.3, 0.2, L + 8], b.color, 1.6);
+  // Side platforms along the track where the waves come from.
+  for (let i = 0; i < 6; i++) {
+    const z = -35 - i * 24;
+    const sx = i % 2 ? 1 : -1;
+    b.floor(`ledge-${i}`, sx * 13, 0, z, 10, 12, gray);
+    b.add({ id: `wave-${i}`, type: 'enemySpawn', enemy: i % 3 === 2 ? 'drone' : 'crawler', position: [sx * 13, i % 3 === 2 ? 5 : 0.05, z], count: 3, radius: 3, activation: 40, respawn: 0, aggro: 40, when: go } as EntityInput);
+    b.add({ id: `ledge-${i}-ramp`, type: 'box', position: [sx * 6.3, -0.35, z], size: [3.4, 0.7, 4], color: steel });
+  }
+  b.floor('station', 0, 0, -12 - L - 8, 12, 8, steel);
+  b.end(0, 0, -12 - L - 17, 10, 10);
+  b.trigger('rearm', go, [0, 1, 6], [10, 2, 8], false);
+  b.add({ id: 'void', type: 'killPlane', position: [0, -8, -90], size: [60, 200] });
+  b.floor('void-glow', 0, -9, -90, 60, 200, dark, 0.5);
+});
+
+// 74 Siege (Quake's hold-the-room: step on the plate and the exit grinds open over 30 s while waves keep coming)
+define(74, 'Siege', (b) => {
+  const cz = -30;
+  const siege = b.flag('siege');
+  b.floor('approach', 0, 0, -10.5, 6, 9);
+  b.floor('arena', 0, 0, cz, 30, 30, gray);
+  holedWall(b, 'arena-s', 'x', cz + 15.5, -16, 16, 0, 7, [[0, 5, 0, 4]], dark);
+  holedWall(b, 'arena-n', 'x', cz - 15.5, -16, 16, 0, 7, [[0, 5, 0, 4]], dark);
+  holedWall(b, 'arena-w', 'z', -15.5, cz - 16, cz + 16, 0, 7, [[cz, 4, 0, 3.5]], dark);
+  holedWall(b, 'arena-e', 'z', 15.5, cz - 16, cz + 16, 0, 7, [[cz, 4, 0, 3.5]], dark);
+  b.add({ id: 'plate', type: 'cylinder', position: [0, 0.05, cz], radius: 2, height: 0.1, color: hot, glow: 0.8, solid: false });
+  b.trigger('plate-trigger', siege, [0, 1, cz], [3.6, 2, 3.6], true);
+  b.box('in-gate', [0, 9.5, cz + 15.5], [5.4, 4, 1.2], hot);
+  b.mover('in-gate-drop', ['in-gate'], [0, 9.5, cz + 15.5], [[0, -7.5, 0]], { mode: 'once', active: siege, duration: 0.5, ease: true });
+  b.box('out-gate', [0, 2, cz - 15.5], [5.4, 4, 1.2], hot);
+  b.mover('out-gate-rise', ['out-gate'], [0, 2, cz - 15.5], [[0, 4.2, 0]], { mode: 'once', active: siege, duration: 30, ease: false });
+  for (const [i, x, z] of [[0, -21, cz], [1, 21, cz]] as number[][]) {
+    b.floor(`pen-${i}`, x, 0, z, 10, 8, dark);
+    b.add({ id: `pen-${i}-wave`, type: 'enemySpawn', enemy: 'crawler', position: [x, 0.05, z], count: 2, radius: 2, activation: 50, respawn: 9, aggro: 60, when: siege } as EntityInput);
+  }
+  b.add({ id: 'air-wave', type: 'enemySpawn', enemy: 'drone', position: [0, 9, cz], count: 1, radius: 10, activation: 50, respawn: 14, aggro: 60, when: siege } as EntityInput);
+  for (const [i, x, z] of [[0, -11, cz - 11], [1, 11, cz - 11], [2, -11, cz + 11], [3, 11, cz + 11]] as number[][]) {
+    b.box(`pillar-${i}`, [x, 2, z], [2, 4, 2], steel);
+    b.pickup(`health-${i}`, 'health', [x + (x > 0 ? -2 : 2), 0.5, z]);
+    b.pickup(`armor-${i}`, 'armorShard', [x, 0.5, z + (z > cz ? -2 : 2)]);
+  }
+  for (let k = 0; k < 10; k++) b.strip(`clock-${k}`, [-4.5 + k, 6.6, cz - 14.9], [0.6, 0.4, 0.1], k < 5 ? b.color : palette[1], 1.6);
+  b.floor('out-hall', 0, 0, cz - 21, 6, 10);
+  b.end(0, 0, cz - 31, 10, 10);
+  b.trigger('rearm', siege, [0, 1, 6], [10, 2, 8], false);
+});
+
+// 75 Tightrope (a 0.8 m skate beam falling 50 m over 150 m: any strafe slides you off its edge; east gusts shove you onto the corner)
+define(75, 'Tightrope', (b) => {
+  const y0 = 59;
+  const y1 = 9;
+  const z0 = -6;
+  const z1 = -156;
+  ramp(b, 'beam', 0, y0, z0, y1, z1, 0.8, b.color, { surface: 'skate' } as Partial<EntityInput>);
+  const slope = (y1 - y0) / (z0 - z1);
+  for (let i = 0; i < 4; i++) {
+    const z = -40 - i * 30;
+    const y = y0 + slope * (z0 - z) + 0.6;
+    b.add({ id: `gust-${i}`, type: 'accelZone', position: [0, y, z], rotation: [0, 90, 0], size: [2, 2, 2], speed: 9, duration: 0.25, color: palette[0] });
+    b.box(`gust-${i}-fan`, [3, y, z], [0.4, 2, 2], steel); // every gust blows from the east: lean into it
+  }
+  b.floor('top', 0, y0, -3, 4, 6, steel);
+  b.floor('slowdown', 0, y1 - 0.5, z1 - 20, 10, 40, gray);
+  b.end(0, y1 - 0.5, z1 - 45, 10, 10);
+  b.add({ id: 'abyss', type: 'killPlane', position: [0, -5, -90], size: [60, 200] });
+  b.floor('abyss-glow', 0, -6, -90, 60, 200, dark, 0.5);
+}, 59, 6);
 
 for (const [number, name, build, startY, entryWidth] of bays) build(bay(number, name, startY, entryWidth));
 

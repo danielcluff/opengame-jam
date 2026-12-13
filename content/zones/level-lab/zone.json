@@ -19,8 +19,8 @@
     {
       "id": "selector-deck",
       "type": "box",
-      "position": [2000, -0.35, -50],
-      "size": [70, 0.7, 132],
+      "position": [2000, -0.35, -56],
+      "size": [70, 0.7, 144],
       "color": "#4b4f60"
     },
     {
@@ -23098,6 +23098,1759 @@
       "type": "box",
       "position": [2520, -11.25, -3120],
       "size": [60, 0.5, 260],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "select-71",
+      "name": "71 Cannonball",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [1976, 0, -118],
+      "target": "71-entry",
+      "color": "#ffb347"
+    },
+    {
+      "id": "number-71-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.49, 0.022, -115.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-71-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.85, 0.022, -115.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-71-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.85, 0.022, -114.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-71-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.87, 0.022, -115.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-71-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.87, 0.022, -114.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "71-start-deck",
+      "group": "71 Cannonball",
+      "type": "box",
+      "position": [1480, -0.35, -3296],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "71-entry",
+      "name": "71 Cannonball",
+      "group": "71 Cannonball",
+      "type": "teleporter",
+      "position": [1480, 0, -3294],
+      "color": "#ffb347"
+    },
+    {
+      "id": "71-leave",
+      "name": "Leave bay",
+      "group": "71 Cannonball",
+      "type": "teleporter",
+      "position": [1480, 0, -3289],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "71-retry",
+      "group": "71 Cannonball",
+      "type": "checkpointSpawn",
+      "position": [1480, 0.06, -3294]
+    },
+    {
+      "id": "71-checkpoint",
+      "group": "71 Cannonball",
+      "type": "checkpoint",
+      "position": [1480, 1, -3295],
+      "spawn": "71-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "71-breech",
+      "group": "71 Cannonball",
+      "type": "box",
+      "position": [1480, -0.35, -3316],
+      "size": [10, 0.7, 20],
+      "color": "#5d6478"
+    },
+    {
+      "id": "71-barrel",
+      "group": "71 Cannonball",
+      "type": "cylinder",
+      "position": [1480, 1.5, -3322],
+      "radius": 2.6,
+      "innerRadius": 2.1,
+      "height": 3,
+      "arc": 290,
+      "color": "#ff9a56"
+    },
+    {
+      "id": "71-cannon",
+      "group": "71 Cannonball",
+      "type": "jumpPad",
+      "position": [1480, 0.04, -3322],
+      "radius": 1.8,
+      "target": [1480, 60.06, -3470],
+      "apex": 100,
+      "guided": true,
+      "color": "#ff3355"
+    },
+    {
+      "id": "71-tracer-1",
+      "group": "71 Cannonball",
+      "type": "cylinder",
+      "position": [1480, 14, -3329],
+      "rotation": [90, 0, 0],
+      "radius": 1.4,
+      "innerRadius": 1.2,
+      "height": 0.2,
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "71-tracer-2",
+      "group": "71 Cannonball",
+      "type": "cylinder",
+      "position": [1480, 26, -3336],
+      "rotation": [90, 0, 0],
+      "radius": 1.4,
+      "innerRadius": 1.2,
+      "height": 0.2,
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "71-tracer-3",
+      "group": "71 Cannonball",
+      "type": "cylinder",
+      "position": [1480, 38, -3343],
+      "rotation": [90, 0, 0],
+      "radius": 1.4,
+      "innerRadius": 1.2,
+      "height": 0.2,
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "71-tracer-4",
+      "group": "71 Cannonball",
+      "type": "cylinder",
+      "position": [1480, 50, -3350],
+      "rotation": [90, 0, 0],
+      "radius": 1.4,
+      "innerRadius": 1.2,
+      "height": 0.2,
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "71-tracer-5",
+      "group": "71 Cannonball",
+      "type": "cylinder",
+      "position": [1480, 62, -3357],
+      "rotation": [90, 0, 0],
+      "radius": 1.4,
+      "innerRadius": 1.2,
+      "height": 0.2,
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "71-tracer-6",
+      "group": "71 Cannonball",
+      "type": "cylinder",
+      "position": [1480, 74, -3364],
+      "rotation": [90, 0, 0],
+      "radius": 1.4,
+      "innerRadius": 1.2,
+      "height": 0.2,
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "71-island",
+      "group": "71 Cannonball",
+      "type": "box",
+      "position": [1480, 56, -3470],
+      "size": [22, 8, 22],
+      "color": "#747888"
+    },
+    {
+      "id": "71-island-rock",
+      "group": "71 Cannonball",
+      "type": "cylinder",
+      "position": [1480, 52, -3470],
+      "radius": 9,
+      "height": 8,
+      "color": "#4b4f60"
+    },
+    {
+      "id": "71-island-crawlers",
+      "group": "71 Cannonball",
+      "type": "enemySpawn",
+      "position": [1480, 60.05, -3474],
+      "count": 3,
+      "radius": 4,
+      "activation": 30,
+      "respawn": 25,
+      "aggro": 20
+    },
+    {
+      "id": "71-island-mega",
+      "group": "71 Cannonball",
+      "type": "pickup",
+      "position": [1486, 60.5, -3476],
+      "item": "megaHealth"
+    },
+    {
+      "id": "71-finish",
+      "name": "Return to selector",
+      "group": "71 Cannonball",
+      "type": "teleporter",
+      "position": [1480, 60, -3478],
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "71-sky-catch",
+      "group": "71 Cannonball",
+      "type": "killPlane",
+      "position": [1480, -10, -3400],
+      "size": [80, 220]
+    },
+    {
+      "id": "select-72",
+      "name": "72 Velodrome",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [1988, 0, -118],
+      "target": "72-entry",
+      "color": "#ffb347"
+    },
+    {
+      "id": "number-72-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.49, 0.022, -115.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-72-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.85, 0.022, -115.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-72-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.85, 0.022, -114.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-72-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.51, 0.022, -115.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-72-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.87, 0.022, -115.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-72-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.51, 0.022, -114.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-72-1-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.15, 0.022, -114.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-72-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.51, 0.022, -115],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "72-start-deck",
+      "group": "72 Velodrome",
+      "type": "box",
+      "position": [1740, 5.65, -3296],
+      "size": [6, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "72-entry",
+      "name": "72 Velodrome",
+      "group": "72 Velodrome",
+      "type": "teleporter",
+      "position": [1740, 6, -3294],
+      "color": "#ffb347"
+    },
+    {
+      "id": "72-leave",
+      "name": "Leave bay",
+      "group": "72 Velodrome",
+      "type": "teleporter",
+      "position": [1740, 6, -3289],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "72-retry",
+      "group": "72 Velodrome",
+      "type": "checkpointSpawn",
+      "position": [1740, 6.06, -3294]
+    },
+    {
+      "id": "72-checkpoint",
+      "group": "72 Velodrome",
+      "type": "checkpoint",
+      "position": [1740, 7, -3295],
+      "spawn": "72-retry",
+      "size": [6, 4, 13]
+    },
+    {
+      "id": "72-track",
+      "group": "72 Velodrome",
+      "type": "surfRamp",
+      "position": [1740, 0, -3370],
+      "points": [
+        { "p": [-18, 0, 30], "in": [0, 0, 9.9414], "out": [0, 0, -9.9414] },
+        { "p": [-18, 0, -30], "in": [0, 0, 9.9414], "out": [0, 0, -9.9414] },
+        { "p": [0, 0, -48], "in": [-9.9414, 0, 0], "out": [9.9414, 0, 0] },
+        { "p": [18, 0, -30], "in": [0, 0, -9.9414], "out": [0, 0, 9.9414] },
+        { "p": [18, 0, 30], "in": [0, 0, -9.9414], "out": [0, 0, 9.9414] },
+        { "p": [0, 0, 48], "in": [9.9414, 0, 0], "out": [-9.9414, 0, 0] }
+      ],
+      "profile": "halfpipe",
+      "surface": "skate",
+      "closed": true,
+      "shader": "neon",
+      "color": "#ffb347"
+    },
+    {
+      "id": "72-boost-west",
+      "group": "72 Velodrome",
+      "type": "rampBoost",
+      "position": [1740, 0, -3300],
+      "ramp": "72-track",
+      "from": 4,
+      "to": 56,
+      "speed": 12,
+      "color": "#ffb347"
+    },
+    {
+      "id": "72-boost-east",
+      "group": "72 Velodrome",
+      "type": "rampBoost",
+      "position": [1740, 0, -3300],
+      "ramp": "72-track",
+      "from": 120.54866776461628,
+      "to": 172.54866776461628,
+      "speed": 12,
+      "color": "#ffb347"
+    },
+    {
+      "id": "72-bridge",
+      "group": "72 Velodrome",
+      "type": "box",
+      "position": [1740, 5.65, -3312],
+      "size": [6, 0.7, 12],
+      "color": "#5d6478"
+    },
+    {
+      "id": "72-infield",
+      "group": "72 Velodrome",
+      "type": "box",
+      "position": [1740, -0.6499999999999999, -3370],
+      "size": [25.6, 0.7, 60],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "72-perch",
+      "group": "72 Velodrome",
+      "type": "box",
+      "position": [1740, 2.65, -3436],
+      "size": [30, 0.7, 22],
+      "color": "#5d6478"
+    },
+    {
+      "id": "72-runout",
+      "group": "72 Velodrome",
+      "type": "box",
+      "position": [1740, 2.65, -3452],
+      "size": [10, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "72-finish",
+      "name": "Return to selector",
+      "group": "72 Velodrome",
+      "type": "teleporter",
+      "position": [1740, 3, -3454.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "72-outside",
+      "group": "72 Velodrome",
+      "type": "killPlane",
+      "position": [1740, -4, -3378],
+      "size": [80, 140]
+    },
+    {
+      "id": "72-outside-glow",
+      "group": "72 Velodrome",
+      "type": "box",
+      "position": [1740, -5.25, -3378],
+      "size": [80, 0.5, 140],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "select-73",
+      "name": "73 Retreat",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2000, 0, -118],
+      "target": "73-entry",
+      "color": "#ffb347"
+    },
+    {
+      "id": "number-73-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.49, 0.022, -115.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-73-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.85, 0.022, -115.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-73-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.85, 0.022, -114.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-73-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -115.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-73-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.87, 0.022, -115.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-73-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.87, 0.022, -114.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-73-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -114.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-73-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -115],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "73-start-deck",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [2000, -0.35, -3296],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "73-entry",
+      "name": "73 Retreat",
+      "group": "73 Retreat",
+      "type": "teleporter",
+      "position": [2000, 0, -3294],
+      "color": "#ffb347"
+    },
+    {
+      "id": "73-leave",
+      "name": "Leave bay",
+      "group": "73 Retreat",
+      "type": "teleporter",
+      "position": [2000, 0, -3289],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "73-retry",
+      "group": "73 Retreat",
+      "type": "checkpointSpawn",
+      "position": [2000, 0.06, -3294]
+    },
+    {
+      "id": "73-checkpoint",
+      "group": "73 Retreat",
+      "type": "checkpoint",
+      "position": [2000, 1, -3295],
+      "spawn": "73-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "73-dock",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [2000, -0.35, -3307],
+      "size": [8, 0.7, 2],
+      "color": "#5d6478"
+    },
+    {
+      "id": "73-cart",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [2000, -0.3, -3312],
+      "size": [8, 0.6, 8],
+      "color": "#ff9a56"
+    },
+    {
+      "id": "73-cart-rail-w",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [1996.2, 0.5, -3312],
+      "size": [0.4, 1, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "73-cart-rail-e",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [2003.8, 0.5, -3312],
+      "size": [0.4, 1, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "73-cart-rail-n",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [2000, 0.12, -3315.8],
+      "size": [7.2, 0.24, 0.4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "73-cart-run",
+      "group": "73 Retreat",
+      "type": "mover",
+      "position": [2000, 0, -3312],
+      "targets": [
+        "73-cart",
+        "73-cart-rail-w",
+        "73-cart-rail-e",
+        "73-cart-rail-n"
+      ],
+      "path": [
+        [0, 0, -150]
+      ],
+      "mode": "once",
+      "duration": 45,
+      "active": "lab73-go"
+    },
+    {
+      "id": "73-board",
+      "group": "73 Retreat",
+      "type": "flagTrigger",
+      "position": [2000, 1.2, -3312],
+      "flag": "lab73-go",
+      "size": [6, 2, 5]
+    },
+    {
+      "id": "73-rail-w",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [1995.5, -0.8, -3387],
+      "size": [0.3, 0.2, 158],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "73-rail-e",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [2004.5, -0.8, -3387],
+      "size": [0.3, 0.2, 158],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "73-ledge-0",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [1987, -0.35, -3335],
+      "size": [10, 0.7, 12],
+      "color": "#747888"
+    },
+    {
+      "id": "73-wave-0",
+      "group": "73 Retreat",
+      "type": "enemySpawn",
+      "position": [1987, 0.05, -3335],
+      "when": "lab73-go",
+      "count": 3,
+      "radius": 3,
+      "activation": 40,
+      "respawn": 0,
+      "aggro": 40
+    },
+    {
+      "id": "73-ledge-0-ramp",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [1993.7, -0.35, -3335],
+      "size": [3.4, 0.7, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "73-ledge-1",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [2013, -0.35, -3359],
+      "size": [10, 0.7, 12],
+      "color": "#747888"
+    },
+    {
+      "id": "73-wave-1",
+      "group": "73 Retreat",
+      "type": "enemySpawn",
+      "position": [2013, 0.05, -3359],
+      "when": "lab73-go",
+      "count": 3,
+      "radius": 3,
+      "activation": 40,
+      "respawn": 0,
+      "aggro": 40
+    },
+    {
+      "id": "73-ledge-1-ramp",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [2006.3, -0.35, -3359],
+      "size": [3.4, 0.7, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "73-ledge-2",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [1987, -0.35, -3383],
+      "size": [10, 0.7, 12],
+      "color": "#747888"
+    },
+    {
+      "id": "73-wave-2",
+      "group": "73 Retreat",
+      "type": "enemySpawn",
+      "position": [1987, 5, -3383],
+      "when": "lab73-go",
+      "enemy": "drone",
+      "count": 3,
+      "radius": 3,
+      "activation": 40,
+      "respawn": 0,
+      "aggro": 40
+    },
+    {
+      "id": "73-ledge-2-ramp",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [1993.7, -0.35, -3383],
+      "size": [3.4, 0.7, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "73-ledge-3",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [2013, -0.35, -3407],
+      "size": [10, 0.7, 12],
+      "color": "#747888"
+    },
+    {
+      "id": "73-wave-3",
+      "group": "73 Retreat",
+      "type": "enemySpawn",
+      "position": [2013, 0.05, -3407],
+      "when": "lab73-go",
+      "count": 3,
+      "radius": 3,
+      "activation": 40,
+      "respawn": 0,
+      "aggro": 40
+    },
+    {
+      "id": "73-ledge-3-ramp",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [2006.3, -0.35, -3407],
+      "size": [3.4, 0.7, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "73-ledge-4",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [1987, -0.35, -3431],
+      "size": [10, 0.7, 12],
+      "color": "#747888"
+    },
+    {
+      "id": "73-wave-4",
+      "group": "73 Retreat",
+      "type": "enemySpawn",
+      "position": [1987, 0.05, -3431],
+      "when": "lab73-go",
+      "count": 3,
+      "radius": 3,
+      "activation": 40,
+      "respawn": 0,
+      "aggro": 40
+    },
+    {
+      "id": "73-ledge-4-ramp",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [1993.7, -0.35, -3431],
+      "size": [3.4, 0.7, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "73-ledge-5",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [2013, -0.35, -3455],
+      "size": [10, 0.7, 12],
+      "color": "#747888"
+    },
+    {
+      "id": "73-wave-5",
+      "group": "73 Retreat",
+      "type": "enemySpawn",
+      "position": [2013, 5, -3455],
+      "when": "lab73-go",
+      "enemy": "drone",
+      "count": 3,
+      "radius": 3,
+      "activation": 40,
+      "respawn": 0,
+      "aggro": 40
+    },
+    {
+      "id": "73-ledge-5-ramp",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [2006.3, -0.35, -3455],
+      "size": [3.4, 0.7, 4],
+      "color": "#5d6478"
+    },
+    {
+      "id": "73-station",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [2000, -0.35, -3470],
+      "size": [12, 0.7, 8],
+      "color": "#5d6478"
+    },
+    {
+      "id": "73-runout",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [2000, -0.35, -3479],
+      "size": [10, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "73-finish",
+      "name": "Return to selector",
+      "group": "73 Retreat",
+      "type": "teleporter",
+      "position": [2000, 0, -3481.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "73-rearm",
+      "group": "73 Retreat",
+      "type": "flagTrigger",
+      "position": [2000, 1, -3294],
+      "flag": "lab73-go",
+      "value": false,
+      "size": [10, 2, 8]
+    },
+    {
+      "id": "73-void",
+      "group": "73 Retreat",
+      "type": "killPlane",
+      "position": [2000, -8, -3390],
+      "size": [60, 200]
+    },
+    {
+      "id": "73-void-glow",
+      "group": "73 Retreat",
+      "type": "box",
+      "position": [2000, -9.25, -3390],
+      "size": [60, 0.5, 200],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "select-74",
+      "name": "74 Siege",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2012, 0, -118],
+      "target": "74-entry",
+      "color": "#ffb347"
+    },
+    {
+      "id": "number-74-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.49, 0.022, -115.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-74-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.85, 0.022, -115.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-74-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.85, 0.022, -114.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-74-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.87, 0.022, -115.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-74-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.87, 0.022, -114.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-74-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.15, 0.022, -115.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-74-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.51, 0.022, -115],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "74-start-deck",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2260, -0.35, -3296],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "74-entry",
+      "name": "74 Siege",
+      "group": "74 Siege",
+      "type": "teleporter",
+      "position": [2260, 0, -3294],
+      "color": "#ffb347"
+    },
+    {
+      "id": "74-leave",
+      "name": "Leave bay",
+      "group": "74 Siege",
+      "type": "teleporter",
+      "position": [2260, 0, -3289],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "74-retry",
+      "group": "74 Siege",
+      "type": "checkpointSpawn",
+      "position": [2260, 0.06, -3294]
+    },
+    {
+      "id": "74-checkpoint",
+      "group": "74 Siege",
+      "type": "checkpoint",
+      "position": [2260, 1, -3295],
+      "spawn": "74-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "74-approach",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2260, -0.35, -3310.5],
+      "size": [6, 0.7, 9],
+      "color": "#747888"
+    },
+    {
+      "id": "74-arena",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2260, -0.35, -3330],
+      "size": [30, 0.7, 30],
+      "color": "#747888"
+    },
+    {
+      "id": "74-arena-s-span-0",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2250.75, 3.5, -3314.5],
+      "size": [13.5, 7, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "74-arena-s-above-0",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2260, 5.5, -3314.5],
+      "size": [5, 3, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "74-arena-s-span-end",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2269.25, 3.5, -3314.5],
+      "size": [13.5, 7, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "74-arena-n-span-0",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2250.75, 3.5, -3345.5],
+      "size": [13.5, 7, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "74-arena-n-above-0",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2260, 5.5, -3345.5],
+      "size": [5, 3, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "74-arena-n-span-end",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2269.25, 3.5, -3345.5],
+      "size": [13.5, 7, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "74-arena-w-span-0",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2244.5, 3.5, -3339],
+      "size": [1, 7, 14],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "74-arena-w-above-0",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2244.5, 5.25, -3330],
+      "size": [1, 3.5, 4],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "74-arena-w-span-end",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2244.5, 3.5, -3321],
+      "size": [1, 7, 14],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "74-arena-e-span-0",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2275.5, 3.5, -3339],
+      "size": [1, 7, 14],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "74-arena-e-above-0",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2275.5, 5.25, -3330],
+      "size": [1, 3.5, 4],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "74-arena-e-span-end",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2275.5, 3.5, -3321],
+      "size": [1, 7, 14],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "74-plate",
+      "group": "74 Siege",
+      "type": "cylinder",
+      "position": [2260, 0.05, -3330],
+      "radius": 2,
+      "height": 0.1,
+      "color": "#ff3355",
+      "glow": 0.8,
+      "solid": false
+    },
+    {
+      "id": "74-plate-trigger",
+      "group": "74 Siege",
+      "type": "flagTrigger",
+      "position": [2260, 1, -3330],
+      "flag": "lab74-siege",
+      "size": [3.6, 2, 3.6]
+    },
+    {
+      "id": "74-in-gate",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2260, 9.5, -3314.5],
+      "size": [5.4, 4, 1.2],
+      "color": "#ff3355"
+    },
+    {
+      "id": "74-in-gate-drop",
+      "group": "74 Siege",
+      "type": "mover",
+      "position": [2260, 9.5, -3314.5],
+      "targets": [
+        "74-in-gate"
+      ],
+      "path": [
+        [0, -7.5, 0]
+      ],
+      "mode": "once",
+      "duration": 0.5,
+      "active": "lab74-siege"
+    },
+    {
+      "id": "74-out-gate",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2260, 2, -3345.5],
+      "size": [5.4, 4, 1.2],
+      "color": "#ff3355"
+    },
+    {
+      "id": "74-out-gate-rise",
+      "group": "74 Siege",
+      "type": "mover",
+      "position": [2260, 2, -3345.5],
+      "targets": [
+        "74-out-gate"
+      ],
+      "path": [
+        [0, 4.2, 0]
+      ],
+      "mode": "once",
+      "duration": 30,
+      "ease": false,
+      "active": "lab74-siege"
+    },
+    {
+      "id": "74-pen-0",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2239, -0.35, -3330],
+      "size": [10, 0.7, 8],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "74-pen-0-wave",
+      "group": "74 Siege",
+      "type": "enemySpawn",
+      "position": [2239, 0.05, -3330],
+      "when": "lab74-siege",
+      "count": 2,
+      "radius": 2,
+      "activation": 50,
+      "respawn": 9,
+      "aggro": 60
+    },
+    {
+      "id": "74-pen-1",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2281, -0.35, -3330],
+      "size": [10, 0.7, 8],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "74-pen-1-wave",
+      "group": "74 Siege",
+      "type": "enemySpawn",
+      "position": [2281, 0.05, -3330],
+      "when": "lab74-siege",
+      "count": 2,
+      "radius": 2,
+      "activation": 50,
+      "respawn": 9,
+      "aggro": 60
+    },
+    {
+      "id": "74-air-wave",
+      "group": "74 Siege",
+      "type": "enemySpawn",
+      "position": [2260, 9, -3330],
+      "when": "lab74-siege",
+      "enemy": "drone",
+      "count": 1,
+      "radius": 10,
+      "activation": 50,
+      "respawn": 14,
+      "aggro": 60
+    },
+    {
+      "id": "74-pillar-0",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2249, 2, -3341],
+      "size": [2, 4, 2],
+      "color": "#5d6478"
+    },
+    {
+      "id": "74-health-0",
+      "group": "74 Siege",
+      "type": "pickup",
+      "position": [2251, 0.5, -3341]
+    },
+    {
+      "id": "74-armor-0",
+      "group": "74 Siege",
+      "type": "pickup",
+      "position": [2249, 0.5, -3339],
+      "item": "armorShard"
+    },
+    {
+      "id": "74-pillar-1",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2271, 2, -3341],
+      "size": [2, 4, 2],
+      "color": "#5d6478"
+    },
+    {
+      "id": "74-health-1",
+      "group": "74 Siege",
+      "type": "pickup",
+      "position": [2269, 0.5, -3341]
+    },
+    {
+      "id": "74-armor-1",
+      "group": "74 Siege",
+      "type": "pickup",
+      "position": [2271, 0.5, -3339],
+      "item": "armorShard"
+    },
+    {
+      "id": "74-pillar-2",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2249, 2, -3319],
+      "size": [2, 4, 2],
+      "color": "#5d6478"
+    },
+    {
+      "id": "74-health-2",
+      "group": "74 Siege",
+      "type": "pickup",
+      "position": [2251, 0.5, -3319]
+    },
+    {
+      "id": "74-armor-2",
+      "group": "74 Siege",
+      "type": "pickup",
+      "position": [2249, 0.5, -3321],
+      "item": "armorShard"
+    },
+    {
+      "id": "74-pillar-3",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2271, 2, -3319],
+      "size": [2, 4, 2],
+      "color": "#5d6478"
+    },
+    {
+      "id": "74-health-3",
+      "group": "74 Siege",
+      "type": "pickup",
+      "position": [2269, 0.5, -3319]
+    },
+    {
+      "id": "74-armor-3",
+      "group": "74 Siege",
+      "type": "pickup",
+      "position": [2271, 0.5, -3321],
+      "item": "armorShard"
+    },
+    {
+      "id": "74-clock-0",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2255.5, 6.6, -3344.9],
+      "size": [0.6, 0.4, 0.1],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "74-clock-1",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2256.5, 6.6, -3344.9],
+      "size": [0.6, 0.4, 0.1],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "74-clock-2",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2257.5, 6.6, -3344.9],
+      "size": [0.6, 0.4, 0.1],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "74-clock-3",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2258.5, 6.6, -3344.9],
+      "size": [0.6, 0.4, 0.1],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "74-clock-4",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2259.5, 6.6, -3344.9],
+      "size": [0.6, 0.4, 0.1],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "74-clock-5",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2260.5, 6.6, -3344.9],
+      "size": [0.6, 0.4, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "74-clock-6",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2261.5, 6.6, -3344.9],
+      "size": [0.6, 0.4, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "74-clock-7",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2262.5, 6.6, -3344.9],
+      "size": [0.6, 0.4, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "74-clock-8",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2263.5, 6.6, -3344.9],
+      "size": [0.6, 0.4, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "74-clock-9",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2264.5, 6.6, -3344.9],
+      "size": [0.6, 0.4, 0.1],
+      "color": "#ff4fd8",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "74-out-hall",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2260, -0.35, -3351],
+      "size": [6, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "74-runout",
+      "group": "74 Siege",
+      "type": "box",
+      "position": [2260, -0.35, -3361],
+      "size": [10, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "74-finish",
+      "name": "Return to selector",
+      "group": "74 Siege",
+      "type": "teleporter",
+      "position": [2260, 0, -3363.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "74-rearm",
+      "group": "74 Siege",
+      "type": "flagTrigger",
+      "position": [2260, 1, -3294],
+      "flag": "lab74-siege",
+      "value": false,
+      "size": [10, 2, 8]
+    },
+    {
+      "id": "select-75",
+      "name": "75 Tightrope",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2024, 0, -118],
+      "target": "75-entry",
+      "color": "#ffb347"
+    },
+    {
+      "id": "number-75-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -115.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-75-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.85, 0.022, -115.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-75-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.85, 0.022, -114.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-75-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -115.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-75-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.87, 0.022, -114.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-75-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -114.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-75-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.15, 0.022, -115.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-75-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -115],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#ffb347",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "75-start-deck",
+      "group": "75 Tightrope",
+      "type": "box",
+      "position": [2520, 58.65, -3296],
+      "size": [6, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "75-entry",
+      "name": "75 Tightrope",
+      "group": "75 Tightrope",
+      "type": "teleporter",
+      "position": [2520, 59, -3294],
+      "color": "#ffb347"
+    },
+    {
+      "id": "75-leave",
+      "name": "Leave bay",
+      "group": "75 Tightrope",
+      "type": "teleporter",
+      "position": [2520, 59, -3289],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "75-retry",
+      "group": "75 Tightrope",
+      "type": "checkpointSpawn",
+      "position": [2520, 59.06, -3294]
+    },
+    {
+      "id": "75-checkpoint",
+      "group": "75 Tightrope",
+      "type": "checkpoint",
+      "position": [2520, 60, -3295],
+      "spawn": "75-retry",
+      "size": [6, 4, 13]
+    },
+    {
+      "id": "75-beam",
+      "group": "75 Tightrope",
+      "type": "box",
+      "position": [2520, 33.71539501058484, -3380.905131670195],
+      "rotation": [-18.43494882292201, 0, 0],
+      "size": [0.8, 0.6, 158.11388300841898],
+      "color": "#ffb347",
+      "surface": "skate"
+    },
+    {
+      "id": "75-gust-0",
+      "group": "75 Tightrope",
+      "type": "accelZone",
+      "position": [2520, 48.26666666666667, -3340],
+      "rotation": [0, 90, 0],
+      "size": [2, 2, 2],
+      "speed": 9,
+      "duration": 0.25,
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "75-gust-0-fan",
+      "group": "75 Tightrope",
+      "type": "box",
+      "position": [2523, 48.26666666666667, -3340],
+      "size": [0.4, 2, 2],
+      "color": "#5d6478"
+    },
+    {
+      "id": "75-gust-1",
+      "group": "75 Tightrope",
+      "type": "accelZone",
+      "position": [2520, 38.26666666666667, -3370],
+      "rotation": [0, 90, 0],
+      "size": [2, 2, 2],
+      "speed": 9,
+      "duration": 0.25,
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "75-gust-1-fan",
+      "group": "75 Tightrope",
+      "type": "box",
+      "position": [2523, 38.26666666666667, -3370],
+      "size": [0.4, 2, 2],
+      "color": "#5d6478"
+    },
+    {
+      "id": "75-gust-2",
+      "group": "75 Tightrope",
+      "type": "accelZone",
+      "position": [2520, 28.26666666666667, -3400],
+      "rotation": [0, 90, 0],
+      "size": [2, 2, 2],
+      "speed": 9,
+      "duration": 0.25,
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "75-gust-2-fan",
+      "group": "75 Tightrope",
+      "type": "box",
+      "position": [2523, 28.26666666666667, -3400],
+      "size": [0.4, 2, 2],
+      "color": "#5d6478"
+    },
+    {
+      "id": "75-gust-3",
+      "group": "75 Tightrope",
+      "type": "accelZone",
+      "position": [2520, 18.266666666666673, -3430],
+      "rotation": [0, 90, 0],
+      "size": [2, 2, 2],
+      "speed": 9,
+      "duration": 0.25,
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "75-gust-3-fan",
+      "group": "75 Tightrope",
+      "type": "box",
+      "position": [2523, 18.266666666666673, -3430],
+      "size": [0.4, 2, 2],
+      "color": "#5d6478"
+    },
+    {
+      "id": "75-top",
+      "group": "75 Tightrope",
+      "type": "box",
+      "position": [2520, 58.65, -3303],
+      "size": [4, 0.7, 6],
+      "color": "#5d6478"
+    },
+    {
+      "id": "75-slowdown",
+      "group": "75 Tightrope",
+      "type": "box",
+      "position": [2520, 8.15, -3476],
+      "size": [10, 0.7, 40],
+      "color": "#747888"
+    },
+    {
+      "id": "75-runout",
+      "group": "75 Tightrope",
+      "type": "box",
+      "position": [2520, 8.15, -3501],
+      "size": [10, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "75-finish",
+      "name": "Return to selector",
+      "group": "75 Tightrope",
+      "type": "teleporter",
+      "position": [2520, 8.5, -3503.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "75-abyss",
+      "group": "75 Tightrope",
+      "type": "killPlane",
+      "position": [2520, -5, -3390],
+      "size": [60, 200]
+    },
+    {
+      "id": "75-abyss-glow",
+      "group": "75 Tightrope",
+      "type": "box",
+      "position": [2520, -6.25, -3390],
+      "size": [60, 0.5, 200],
       "color": "#4b4f60"
     }
   ]

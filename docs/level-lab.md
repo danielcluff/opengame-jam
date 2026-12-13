@@ -97,6 +97,11 @@ full Quake and Jedi Knight longplays.
 | 68 | Long Surf | CS surf | A 250 m two-sided surf ramp snaking down 49 m from a 66 m start, with two ramp boosts. A steering rider holds 16-22 m/s to the finish. |
 | 69 | Fling | Portal | Walk off a board 40 m up into a tube; at the bottom a floor portal turns the fall into a flat flight out of a wall portal at ~45 m/s, across a chasm onto a landing hill ~55 m away. |
 | 70 | Convoy | JK chases | Three cars run 55-62 m over the void on one shared rhythm, each a step higher: when one waits at its end the next waits at its start, so you hop forward car to car and jump off the last onto the terminal. Drones escort. |
+| 71 | Cannonball | Extreme pad | A barrel-ringed jump pad with a 100 m apex throws you 150 m to an island 60 m up, held by crawlers, with a mega health. Tracer rings mark the arc. |
+| 72 | Velodrome | Banked skate oval | A closed halfpipe oval (straights 60 m, turns R 18) with boosts on both straights; a steering rider laps at ~24 m/s. Jump off the north turn's wall at speed onto the perch behind it. |
+| 73 | Retreat | Rail shooter | Stepping onto the cart starts a 45 s, 150 m ride; crawler and drone waves on side ledges come for you. An idle rider is killed before the station; walk back over the start line to rearm. |
+| 74 | Siege | Hold the room | Step on the plate: the way in slams shut and the exit grinds open over 30 s while crawlers pour out of two side pens and a drone circles. Pillars for cover, health and armor at each. Waves tuned down from a first try that dealt ~600 damage to an idle player; not yet tuned in a real fight. |
+| 75 | Tightrope | Precision | A 0.8 m skate beam falling 50 m over 150 m. Any strafe input slides you off its edge at once; gusts from the east only shove you onto the corner, where you hang on as long as you don't touch the strafe keys. |
 
 Portal notes from building 34/35: a link may lead back into its own zone (the renderer now draws the zone in such
 views and hides the exit's own panel), and keep the space behind each exit portal empty: a view can show what's
@@ -119,3 +124,8 @@ hand-offs between moving platforms work if a car that should arrive while anothe
 with a reversed path. In free fall a player drifts only a meter or two per panel at 50+ m/s: make deep drops a
 read-it-from-the-top choice, not a slalom. A floor portal to a wall portal converts a 40 m fall into ~45 m/s of
 flat flight.
+
+Notes from 71-75: on a beam narrower than the capsule, gusts push you only onto the corner (the edge holds you like a
+surf ramp) while any strafe input throws you off. Accel zones fire again at every `runScript` call that starts inside
+them, so test gusts in one script, not closed-loop 0.1 s steps. Movers with `mode: once` + a flag make one-shot set
+pieces (a cart ride, a gate that closes behind you); a `flagTrigger` with `value: false` at the bay start rearms them.
