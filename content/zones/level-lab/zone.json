@@ -19,8 +19,8 @@
     {
       "id": "selector-deck",
       "type": "box",
-      "position": [2000, -0.35, -62],
-      "size": [70, 0.7, 156],
+      "position": [2000, -0.35, -68],
+      "size": [70, 0.7, 168],
       "color": "#4b4f60"
     },
     {
@@ -27068,6 +27068,1473 @@
       "position": [2520, -13.25, -3685],
       "size": [60, 0.5, 210],
       "color": "#4b4f60"
+    },
+    {
+      "id": "select-81",
+      "name": "81 Halfpipe Leap",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [1976, 0, -140],
+      "target": "81-entry",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "number-81-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.49, 0.022, -137.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-81-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.85, 0.022, -137.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-81-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.85, 0.022, -136.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-81-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.49, 0.022, -136.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-81-0-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.13, 0.022, -136.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-81-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.13, 0.022, -137.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-81-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1975.49, 0.022, -137],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-81-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.87, 0.022, -137.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-81-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1976.87, 0.022, -136.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "81-start-deck",
+      "group": "81 Halfpipe Leap",
+      "type": "box",
+      "position": [1480, 19.65, -3896],
+      "size": [8, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "81-entry",
+      "name": "81 Halfpipe Leap",
+      "group": "81 Halfpipe Leap",
+      "type": "teleporter",
+      "position": [1480, 20, -3894],
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "81-leave",
+      "name": "Leave bay",
+      "group": "81 Halfpipe Leap",
+      "type": "teleporter",
+      "position": [1480, 20, -3889],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "81-retry",
+      "group": "81 Halfpipe Leap",
+      "type": "checkpointSpawn",
+      "position": [1480, 20.06, -3894]
+    },
+    {
+      "id": "81-checkpoint",
+      "group": "81 Halfpipe Leap",
+      "type": "checkpoint",
+      "position": [1480, 21, -3895],
+      "spawn": "81-retry",
+      "size": [8, 4, 13]
+    },
+    {
+      "id": "81-pipe-1",
+      "group": "81 Halfpipe Leap",
+      "type": "surfRamp",
+      "position": [1480, 0, -3900],
+      "points": [
+        { "p": [0, 20, -6], "in": [0, 0.16666666666666666, 2.6666666666666665], "out": [0, -0.16666666666666666, -2.6666666666666665] },
+        { "p": [0, 19.5, -14], "in": [0, 1.6666666666666667, 7.333333333333333], "out": [0, -1.6666666666666667, -7.333333333333333] },
+        { "p": [0, 10, -50], "in": [0, 2.0833333333333335, 9.666666666666666], "out": [0, -2.0833333333333335, -9.666666666666666] },
+        { "p": [0, 7, -72], "in": [0, 0.4166666666666667, 5], "out": [0, -0.4166666666666667, -5] },
+        { "p": [0, 7.5, -80], "in": [0, -0.16666666666666666, 2.6666666666666665], "out": [0, 0.16666666666666666, -2.6666666666666665] }
+      ],
+      "profile": "halfpipe",
+      "depth": 3,
+      "surface": "skate",
+      "shader": "neon",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "81-pipe-1-boost",
+      "group": "81 Halfpipe Leap",
+      "type": "rampBoost",
+      "position": [1480, 0, -3900],
+      "ramp": "81-pipe-1",
+      "from": 10,
+      "to": 30,
+      "speed": 8,
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "81-pipe-2",
+      "group": "81 Halfpipe Leap",
+      "type": "surfRamp",
+      "position": [1480, 0, -3900],
+      "points": [
+        { "p": [0, 2, -94], "in": [0, 0.16666666666666666, 5.333333333333333], "out": [0, -0.16666666666666666, -5.333333333333333] },
+        { "p": [0, 1.5, -110], "in": [0, 0.3333333333333333, 9.333333333333334], "out": [0, -0.3333333333333333, -9.333333333333334] },
+        { "p": [0, 0, -150], "in": [0, 0.5, 13.333333333333334], "out": [0, -0.5, -13.333333333333334] }
+      ],
+      "profile": "halfpipe",
+      "halfWidth": 6,
+      "depth": 3,
+      "surface": "skate",
+      "shader": "neon",
+      "color": "#ffb347"
+    },
+    {
+      "id": "81-outrun",
+      "group": "81 Halfpipe Leap",
+      "type": "box",
+      "position": [1480, -0.35, -4065],
+      "size": [12, 0.7, 30],
+      "color": "#747888",
+      "surface": "skate"
+    },
+    {
+      "id": "81-runout",
+      "group": "81 Halfpipe Leap",
+      "type": "box",
+      "position": [1480, -0.35, -4085],
+      "size": [10, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "81-finish",
+      "name": "Return to selector",
+      "group": "81 Halfpipe Leap",
+      "type": "teleporter",
+      "position": [1480, 0, -4087.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "81-gap",
+      "group": "81 Halfpipe Leap",
+      "type": "killPlane",
+      "position": [1480, -10, -4000],
+      "size": [40, 120]
+    },
+    {
+      "id": "81-gap-glow",
+      "group": "81 Halfpipe Leap",
+      "type": "box",
+      "position": [1480, -11.25, -4000],
+      "size": [40, 0.5, 120],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "select-82",
+      "name": "82 Sump",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [1988, 0, -140],
+      "target": "82-entry",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "number-82-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.49, 0.022, -137.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-82-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.85, 0.022, -137.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-82-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.85, 0.022, -136.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-82-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.49, 0.022, -136.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-82-0-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.13, 0.022, -136.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-82-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.13, 0.022, -137.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-82-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1987.49, 0.022, -137],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-82-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.51, 0.022, -137.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-82-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.87, 0.022, -137.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-82-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.51, 0.022, -136.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-82-1-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.15, 0.022, -136.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-82-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1988.51, 0.022, -137],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "82-start-deck",
+      "group": "82 Sump",
+      "type": "box",
+      "position": [1740, -0.35, -3896],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "82-entry",
+      "name": "82 Sump",
+      "group": "82 Sump",
+      "type": "teleporter",
+      "position": [1740, 0, -3894],
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "82-leave",
+      "name": "Leave bay",
+      "group": "82 Sump",
+      "type": "teleporter",
+      "position": [1740, 0, -3889],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "82-retry",
+      "group": "82 Sump",
+      "type": "checkpointSpawn",
+      "position": [1740, 0.06, -3894]
+    },
+    {
+      "id": "82-checkpoint",
+      "group": "82 Sump",
+      "type": "checkpoint",
+      "position": [1740, 1, -3895],
+      "spawn": "82-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "82-poolside",
+      "group": "82 Sump",
+      "type": "box",
+      "position": [1740, -0.35, -3909],
+      "size": [10, 0.7, 6],
+      "color": "#747888"
+    },
+    {
+      "id": "82-pool-a-floor",
+      "group": "82 Sump",
+      "type": "box",
+      "position": [1740, -6.35, -3921],
+      "size": [10, 0.7, 18],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "82-pool-b-floor",
+      "group": "82 Sump",
+      "type": "box",
+      "position": [1740, -6.35, -3949],
+      "size": [10, 0.7, 18],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "82-pools-w",
+      "group": "82 Sump",
+      "type": "box",
+      "position": [1734.5, -5.25, -3935],
+      "size": [1, 1.5, 46],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "82-pools-e",
+      "group": "82 Sump",
+      "type": "box",
+      "position": [1745.5, -5.25, -3935],
+      "size": [1, 1.5, 46],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "82-entry-face",
+      "group": "82 Sump",
+      "type": "box",
+      "position": [1740, -3, -3911.5],
+      "size": [10, 6, 1],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "82-dam-top",
+      "group": "82 Sump",
+      "type": "box",
+      "position": [1740, -1, -3935],
+      "size": [10, 5, 10],
+      "color": "#5d6478"
+    },
+    {
+      "id": "82-dam-w",
+      "group": "82 Sump",
+      "type": "box",
+      "position": [1736.5, -4.5, -3935],
+      "size": [3, 3, 10],
+      "color": "#5d6478"
+    },
+    {
+      "id": "82-dam-e",
+      "group": "82 Sump",
+      "type": "box",
+      "position": [1743.5, -4.5, -3935],
+      "size": [3, 3, 10],
+      "color": "#5d6478"
+    },
+    {
+      "id": "82-tunnel-floor",
+      "group": "82 Sump",
+      "type": "box",
+      "position": [1740, -6.35, -3935],
+      "size": [4, 0.7, 10],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "82-tunnel-lights-w",
+      "group": "82 Sump",
+      "type": "box",
+      "position": [1738.1, -4.5, -3935],
+      "size": [0.1, 0.2, 10],
+      "color": "#3fe0ff",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "82-tunnel-lights-e",
+      "group": "82 Sump",
+      "type": "box",
+      "position": [1741.9, -4.5, -3935],
+      "size": [0.1, 0.2, 10],
+      "color": "#3fe0ff",
+      "glow": 2,
+      "solid": false
+    },
+    {
+      "id": "82-water",
+      "group": "82 Sump",
+      "type": "water",
+      "position": [1740.5, 0, -3921.5],
+      "maxRadius": 40
+    },
+    {
+      "id": "82-air-shard",
+      "group": "82 Sump",
+      "type": "pickup",
+      "position": [1740, -5, -3935],
+      "item": "armorShard"
+    },
+    {
+      "id": "82-exit-ledge",
+      "group": "82 Sump",
+      "type": "box",
+      "position": [1740, -3.1, -3959.5],
+      "size": [10, 5.8, 3],
+      "color": "#5d6478"
+    },
+    {
+      "id": "82-out-hall",
+      "group": "82 Sump",
+      "type": "box",
+      "position": [1740, -0.35, -3966],
+      "size": [5, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "82-runout",
+      "group": "82 Sump",
+      "type": "box",
+      "position": [1740, -0.35, -3976],
+      "size": [10, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "82-finish",
+      "name": "Return to selector",
+      "group": "82 Sump",
+      "type": "teleporter",
+      "position": [1740, 0, -3978.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-83",
+      "name": "83 Ramp Ladder",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2000, 0, -140],
+      "target": "83-entry",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "number-83-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.49, 0.022, -137.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-83-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.85, 0.022, -137.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-83-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.85, 0.022, -136.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-83-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.49, 0.022, -136.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-83-0-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.13, 0.022, -136.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-83-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.13, 0.022, -137.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-83-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [1999.49, 0.022, -137],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-83-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -137.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-83-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.87, 0.022, -137.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-83-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.87, 0.022, -136.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-83-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -136.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-83-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2000.51, 0.022, -137],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "83-start-deck",
+      "group": "83 Ramp Ladder",
+      "type": "box",
+      "position": [2000, -0.35, -3896],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "83-entry",
+      "name": "83 Ramp Ladder",
+      "group": "83 Ramp Ladder",
+      "type": "teleporter",
+      "position": [2000, 0, -3894],
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "83-leave",
+      "name": "Leave bay",
+      "group": "83 Ramp Ladder",
+      "type": "teleporter",
+      "position": [2000, 0, -3889],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "83-retry",
+      "group": "83 Ramp Ladder",
+      "type": "checkpointSpawn",
+      "position": [2000, 0.06, -3894]
+    },
+    {
+      "id": "83-checkpoint",
+      "group": "83 Ramp Ladder",
+      "type": "checkpoint",
+      "position": [2000, 1, -3895],
+      "spawn": "83-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "83-shelf-0",
+      "group": "83 Ramp Ladder",
+      "type": "box",
+      "position": [2000, -0.35, -3916],
+      "size": [10, 0.7, 20],
+      "color": "#747888",
+      "surface": "skate"
+    },
+    {
+      "id": "83-boost-0",
+      "group": "83 Ramp Ladder",
+      "type": "accelZone",
+      "position": [2000, 1, -3914],
+      "size": [10, 2, 6],
+      "speed": 24,
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "83-kicker-0",
+      "group": "83 Ramp Ladder",
+      "type": "box",
+      "position": [2000, 1.2191012467292865, -3930.1053370324767],
+      "rotation": [20.556045219583464, 0, 0],
+      "size": [10, 0.6, 8.54400374531753],
+      "color": "#3fe0ff",
+      "surface": "skate"
+    },
+    {
+      "id": "83-shelf-1",
+      "group": "83 Ramp Ladder",
+      "type": "box",
+      "position": [2000, 2.65, -3952],
+      "size": [10, 0.7, 20],
+      "color": "#5d6478",
+      "surface": "skate"
+    },
+    {
+      "id": "83-kicker-1",
+      "group": "83 Ramp Ladder",
+      "type": "box",
+      "position": [2000, 4.219101246729287, -3966.1053370324767],
+      "rotation": [20.556045219583464, 0, 0],
+      "size": [10, 0.6, 8.54400374531753],
+      "color": "#3fe0ff",
+      "surface": "skate"
+    },
+    {
+      "id": "83-shelf-2",
+      "group": "83 Ramp Ladder",
+      "type": "box",
+      "position": [2000, 5.65, -3988],
+      "size": [10, 0.7, 20],
+      "color": "#747888",
+      "surface": "skate"
+    },
+    {
+      "id": "83-kicker-2",
+      "group": "83 Ramp Ladder",
+      "type": "box",
+      "position": [2000, 7.219101246729287, -4002.1053370324767],
+      "rotation": [20.556045219583464, 0, 0],
+      "size": [10, 0.6, 8.54400374531753],
+      "color": "#3fe0ff",
+      "surface": "skate"
+    },
+    {
+      "id": "83-shelf-3",
+      "group": "83 Ramp Ladder",
+      "type": "box",
+      "position": [2000, 8.65, -4024],
+      "size": [10, 0.7, 20],
+      "color": "#5d6478",
+      "surface": "skate"
+    },
+    {
+      "id": "83-kicker-3",
+      "group": "83 Ramp Ladder",
+      "type": "box",
+      "position": [2000, 10.219101246729286, -4038.1053370324767],
+      "rotation": [20.556045219583464, 0, 0],
+      "size": [10, 0.6, 8.54400374531753],
+      "color": "#3fe0ff",
+      "surface": "skate"
+    },
+    {
+      "id": "83-summit",
+      "group": "83 Ramp Ladder",
+      "type": "box",
+      "position": [2000, 11.65, -4060],
+      "size": [14, 0.7, 20],
+      "color": "#5d6478"
+    },
+    {
+      "id": "83-runout",
+      "group": "83 Ramp Ladder",
+      "type": "box",
+      "position": [2000, 11.65, -4075],
+      "size": [10, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "83-finish",
+      "name": "Return to selector",
+      "group": "83 Ramp Ladder",
+      "type": "teleporter",
+      "position": [2000, 12, -4077.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "83-drop",
+      "group": "83 Ramp Ladder",
+      "type": "killPlane",
+      "position": [2000, -10, -4010],
+      "size": [40, 240]
+    },
+    {
+      "id": "83-drop-glow",
+      "group": "83 Ramp Ladder",
+      "type": "box",
+      "position": [2000, -11.25, -4010],
+      "size": [40, 0.5, 240],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "select-84",
+      "name": "84 Cover Dash",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2012, 0, -140],
+      "target": "84-entry",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "number-84-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.49, 0.022, -137.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-84-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.85, 0.022, -137.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-84-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.85, 0.022, -136.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-84-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.49, 0.022, -136.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-84-0-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.13, 0.022, -136.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-84-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.13, 0.022, -137.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-84-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2011.49, 0.022, -137],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-84-1-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.87, 0.022, -137.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-84-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.87, 0.022, -136.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-84-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.15, 0.022, -137.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-84-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2012.51, 0.022, -137],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "84-start-deck",
+      "group": "84 Cover Dash",
+      "type": "box",
+      "position": [2260, -0.35, -3896],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "84-entry",
+      "name": "84 Cover Dash",
+      "group": "84 Cover Dash",
+      "type": "teleporter",
+      "position": [2260, 0, -3894],
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "84-leave",
+      "name": "Leave bay",
+      "group": "84 Cover Dash",
+      "type": "teleporter",
+      "position": [2260, 0, -3889],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "84-retry",
+      "group": "84 Cover Dash",
+      "type": "checkpointSpawn",
+      "position": [2260, 0.06, -3894]
+    },
+    {
+      "id": "84-checkpoint",
+      "group": "84 Cover Dash",
+      "type": "checkpoint",
+      "position": [2260, 1, -3895],
+      "spawn": "84-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "84-yard",
+      "group": "84 Cover Dash",
+      "type": "box",
+      "position": [2260, -0.35, -3966],
+      "size": [24, 0.7, 120],
+      "color": "#747888"
+    },
+    {
+      "id": "84-yard-w",
+      "group": "84 Cover Dash",
+      "type": "box",
+      "position": [2247.5, 2, -3966],
+      "size": [1, 4, 120],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "84-yard-e",
+      "group": "84 Cover Dash",
+      "type": "box",
+      "position": [2272.5, 2, -3966],
+      "size": [1, 4, 120],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "84-cover-0",
+      "group": "84 Cover Dash",
+      "type": "box",
+      "position": [2254, 1.25, -3918],
+      "size": [5, 2.5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "84-cover-1",
+      "group": "84 Cover Dash",
+      "type": "box",
+      "position": [2265, 1.25, -3931],
+      "size": [5, 2.5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "84-cover-1-health",
+      "group": "84 Cover Dash",
+      "type": "pickup",
+      "position": [2265, 0.5, -3929.4]
+    },
+    {
+      "id": "84-cover-2",
+      "group": "84 Cover Dash",
+      "type": "box",
+      "position": [2258, 1.25, -3944],
+      "size": [5, 2.5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "84-cover-3",
+      "group": "84 Cover Dash",
+      "type": "box",
+      "position": [2267, 1.25, -3957],
+      "size": [5, 2.5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "84-cover-3-health",
+      "group": "84 Cover Dash",
+      "type": "pickup",
+      "position": [2267, 0.5, -3955.4]
+    },
+    {
+      "id": "84-cover-4",
+      "group": "84 Cover Dash",
+      "type": "box",
+      "position": [2253, 1.25, -3970],
+      "size": [5, 2.5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "84-cover-5",
+      "group": "84 Cover Dash",
+      "type": "box",
+      "position": [2262, 1.25, -3983],
+      "size": [5, 2.5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "84-cover-5-health",
+      "group": "84 Cover Dash",
+      "type": "pickup",
+      "position": [2262, 0.5, -3981.4]
+    },
+    {
+      "id": "84-cover-6",
+      "group": "84 Cover Dash",
+      "type": "box",
+      "position": [2255, 1.25, -3996],
+      "size": [5, 2.5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "84-cover-7",
+      "group": "84 Cover Dash",
+      "type": "box",
+      "position": [2266, 1.25, -4009],
+      "size": [5, 2.5, 1],
+      "color": "#5d6478"
+    },
+    {
+      "id": "84-cover-7-health",
+      "group": "84 Cover Dash",
+      "type": "pickup",
+      "position": [2266, 0.5, -4007.4]
+    },
+    {
+      "id": "84-balcony",
+      "group": "84 Cover Dash",
+      "type": "box",
+      "position": [2260, 7.65, -4032],
+      "size": [24, 0.7, 10],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "84-gunners",
+      "group": "84 Cover Dash",
+      "type": "enemySpawn",
+      "position": [2260, 11, -4032],
+      "enemy": "drone",
+      "count": 3,
+      "activation": 40,
+      "respawn": 15,
+      "aggro": 80
+    },
+    {
+      "id": "84-balcony-ramp",
+      "group": "84 Cover Dash",
+      "type": "box",
+      "position": [2269, 3.7316718427000253, -4019.13416407865],
+      "rotation": [26.56505117707799, 0, 0],
+      "size": [5, 0.6, 17.88854381999832],
+      "color": "#5d6478"
+    },
+    {
+      "id": "84-runout",
+      "group": "84 Cover Dash",
+      "type": "box",
+      "position": [2260, 7.65, -4042],
+      "size": [24, 0.7, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "84-finish",
+      "name": "Return to selector",
+      "group": "84 Cover Dash",
+      "type": "teleporter",
+      "position": [2260, 8, -4044.5],
+      "size": 4,
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "select-85",
+      "name": "85 Ziggurat",
+      "group": "Selector",
+      "type": "teleporter",
+      "position": [2024, 0, -140],
+      "target": "85-entry",
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "number-85-0-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -137.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-85-0-b",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.85, 0.022, -137.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-85-0-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.85, 0.022, -136.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-85-0-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -136.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-85-0-e",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.13, 0.022, -136.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-85-0-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.13, 0.022, -137.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-85-0-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2023.49, 0.022, -137],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-85-1-a",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -137.85],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-85-1-c",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.87, 0.022, -136.55],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-85-1-d",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -136.15],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-85-1-f",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.15, 0.022, -137.45],
+      "size": [0.1, 0.022, 0.65],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "number-85-1-g",
+      "group": "Selector",
+      "type": "box",
+      "position": [2024.51, 0.022, -137],
+      "size": [0.65, 0.022, 0.1],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "85-start-deck",
+      "group": "85 Ziggurat",
+      "type": "box",
+      "position": [2520, -0.35, -3896],
+      "size": [14, 0.7, 20],
+      "color": "#4b4f60"
+    },
+    {
+      "id": "85-entry",
+      "name": "85 Ziggurat",
+      "group": "85 Ziggurat",
+      "type": "teleporter",
+      "position": [2520, 0, -3894],
+      "color": "#3fe0ff"
+    },
+    {
+      "id": "85-leave",
+      "name": "Leave bay",
+      "group": "85 Ziggurat",
+      "type": "teleporter",
+      "position": [2520, 0, -3889],
+      "rotation": [0, 180, 0],
+      "target": "selector-return",
+      "color": "#ff9a56"
+    },
+    {
+      "id": "85-retry",
+      "group": "85 Ziggurat",
+      "type": "checkpointSpawn",
+      "position": [2520, 0.06, -3894]
+    },
+    {
+      "id": "85-checkpoint",
+      "group": "85 Ziggurat",
+      "type": "checkpoint",
+      "position": [2520, 1, -3895],
+      "spawn": "85-retry",
+      "size": [14, 4, 13]
+    },
+    {
+      "id": "85-plaza",
+      "group": "85 Ziggurat",
+      "type": "box",
+      "position": [2520, -0.35, -3922],
+      "size": [40, 0.7, 32],
+      "color": "#747888"
+    },
+    {
+      "id": "85-tier-0",
+      "group": "85 Ziggurat",
+      "type": "box",
+      "position": [2520, 0.5, -3946],
+      "size": [30, 1, 30],
+      "color": "#747888"
+    },
+    {
+      "id": "85-tier-0-edge",
+      "group": "85 Ziggurat",
+      "type": "box",
+      "position": [2520, 1.02, -3931.2],
+      "size": [30, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "85-tier-1",
+      "group": "85 Ziggurat",
+      "type": "box",
+      "position": [2520, 1.5, -3946],
+      "size": [25, 1, 25],
+      "color": "#5d6478"
+    },
+    {
+      "id": "85-tier-1-edge",
+      "group": "85 Ziggurat",
+      "type": "box",
+      "position": [2520, 2.02, -3933.7],
+      "size": [25, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "85-tier-2",
+      "group": "85 Ziggurat",
+      "type": "box",
+      "position": [2520, 2.5, -3946],
+      "size": [20, 1, 20],
+      "color": "#747888"
+    },
+    {
+      "id": "85-tier-2-edge",
+      "group": "85 Ziggurat",
+      "type": "box",
+      "position": [2520, 3.02, -3936.2],
+      "size": [20, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "85-tier-3",
+      "group": "85 Ziggurat",
+      "type": "box",
+      "position": [2520, 3.5, -3946],
+      "size": [15, 1, 15],
+      "color": "#5d6478"
+    },
+    {
+      "id": "85-tier-3-edge",
+      "group": "85 Ziggurat",
+      "type": "box",
+      "position": [2520, 4.02, -3938.7],
+      "size": [15, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "85-tier-4",
+      "group": "85 Ziggurat",
+      "type": "box",
+      "position": [2520, 4.5, -3946],
+      "size": [10, 1, 10],
+      "color": "#747888"
+    },
+    {
+      "id": "85-tier-4-edge",
+      "group": "85 Ziggurat",
+      "type": "box",
+      "position": [2520, 5.02, -3941.2],
+      "size": [10, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "85-tier-5",
+      "group": "85 Ziggurat",
+      "type": "box",
+      "position": [2520, 5.5, -3946],
+      "size": [5, 1, 5],
+      "color": "#5d6478"
+    },
+    {
+      "id": "85-tier-5-edge",
+      "group": "85 Ziggurat",
+      "type": "box",
+      "position": [2520, 6.02, -3943.7],
+      "size": [5, 0.04, 0.3],
+      "color": "#3fe0ff",
+      "glow": 1.6,
+      "solid": false
+    },
+    {
+      "id": "85-pourers",
+      "group": "85 Ziggurat",
+      "type": "enemySpawn",
+      "position": [2520, 5.05, -3956],
+      "count": 4,
+      "radius": 1,
+      "respawn": 8,
+      "aggro": 40
+    },
+    {
+      "id": "85-finish",
+      "name": "Return to selector",
+      "group": "85 Ziggurat",
+      "type": "teleporter",
+      "position": [2520, 6, -3946],
+      "target": "selector-return",
+      "color": "#e6f2ff"
+    },
+    {
+      "id": "85-base-armor",
+      "group": "85 Ziggurat",
+      "type": "pickup",
+      "position": [2512, 0.5, -3912],
+      "item": "armorShard"
     }
   ]
 }

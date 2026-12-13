@@ -25,7 +25,7 @@ function teleporter(id: string, name: string, position: Vec3, target: string, co
 
 // Selector deck: rows of 5 numbered gates, one row per 5 bays.
 entities.push(
-  deck('selector-deck', OX, 0, OZ - 62, 70, 156, dark),
+  deck('selector-deck', OX, 0, OZ - 68, 70, 168, dark),
   { id: 'spawn', type: 'spawn', position: [OX, 0.06, OZ + 10] },
   { id: 'selector-checkpoint', type: 'checkpoint', position: [OX, 1, OZ + 6], size: [16, 4, 10], spawn: 'spawn' },
   { id: 'fall-reset', type: 'killPlane', position: [OX, -60, OZ - 2400], size: [3000, 6000] },
@@ -1931,6 +1931,88 @@ define(80, 'Cascade', (b) => {
   b.add({ id: 'abyss', type: 'killPlane', position: [0, -12, zEnd / 2], size: [60, -zEnd + 40] });
   b.floor('abyss-glow', 0, -13, zEnd / 2, 60, -zEnd + 40, dark, 0.5);
 }, 75, 6);
+
+// 81 Halfpipe Leap (a halfpipe that ends in mid-air: keep to its center and you fly the gap into the next one)
+define(81, 'Halfpipe Leap', (b) => {
+  b.add({ id: 'pipe-1', type: 'surfRamp', position: [0, 0, 0], profile: 'halfpipe', halfWidth: 5, depth: 3, surface: 'skate', shader: 'neon', color: b.color, points: smoothPoints([[0, 20, -6], [0, 19.5, -14], [0, 10, -50], [0, 7, -72], [0, 7.5, -80]]) } as EntityInput);
+  b.add({ id: 'pipe-1-boost', type: 'rampBoost', ramp: b.ref('pipe-1'), from: 10, to: 30, speed: 8, color: b.color });
+  b.add({ id: 'pipe-2', type: 'surfRamp', position: [0, 0, 0], profile: 'halfpipe', halfWidth: 6, depth: 3, surface: 'skate', shader: 'neon', color: palette[2], points: smoothPoints([[0, 2, -94], [0, 1.5, -110], [0, 0, -150]]) } as EntityInput);
+  b.floor('outrun', 0, 0, -165, 12, 30, gray, 0.7, { surface: 'skate' } as Partial<EntityInput>);
+  b.end(0, 0, -185, 10, 10);
+  b.add({ id: 'gap', type: 'killPlane', position: [0, -10, -100], size: [40, 120] });
+  b.floor('gap-glow', 0, -11, -100, 40, 120, dark, 0.5);
+}, 20, 8);
+
+// 82 Sump (Quake's underwater passages: the way on is a tunnel under the wall between two flooded pools)
+define(82, 'Sump', (b) => {
+  b.floor('poolside', 0, 0, -9, 10, 6);
+  // Pool A z -12..-30, pool B z -40..-58: floors 6 m down, water to 0, joined by a 3 m tunnel at the bottom.
+  b.floor('pool-a-floor', 0, -6, -21, 10, 18, dark);
+  b.floor('pool-b-floor', 0, -6, -49, 10, 18, dark);
+  b.wall('pools-w', -5.5, -12, -5.5, -58, -6, 1.5, 1, dark);
+  b.wall('pools-e', 5.5, -12, 5.5, -58, -6, 1.5, 1, dark);
+  b.box('entry-face', [0, -3, -11.5], [10, 6, 1], dark);
+  b.box('dam-top', [0, -1, -35], [10, 5, 10], steel);
+  b.box('dam-w', [-3.5, -4.5, -35], [3, 3, 10], steel);
+  b.box('dam-e', [3.5, -4.5, -35], [3, 3, 10], steel);
+  b.floor('tunnel-floor', 0, -6, -35, 4, 10, dark);
+  b.strip('tunnel-lights-w', [-1.9, -4.5, -35], [0.1, 0.2, 10], b.color, 2);
+  b.strip('tunnel-lights-e', [1.9, -4.5, -35], [0.1, 0.2, 10], b.color, 2);
+  // Water cells are 1 m around its position: offset half a cell so every wall face (all on whole meters) is a cell edge.
+  b.add({ id: 'water', type: 'water', position: [0.5, 0, -21.5], maxRadius: 40, cell: 1 });
+  b.pickup('air-shard', 'armorShard', [0, -5, -35]);
+  b.floor('exit-ledge', 0, -0.2, -59.5, 10, 3, steel, 5.8);
+  b.floor('out-hall', 0, 0, -66, 5, 10);
+  b.end(0, 0, -76, 10, 10);
+});
+
+// 83 Ramp Ladder (boost, kicker, fly to the next shelf up; three times)
+define(83, 'Ramp Ladder', (b) => {
+  let y = 0;
+  let z = -6;
+  for (let i = 0; i < 4; i++) {
+    b.floor(`shelf-${i}`, 0, y, z - 10, 10, 20, i % 2 ? steel : gray, 0.7, { surface: 'skate' } as Partial<EntityInput>);
+    if (i === 0) b.add({ id: `boost-${i}`, type: 'accelZone', position: [0, y + 1, z - 8], size: [10, 2, 6], speed: 24, color: b.color }); // one boost: the skate shelves carry it up the ladder
+    ramp(b, `kicker-${i}`, 0, y, z - 20, y + 3, z - 28, 10, b.color, { surface: 'skate' } as Partial<EntityInput>);
+    z -= 28 + 8; // the skate shelves bleed a little speed each climb: keep the gaps short
+    y += 3;
+  }
+  b.floor('summit', 0, y, z - 10, 14, 20, steel);
+  b.end(0, y, z - 25, 10, 10);
+  b.add({ id: 'drop', type: 'killPlane', position: [0, -10, -110], size: [40, 240] });
+  b.floor('drop-glow', 0, -11, -110, 40, 240, dark, 0.5);
+});
+
+// 84 Cover Dash (a 120 m yard under drone fire from a far balcony: run cover to cover)
+define(84, 'Cover Dash', (b) => {
+  b.floor('yard', 0, 0, -66, 24, 120, gray);
+  b.wall('yard-w', -12.5, -6, -12.5, -126, 0, 4, 1, dark);
+  b.wall('yard-e', 12.5, -6, 12.5, -126, 0, 4, 1, dark);
+  for (let i = 0; i < 8; i++) {
+    const z = -18 - i * 13;
+    const x = [-6, 5, -2, 7, -7, 2, -5, 6][i];
+    b.box(`cover-${i}`, [x, 1.25, z], [5, 2.5, 1], steel);
+    if (i % 2) b.pickup(`cover-${i}-health`, 'health', [x, 0.5, z + 1.6]);
+  }
+  b.floor('balcony', 0, 8, -132, 24, 10, dark);
+  b.add({ id: 'gunners', type: 'enemySpawn', enemy: 'drone', position: [0, 11, -132], count: 3, radius: 6, activation: 40, respawn: 15, aggro: 80 } as EntityInput);
+  ramp(b, 'balcony-ramp', 9, 0, -111, 8, -127, 5, steel);
+  b.end(0, 8, -142, 24, 10);
+});
+
+// 85 Ziggurat (climb a stepped pyramid, one jump per tier, while crawlers pour down from the top)
+define(85, 'Ziggurat', (b) => {
+  const cz = -40;
+  b.floor('plaza', 0, 0, -22, 40, 32, gray);
+  for (let t = 0; t < 6; t++) {
+    const w = 30 - t * 5;
+    b.box(`tier-${t}`, [0, (t + 1) * 1 - 0.5, cz - 6], [w, 1, w], t % 2 ? steel : gray);
+    b.strip(`tier-${t}-edge`, [0, (t + 1) * 1 + 0.02, cz - 6 + w / 2 - 0.2], [w, 0.04, 0.3], b.color, 1.6);
+  }
+  b.add({ id: 'pourers', type: 'enemySpawn', enemy: 'crawler', position: [0, 5.05, cz - 16], count: 4, radius: 1, activation: 35, respawn: 8, aggro: 40 } as EntityInput);
+  b.add(teleporter('finish', 'Return to selector', [0, 6, cz - 6], 'selector-return', white, 0, 3));
+  b.pickup('base-armor', 'armorShard', [-8, 0.5, -12]);
+});
 
 for (const [number, name, build, startY, entryWidth] of bays) build(bay(number, name, startY, entryWidth));
 

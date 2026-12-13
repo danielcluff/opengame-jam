@@ -107,6 +107,11 @@ full Quake and Jedi Knight longplays.
 | 78 | Bullet Train | Speed slalom | A launch zone fires you down a 280 m skate tube at ~40 m/s through five gates with one open lane each, then off a kicker over a chasm. At that speed turning does nothing and W blocks strafing: let go of W and strafe (~9 m/s sideways). A scripted rider does that and clears every gate and the jump. |
 | 79 | Spire | Pad climb | Eight guided pads spiral up a 90 m tower at an 11 m radius (any closer and the hop between ledges clips the tower) while drones circle. The last ledge is above the crown: hop down onto it. |
 | 80 | Cascade | Downhill sprint | 14 slabs zigzag down 70 m (5 m drops, 3 m gaps, ±3.2 m side to side). Running off each edge at full speed carries you onto the next; a straight line falls. |
+| 81 | Halfpipe Leap | Skate gap | A boosted halfpipe drops 13 m and ends in mid-air; keep to its center and you fly a 14 m gap into a wider second halfpipe that runs out to the finish. |
+| 82 | Sump | Quake underwater passages | Dive into a flooded pool, take the lit tunnel under the dam (an air pocket: water only fills cells open to the sky) into the second pool, and climb out onto the far ledge. |
+| 83 | Ramp Ladder | Speed climb | One boost, then four skate shelves each 3 m higher, joined by kickers over 8 m gaps; the skate surface carries the speed all the way up. A second boost on every shelf made you overshoot everything. |
+| 84 | Cover Dash | Run under fire | A 120 m yard with eight staggered cover walls (health behind every other one) under three drones on the far balcony; a side ramp climbs to it. Running the exposed edge lane costs about 30 HP. |
+| 85 | Ziggurat | Climb under pressure | Six 1 m tiers of a stepped pyramid (1.2 m stalled a jumping climber) while crawlers pour down from the back of the top; the finish is on the summit. |
 
 Portal notes from building 34/35: a link may lead back into its own zone (the renderer now draws the zone in such
 views and hides the exit's own panel), and keep the space behind each exit portal empty: a view can show what's
@@ -139,3 +144,7 @@ Notes from 76-80: on a skate floor, holding W cancels strafe input entirely; rel
 a 5 m drop carries a runner only ~6 m forward, and air control can't stop an overshoot, so small landing targets
 (2.5-4 m discs) need a run-up timed to within ~0.05 s. Prefer long slabs you can land on at speed. A player can't step
 onto a mover's body even 0.2 m up: set lifts flush in a cutout.
+
+Notes from 81-85: water fills only cells open to the sky, so a tunnel under a dam stays dry between two flooded
+pools; offset the water's position by half a cell so whole-meter wall faces fall on cell edges (no dry strips).
+`b.end` and a few other helpers own ids (`runout`, `finish`, `entry`, `checkpoint`): don't reuse them in a bay.
