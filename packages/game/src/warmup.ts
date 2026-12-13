@@ -10,6 +10,7 @@
 import * as THREE from 'three/webgpu';
 import {
   GLASS_TEXTURES,
+  Crusher,
   PROP_SURFACE,
   buildSurfRamp,
   buildRampBoost,
@@ -66,7 +67,8 @@ export function buildWarmup(s: WarmupSystems): () => void {
   const vfx = s.combat.vfx;
   vfx.line(at.clone().addScaledVector(fwd, -1), at, 0xffffff, 1);
   vfx.burst(at, 1, 0xffffff, 1);
-  const transient = [vfx.projectile(0.3, 0xffffff), vfx.flame(0.5, 0xffffff), vfx.patch(at, new THREE.Vector3(0, 1, 0), 1, 0xffffff)];
+  vfx.shard(at, new THREE.Vector3(), 1, 0xffffff);
+  const transient = [vfx.projectile(0.3, 0xffffff), vfx.bolt(0.3, 0xffffff, fwd), vfx.flame(0.5, 0xffffff), vfx.patch(at, new THREE.Vector3(0, 1, 0), 1, 0xffffff)];
   for (const m of transient) m.position.copy(at);
 
   // Pickups and drops
@@ -82,6 +84,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
 
   // Level surfaces: world grid, skate (needs the `flow` attribute), edges, dashed pad arcs, water
   const box = geo(new THREE.BoxGeometry(1, 1, 1));
+  add(new Crusher(1, 0));
   const flowBox = geo(new THREE.BoxGeometry(1, 1, 1));
   flowBox.setAttribute('flow', new THREE.BufferAttribute(new Float32Array(flowBox.getAttribute('position').count), 1));
   const world = add(new THREE.Mesh(box, sharedNeonSurface()));
@@ -122,9 +125,11 @@ export function buildWarmup(s: WarmupSystems): () => void {
   // Terrain: non-indexed position + normal on the plain surface (its lines use the shared edge material)
   add(new THREE.Mesh(triGeo, sharedNeonSurface({ plain: true, matte: true })));
   add(terrainLines(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)]), 1.5, 0xffffff));
-  // Cylinders (position, normal, indexed), neon and glowing; glowing boxes (light strips)
+  // Cylinders (position, normal, indexed), including the UV layout for refractive glass.
   const cyl = geo(cylinderGeometry(1, 0.5, 1, 270, 16).render);
   add(new THREE.Mesh(cyl, sharedNeonSurface()));
+  const glassCyl = geo(cylinderGeometry(1, 0, 0.25, 360, 16, true).render);
+  add(setTint(new THREE.Mesh(glassCyl, sharedGlassSurface({ texture: 'clear' })), 0xffffff));
   // Zones with grid: false (plain surfaces, plain skate)
   add(new THREE.Mesh(box, sharedNeonSurface({ plain: true })));
   add(new THREE.Mesh(flowBox, sharedNeonSurface({ skate: true, plain: true })));

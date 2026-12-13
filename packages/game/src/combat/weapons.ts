@@ -50,6 +50,11 @@ export interface ProjectileDef extends Base {
   straightDown: boolean;
   /** Impulse a direct hit applies to a dynamic physics body (per pellet). */
   push: number;
+  /** Look in flight: a glowing sphere (default) or an elongated diamond bolt along its path. */
+  look?: 'orb' | 'bolt';
+  /** Particle effects (content/effects slugs): one that follows it in flight, one where it hits. */
+  trail?: string;
+  impact?: string;
 }
 export interface FlameDef extends Base {
   kind: 'flame';
@@ -93,9 +98,11 @@ export const KNOCKBACK_PER_DAMAGE = 5 / 32;
 
 export const WEAPONS: Record<WeaponId, WeaponDef> = {
   disintegrator: {
-    id: 'disintegrator', slot: 1, name: 'Disintegrator', blurb: 'Rapid hitscan. Never runs out.',
-    kind: 'hitscan', cooldown: 0.1, ammo: null, color: 0xffee66,
-    damage: 7, range: 250, spread: 0.02, pierce: false, push: 0.8,
+    id: 'disintegrator', slot: 1, name: 'Disintegrator', blurb: 'Rapid amber bolts. Never runs out.',
+    kind: 'projectile', cooldown: 1 / 7, ammo: null, color: 0xffb428, // 70 dmg/s
+    // Fast enough to feel instant up close, slow enough to see each bolt fly (~0.3 s across 35 m)
+    pellets: 1, spread: 0.02, speed: 120, damage: 10, splashDamage: 0, splashRadius: 0, life: 2.1, size: 0.07,
+    straightDown: false, push: 1.15, look: 'bolt', trail: 'amber-bolt-trail', impact: 'amber-bolt-impact',
   },
   bruteForce: {
     id: 'bruteForce', slot: 2, name: 'Brute Force', blurb: 'Nailgun: a spray of 15 nails.',

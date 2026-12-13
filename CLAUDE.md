@@ -23,7 +23,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   miniature scenery in its own zone, rendered from the camera mapped into it (origin + (cam - anchor)/scale) into
   `backdropTarget` before each view (main and portal views), shown as the sky background. Backdrop zones are never
   drawn directly and stay loaded with the zones using them (`World.backdropOf`, shared by `skyFrom`). Fog distances
-  are in full-size meters. Starter: `gc-backdrop` (x -2000, crushers + data streams, not wired to a zone yet).
+  are in full-size meters. `?zone=garbage-collection` starts on the inspection deck overlooking the animated
+  presses in `gc-backdrop` (x -2000). A `crusher` entity's origin is the anvil face. Its `width` sizes both dies
+  and its `phase` offsets the stroke in fractions of a cycle.
 - Sky groups: a zone's `skyFrom: "<zone id>"` uses that zone's sky and ambient light (joined zones sharing one look).
 - Sky and fog (`packages/engine/src/render/atmosphere.ts`): one TSL sky (`scene.backgroundNode`: gradient, horizon glow,
   sun disc with optional stripes) and one fog node (distance fog fading to the sky color in that direction, plus a low
@@ -31,7 +33,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   the game blends to the current zone's sky. All uniforms: never add per-zone shader variants. Camera far: `viewFar(sky)` (just past `fogFar` when fog is opaque,
   6 km when `fogStrength` < 1 so nothing visible is clipped; portal views use the same).
 - Portals (`portal` entity; `zone/portal.ts` = links + crossing, `render/portals.ts` = views): an invisible w×h
-  rectangle linked by `target` (id or `zone/id`, link both ways) to another portal; maps A's local frame onto B's.
+  rectangle linked by `target` (id or `zone/id`, link both ways; the editor's target dropdown lists every portal in
+  the game and sets both ends, unlinking old partners; renaming/deleting one updates its partner) to another portal; maps A's local frame onto B's.
   Each visible portal (nearest 2) renders the exit zone only, from the camera carried through the link, cut at
   the exit plane by a clip plane (the scene is a one-plane clipping group, a no-op outside portal views; hardware clip
   distances where available; not an oblique near plane: it ruins reversed-depth precision) and the exit zone's sky; its view box samples that at screen UV. Player (pads.ts),
@@ -79,6 +82,11 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
 - `packages/game`: player movement (`pmove.ts`), pads, third-person camera, combat (`combat/`: Q3-style health/armor,
   9 weapons in `weapons.ts`, projectiles/splash/knockback, pickups, training dummies, placeholder VFX/HUD/SFX).
   Combat runs in the fixed tick; MCP `play_run_script` accepts `fire` and per-step `weapon`.
+  Held gun (`combat/held-gun.ts`, `HeldGun`): weapon models at the right shoulder, aimed with the camera, child of the
+  player mesh; shots leave the barrel tip (`combat.gunMuzzle`, shoulder if a wall is in between). Only the Disintegrator
+  has one: `art/weapons/amber-prism-game.glb`, re-export with `art/weapons/export-amber-prism.py` (Blender, from
+  "Amber Prism/Amber Prism - Faceted.blend"). The Disintegrator fires fast projectile bolts (`look: 'bolt'`, 120 m/s)
+  with particle `trail`/`impact` effects (`amber-bolt-trail`, `amber-bolt-impact`; projectile defs name them).
   Enemies (`enemies/`): Bit Crawlers and Glitch Drones, kinematic spheres on collision category `ENEMY_CATEGORY`
   (player mover/camera use `NO_ENEMIES`). Combat hits anything registered via `combat.addTargets(provider)`.
   Spawner waves start unaware: they patrol (`enemySpawn.patrol` = a `waypoint` id, chained by `next`, or a `patrolVolume`)
@@ -94,8 +102,10 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   knots; `BarkEvents` turns game events into barks. MCP: story_check, dialogue_state/start/step/bark/set. `?story=off`
   disables triggers.
   Companion (`companion.ts`): the Sentinel model (`art/characters/companion-sentinel-game.glb`, imported with `?url`, `load()`ed before the warm-up, material from `pbrCharacterMaterial`) that lazily keeps company in a ring around the player (waits
-  before following, keeps pace on the move, sidesteps out of the view center, dithers out when it fills the screen;
-  `companionTuning`); size/facing are `MODEL_WIDTH` / `MODEL_YAW`; keep `HEAD_Y`. Toon materials fade per mesh via `userData.fade`. Conversations: `ConversationStage` (`dialogue/stage.ts`) parks the companion in
+  before following, keeps pace on the move and up/down with lifts and falls, sidesteps out of the view center only
+  while the player is busy: moving or attacked in the last `busyMemory` s (`noteAttack()`), dithers out when it
+  fills the screen; collides with the level as a sphere (`radius`), bonks and re-routes on head-on hits, reappears
+  if stuck out of sight; drawn/collides through portals in the player's frame; `companionTuning`); size/facing are `MODEL_WIDTH` / `MODEL_YAW`; keep `HEAD_Y`. Toon materials fade per mesh via `userData.fade`. Conversations: `ConversationStage` (`dialogue/stage.ts`) parks the companion in
   front of the player and runs the camera (over-the-shoulder on whoever speaks, two-shot for narration, 180° rule,
   blends in/out of the gameplay rig). Live tuning: `tuning_set { companion, conversation }`.
 - Progression (`packages/game/src/progress.ts`): an arena is completed when its boss is defeated (completed arenas

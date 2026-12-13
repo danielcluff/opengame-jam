@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, Checkpoints, Flags, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, Checkpoints, Flags, shatterBowls, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 import { og } from '@opengamehq/sdk';
 
@@ -262,6 +262,13 @@ async function main() {
   const playerOutline = outlineMesh(standGeo, 0.03);
   playerMesh.add(playerOutline);
   scene.add(playerMesh);
+  // The gun in hand (models load with the companion, before the warm-up); bolts leave its barrel tip
+  const heldGun = new HeldGun();
+  playerMesh.add(heldGun.object);
+  combat.gunMuzzle = (weapon, center, dir) => heldGun.muzzle(weapon, center, dir);
+  combat.particles = particles;
+  const aimEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+  const aimDir = new THREE.Vector3();
   // Whatever stands in a portal (player, enemies, projectiles) is drawn on each side of it: views of the far side
   // see it moved through the portal (Doorways)
   const doorways = new Doorways();
@@ -376,13 +383,18 @@ async function main() {
 
   // ---------- simulation ----------
   let peakSpeed = 0;
+  let simulationSeconds = 0;
   /** `live`: real play (scripted runs and benchmarks don't advance the tutorial or touch its save). */
   function tick(input: Input, live = false) {
+    simulationSeconds += TICK;
     portals.refresh();
     movers.tick(player, TICK); // before the player moves: they ride and get pushed
+    const incoming = player.velocity;
     player.tick(input, TICK);
+    world.tickShield(TICK, player.state === 'air' ? incoming : null, player.touches);
     props.tick(TICK);
     combat.tick(TICK, !!input.fire, !!input.melee);
+    if (input.fire || input.melee) companion.noteAttack(); // it keeps out of the view while you fight
     if (live) tutorial.tick(TICK, input, player, combat, document.pointerLockElement === canvas);
     enemies.tick(TICK);
     bosses.tick(TICK);
@@ -427,7 +439,7 @@ async function main() {
       post.render(editor.camera);
       return;
     }
-    world.syncDynamics();
+    world.syncDynamics(simulationSeconds);
     props.render();
     const a = acc / TICK;
     const ip = {
@@ -438,6 +450,8 @@ async function main() {
     const cap = player.capsule;
     playerMesh.geometry = playerOutline.geometry = player.crouched ? crouchGeo : standGeo;
     playerMesh.position.set(ip.x, ip.y + (cap.c1.y + cap.c2.y) / 2, ip.z);
+    aimDir.set(0, 0, -1).applyEuler(aimEuler.set(rig.pitch, rig.yaw, 0));
+    heldGun.update(combat.stowed ? null : combat.current, aimDir);
 
     portals.refresh();
     rig.update(ip, player.horizontalSpeed);
@@ -601,8 +615,10 @@ async function main() {
   dialogue.onPrompt = (id) => tutorial.show(id); // Ink: ~ prompt("id")
   // Flags decide which entities exist (`when`): difficulty, completed arenas, custom flags (packages/game/src/flags.ts)
   const flags = new Flags(world, progress);
+  doors.flags = flags;
   const movers = new MoverSystem(world, physics, (f) => flags.has(f), NO_ENEMIES); // moving platforms / triggered geometry
   doors.movers = movers;
+  flags.onSet = (flag, value) => { if (value) shatterBowls(world, combat, flag); };
   flags.load(progress.loaded);
   const difficultyParam = params.get('difficulty');
   if (difficultyParam === 'normal' || difficultyParam === 'hard') flags.setDifficulty(difficultyParam);
@@ -741,6 +757,7 @@ async function main() {
   loadingStep('loading models');
   await Promise.all([
     companion.load().catch((err) => console.error('[companion] model failed to load', err)),
+    heldGun.load().catch((err) => console.error('[held gun] model failed to load', err)),
     world.current ? zoneAssets.ready(world.current.id) : undefined,
     bosses.prepare(),
   ]); // before the warm-up, so their materials compile behind the loading screen

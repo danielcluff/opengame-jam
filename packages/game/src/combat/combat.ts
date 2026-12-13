@@ -14,6 +14,7 @@ import { Health, HEALTH_RULES } from './health';
 import { CombatHud } from './hud';
 import { Sfx } from './sfx';
 import { Vfx } from './vfx';
+import type { ParticleEffect, ParticleWorld } from 'elate-particles/three';
 import {
   KNOCKBACK_PER_DAMAGE,
   MELEE_IDS,
@@ -80,6 +81,8 @@ interface Projectile {
   vel: THREE.Vector3;
   life: number;
   mesh: THREE.Mesh;
+  /** Particle trail following it (def.trail). */
+  trail?: ParticleEffect;
 }
 interface Flame {
   pos: THREE.Vector3;
@@ -115,7 +118,7 @@ export class Combat {
   readonly health = new Health();
   owned = new Set<WeaponId>();
   ammo: Partial<Record<WeaponId, number>> = {};
-  current: WeaponId = 'pingFlood';
+  current: WeaponId = 'disintegrator';
   /** Give every weapon with full ammo on (re)spawn. For the sandbox. */
   devAllWeapons = false;
   readonly vfx: Vfx;
@@ -144,6 +147,13 @@ export class Combat {
   private projectiles: Projectile[] = [];
   /** See-through portals projectiles fly through. */
   portals?: PortalIndex;
+  /** Particle effects (projectile trails and impacts). Unset in headless tests: those just don't draw. */
+  particles?: ParticleWorld;
+  /**
+   * World position of the held gun's barrel tip for the current weapon (the player's body at `center`, aiming
+   * along `dir`), or null when it has no model: shots leave the shoulder then.
+   */
+  gunMuzzle?: (weapon: WeaponId, center: THREE.Vector3, dir: THREE.Vector3) => THREE.Vector3 | null;
   private flames: Flame[] = [];
   private patches: Patch[] = [];
   private dummies = new Map<string, DummyState>();
@@ -264,7 +274,9 @@ export class Combat {
     this.time += dt;
     for (const id in this.cooldowns) {
       const k = id as WeaponId;
-      this.cooldowns[k] = Math.max(0, this.cooldowns[k]! - dt);
+      // May dip below 0 for the tick it runs out, so fire() carries the remainder (exact fire rates at 120 Hz)
+      const c = this.cooldowns[k]!;
+      this.cooldowns[k] = c > 1e-9 ? c - dt : 0;
     }
     this.switchT = Math.max(0, this.switchT - dt);
     this.hitSoundT = Math.max(0, this.hitSoundT - dt);
@@ -283,7 +295,7 @@ export class Combat {
     } else if (meleePressed && this.meleeCooldown <= 0) {
       this.startMelee();
     }
-    if (firing && !this.stowed && !this.windup && this.gunLock <= 0 && (this.cooldowns[this.current] ?? 0) <= 0 && this.switchT <= 0) this.fire();
+    if (firing && !this.stowed && !this.windup && this.gunLock <= 0 && (this.cooldowns[this.current] ?? 0) <= 1e-9 && this.switchT <= 0) this.fire();
 
     this.stepProjectiles(dt);
     this.stepFlames(dt);
@@ -298,7 +310,7 @@ export class Combat {
       this.cycle(-1); // Q3: out of ammo switches to something that can fire (the machine gun at worst)
       return;
     }
-    this.cooldowns[this.current] = w.cooldown;
+    this.cooldowns[this.current] = w.cooldown + Math.min(0, this.cooldowns[this.current] ?? 0);
     this.stats.shots++;
     switch (w.kind) {
       case 'hitscan':
@@ -328,6 +340,21 @@ export class Combat {
     return new THREE.Vector3(p.x, p.y + this.player.capsule.c2.y - 0.1, p.z); // 1.3 m standing, 0.4 m crouched
   }
 
+  /**
+   * The held gun's barrel tip when the current weapon has a model, else the shoulder. Not through a wall: if
+   * something is between the body and the tip, shots leave the shoulder.
+   */
+  private gunTip(shoulder: THREE.Vector3, camDir: THREE.Vector3) {
+    const p = this.player.position;
+    const center = new THREE.Vector3(p.x, p.y + (this.player.capsule.c1.y + this.player.capsule.c2.y) / 2, p.z);
+    const tip = this.gunMuzzle?.(this.current, center, camDir);
+    if (!tip) return shoulder;
+    const d = tip.clone().sub(shoulder);
+    const len = d.length();
+    if (len > 1e-3 && this.cast(shoulder, d.divideScalar(len), len)) return shoulder;
+    return tip;
+  }
+
   /** Muzzle and direction toward whatever is under the crosshair (or straight down for rocket jumps). */
   private aim(w: WeaponDef) {
     const muzzle = this.muzzle();
@@ -339,10 +366,11 @@ export class Combat {
 
   /** Muzzle and direction toward what's under the crosshair. */
   private aimRay() {
-    const muzzle = this.muzzle();
+    const shoulder = this.muzzle();
     const { origin, dir: camDir } = this.aimSource.ray();
     // Start the aim ray level with the player: ignore things between the shoulder camera and the player
-    const skip = Math.max(0, muzzle.clone().sub(origin).dot(camDir));
+    const skip = Math.max(0, shoulder.clone().sub(origin).dot(camDir));
+    const muzzle = this.gunTip(shoulder, camDir);
     const from = origin.clone().addScaledVector(camDir, skip);
     // Through a portal, the point under the crosshair is mapped back to this side: the shot aims at where it
     // appears, then follows the same bend through the portal
@@ -679,12 +707,15 @@ export class Combat {
     const { muzzle, dir } = this.aim(w);
     for (let i = 0; i < w.pellets; i++) {
       const d = this.spread(dir, w.spread);
+      const mesh = w.look === 'bolt' ? this.vfx.bolt(w.size, w.color, d) : this.vfx.projectile(w.size, w.color);
+      mesh.position.copy(muzzle);
       this.projectiles.push({
         def: w,
         pos: muzzle.clone(),
         vel: d.multiplyScalar(w.speed),
         life: w.life,
-        mesh: this.vfx.projectile(w.size, w.color),
+        mesh,
+        trail: this.startTrail(w, muzzle),
       });
     }
     this.sfx.play(w.splashDamage > 50 ? 'heavy' : 'shoot');
@@ -723,6 +754,18 @@ export class Combat {
     return best;
   }
 
+  private startTrail(w: ProjectileDef, at: THREE.Vector3) {
+    return w.trail ? this.particles?.spawn(w.trail, { position: at, autoRelease: false }) : undefined;
+  }
+
+  /** The projectile is gone: its trail stops emitting and frees itself once its last particles fade. */
+  private endTrail(p: Projectile) {
+    if (!p.trail) return;
+    p.trail.stop();
+    p.trail.autoRelease = true;
+    p.trail = undefined;
+  }
+
   private stepProjectiles(dt: number) {
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
@@ -744,18 +787,32 @@ export class Combat {
           if (hit) this.pushBody(hit, dir, p.def.push); // before damage: breaking a prop destroys its body
           if (direct) this.damage(direct, p.def.damage);
           if (p.def.splashRadius > 0) this.splash(at, p.def.splashDamage, p.def.splashRadius, p.def.color, direct ?? undefined);
-          else if (hit) this.vfx.burst(at, 0.2, p.def.color, 0.12);
+          else if (hit && p.def.impact && this.particles) {
+            // Splatter oriented off the surface (the effect's cones point along +Y)
+            const q = new THREE.Quaternion().setFromUnitVectors(UP, v3(hit.normal).normalize());
+            this.particles.spawn(p.def.impact, { position: at, rotation: q });
+          } else if (hit) this.vfx.burst(at, 0.2, p.def.color, 0.12);
         }
+        if (p.trail) p.trail.setTransform(at); // the trail reaches the impact
+        this.endTrail(p);
         this.vfx.remove(p.mesh);
         this.projectiles.splice(i, 1);
         continue;
       }
       p.pos.add(step);
       if (crossing) {
+        if (p.trail) p.trail.setTransform(p.pos.clone().sub(step).addScaledVector(step, crossing.t));
         p.pos.applyMatrix4(crossing.link.xf);
         p.vel.applyQuaternion(crossing.link.turn);
+        if (p.mesh.userData.vfxKind === 'bolt') Vfx.aimBolt(p.mesh, p.vel);
+        // A new trail on the far side (one trail would draw a streak across the jump)
+        if (p.trail && p.def.kind === 'projectile') {
+          this.endTrail(p);
+          p.trail = this.startTrail(p.def, p.pos);
+        }
       }
       p.mesh.position.copy(p.pos);
+      p.trail?.setTransform(p.pos);
     }
   }
 
@@ -773,7 +830,7 @@ export class Combat {
   }
 
   private stepFlames(dt: number) {
-    const w = WEAPONS.firewall as FlameDef;
+    const w = WEAPONS.memoryLeak as FlameDef;
     for (let i = this.flames.length - 1; i >= 0; i--) {
       const f = this.flames[i];
       f.life -= dt;
@@ -817,7 +874,7 @@ export class Combat {
   }
 
   private stepPatches(dt: number) {
-    const w = WEAPONS.firewall as FlameDef;
+    const w = WEAPONS.memoryLeak as FlameDef;
     for (let i = this.patches.length - 1; i >= 0; i--) {
       const p = this.patches[i];
       p.life -= dt;
