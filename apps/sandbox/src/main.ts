@@ -630,7 +630,7 @@ async function main() {
   const tutorial = new Tutorial();
   tutorial.enabled = params.get('tutorial') !== 'off';
   tutorial.onFinish = () => progress.save();
-  dialogue.onPrompt = (id) => tutorial.show(id); // Ink: ~ prompt("id")
+  dialogue.onPrompt = (id) => tutorial.show(id, false, true); // Ink: ~ prompt("id") (at a place: shows at once)
   // Flags decide which entities exist (`when`): difficulty, completed arenas, custom flags (packages/game/src/flags.ts)
   const flags = new Flags(world, progress);
   doors.flags = flags;

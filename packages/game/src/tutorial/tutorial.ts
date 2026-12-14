@@ -105,6 +105,14 @@ export const PROMPTS: Record<string, PromptDef> = {
   stow: { id: 'stow', keys: 'G', label: 'Holster / draw weapon', hint: 'move faster, see more', done: (f) => f.stowChanged },
   swapMelee: { id: 'swapMelee', keys: 'V', label: 'Swap melee weapon', done: (f) => f.meleeChanged },
   // Not in the start sequence: for triggers / Ink / tools
+  /** Wake chamber hallway: duck under the fallen column (dialogueTrigger on Ink knot tut_crouch). */
+  crouch: {
+    id: 'crouch',
+    keys: 'Shift',
+    label: 'Crouch',
+    hint: 'duck under low gaps',
+    done: (f, p) => (f.player.crouched ? (p.acc += f.dt) : p.acc) > 0.4,
+  },
   walk: {
     id: 'walk',
     keys: 'Alt',
@@ -115,8 +123,8 @@ export const PROMPTS: Record<string, PromptDef> = {
   respawn: { id: 'respawn', keys: 'R', label: 'Back to the spawn point', done: (f) => f.events.has('respawn') },
 };
 
-/** Shown at game start, in order. */
-export const START = ['look', 'move', 'jump', 'slide'];
+/** Shown at game start, in order. Jump and crouch are taught at the wake chamber hallway's obstacles (triggers). */
+export const START = ['look', 'move'];
 /** Shown once the player picks up their first weapon (the game starts unarmed), in order. */
 export const WEAPON_START = ['fire', 'weapons', 'melee', 'stow', 'swapMelee'];
 
@@ -158,6 +166,8 @@ export class Tutorial {
   onFinish?: (id: string, how: 'done' | 'timeout') => void;
   readonly root: HTMLDivElement;
   private queue: PromptDef[] = [];
+  /** Queued prompts that show at once, bumping the oldest one on screen (taught at a place: see show()). */
+  private urgent = new Set<string>();
   private active: Active[] = [];
   private events = new Set<string>();
   private time = 0;
@@ -186,15 +196,19 @@ export class Tutorial {
   /**
    * Teach something now: a prompt id from `PROMPTS` or a whole definition. Goes to the front of the queue.
    * Finished prompts are skipped unless `force`. Returns false if unknown, finished, or already queued/showing.
+   * `urgent` (prompts tied to a place, e.g. Ink triggers): shows on the next tick even if the screen is full; the
+   * oldest prompt showing goes back to the queue (not finished) to make room.
    */
-  show(prompt: string | PromptDef, force = false) {
+  show(prompt: string | PromptDef, force = false, urgent = false) {
     const def = typeof prompt === 'string' ? PROMPTS[prompt] : prompt;
     if (!def) {
       console.warn(`[tutorial] no prompt "${prompt}"`);
       return false;
     }
     if (force) this.finished.delete(def.id);
-    return this.enqueue(def, true, force);
+    const queued = this.enqueue(def, true, force);
+    if (queued && urgent) this.urgent.add(def.id);
+    return queued;
   }
 
   private enqueue(def: PromptDef | undefined, front: boolean, force: boolean) {
@@ -251,7 +265,21 @@ export class Tutorial {
       }
     }
 
-    if (this.enabled && this.time >= this.nextAt && this.active.filter((a) => !a.leaving).length < tutorialTuning.maxVisible) {
+    // A prompt tied to a place shows now: make room by sending the oldest one on screen back to the queue
+    const urgent = this.enabled ? this.queue.find((d) => this.urgent.has(d.id) && (!d.ready || d.ready(f))) : undefined;
+    if (urgent) {
+      const showing = this.active.filter((a) => !a.leaving);
+      const bump = showing.length >= tutorialTuning.maxVisible ? showing.find((a) => !this.urgent.has(a.def.id)) ?? showing[0] : undefined;
+      if (bump) {
+        this.urgent.delete(bump.def.id); // waits its turn now (two urgent ones would bump each other forever)
+        bump.leaving = 0.8;
+        bump.el.classList.add('out');
+        this.queue.splice(1, 0, bump.def); // right after the urgent one: back when there's room
+      }
+      this.queue.splice(this.queue.indexOf(urgent), 1);
+      this.present(urgent, f);
+      this.nextAt = this.time + tutorialTuning.gap;
+    } else if (this.enabled && this.time >= this.nextAt && this.active.filter((a) => !a.leaving).length < tutorialTuning.maxVisible) {
       const i = this.queue.findIndex((d) => !d.ready || d.ready(f));
       if (i >= 0) {
         this.present(this.queue.splice(i, 1)[0], f);
@@ -280,6 +308,7 @@ export class Tutorial {
   }
 
   private finish(a: Active, how: 'done' | 'timeout') {
+    this.urgent.delete(a.def.id);
     a.leaving = 0.8;
     a.el.classList.add(how === 'done' ? 'done' : 'out');
     this.finished.add(a.def.id);
@@ -292,6 +321,7 @@ export class Tutorial {
   reset() {
     this.finished.clear();
     this.queue = [];
+    this.urgent.clear();
     for (const a of this.active) a.el.remove();
     this.active = [];
     this.last = null;

@@ -130,11 +130,12 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   there is reached (coming back restores it). Not saved across reloads. Palette "Checkpoint" adds a linked pair.
   `__sandbox.checkpoints`, MCP `player_state.checkpoint`.
 - Tutorial prompts (`packages/game/src/tutorial/`): keycap + label overlay (`keycaps("WASD")`, `"1-8 / Wheel"`, `LMB`/`RMB`/
-  `Wheel`/`Mouse` icons). The `START` sequence (look, move, jump, slide) plays at game start and `WEAPON_START` (fire, switch, melee, holster,
+  `Wheel`/`Mouse` icons). The `START` sequence (look, move) plays at game start and `WEAPON_START` (fire, switch, melee, holster,
   swap melee) at the first weapon pickup, 2 at a time; each goes away when done (or times out).
   `PROMPTS` holds the definitions; keep their keys in step with the input handlers in `apps/sandbox/src/main.ts`. Teach
   a mechanic later with `tutorial.show(id)`, Ink `~ prompt("id")` (e.g. a `dialogueTrigger` with mode bark on a
-  knot like `tut_walk`), or MCP `tutorial_show`. Finished prompts are saved (`tutorial` in `ogj-save-v1`).
+  knot like `tut_walk`; Ink prompts are urgent: they show at once, bumping the oldest prompt back to the queue;
+  the wake chamber hallway teaches crouch and jump this way: `tut_crouch` / `tut_jump`), or MCP `tutorial_show`. Finished prompts are saved (`tutorial` in `ogj-save-v1`).
   `?tutorial=off`. MCP: tutorial_state/show/reset.
 - OpenGame (`@opengamehq/sdk`, docs https://docs.opengame.io, index at /llms.txt): `og.init()` at startup, `og.ready()`
   after the first rendered frame (OpenGame times "playable" from it), `og.onPause` stops the simulation, `og.audio.onHostMute`

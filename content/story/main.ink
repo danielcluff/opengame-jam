@@ -24,6 +24,15 @@ EXTERNAL prompt(id)
 ~ prompt("walk")
 -> DONE
 
+// Wake chamber hallway: the fallen column to duck under, then the wall to jump over
+=== tut_crouch ===
+~ prompt("crouch")
+-> DONE
+
+=== tut_jump ===
+~ prompt("jump")
+-> DONE
+
 // ---- Hub: first conversation (dialogueTrigger at the hub spawn) ----
 === hub_intro ===
 ~ met_companion = true
