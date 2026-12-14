@@ -157,6 +157,8 @@ export class Player {
   sliding = false;
   /** Coyote time left (s): set while on the ground, runs out in the air, 0 after a jump. */
   private coyote = 0;
+  /** Where the mover rests relative to a flat face it stands on (m, feet - face); ledges hold this same height. */
+  private restOffset = -0.01;
   /** Normal of the surface we moved along last tick (ground or skate contact), for parallel transport. */
   private lastSurfaceNormal: Vec3 | null = null;
   /**
@@ -332,7 +334,29 @@ export class Player {
       if (hit && hit.normal.y >= t.walkableNormalY && hit.distance > 0) {
         this.position.y -= hit.distance;
       }
+      // Over a ledge's edge the snap (and the move) follow the round bottom down the corner: back up level
+      if (this.surfBlend === 0) {
+        const ray = this.centerGround();
+        if (!ray || ray.normal.y < t.walkableNormalY) {
+          const ledge = this.footSupport();
+          if (ledge) this.holdLevel(ledge.y);
+        }
+      }
     }
+  }
+
+  /** The face straight below the bottom sphere's center (within the ground probe), if any. */
+  private centerGround() {
+    const foot = { x: this.position.x, y: this.position.y + capsule.c1.y, z: this.position.z };
+    return this.physics.raycast(foot, { x: 0, y: -(capsule.radius + tuning.groundProbe + 0.1), z: 0 }, this.mask);
+  }
+
+  /**
+   * Stand at the resting height on a face at `faceY`, as on flat ground. Over an edge the round bottom would sit
+   * lower (sliding down the corner) or higher (resting on it); at this height it clears the corner.
+   */
+  private holdLevel(faceY: number) {
+    this.position.y = faceY + this.restOffset;
   }
 
   /**
@@ -496,23 +520,25 @@ export class Player {
     }
     // Prefer the face normal straight below the capsule's bottom sphere. Contact planes on curved
     // meshes include tilted edge contacts from neighbouring triangles; a ray hits the actual face.
-    if (best) {
-      const foot = { x: this.position.x, y: this.position.y + capsule.c1.y, z: this.position.z };
-      const ray = this.physics.raycast(foot, { x: 0, y: -(capsule.radius + t.groundProbe + 0.1), z: 0 }, this.mask);
-      if (ray && ray.normal.y > 0.05) {
-        best = ray.normal;
-        this.groundShape = ray.shape;
-      }
+    const ray = this.centerGround();
+    const centered = !!ray && ray.normal.y >= t.walkableNormalY;
+    if (best && ray && ray.normal.y > 0.05) {
+      best = ray.normal;
+      this.groundShape = ray.shape;
+      // Learn the resting height on flat ground, so ledges hold the very same height
+      const off = this.position.y - ray.point.y;
+      if (wasGrounded && ray.normal.y > 0.99 && Math.abs(off) < 0.05) this.restOffset = off;
     }
     // Flat feet: the rounded bottom rolls off ledges and slides up box edges. A walkable top within the foot
-    // circle holds us up like a cylinder would: stand on it (lifted onto it; the capsule clears the edge there).
+    // circle holds us up like a cylinder would: stand on it, level (the capsule clears the edge there). Also when
+    // the center is already past the edge but the round bottom still touches the corner: no dipping down it.
     // Not while surfing (a ramp's flat top or the floor beside it would end the run) or rising fast (jumps).
-    if ((!best || best.y < t.walkableNormalY) && this.surfBlend === 0 && this.velocity.y <= 1) {
+    if ((!best || best.y < t.walkableNormalY || !centered) && this.surfBlend === 0 && this.velocity.y <= 1) {
       const ledge = this.footSupport();
       if (ledge) {
         best = ledge.normal;
         this.groundShape = ledge.shape;
-        if (ledge.y > this.position.y) this.position.y = ledge.y;
+        this.holdLevel(ledge.y);
       }
     }
     if (!best || best.y < t.walkableNormalY) this.groundShape = -1;
