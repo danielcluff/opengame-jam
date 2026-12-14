@@ -5,9 +5,10 @@
 //   Load game  the save slots
 //   Options    mouse sensitivity, invert Y, field of view, resolution (render scale), volume (settings.ts)
 // In game, Esc (or losing the mouse) opens the pause screen over the paused game (`showPause`): Resume, Save,
-// Load, Settings, Quit to main menu. Load and Settings come back to it. Resume (also Esc, or a click on the game
-// beside the panel) asks the game to capture the mouse; the game hides the menu once it has it (`resumeRefused`
-// when the browser says no: it only captures the mouse on a click).
+// Load, Settings, Quit to main menu. Load and Settings come back to it. Only the panel's controls take clicks.
+// Resume (also Esc) asks the game to capture the mouse; the game hides the menu once it has it. When the browser
+// says no (it only captures the mouse on a click, never on Esc), `waitForClick` swaps the menu for a separate
+// "Click to resume" overlay in the middle of the screen (still paused; a click anywhere resumes, Esc = the menu).
 // Keyboard: arrows move, Enter picks, Esc goes back (on the pause screen: resumes).
 
 import type { Difficulty } from '@game/engine';
@@ -45,6 +46,8 @@ export class MainMenu {
   private screen: Screen = 'main';
   private pendingDifficulty: Difficulty = 'normal';
   private _open = false;
+  private _waiting = false;
+  private clickOverlay = document.createElement('div');
   /** Opened in game (pause screen) rather than at the start. */
   private paused = false;
 
@@ -58,16 +61,20 @@ export class MainMenu {
     this.root.id = 'main-menu';
     this.panel.className = 'mm-panel';
     this.root.append(this.panel);
-    // Pause screen: a click on the game beside the panel resumes (a click, so the mouse can be captured)
-    this.root.addEventListener('click', (e) => {
-      if (e.target === this.root && this.screen === 'pause') this.cb.resume?.();
-    });
-    document.body.append(this.root);
+    this.clickOverlay.id = 'mm-click-resume';
+    this.clickOverlay.append(el('div', 'mm-click-text', 'Click to resume'));
+    this.clickOverlay.addEventListener('click', () => this.cb.resume?.());
+    document.body.append(this.root, this.clickOverlay);
     addEventListener('keydown', this.onKey, true);
   }
 
   get open() {
     return this._open;
+  }
+
+  /** The "Click to resume" overlay is up (the game is paused, waiting for a click to capture the mouse). */
+  get waiting() {
+    return this._waiting;
   }
 
   show() {
@@ -83,13 +90,13 @@ export class MainMenu {
     this.go('pause');
   }
 
-  /** Resume couldn't capture the mouse (Esc isn't a click to the browser): say how to resume. */
-  resumeRefused() {
-    if (this.screen !== 'pause') return;
-    const resume = this.panel.querySelector<HTMLElement>('.mm-resume');
-    if (!resume) return;
-    setSub(resume, 'Click to resume (the browser only captures the mouse on a click)');
-    resume.focus();
+  /** Resume couldn't capture the mouse (Esc isn't a click to the browser): the "Click to resume" overlay instead. */
+  waitForClick() {
+    if (!this.pausedOpen && !this._waiting) return;
+    this._open = false;
+    this._waiting = true;
+    this.root.classList.remove('show', 'mm-paused');
+    this.clickOverlay.classList.add('show');
   }
 
   /** Is the pause screen (or one opened from it) showing? */
@@ -99,12 +106,16 @@ export class MainMenu {
 
   hide() {
     this._open = false;
+    this._waiting = false;
+    this.clickOverlay.classList.remove('show');
     this.root.classList.remove('show', 'mm-paused');
     document.body.classList.remove('in-menu', 'paused');
   }
 
   private open_() {
     this._open = true;
+    this._waiting = false;
+    this.clickOverlay.classList.remove('show');
     this.root.classList.add('show');
     this.root.classList.toggle('mm-paused', this.paused);
     document.body.classList.add('in-menu');
@@ -155,9 +166,7 @@ export class MainMenu {
 
   private pauseScreen(body: HTMLElement) {
     body.append(el('div', 'mm-heading', 'Paused'));
-    const resume = item('Resume', '', () => this.cb.resume?.());
-    resume.classList.add('mm-resume');
-    body.append(resume);
+    body.append(item('Resume', '', () => this.cb.resume?.()));
     const save = item('Save', '', () => {
       setSub(save, this.cb.save?.() ?? '');
     });
@@ -301,6 +310,12 @@ export class MainMenu {
   }
 
   private onKey = (e: KeyboardEvent) => {
+    if (this._waiting) {
+      if (e.key === 'Escape' && !e.repeat) this.showPause(); // Esc on "Click to resume": back to the pause menu
+      e.preventDefault();
+      e.stopPropagation(); // still paused: the game doesn't see keys
+      return;
+    }
     if (!this._open) return;
     const focusables = [...this.panel.querySelectorAll<HTMLElement>('button:not(:disabled), input')];
     const i = focusables.indexOf(document.activeElement as HTMLElement);
@@ -360,8 +375,13 @@ function injectStyle() {
 #main-menu.show { display: block; }
 body.in-menu #hud, body.in-menu #help, body.in-menu #crosshair, body.in-menu #combat-hud { display: none; }
 body.in-menu #tutorial, body.in-menu #boss-bar, body.in-menu #interact-prompt { display: none !important; }
-#main-menu.mm-paused { background: rgba(2, 4, 10, 0.55); cursor: pointer; }
-#main-menu.mm-paused .mm-panel { cursor: default; }
+#main-menu.mm-paused { background: rgba(2, 4, 10, 0.55); }
+#mm-click-resume { position: fixed; inset: 0; z-index: 45; display: none; align-items: center; justify-content: center;
+  cursor: pointer; background: rgba(2, 4, 10, 0.35); }
+#mm-click-resume.show { display: flex; }
+.mm-click-text { padding: .9em 1.6em; color: #f2fbff; font: 500 clamp(15px,1.3vw,22px)/1.25 Arial, sans-serif;
+  letter-spacing: .24em; text-transform: uppercase; background: rgba(1, 4, 9, 0.8); border-left: 2px solid #a0eaff;
+  text-shadow: 0 0 12px #8de9ff70; pointer-events: none; }
 .mm-panel { position: absolute; left: 0; top: 0; bottom: 0; width: min(460px, 42vw); box-sizing: border-box;
   padding: 0 32px 0 max(32px, 6vw); display: flex; flex-direction: column; justify-content: center; gap: 28px;
   background: linear-gradient(90deg, rgba(3, 4, 10, 0.88) 55%, rgba(3, 4, 10, 0)); }

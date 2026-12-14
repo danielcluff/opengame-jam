@@ -372,11 +372,9 @@ async function main() {
     // Esc while the mouse is captured only lets it go (the page never sees the key): that opens the pause menu.
     // Checked a moment later, so conversations and menus that free the mouse themselves are open by then.
     if (!document.pointerLockElement) setTimeout(() => !document.pointerLockElement && pause(), 0);
-    // Resume closes the pause menu only once the mouse is captured
-    if (document.pointerLockElement === canvas && menu?.pausedOpen) menu.hide();
+    // Resume closes the pause menu (or "Click to resume") only once the mouse is captured
+    if (document.pointerLockElement === canvas && (menu?.pausedOpen || menu?.waiting)) menu.hide();
   });
-  // The browser refused to capture the mouse (Esc isn't a click; right after Esc it may refuse a click too)
-  document.addEventListener('pointerlockerror', () => menu?.resumeRefused());
   addEventListener('mousemove', (e) => {
     if (document.pointerLockElement === canvas && !editor?.active) rig.look(e.movementX, e.movementY);
   });
@@ -489,7 +487,7 @@ async function main() {
     combat.render(lastFrameDt, camera);
     enemies.render(lastFrameDt);
     bosses.render(lastFrameDt);
-    particles.update(dialogue.active || traveling || hostPaused ? 0 : lastFrameDt, camera); // after everything moved
+    particles.update(dialogue.active || traveling ? 0 : lastFrameDt, camera); // after everything moved
     document.body.classList.toggle('stowed', combat.stowed);
     document.body.classList.toggle('unarmed', !combat.armed); // no vitals / weapon HUD until the first weapon
     document.body.classList.toggle('underwater', world.waterAt(camera.position) !== null);
@@ -771,9 +769,26 @@ async function main() {
     firing = false;
     menu!.show();
   }
+  /**
+   * Resume (pause menu / "Click to resume"): capture the mouse; the menu closes once it's captured (pointerlockchange).
+   * Browsers refuse on Esc (not a user action) and, in Chrome, for about a second after Esc let the mouse go: a
+   * click still counts as a user action for a few seconds, so that refusal is retried once a moment later. Otherwise
+   * (or if the retry fails too) the separate "Click to resume" overlay waits for a click.
+   */
+  async function resumeGame(retry = true) {
+    if (document.pointerLockElement === canvas) return menu!.hide();
+    const refused = await Promise.resolve(canvas.requestPointerLock()).then(() => false, () => true);
+    if (!refused || document.pointerLockElement === canvas) return;
+    if (retry && navigator.userActivation?.isActive) {
+      await new Promise((r) => setTimeout(r, 1100));
+      if (menu!.pausedOpen || menu!.waiting) return resumeGame(false);
+      return;
+    }
+    menu!.waitForClick();
+  }
   /** Esc in game (or the mouse let go): the pause menu over the paused game. Not on /editor (the editor's Esc). */
   pause = () => {
-    if (!menu || menu.open || !gameReady || editor?.active || dialogue.active || traveling) return false;
+    if (!menu || menu.open || menu.waiting || !gameReady || editor?.active || dialogue.active || traveling) return false;
     keys.clear();
     firing = false;
     menu.showPause();
@@ -790,11 +805,7 @@ async function main() {
             saveSettings(next);
           },
           zoneName: (id) => world.zoneData(id)?.name,
-          resume: () => {
-            // The menu closes when the mouse is captured (pointerlockchange). Refused (Esc isn't a click): it says so.
-            if (document.pointerLockElement === canvas) return menu!.hide();
-            void canvas.requestPointerLock()?.catch?.(() => menu!.resumeRefused());
-          },
+          resume: () => void resumeGame(),
           save: () => {
             if (!progress.persist) return 'Saving is off (?save=off)';
             progress.save();
@@ -880,7 +891,11 @@ async function main() {
     dialogueUI.update(frameDt); // typewriter and bark timing (real time, also while paused)
     // Playing without the mouse captured (Esc, switching windows, a refused capture): paused, with the pause menu
     if (playing && !document.pointerLockElement && !difficultyPrompt.classList.contains('show')) pause();
-    if (dialogue.active || traveling || hostPaused || menu?.open) acc = 0; // conversations pause the game; so do loading a zone and the host page
+    // Paused by a menu or the host page: the simulation stops, and so does everything animated per frame
+    // (companion, enemies, effects): they get no time
+    const frozen = hostPaused || !!menu?.open || !!menu?.waiting;
+    if (frozen) lastFrameDt = 0;
+    if (dialogue.active || traveling || frozen) acc = 0; // conversations pause the game; so do loading a zone and the host page
     if (editor?.active) {
       acc = 0; // simulation paused while editing
       editor.update(frameDt);
