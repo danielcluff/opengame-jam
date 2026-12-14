@@ -534,6 +534,27 @@ export class Editor {
     return name === ZONE_SEL ? [...zone.entities.values()] : groupMembers(zone, name);
   }
 
+  /**
+   * Viewport click on an entity, Figma-style: a grouped entity selects its group first; clicking into the
+   * selected group (or next to a selected member of it) selects the entity itself. Alt-click selects the
+   * entity directly. ⌘/Ctrl/Shift (`additive`) toggles the group's members, or the entity once inside.
+   */
+  private clickEntity(id: string, direct: boolean, additive: boolean) {
+    const zone = this.host.zone();
+    const group = zone.entities.get(id)?.def.group;
+    const inside =
+      direct ||
+      !group ||
+      this.selectedGroup === group ||
+      (!this.selectedGroup && this.selectedIds().some((s) => zone.entities.get(s)?.def.group === group));
+    if (inside) return additive ? this.toggleSelect([id]) : this.select(id);
+    if (!additive) {
+      this.expandedGroups.add(group);
+      return this.selectGroup(group);
+    }
+    this.toggleSelect(groupMembers(zone, group).map((m) => m.def.id));
+  }
+
   /** What the proxy gizmo moves: the selected group, the whole zone, or the multi-selection. */
   private proxyMembers(): EntityInstance[] {
     if (this.selectedGroup) return this.members(this.selectedGroup);
@@ -1598,9 +1619,9 @@ export class Editor {
       if (owner && owner !== this.host.zone() && this.host.setEditZone) {
         this.host.setEditZone(owner.id);
         this.toast(`Editing zone ${owner.id}`);
-        return this.select(id); // a multi-selection stays within one zone
+        return this.clickEntity(id, e.altKey, false); // a multi-selection stays within one zone
       }
-      return additive ? this.toggleSelect([id]) : this.select(id);
+      return this.clickEntity(id, e.altKey, additive);
     }
     if (!additive) this.select(null);
   }
