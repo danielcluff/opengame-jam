@@ -163,7 +163,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   2560×1440, 3440×1440 and 1024×640 and follows window resizes (checked).
 - `packages/mcp-server`: MCP server `game` (registered in `.mcp.json`). File tools work without the game running.
   Live tools need `pnpm dev` with the page open (HUD shows "mcp connected"). Live edits persist only after `zone_save`.
-- `packages/editor`: in-game level editor (dev builds only, toggle with the backquote key). Fly camera, gizmos,
+- `packages/editor`: in-game level editor (dev builds only, toggle with the backquote key on `/editor`; the key does nothing on `/` or with `?zone=`). Fly camera, gizmos,
   outliner, schema-driven inspector, palette, undo/redo, save (⌘S) via a Vite dev endpoint, "Play here" (P).
   Multi-select: ⌘/Ctrl-click (outliner or viewport; Shift-click in the viewport too) toggles, Shift-click in the outliner
   selects a range; the gizmo moves them together (Alt/Option-drag drops a copy instead: `gizmo.cloneDrag`; Duplicate /

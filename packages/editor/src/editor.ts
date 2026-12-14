@@ -24,6 +24,8 @@ import { css } from './styles';
 import { ZoneBoundaries, type ZoneOutline } from './zone-bounds';
 
 export interface EditorHost {
+  /** The backquote key opens/closes the editor (only on the /editor route; off in the playable game) */
+  toggleKey?: boolean;
   enemies?: EnemyEditorHost;
   bosses?: BossEditorHost;
   previewBoss?(key: string, clip: 'Idle' | 'Attack'): void;
@@ -1604,7 +1606,7 @@ export class Editor {
   }
 
   private onKeyDown = (e: KeyboardEvent) => {
-    if (e.code === 'Backquote') {
+    if (e.code === 'Backquote' && this.host.toggleKey) {
       e.preventDefault();
       this.toggle();
       return;

@@ -1052,6 +1052,7 @@ async function main() {
   if (import.meta.env.DEV) {
     const { Editor } = await import('@game/editor');
     editor = new Editor({
+      toggleKey: editorRoute,
       bosses,
       previewBoss: (key, clip) => bosses.previewClip(key, clip),
       enemies,
@@ -1090,7 +1091,7 @@ async function main() {
         }
       },
     });
-    // /editor opens it; on / it stays closed behind the menu (` still opens it in dev)
+    // /editor opens it (` toggles it there); on / and with ?zone= it stays closed and ` does nothing
     if (editorRoute) editor.open();
   }
 
