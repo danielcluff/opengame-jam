@@ -8,7 +8,7 @@
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics, type Hit } from '@game/box3d-wasm';
 import { pickupVisual, type Entity, type PortalIndex, type ZoneSet } from '@game/engine';
-import { capsule, type Player } from '../pmove';
+import { capsule, playerCylinderDistance, type Player } from '../pmove';
 import { objectBody, type PortalBody } from '../doorways';
 import { Health, HEALTH_RULES } from './health';
 import { CombatHud } from './hud';
@@ -471,10 +471,9 @@ export class Combat {
     return o && o !== 'dead' ? o : null;
   }
 
-  /** Distance from a point to a player-sized capsule standing at `feet` (0 inside). */
+  /** Distance from a point to the player's cylinder standing at `feet` (0 inside; playerCylinderDistance). */
   private surfaceDistance(p: THREE.Vector3, feet: { x: number; y: number; z: number }, cap = capsule) {
-    const y = THREE.MathUtils.clamp(p.y, feet.y + cap.c1.y, feet.y + cap.c2.y);
-    return Math.max(0, Math.hypot(p.x - feet.x, p.y - y, p.z - feet.z) - cap.radius);
+    return playerCylinderDistance(p, feet, cap);
   }
 
   /** Every living target from every provider. */

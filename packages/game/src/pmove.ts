@@ -43,6 +43,11 @@ export const tuning = {
   walkableNormalY: 0.7, // ~45.6°
   groundProbe: 0.08,
   stepSnap: 0.35, // stick to the ground walking down slopes/steps
+  /**
+   * Flat feet: the collider is a capsule, but standing works like a flat-bottomed cylinder. Ground under any point
+   * within this fraction of the radius holds you up (on a ledge's edge instead of rolling off it). 0 = off.
+   */
+  footRing: 0.9,
 
   /** Walk button: max speed as a fraction of run speed. */
   walkSpeedScale: 0.33,
@@ -94,6 +99,17 @@ export const crouchCapsule: Capsule = {
   c2: { x: 0, y: 0.5, z: 0 },
   radius: 0.4,
 };
+
+/**
+ * The player as attacks see it: an upright cylinder from the feet to the top of the capsule, the capsule's radius
+ * wide (flat top and bottom, no rounded ends). Distance from a point to its surface (0 inside).
+ */
+export function playerCylinderDistance(p: Vec3, feet: Vec3, cap: Capsule = capsule) {
+  const top = feet.y + cap.c2.y + cap.radius;
+  const dy = p.y < feet.y ? feet.y - p.y : p.y > top ? p.y - top : 0;
+  const dr = Math.max(0, Math.hypot(p.x - feet.x, p.z - feet.z) - cap.radius);
+  return Math.hypot(dr, dy);
+}
 
 /** How much shorter crouching makes you (and how far the feet pull up when crouching in the air). */
 export const CROUCH_DROP = capsule.c2.y - crouchCapsule.c2.y;
@@ -476,6 +492,17 @@ export class Player {
         this.groundShape = ray.shape;
       }
     }
+    // Flat feet: the rounded bottom rolls off ledges and slides up box edges. A walkable top within the foot
+    // circle holds us up like a cylinder would: stand on it (lifted onto it; the capsule clears the edge there).
+    // Not while surfing (a ramp's flat top or the floor beside it would end the run) or rising fast (jumps).
+    if ((!best || best.y < t.walkableNormalY) && this.surfBlend === 0 && this.velocity.y <= 1) {
+      const ledge = this.footSupport();
+      if (ledge) {
+        best = ledge.normal;
+        this.groundShape = ledge.shape;
+        if (ledge.y > this.position.y) this.position.y = ledge.y;
+      }
+    }
     if (!best || best.y < t.walkableNormalY) this.groundShape = -1;
     // Q3 PM_GroundTrace "kickoff": moving away from the ground plane (jump, pad, rocket) means
     // airborne, even if the probe still touches it. Walking up a slope moves along the plane, not away.
@@ -499,6 +526,30 @@ export class Player {
       this.groundNormal = null;
       this.surfNormal = best;
     }
+  }
+
+  /**
+   * Walkable ground under the foot circle (rays down from a ring at `footRing` × radius): the highest top face at
+   * most the capsule's sag above the feet (how far its round bottom sinks beside an edge) and at most the ground
+   * probe below them. Null if none.
+   */
+  private footSupport(): { normal: Vec3; shape: number; y: number } | null {
+    const t = tuning;
+    const r = capsule.radius * t.footRing;
+    if (r <= 0) return null;
+    const sag = capsule.radius - Math.sqrt(Math.max(0, capsule.radius ** 2 - r * r)) + 0.02;
+    const top = this.position.y + capsule.c1.y; // ray start: the bottom sphere's center height, above any face it rests on
+    let best: { normal: Vec3; shape: number; y: number } | null = null;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const from = { x: this.position.x + Math.cos(a) * r, y: top, z: this.position.z + Math.sin(a) * r };
+      const hit = this.physics.raycast(from, { x: 0, y: -(capsule.c1.y + t.groundProbe), z: 0 }, this.mask);
+      if (!hit || hit.normal.y < t.walkableNormalY) continue;
+      const y = hit.point.y;
+      if (y > this.position.y + sag || y < this.position.y - t.groundProbe) continue;
+      if (!best || y > best.y) best = { normal: hit.normal, shape: hit.shape, y };
+    }
+    return best;
   }
 
   /**

@@ -22,7 +22,7 @@ import type { Entity, EnemyKind, PortalIndex, ZoneSet } from '@game/engine';
 import { yawOf } from '../pads';
 import { instanceBody, objectBody, type PortalBody } from '../doorways';
 import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
-import { capsule, type Player } from '../pmove';
+import { playerCylinderDistance, type Player } from '../pmove';
 import { KNOCKBACK_PER_DAMAGE, WEAPONS, type ProjectileDef } from '../combat/weapons';
 
 /** Collision category bit for enemies (exclude it from the player mover / camera masks). */
@@ -983,8 +983,7 @@ export class EnemySystem {
   private explode(e: Enemy) {
     const t = enemyTuning.crawler;
     const p = this.player.position;
-    const y = THREE.MathUtils.clamp(e.pos.y, p.y + capsule.c1.y, p.y + capsule.c2.y);
-    const d = Math.max(0, Math.hypot(e.pos.x - p.x, e.pos.y - y, e.pos.z - p.z) - capsule.radius);
+    const d = playerCylinderDistance(e.pos, p, this.player.capsule);
     if (d < t.explodeRadius) {
       const k = 1 - d / t.explodeRadius;
       const dir = new THREE.Vector3(p.x - e.pos.x, 0.5, p.z - e.pos.z).normalize();
@@ -1231,14 +1230,14 @@ export class EnemySystem {
       if (!b) continue; // a hit killed the player and the death reset cleared the bolts
       const step = b.vel.clone().multiplyScalar(dt);
       b.life -= dt;
-      // Player hit: closest approach of the bolt's step to the player's capsule segment
-      const a = new THREE.Vector3(p.x, p.y + cap.c1.y, p.z);
-      const c = new THREE.Vector3(p.x, p.y + cap.c2.y, p.z);
+      // Player hit: the bolt's step point closest to the player's axis (feet to head), against the player's cylinder
+      const a = new THREE.Vector3(p.x, p.y, p.z);
+      const c = new THREE.Vector3(p.x, p.y + cap.c2.y + cap.radius, p.z);
       const seg = new THREE.Line3(b.pos, b.pos.clone().add(step));
       const onBolt = new THREE.Vector3(),
         onPlayer = new THREE.Vector3();
       closestSegmentSegment(seg.start, seg.end, a, c, onBolt, onPlayer);
-      if (onBolt.distanceTo(onPlayer) < cap.radius + b.radius) {
+      if (playerCylinderDistance(onBolt, p, cap) < b.radius) {
         this.stats.boltHits++;
         this.stats.damageToPlayer += b.damage;
         this.combat.damagePlayer(b.damage, false, 'shot down by a glitch drone', b.origin);
@@ -1270,7 +1269,7 @@ export class EnemySystem {
   private boltSplash(b: Bolt, at: THREE.Vector3, c1: THREE.Vector3, c2: THREE.Vector3) {
     this.combat.vfx.burst(at, b.splashRadius * 0.7, b.color, 0.2);
     const onPlayer = new THREE.Line3(c1, c2).closestPointToPoint(at, true, new THREE.Vector3());
-    const d = Math.max(0, onPlayer.distanceTo(at) - this.player.capsule.radius);
+    const d = playerCylinderDistance(at, this.player.position, this.player.capsule);
     if (d >= b.splashRadius) return;
     const pts = b.splashDamage * (1 - d / b.splashRadius);
     const dir = onPlayer.clone().add(new THREE.Vector3(0, 0.75, 0)).sub(at).normalize();

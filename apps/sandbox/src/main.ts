@@ -3,10 +3,11 @@
 // In dev builds it connects to the MCP server (packages/mcp-server) so agents can inspect and edit it live.
 
 import * as THREE from 'three/webgpu';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, Checkpoints, Flags, shatterBowls, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, Checkpoints, Flags, shatterBowls, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 import { og } from '@opengamehq/sdk';
 
@@ -262,11 +263,25 @@ async function main() {
   /** Melee button went down since the last tick (consumed by the next tick). */
   let meleePress = false;
 
-  const standGeo = new THREE.CapsuleGeometry(capsule.radius, capsule.c2.y - capsule.c1.y, 6, 12);
-  const crouchGeo = new THREE.CapsuleGeometry(crouchCapsule.radius, crouchCapsule.c2.y - crouchCapsule.c1.y, 6, 12);
-  // Placeholder body: toon-shaded capsule with an outline (the real character uses the same materials)
-  const playerMesh = new THREE.Mesh(standGeo, toonMaterial({ color: 0x1f7f9a, shade: 0x101433, rim: 0xff4fe0, rimStrength: 0.7 }));
-  const playerOutline = outlineMesh(standGeo, 0.03);
+  // Placeholder body: a toon-shaded cylinder (flat ends, like the player's footing and hit tests: pmove.ts) with an
+  // outline. The outline hull uses smoothed normals so its rims close (a cylinder's split rim normals would crack it).
+  const cylinderGeo = (c: typeof capsule) => new THREE.CylinderGeometry(c.radius, c.radius, c.c2.y + c.radius, 24);
+  const smoothHull = (g: THREE.BufferGeometry) => {
+    const h = g.clone();
+    h.deleteAttribute('normal');
+    h.deleteAttribute('uv');
+    const m = mergeVertices(h);
+    m.computeVertexNormals();
+    return m;
+  };
+  const standGeo = cylinderGeo(capsule);
+  const crouchGeo = cylinderGeo(crouchCapsule);
+  const standHull = smoothHull(standGeo);
+  const crouchHull = smoothHull(crouchGeo);
+  const playerMaterial = toonMaterial({ color: 0x1f7f9a, shade: 0x101433, rim: 0xff4fe0, rimStrength: 0.7 });
+  playerMaterial.side = THREE.DoubleSide; // seen from inside when the camera is backed into it (faded: see render())
+  const playerMesh = new THREE.Mesh(standGeo, playerMaterial);
+  const playerOutline = outlineMesh(standHull, 0.03);
   playerMesh.add(playerOutline);
   scene.add(playerMesh);
   // The gun in hand (models load with the companion, before the warm-up); bolts leave its barrel tip
@@ -459,8 +474,9 @@ async function main() {
       z: player.prevPosition.z + (player.position.z - player.prevPosition.z) * a,
     };
     const cap = player.capsule;
-    playerMesh.geometry = playerOutline.geometry = player.crouched ? crouchGeo : standGeo;
-    playerMesh.position.set(ip.x, ip.y + (cap.c1.y + cap.c2.y) / 2, ip.z);
+    playerMesh.geometry = player.crouched ? crouchGeo : standGeo;
+    playerOutline.geometry = player.crouched ? crouchHull : standHull;
+    playerMesh.position.set(ip.x, ip.y + (cap.c2.y + cap.radius) / 2, ip.z);
     aimDir.set(0, 0, -1).applyEuler(aimEuler.set(rig.pitch, rig.yaw, 0));
     heldGun.update(combat.stowed ? null : combat.current, aimDir);
 
@@ -481,6 +497,14 @@ async function main() {
     // While the camera arm reaches through a portal, the companion (in the player's frame) judges the view from the
     // camera carried back to the player's side
     companion.update(lastFrameDt, ip, rig.yaw, rig.through ? throughCamera(camera, rig.through) : camera, player.velocity);
+    // Camera inside the player (backed into a wall): the player at 25% (dithered), its inside showing, no outline
+    // (from inside, the outline's hull would fill the whole view)
+    const camInside = !rig.through && playerCylinderDistance(camera.position, ip, cap) < 0.12;
+    const playerFade = camInside ? 0.75 : 0;
+    if (playerMesh.userData.fade !== playerFade) {
+      playerMesh.traverse((o) => (o.userData.fade = playerFade));
+      playerOutline.visible = !camInside;
+    }
     combat.sfx.setListener({ x: ip.x, y: ip.y + cap.c2.y, z: ip.z }, camera.getWorldDirection(sfxForward)); // positional sound: heard at the player's head
     combat.render(lastFrameDt, camera);
     enemies.render(lastFrameDt);
