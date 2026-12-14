@@ -138,8 +138,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   only with the user's approval. Production builds start in `wake-chamber`.
 - Main menu (`packages/game/src/menu/`): `MainMenu` = panel on the left (Continue/Start, New game → (Normal / Hard while `DIFFICULTY_CHOICE` is on) →
   first empty save slot or pick one to replace, Load game, Options); `MenuScene` = the 3D scene behind it, empty for now
-  (design it there; it renders straight to the screen, no post). Shown at startup in builds (not with `?zone=`); in dev
-  only with `?menu` (`?menu=off` skips it). While it's open the game is paused and not drawn. `play(slot, difficulty?)`
+  (design it there; it renders straight to the screen, no post). Shown at startup on `/` in builds and dev
+  (not with `?zone=`; `?menu=off` skips it, `?menu` forces it). While it's open the game is paused and not drawn. `play(slot, difficulty?)`
   in main.ts resets everything to that save and travels to its `zone` (new game: `START_ZONE`, wake-chamber).
   Saves: `SLOTS` (3) slots in `ogj-save-v1:<n>`, last played in `ogj-save-last` (the old single save became slot 1).
   Options (`settings.ts`, `ogj-settings-v1`): mouse sensitivity, invert Y, FOV, forward surfing (`tuning.forwardSurf`, on by
@@ -170,8 +170,10 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   the surface below. Water (`water` entity, `zone/water.ts`): flood fill from its position at the surface height. Teleporters (`teleporter`,
   logic in `packages/game/src/pads.ts`): a cube (`size` = one edge, so it stays a cube) linked by `target` id; the
   palette adds a linked pair. Speed and facing carry over relative to the two teleporters' rotations. Geometry/colliders come from `packages/engine/src/zone/curve.ts`.
-- `apps/sandbox`: dev entry point. `pnpm dev` → http://localhost:5173 (`?zone=<id>` = start zone; `?zone=hub` for the
-  streaming test chain hub → connector-1 → arena-1). `window.__sandbox` exposes internals (`world`, `zone` = edited zone).
+- `apps/sandbox`: dev entry point. `pnpm dev` → http://localhost:5173: `/` = the game as players get it (main menu,
+  then the wake chamber), `/editor` = the world editor (opens on load, no menu, starts on movement-test; `/editor/`
+  redirects there so relative URLs work; dev only). `?zone=<id>` = start in that zone, no menu; `?zone=hub` for the
+  streaming test chain hub → connector-1 → arena-1. `window.__sandbox` exposes internals (`world`, `zone` = edited zone).
 - Editor + streaming: the editor shows the whole world (every zone's boundary = geometry + 10 m gutter; zones within the
   toolbar's load range of the editor camera stream in, shown as a ring) and edits one zone at a time (toolbar picker, or click an entity in another zone). The
   outliner's top row selects the whole zone so the gizmo moves/rotates it. Save writes every zone with unsaved edits.

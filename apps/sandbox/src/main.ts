@@ -16,11 +16,13 @@ const loadingStep = (text: string) => (document.getElementById('loading-step')!.
 const params = new URLSearchParams(location.search);
 /** Where a new game starts (the wake-up room). */
 const START_ZONE = 'wake-chamber';
-// Builds start where the game starts; dev starts on the movement test map
-const zoneId = params.get('zone') ?? (import.meta.env.DEV ? 'movement-test' : START_ZONE);
-// Main menu at startup: builds (unless ?zone= jumps straight into a zone); dev only with ?menu. ?menu=off skips it.
+// Routes: / is the game (main menu, then the wake chamber). /editor (dev only) is the world editor: no menu, the
+// editor open, starting on the movement test map. ?zone= jumps straight into a zone (no menu) on either.
+const editorRoute = import.meta.env.DEV && /\/editor$/.test(location.pathname);
+const zoneId = params.get('zone') ?? (editorRoute ? 'movement-test' : START_ZONE);
+// Main menu at startup on / (unless ?zone=). ?menu forces it, ?menu=off skips it.
 const menuParam = params.get('menu');
-const menuOn = menuParam !== null ? menuParam !== 'off' : !import.meta.env.DEV && !params.has('zone');
+const menuOn = menuParam !== null ? menuParam !== 'off' : !editorRoute && !params.has('zone');
 
 async function fetchZone(id: string) {
   const res = await fetch(`zones/${id}/zone.json`, { cache: 'no-store' });
@@ -990,7 +992,8 @@ async function main() {
         }
       },
     });
-    if (editor.restoreOpen) editor.open();
+    // /editor opens it; on / it stays closed behind the menu (` still opens it in dev)
+    if (editorRoute) editor.open();
   }
 
   // The edit target follows the player's zone (unless the editor is open), and falls back to it when

@@ -1,14 +1,33 @@
 import path from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { editorPlugin } from '@game/editor/vite-plugin';
 import { inkPlugin } from '@game/editor/ink-plugin';
 
 const content = path.resolve(__dirname, '../../content');
 
+/**
+ * Dev routes: / = the game (main menu), /editor = the world editor (the SPA fallback serves index.html for both).
+ * /editor/ redirects to /editor: the page's relative URLs (zones/…, src/main.ts) must resolve from the root.
+ */
+function editorRoute(): Plugin {
+  return {
+    name: 'editor-route',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const m = req.url?.match(/^\/editor\/+(\?.*)?$/);
+        if (!m) return next();
+        res.statusCode = 302;
+        res.setHeader('Location', '/editor' + (m[1] ?? ''));
+        res.end();
+      });
+    },
+  };
+}
+
 export default defineConfig({
   base: './', // jam rule: no absolute paths in the build
   publicDir: content, // zones and other runtime-loaded content, served at ./zones/...
-  plugins: [editorPlugin({ contentDir: content }), inkPlugin()],
+  plugins: [editorPlugin({ contentDir: content }), inkPlugin(), editorRoute()],
   resolve: {
     // three addons import 'three'; point them at the WebGPU build so there is one copy of the core
     alias: [{ find: /^three$/, replacement: 'three/webgpu' }],
