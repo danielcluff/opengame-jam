@@ -4,7 +4,9 @@
 //              (all full: pick one to overwrite)
 //   Load game  the save slots
 //   Options    mouse sensitivity, invert Y, field of view, resolution (render scale), volume (settings.ts)
-// Keyboard: arrows move, Enter picks, Esc goes back.
+// In game, Esc (or losing the mouse) opens the pause screen over the paused game (`showPause`): Resume, Save,
+// Load, Settings, Quit to main menu. Load and Settings come back to it.
+// Keyboard: arrows move, Enter picks, Esc goes back (on the pause screen: resumes).
 
 import type { Difficulty } from '@game/engine';
 import { DIFFICULTY_CHOICE } from '../flags';
@@ -20,9 +22,15 @@ export interface MenuCallbacks {
   settingsChanged(s: Settings): void;
   /** Display name of a zone id (for save summaries). */
   zoneName?(id: string): string | undefined;
+  /** Pause screen: back to the game. */
+  resume?(): void;
+  /** Pause screen: save the game now; returns what to tell the player. */
+  save?(): string;
+  /** Pause screen: leave the game for the main menu. */
+  quit?(): void;
 }
 
-type Screen = 'main' | 'difficulty' | 'overwrite' | 'load' | 'options';
+type Screen = 'main' | 'pause' | 'difficulty' | 'overwrite' | 'load' | 'options';
 
 const DIFFICULTY_TEXT: Record<Difficulty, { name: string; text: string }> = {
   normal: { name: 'Normal', text: 'The game as intended.' },
@@ -35,6 +43,8 @@ export class MainMenu {
   private screen: Screen = 'main';
   private pendingDifficulty: Difficulty = 'normal';
   private _open = false;
+  /** Opened in game (pause screen) rather than at the start. */
+  private paused = false;
 
   constructor(
     private cb: MenuCallbacks,
@@ -55,17 +65,41 @@ export class MainMenu {
   }
 
   show() {
-    this._open = true;
-    this.root.classList.add('show');
-    document.body.classList.add('in-menu');
-    if (document.pointerLockElement) document.exitPointerLock();
+    this.paused = false;
+    this.open_();
     this.go('main');
+  }
+
+  /** In game: the pause screen over the game (which stays drawn behind it, paused). */
+  showPause() {
+    this.paused = true;
+    this.open_();
+    this.go('pause');
+  }
+
+  /** Is the pause screen (or one opened from it) showing? */
+  get pausedOpen() {
+    return this._open && this.paused;
   }
 
   hide() {
     this._open = false;
-    this.root.classList.remove('show');
-    document.body.classList.remove('in-menu');
+    this.root.classList.remove('show', 'mm-paused');
+    document.body.classList.remove('in-menu', 'paused');
+  }
+
+  private open_() {
+    this._open = true;
+    this.root.classList.add('show');
+    this.root.classList.toggle('mm-paused', this.paused);
+    document.body.classList.add('in-menu');
+    document.body.classList.toggle('paused', this.paused);
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+
+  /** Where Back leads: the pause screen in game, else the main screen. */
+  private get home(): Screen {
+    return this.paused ? 'pause' : 'main';
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -77,6 +111,7 @@ export class MainMenu {
     const body = el('div', 'mm-body');
     this.panel.append(body);
     if (screen === 'main') this.mainScreen(body);
+    else if (screen === 'pause') this.pauseScreen(body);
     else if (screen === 'difficulty') this.difficultyScreen(body);
     else if (screen === 'overwrite') this.overwriteScreen(body);
     else if (screen === 'load') this.loadScreen(body);
@@ -101,6 +136,28 @@ export class MainMenu {
     load.disabled = !saves.some(Boolean);
     body.append(load);
     body.append(item('Options', '', () => this.go('options')));
+  }
+
+  private pauseScreen(body: HTMLElement) {
+    body.append(el('div', 'mm-heading', 'Paused'));
+    body.append(item('Resume', '', () => this.cb.resume?.()));
+    const save = item('Save', '', () => {
+      setSub(save, this.cb.save?.() ?? '');
+    });
+    body.append(save);
+    const load = item('Load', '', () => this.go('load'));
+    load.disabled = !Progress.slots().some(Boolean);
+    body.append(load);
+    body.append(item('Settings', '', () => this.go('options')));
+    const quit = item('Quit to main menu', '', () => {
+      if (!quit.classList.contains('mm-armed')) {
+        quit.classList.add('mm-armed'); // second press confirms
+        setSub(quit, 'Press again to quit. Anything not saved is lost');
+        return;
+      }
+      this.cb.quit?.();
+    });
+    body.append(quit);
   }
 
   /** New game: pick the difficulty, or straight to a save slot as Normal while the choice is off. */
@@ -150,7 +207,7 @@ export class MainMenu {
       b.disabled = !s;
       body.append(b);
     });
-    body.append(back(() => this.go('main')));
+    body.append(back(() => this.go(this.home)));
   }
 
   private optionsScreen(body: HTMLElement) {
@@ -215,7 +272,7 @@ export class MainMenu {
     });
     reset.classList.add('mm-back');
     body.append(reset);
-    body.append(back(() => this.go('main')));
+    body.append(back(() => this.go(this.home)));
   }
 
   private summary(s: SaveData) {
@@ -234,9 +291,12 @@ export class MainMenu {
       e.preventDefault();
       const n = focusables.length;
       focusables[(i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n]?.focus();
+    } else if (e.key === 'Escape' && this.screen === 'pause') {
+      e.preventDefault();
+      if (!e.repeat) this.cb.resume?.();
     } else if (e.key === 'Escape' && this.screen !== 'main') {
       e.preventDefault();
-      this.go(this.screen === 'overwrite' && DIFFICULTY_CHOICE ? 'difficulty' : 'main');
+      this.go(this.screen === 'overwrite' && DIFFICULTY_CHOICE ? 'difficulty' : this.home);
     }
     e.stopPropagation(); // the game doesn't see keys while the menu is open
   };
@@ -259,6 +319,12 @@ function item(label: string, sub: string, onClick: () => void) {
   return b;
 }
 
+/** Set an item's second line (adds it if the item had none). */
+function setSub(b: HTMLElement, text: string) {
+  const sub = b.querySelector('.mm-sub') ?? b.appendChild(el('span', 'mm-sub'));
+  sub.textContent = text;
+}
+
 function back(onClick: () => void) {
   const b = item('Back', '', onClick);
   b.classList.add('mm-back');
@@ -276,6 +342,8 @@ function injectStyle() {
 #main-menu { position: fixed; inset: 0; z-index: 45; display: none; }
 #main-menu.show { display: block; }
 body.in-menu #hud, body.in-menu #help, body.in-menu #crosshair, body.in-menu #combat-hud { display: none; }
+body.in-menu #tutorial, body.in-menu #boss-bar, body.in-menu #interact-prompt { display: none !important; }
+#main-menu.mm-paused { background: rgba(2, 4, 10, 0.55); }
 .mm-panel { position: absolute; left: 0; top: 0; bottom: 0; width: min(460px, 42vw); box-sizing: border-box;
   padding: 0 32px 0 max(32px, 6vw); display: flex; flex-direction: column; justify-content: center; gap: 28px;
   background: linear-gradient(90deg, rgba(3, 4, 10, 0.88) 55%, rgba(3, 4, 10, 0)); }

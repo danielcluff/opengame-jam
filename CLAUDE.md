@@ -142,7 +142,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   placeholder. Deploy is `opengame deploy .` with the OpenGame CLI: every deploy starts a review (5 deploys a day), so
   only with the user's approval. Production builds start in `wake-chamber`.
 - Main menu (`packages/game/src/menu/`): `MainMenu` = panel on the left (Continue/Start, New game → (Normal / Hard while `DIFFICULTY_CHOICE` is on) →
-  first empty save slot or pick one to replace, Load game, Options); `MenuScene` = the 3D scene behind it, empty for now
+  first empty save slot or pick one to replace, Load game, Options). In game, Esc (or the mouse being let go) opens
+  its pause screen over the paused game (`showPause`: Resume, Save, Load, Settings, Quit to main menu; not on /editor); `MenuScene` = the 3D scene behind it, empty for now
   (design it there; it renders straight to the screen, no post). Shown at startup on `/` in builds and dev
   (not with `?zone=`; `?menu=off` skips it, `?menu` forces it). While it's open the game is paused and not drawn. `play(slot, difficulty?)`
   in main.ts resets everything to that save and travels to its `zone` (new game: `START_ZONE`, wake-chamber).

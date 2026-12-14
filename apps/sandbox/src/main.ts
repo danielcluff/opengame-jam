@@ -258,6 +258,10 @@ async function main() {
     if (profile) bosses.setProfile(kind, profile);
   }
   let firing = false;
+  /** Loaded and warmed up: the pause menu can open. */
+  let gameReady = false;
+  /** Opens the pause menu (set once the menu exists; events before that do nothing). */
+  let pause = (): boolean => false;
   /** Melee button went down since the last tick (consumed by the next tick). */
   let meleePress = false;
 
@@ -296,6 +300,8 @@ async function main() {
       respawn();
       tutorial.did('respawn');
     }
+    // The mouse wasn't captured: Esc itself opens the pause menu (and stops there: the menu's Esc would resume)
+    if (e.code === 'Escape' && !e.repeat && pause()) return void e.stopImmediatePropagation();
     if (e.code === 'KeyE' && !e.repeat) doors.interact(); // use: switches (doors)
     if (e.code === 'KeyG') combat.setStowed(!combat.stowed);
     if (e.code === 'KeyF' && !e.repeat) meleePress = true;
@@ -367,6 +373,9 @@ async function main() {
   );
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement !== canvas) firing = false;
+    // Esc while the mouse is captured only lets it go (the page never sees the key): that opens the pause menu.
+    // Checked a moment later, so conversations and menus that free the mouse themselves are open by then.
+    if (!document.pointerLockElement) setTimeout(() => !document.pointerLockElement && pause(), 0);
   });
   addEventListener('mousemove', (e) => {
     if (document.pointerLockElement === canvas && !editor?.active) rig.look(e.movementX, e.movementY);
@@ -752,7 +761,22 @@ async function main() {
     progress.save();
     beginTutorial();
   }
-  const menu = menuOn
+  /** Quit (pause menu): back to the main menu over its own scene, as at startup. Nothing is saved. */
+  function quitToMenu() {
+    keys.clear();
+    firing = false;
+    menu!.show();
+  }
+  /** Esc in game (or the mouse let go): the pause menu over the paused game. Not on /editor (the editor's Esc). */
+  pause = () => {
+    if (!menu || menu.open || !gameReady || editor?.active || dialogue.active || traveling) return false;
+    keys.clear();
+    firing = false;
+    menu.showPause();
+    return true;
+  };
+  // The page's own menu exists on / (and in builds): main menu at startup, pause menu in game
+  const menu = menuOn || !editorRoute
     ? new MainMenu(
         {
           continueGame: (slot) => void play(slot),
@@ -762,6 +786,16 @@ async function main() {
             saveSettings(next);
           },
           zoneName: (id) => world.zoneData(id)?.name,
+          resume: () => {
+            menu!.hide();
+            void canvas.requestPointerLock()?.catch?.(() => undefined); // may be refused right after Esc: click to look again
+          },
+          save: () => {
+            if (!progress.persist) return 'Saving is off (?save=off)';
+            progress.save();
+            return `Saved to slot ${progress.slot}`;
+          },
+          quit: () => quitToMenu(),
         },
         settings,
       )
@@ -820,7 +854,8 @@ async function main() {
   }
   loadTimes.warmedUp = performance.now();
   document.getElementById('loading')!.classList.add('done');
-  if (menu) menu.show();
+  gameReady = true;
+  if (menuOn && menu) menu.show();
   else {
     askDifficulty();
     beginTutorial(); // the start sequence (skips prompts finished in the save)
@@ -859,7 +894,7 @@ async function main() {
     physMs = physMs * 0.9 + (performance.now() - ps) * 0.1;
 
     if (!firstFrameMs) loadTimes.firstRenderStart = performance.now();
-    if (menu?.open) {
+    if (menu?.open && !menu.pausedOpen) {
       menuScene.update(frameDt, innerWidth / Math.max(1, innerHeight));
       menuScene.render(renderer);
     } else render();
