@@ -17,7 +17,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
 - Rendering (`packages/engine/src/render/`): `PostFx` (RenderPipeline: scene pass + bloom + antialiasing, then tone mapping;
   AA is a post pass, not MSAA: SMAA by default, `?aa=fxaa` / `?aa=off`) renders
   both the game and editor cameras; `?post=0` turns it off. TSL materials: `neonSurface` (level geometry: dark base,
-  world-space glowing grid, skate pulse), `toonMaterial` + `outlineMesh` (characters; `userData.flash` for hits).
+  world-space glowing grid, skate pulse; edge lines are fat lines `look.edgeWidth` px wide, default 2), `toonMaterial` + `outlineMesh` (characters; `userData.flash` for hits).
   Live tuning: MCP `tuning_set { post: {...}, look: {...} }`.
 - Backdrops / 3D skyboxes (`render/backdrop.ts`, zone.json `backdrop {zone, origin, anchor, scale=16, fogScale=1}`):
   miniature scenery in its own zone, rendered from the camera mapped into it (origin + (cam - anchor)/scale) into

@@ -628,10 +628,10 @@ export class ZoneRuntime {
       );
       const solids = members.map((m) => unionSolid(m.def as UnionDef));
       members.forEach((m, i) => {
-        const lines = m.object.children.find((c) => (c as THREE.LineSegments).isLineSegments) as THREE.LineSegments | undefined;
+        const lines = m.object.children.find((c) => c.userData.edgeLines) as LineSegments2 | undefined;
         if (!lines) return; // glowing members have no edge lines (they still shape the union)
-        // The member's own edges (kept from the first trim), in world space
-        const base: Float32Array = (lines.userData.baseEdges ??= (lines.geometry.getAttribute('position').array as Float32Array).slice());
+        // The member's own edges (edgeLines keeps them), in world space
+        const base = lines.userData.baseEdges as Float32Array;
         const toWorld = new THREE.Matrix4().compose(
           new THREE.Vector3(...m.def.position),
           eulerQuat(m.def.rotation),
@@ -640,8 +640,7 @@ export class ZoneRuntime {
         const world = new THREE.BufferAttribute(base.slice(), 3).applyMatrix4(toWorld).array as Float32Array;
         const trimmed = members.length > 1 ? trimEdges(world, solids[i], solids.filter((_, j) => j !== i)) : world;
         const local = new THREE.BufferAttribute(trimmed, 3).applyMatrix4(toWorld.clone().invert());
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', local);
+        const geo = new LineSegmentsGeometry().setPositions(local.array as Float32Array);
         // Free the old buffers a moment later (a frame in flight may still draw them; see refreshWater)
         const old = lines.geometry;
         lines.geometry = geo;

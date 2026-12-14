@@ -514,7 +514,7 @@ server.registerTool(
   {
     description:
       'Change tuning live (not persisted). Keys must exist (see tuning_get). Groups: movement, camera, ' +
-      'post {enabled, bloomStrength, bloomRadius, bloomThreshold}, look {minorGrid, majorGrid, rim, base, pulse} (neon surface glow), ' +
+      'post {enabled, bloomStrength, bloomRadius, bloomThreshold}, look {minorGrid, majorGrid, rim, base, pulse} (neon surface glow; edgeWidth = level edge line width in rendered px), ' +
       'enemySkinColors (sentinel: 24-bit RGB shared by drone, crimson, spider, and tripod), companion (skinColor and follow tuning), conversation (conversation camera: blends, shot distances, FOVs, framing), ' +
       'sfx (positional sound falloff: refDistance, rolloff, maxDistance, fadeStart, farCutoff, pan).',
     inputSchema: {

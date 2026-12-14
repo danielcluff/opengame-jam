@@ -6,6 +6,8 @@
 //   outlineMesh: inverted-hull outline for toon meshes.
 
 import * as THREE from 'three/webgpu';
+import { LineSegments2 } from 'three/addons/lines/webgpu/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import {
   abs,
   attribute,
@@ -101,7 +103,32 @@ export const neonLook = {
   base: uniform(0.03),
   /** Skate surface pulse brightness. */
   pulse: uniform(0.45),
+  /**
+   * Width of level geometry edge lines in rendered pixels (fat lines; 1 = the old plain GPU lines, which the post
+   * anti-aliasing turned into broken, crawling dashes). Live: MCP tuning_set { look: { edgeWidth } }.
+   */
+  edgeWidth: {
+    get value() {
+      return edgeWidthPx;
+    },
+    set value(px: number) {
+      edgeWidthPx = Math.max(0.5, px);
+      if (sharedFatEdges) sharedFatEdges.linewidth = edgeWidthPx;
+    },
+  },
 };
+let edgeWidthPx = 2;
+let sharedFatEdges: THREE.Line2NodeMaterial | null = null;
+
+/** The one material for level geometry edges (fat lines `neonLook.edgeWidth` px wide, color per object via setTint). */
+export function sharedFatEdgeMaterial() {
+  if (!sharedFatEdges) {
+    sharedFatEdges = new THREE.Line2NodeMaterial({ linewidth: edgeWidthPx });
+    sharedFatEdges.lineColorNode = objectTint();
+    sharedFatEdges.userData.shared = true;
+  }
+  return sharedFatEdges;
+}
 
 export interface NeonSurfaceOptions {
   /** Frictionless surface: glossy, with a moving pulse. */
@@ -285,9 +312,19 @@ export function fatLineMaterial(widthPx: number) {
   return m;
 }
 
-/** Edge lines for a mesh (shared material, tinted). */
+/**
+ * Edge lines for a mesh: fat lines `neonLook.edgeWidth` px wide (shared material, tinted). `userData.edgeLines`
+ * marks them; `userData.baseEdges` keeps the segment positions (shape unions re-trim from them, union.ts).
+ */
 export function edgeLines(geometry: THREE.BufferGeometry, hex: number, thresholdAngle = 20) {
-  return setTint(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, thresholdAngle), sharedEdgeMaterial()), hex) as THREE.LineSegments;
+  const edges = new THREE.EdgesGeometry(geometry, thresholdAngle);
+  const positions = (edges.getAttribute('position').array as Float32Array).slice();
+  edges.dispose();
+  const lines = new LineSegments2(new LineSegmentsGeometry().setPositions(positions), sharedFatEdgeMaterial());
+  lines.userData.edgeLines = true;
+  lines.userData.baseEdges = positions;
+  lines.raycast = () => {}; // picking goes through the mesh (fat-line raycasts need a camera)
+  return setTint(lines, hex) as LineSegments2;
 }
 
 /** Look for crates and other loose boxes: object-space grid (it moves with them), quarter-meter cells, a cross through the middle. */

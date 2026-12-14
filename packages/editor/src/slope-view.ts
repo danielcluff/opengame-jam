@@ -35,7 +35,7 @@ export class SlopeView {
       if (!SURFACE_TYPES.has(def.type)) continue;
       object.traverse((o) => {
         const mesh = o as THREE.Mesh;
-        if (!mesh.isMesh) return;
+        if (!mesh.isMesh || o.userData.edgeLines) return; // edge lines are fat-line meshes: leave them
         if (this.enabled) {
           if (mesh.material !== this.material) {
             mesh.userData.slopeViewOriginal = mesh.material;
