@@ -82,6 +82,10 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
 - `packages/game`: player movement (`pmove.ts`), pads, third-person camera, combat (`combat/`: Q3-style health/armor,
   9 weapons in `weapons.ts`, projectiles/splash/knockback, pickups, training dummies, placeholder VFX/HUD/SFX).
   Combat runs in the fixed tick; MCP `play_run_script` accepts `fire` and per-step `weapon`.
+  The game starts unarmed (`START_LOADOUT` empty): stowed camera, no melee, and no vitals/weapon HUD (`body.unarmed`)
+  until the first weapon pickup (`combat.onWeaponGained`, `armed`). Weapons stay through deaths and are saved
+  (`weapons` in the save). Dev gives every weapon on `/editor` or with `?zone=` (`devAllWeapons`, not saved;
+  `?loadout=start` / `?loadout=all` override).
   Held gun (`combat/held-gun.ts`, `HeldGun`): weapon models at the right shoulder, aimed with the camera, child of the
   player mesh; shots leave the barrel tip (`combat.gunMuzzle`, shoulder if a wall is in between). Only the Disintegrator
   has one: `art/weapons/amber-prism-game.glb`, re-export with `art/weapons/export-amber-prism.py` (Blender, from
@@ -126,7 +130,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   there is reached (coming back restores it). Not saved across reloads. Palette "Checkpoint" adds a linked pair.
   `__sandbox.checkpoints`, MCP `player_state.checkpoint`.
 - Tutorial prompts (`packages/game/src/tutorial/`): keycap + label overlay (`keycaps("WASD")`, `"1-8 / Wheel"`, `LMB`/`RMB`/
-  `Wheel`/`Mouse` icons). The `START` sequence plays at game start, 2 at a time; each goes away when done (or times out).
+  `Wheel`/`Mouse` icons). The `START` sequence (look, move, jump, slide) plays at game start and `WEAPON_START` (fire, switch, melee, holster,
+  swap melee) at the first weapon pickup, 2 at a time; each goes away when done (or times out).
   `PROMPTS` holds the definitions; keep their keys in step with the input handlers in `apps/sandbox/src/main.ts`. Teach
   a mechanic later with `tutorial.show(id)`, Ink `~ prompt("id")` (e.g. a `dialogueTrigger` with mode bark on a
   knot like `tut_throw`), or MCP `tutorial_show`. Finished prompts are saved (`tutorial` in `ogj-save-v1`).
@@ -144,7 +149,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   Saves: `SLOTS` (3) slots in `ogj-save-v1:<n>`, last played in `ogj-save-last` (the old single save became slot 1).
   Options (`settings.ts`, `ogj-settings-v1`): mouse sensitivity, invert Y, FOV, forward surfing (`tuning.forwardSurf`, on by
   default: W alone on a ramp pushes into it, in the air steers toward the camera; `forwardSurfWish` in pmove.ts), resolution (render scale = renderer pixel
-  ratio: native = screen density up to 2×, or 100/85/75/67/50% of the window; the HTML interface stays sharp), volume.
+  ratio: native = screen density up to 2×, or 100/85/75/67/50% of the window; the HTML interface stays sharp), volume, Hide HUD
+  (`hideHud`: `body.hud-off` hides the combat HUD, crosshair, boss bar and tutorial prompts).
   Difficulty is `normal`/`hard`. The jam requires no graphics options, only that the game fills 1920×1080, 1366×768,
   2560×1440, 3440×1440 and 1024×640 and follows window resizes (checked).
 - `packages/mcp-server`: MCP server `game` (registered in `.mcp.json`). File tools work without the game running.
@@ -171,7 +177,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   logic in `packages/game/src/pads.ts`): a cube (`size` = one edge, so it stays a cube) linked by `target` id; the
   palette adds a linked pair. Speed and facing carry over relative to the two teleporters' rotations. Geometry/colliders come from `packages/engine/src/zone/curve.ts`.
 - `apps/sandbox`: dev entry point. `pnpm dev` → http://localhost:5173: `/` = the game as players get it (main menu,
-  then the wake chamber), `/editor` = the world editor (opens on load, no menu, starts on movement-test; `/editor/`
+  then the wake chamber; no dev overlay), `/editor` = the world editor (with the stats/controls overlay; opens on load, no menu, starts on movement-test; `/editor/`
   redirects there so relative URLs work; dev only). `?zone=<id>` = start in that zone, no menu; `?zone=hub` for the
   streaming test chain hub → connector-1 → arena-1. `window.__sandbox` exposes internals (`world`, `zone` = edited zone).
 - Editor + streaming: the editor shows the whole world (every zone's boundary = geometry + 10 m gutter; zones within the

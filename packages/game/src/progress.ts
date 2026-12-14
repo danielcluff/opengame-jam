@@ -28,6 +28,8 @@ export interface SaveData {
   difficulty?: Difficulty;
   /** Zone to continue in (the last one entered that has a spawn). */
   zone?: string;
+  /** Weapons picked up (ids); a new game starts unarmed. */
+  weapons?: string[];
   savedAt: number;
 }
 

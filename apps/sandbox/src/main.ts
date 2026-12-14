@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, Checkpoints, Flags, shatterBowls, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, Checkpoints, Flags, shatterBowls, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import type { Editor } from '@game/editor';
 import { og } from '@opengamehq/sdk';
 
@@ -23,6 +23,8 @@ const zoneId = params.get('zone') ?? (editorRoute ? 'movement-test' : START_ZONE
 // Main menu at startup on / (unless ?zone=). ?menu forces it, ?menu=off skips it.
 const menuParam = params.get('menu');
 const menuOn = menuParam !== null ? menuParam !== 'off' : !editorRoute && !params.has('zone');
+// The dev overlay (stats readout, controls line) shows only on /editor (index.html CSS)
+if (editorRoute) document.body.classList.add('dev-overlay');
 
 async function fetchZone(id: string) {
   const res = await fetch(`zones/${id}/zone.json`, { cache: 'no-store' });
@@ -231,8 +233,10 @@ async function main() {
     },
     scene,
   );
-  // Sandbox: every weapon with full ammo (?loadout=start for the real starting loadout)
-  combat.devAllWeapons = params.get('loadout') !== 'start';
+  // Every weapon with full ammo: dev, on /editor or with ?zone= (?loadout=start for the real one, unarmed).
+  // The game route (/) and builds start unarmed; ?loadout=all forces every weapon there.
+  const loadoutParam = params.get('loadout');
+  combat.devAllWeapons = import.meta.env.DEV && (loadoutParam === 'all' || (loadoutParam !== 'start' && (editorRoute || params.has('zone'))));
   combat.respawn();
   combat.onPlayerDeath = (reason) => die(reason);
   const enemies = new EnemySystem(physics, world, player, combat, scene);
@@ -478,6 +482,7 @@ async function main() {
     bosses.render(lastFrameDt);
     particles.update(dialogue.active || traveling || hostPaused ? 0 : lastFrameDt, camera); // after everything moved
     document.body.classList.toggle('stowed', combat.stowed);
+    document.body.classList.toggle('unarmed', !combat.armed); // no vitals / weapon HUD until the first weapon
     document.body.classList.toggle('underwater', world.waterAt(camera.position) !== null);
     // Zones only reachable through a portal from here aren't drawn directly (they're seen through it)
     // (and the zones joined to those: a portal leads into a whole group)
@@ -634,12 +639,24 @@ async function main() {
     flags: [...flags.custom],
     difficulty: flags.chosen ? flags.difficulty : undefined,
     zone: world.checkpoint?.id ?? world.current?.id, // continue here (the last zone entered with a spawn)
+    weapons: combat.devAllWeapons ? progress.loaded?.weapons : [...combat.owned], // a dev loadout isn't saved
   });
   if (progress.loaded) {
     if (progress.loaded.story) dialogue.loadState(progress.loaded.story);
     for (const k of progress.loaded.fired) triggers.fired.add(k);
     for (const id of progress.loaded.tutorial) tutorial.finished.add(id);
   }
+  combat.resetLoadout((progress.loaded?.weapons ?? []) as WeaponId[]);
+  /** Tutorial prompts for a game (re)starting: the basics, plus the weapon ones once armed. */
+  const beginTutorial = () => {
+    tutorial.begin();
+    if (combat.armed) tutorial.begin(WEAPON_START);
+  };
+  // The first weapon picked up teaches firing, switching, melee and holstering; weapons are saved
+  combat.onWeaponGained = (_id, first) => {
+    if (first) tutorial.begin(WEAPON_START);
+    progress.save();
+  };
   dialogue.set('completedArenas', progress.count);
   progress.onComplete = (zone) => {
     dialogue.set('completedArenas', progress.count);
@@ -731,9 +748,9 @@ async function main() {
     }
     flags.apply();
     respawn();
-    combat.respawn();
+    combat.resetLoadout((progress.loaded?.weapons ?? []) as WeaponId[]); // a new game: unarmed
     progress.save();
-    tutorial.begin();
+    beginTutorial();
   }
   const menu = menuOn
     ? new MainMenu(
@@ -806,7 +823,7 @@ async function main() {
   if (menu) menu.show();
   else {
     askDifficulty();
-    tutorial.begin(); // the start sequence (skips prompts finished in the save)
+    beginTutorial(); // the start sequence (skips prompts finished in the save)
   }
   void ogStarted.then(() => {
     og.onPause((paused) => (hostPaused = paused)); // the OpenGame page paused the game (tab hidden, its menu)
@@ -1082,7 +1099,8 @@ async function main() {
         dialogue.set('completedArenas', 0);
         bosses.reset();
         tutorial.reset();
-        tutorial.begin();
+        combat.resetLoadout();
+        beginTutorial();
         return progress.state();
       })
       .on('tutorial.state', () => tutorial.state())
@@ -1237,6 +1255,7 @@ async function main() {
 }
 
 main().catch((e) => {
+  hud.classList.add('error'); // shown even where the dev overlay is hidden
   hud.textContent = 'error: ' + (e?.stack ?? e);
   loadingStep('error: ' + (e?.message ?? e)); // the loading screen is still up
   console.error(e);

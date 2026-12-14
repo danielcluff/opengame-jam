@@ -20,6 +20,8 @@ export interface Settings {
    * high-DPI screens, and the most expensive). Lower = faster, softer. The interface always stays sharp.
    */
   resolution: number;
+  /** Hide the HUD: health, armor, weapons, crosshair, boss bar and tutorial prompts (conversations still show). */
+  hideHud: boolean;
 }
 
 /** Resolution choices (0 = native), sharpest first. */
@@ -44,7 +46,7 @@ const BASE_FOV = cameraTuning.baseFov;
 /** Volume 100 = this sound-effect gain (50 = the old default). */
 const FULL_VOLUME = 0.5;
 
-export const defaultSettings = (): Settings => ({ sensitivity: 1, fov: BASE_FOV, volume: 50, invertY: false, forwardSurf: true, resolution: 0 });
+export const defaultSettings = (): Settings => ({ sensitivity: 1, fov: BASE_FOV, volume: 50, invertY: false, forwardSurf: true, resolution: 0, hideHud: false });
 
 export function loadSettings(): Settings {
   const s = defaultSettings();
@@ -58,6 +60,7 @@ export function loadSettings(): Settings {
       }
       if (typeof raw.invertY === 'boolean') s.invertY = raw.invertY;
       if (typeof raw.forwardSurf === 'boolean') s.forwardSurf = raw.forwardSurf;
+      if (typeof raw.hideHud === 'boolean') s.hideHud = raw.hideHud;
       if ((RESOLUTIONS as readonly number[]).includes(raw.resolution as number)) s.resolution = raw.resolution!;
     }
   } catch {
@@ -86,4 +89,5 @@ export function applySettings(s: Settings, sfx: Sfx, renderer?: { setPixelRatio(
   cameraTuning.baseFov = s.fov;
   tuning.forwardSurf = s.forwardSurf;
   sfx.volume = (s.volume / 100) * FULL_VOLUME;
+  if (typeof document !== 'undefined') document.body.classList.toggle('hud-off', s.hideHud); // CSS in index.html
 }

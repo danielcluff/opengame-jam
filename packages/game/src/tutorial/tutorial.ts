@@ -117,7 +117,9 @@ export const PROMPTS: Record<string, PromptDef> = {
 };
 
 /** Shown at game start, in order. */
-export const START = ['look', 'move', 'jump', 'slide', 'fire', 'weapons', 'melee', 'stow', 'swapMelee'];
+export const START = ['look', 'move', 'jump', 'slide'];
+/** Shown once the player picks up their first weapon (the game starts unarmed), in order. */
+export const WEAPON_START = ['fire', 'weapons', 'melee', 'stow', 'swapMelee'];
 
 const css = `
 #tutorial { position: fixed; left: 28px; top: 54%; display: flex; flex-direction: column; gap: 10px; pointer-events: none; z-index: 6;

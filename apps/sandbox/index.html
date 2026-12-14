@@ -31,6 +31,12 @@
       body.stowed #crosshair,
       body.editing #combat-hud,
       body.editing #hud, body.editing #help, body.editing #crosshair { display: none; }
+      /* Dev overlay (stats, controls line): only on the /editor route (body.dev-overlay, main.ts) */
+      body:not(.dev-overlay) #hud:not(.error), body:not(.dev-overlay) #help { display: none; }
+      /* Unarmed (start of the game, until the first weapon pickup): no vitals or weapon readout */
+      body.unarmed #combat-hud .vitals, body.unarmed #combat-hud .weapon, body.unarmed #combat-hud .bar { display: none; }
+      /* Options → Hide HUD (conversations and the use prompt still show) */
+      body.hud-off #combat-hud, body.hud-off #crosshair, body.hud-off #boss-bar, body.hud-off #tutorial { display: none !important; }
       body.underwater::after { content: ''; position: fixed; inset: 0; pointer-events: none;
         background: radial-gradient(rgba(10, 60, 160, 0.28), rgba(4, 20, 70, 0.6)); }
       body.editing.underwater::after { display: none; }

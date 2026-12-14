@@ -171,7 +171,7 @@ export class MainMenu {
       body.append(row);
     };
     slider('sensitivity', 'Mouse sensitivity', (v) => v.toFixed(2) + '×');
-    const toggle = (key: 'invertY' | 'forwardSurf', label: string) => {
+    const toggle = (key: 'invertY' | 'forwardSurf' | 'hideHud', label: string) => {
       const row = el('label', 'mm-option');
       const box = Object.assign(document.createElement('input'), { type: 'checkbox', checked: s[key] });
       box.onchange = () => {
@@ -184,6 +184,7 @@ export class MainMenu {
     toggle('invertY', 'Invert mouse Y');
     slider('fov', 'Field of view', (v) => `${v}°`);
     toggle('forwardSurf', 'Forward surfing (hold W on ramps)');
+    toggle('hideHud', 'Hide HUD');
     // Resolution: render scale, shown with the pixel size it gives in this window
     const res = el('label', 'mm-option');
     const sel = document.createElement('select');

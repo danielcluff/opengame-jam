@@ -147,7 +147,8 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
 export const WEAPON_ORDER = (Object.values(WEAPONS) as WeaponDef[]).sort((a, b) => a.slot - b.slot).map((w) => w.id);
 
 /** What you respawn with. */
-export const START_LOADOUT: WeaponId[] = ['disintegrator'];
+/** A new game starts unarmed: weapons come from pickups (and stay through deaths; saved with the progress). */
+export const START_LOADOUT: WeaponId[] = [];
 
 // ---------------------------------------------------------------------------------------------
 // Melee: its own button (F), not a gun slot. One melee weapon is active at a time; the others

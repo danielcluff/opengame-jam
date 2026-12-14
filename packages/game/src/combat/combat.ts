@@ -121,6 +121,8 @@ export class Combat {
   current: WeaponId = 'disintegrator';
   /** Give every weapon with full ammo on (re)spawn. For the sandbox. */
   devAllWeapons = false;
+  /** A weapon was picked up that wasn't owned (`first`: the player had none before). */
+  onWeaponGained?: (id: WeaponId, first: boolean) => void;
   readonly vfx: Vfx;
   readonly sfx = new Sfx();
   readonly hud = new CombatHud();
@@ -184,21 +186,32 @@ export class Combat {
   // ---------------------------------------------------------------------------------------------
   // Inventory
 
-  /** Fresh life: 100 health, no armor, starting loadout. */
+  /** Owns at least one weapon (gun). Unarmed: stowed, no melee, no combat HUD. */
+  get armed() {
+    return this.owned.size > 0;
+  }
+
+  /** New game: the starting loadout (unarmed), then a fresh life. */
+  resetLoadout(weapons: readonly WeaponId[] = []) {
+    this.owned = new Set([...START_LOADOUT, ...weapons.filter((id) => id in WEAPONS)]);
+    this.ammo = {};
+    this.current = WEAPON_ORDER.find((id) => this.owned.has(id)) ?? this.current;
+    this.respawn();
+  }
+
+  /**
+   * Fresh life: 100 health, no armor. Weapons picked up stay (each topped up to its starting ammo); the one
+   * equipped last is drawn again. Unarmed: stowed.
+   */
   respawn() {
     this.health.reset();
     this.clearDrops();
-    // Respawn with the weapon that was equipped last (with its starting ammo)
-    const last = this.current;
-    this.owned = new Set(START_LOADOUT);
-    this.ammo = {};
-    if (!this.owned.has(last)) {
-      this.owned.add(last);
-      const a = WEAPONS[last].ammo;
-      if (a) this.ammo[last] = a.start;
+    for (const id of this.owned) {
+      const a = WEAPONS[id].ammo;
+      if (a) this.ammo[id] = Math.max(this.ammo[id] ?? 0, a.start);
     }
-    this.current = last;
-    this.stowed = false;
+    if (!this.owned.has(this.current)) this.current = WEAPON_ORDER.find((id) => this.owned.has(id)) ?? this.current;
+    this.stowed = !this.armed && !this.devAllWeapons;
     this.cooldowns = {};
     this.meleeCooldown = 0;
     this.windup = null;
@@ -216,7 +229,9 @@ export class Combat {
 
   giveWeapon(id: WeaponId) {
     const isNew = !this.owned.has(id);
+    const first = !this.armed;
     this.owned.add(id);
+    if (isNew) this.onWeaponGained?.(id, first);
     const a = WEAPONS[id].ammo;
     if (a) this.addAmmo(id, isNew ? Math.max(a.start, a.pickup) : a.pickup);
     return isNew;
@@ -243,7 +258,7 @@ export class Combat {
 
   /** Holster / draw the current weapon. */
   setStowed(on: boolean) {
-    if (this.stowed === on) return;
+    if (this.stowed === on || (!on && !this.owned.has(this.current))) return; // nothing to draw
     this.stowed = on;
     if (!on) this.switchT = 0.15; // drawing takes a moment, like switching
   }
@@ -292,7 +307,7 @@ export class Combat {
         this.windup = null;
         this.strike(def);
       }
-    } else if (meleePressed && this.meleeCooldown <= 0) {
+    } else if (meleePressed && this.meleeCooldown <= 0 && this.armed) {
       this.startMelee();
     }
     if (firing && !this.stowed && !this.windup && this.gunLock <= 0 && (this.cooldowns[this.current] ?? 0) <= 1e-9 && this.switchT <= 0) this.fire();
