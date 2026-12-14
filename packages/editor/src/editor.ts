@@ -2254,6 +2254,30 @@ export class Editor {
     field.append(input);
     row.append(mk('div', 'ed-label', 'name'), field);
     el.append(row);
+    // Position: the center of the group's bounds (where the gizmo sits); typing a value moves every member
+    const center = groupBounds(members).getCenter(new THREE.Vector3());
+    const posRow = mk('div', 'ed-row');
+    const posField = mk('div', 'ed-field');
+    const axes = [center.x, center.y, center.z].map((v) => {
+      const i = Object.assign(document.createElement('input'), { type: 'number', step: '0.1', value: String(Math.round(v * 1000) / 1000) });
+      i.onchange = () => {
+        const to = new THREE.Vector3(...axes.map((a, k) => (a.value.trim() === '' || !Number.isFinite(Number(a.value)) ? center.getComponent(k) : Number(a.value))));
+        if (to.distanceTo(center) < 1e-6) return;
+        try {
+          err.textContent = '';
+          const q = new THREE.Quaternion();
+          this.history.apply(members.map((m) => ({ kind: 'set' as const, id: m.def.id, before: m.def, after: transformDef(m.def, center, to, q) })));
+          this.reattach();
+        } catch (e) {
+          err.textContent = e instanceof Error ? e.message : String(e);
+        }
+      };
+      return i;
+    });
+    posField.append(...axes);
+    posRow.append(mk('div', 'ed-label', 'position'), posField);
+    posRow.title = 'Center of the group (X, Y, Z). Typing a value moves every entity in it.';
+    el.append(posRow);
     const ops = mk('div', 'ed-field');
     const b = (text: string, title: string, fn: () => void) => {
       const btn = button(text, title);

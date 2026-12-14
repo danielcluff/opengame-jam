@@ -167,7 +167,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   outliner, schema-driven inspector, palette, undo/redo, save (⌘S) via a Vite dev endpoint, "Play here" (P).
   Multi-select: ⌘/Ctrl-click (outliner or viewport; Shift-click in the viewport too) toggles, Shift-click in the outliner
   selects a range; a viewport click on a grouped entity selects its group first, a second click (into the selected
-  group) the entity, Alt-click the entity directly; the gizmo moves them together (Alt/Option-drag drops a copy instead: `gizmo.cloneDrag`; Duplicate /
+  group) the entity, Alt-click the entity directly; the group inspector's position (X/Y/Z of its bounds center) moves every member; the gizmo moves them together (Alt/Option-drag drops a copy instead: `gizmo.cloneDrag`; Duplicate /
   ⌘D copies next to the selection), Group (⌘G) puts them in a `group` (⇧⌘G ungroups a selected group).
   Unsaved zone edits are backed up to localStorage (`drafts.ts`, `ogj-editor-draft-v1:<zone>`) with a hash of the zone
   file they started from; on load a draft comes back only if the file is unchanged, else it's dropped. Save deletes
