@@ -2,17 +2,23 @@
   "version": 1,
   "id": "hub",
   "name": "Central Processing",
-  "neighbours": [
-    "connector-1"
-  ],
+  "neighbours": [],
+  "sky": {
+    "zenith": "#000000",
+    "horizon": "#000000",
+    "ground": "#000000",
+    "voidGrid": 1,
+    "fogNear": 105,
+    "fogFar": 430
+  },
   "entities": [
     {
       "id": "wall-se",
       "group": "shell",
       "type": "box",
-      "position": [580.87, 74.5, 52.41],
+      "position": [570.15, 74.5, 58.6],
       "rotation": [0, -60, 0],
-      "size": [262.39, 151, 2],
+      "size": [163.61, 151, 2],
       "color": "#2a6a9a",
       "union": "shell"
     },
@@ -20,9 +26,9 @@
       "id": "wall-n",
       "group": "shell",
       "type": "box",
-      "position": [500, 74.5, 192.48],
+      "position": [500, 74.5, 180.1],
       "rotation": [0, -180, 0],
-      "size": [262.39, 151, 2],
+      "size": [163.61, 151, 2],
       "color": "#2a6a9a",
       "union": "shell"
     },
@@ -30,9 +36,9 @@
       "id": "wall-sw",
       "group": "shell",
       "type": "box",
-      "position": [419.13, 74.5, 52.41],
+      "position": [429.85, 74.5, 58.6],
       "rotation": [0, 60, 0],
-      "size": [262.39, 151, 2],
+      "size": [163.61, 151, 2],
       "color": "#2a6a9a",
       "union": "shell"
     },
@@ -40,8 +46,8 @@
       "id": "door-s-l",
       "group": "door-s",
       "type": "box",
-      "position": [489.55, 74.5, -60.84],
-      "size": [10.9, 151, 2],
+      "position": [482.55, 74.5, -11.9],
+      "size": [24.89, 151, 2],
       "color": "#2a6a9a",
       "union": "shell"
     },
@@ -49,8 +55,8 @@
       "id": "door-s-r",
       "group": "door-s",
       "type": "box",
-      "position": [510.45, 74.5, -60.84],
-      "size": [10.9, 151, 2],
+      "position": [517.45, 74.5, -11.9],
+      "size": [24.89, 151, 2],
       "color": "#2a6a9a",
       "union": "shell"
     },
@@ -58,7 +64,7 @@
       "id": "door-s-top",
       "group": "door-s",
       "type": "box",
-      "position": [500, 81, -60.84],
+      "position": [500, 81, -11.9],
       "size": [10, 138, 2],
       "color": "#2a6a9a",
       "union": "shell"
@@ -67,7 +73,7 @@
       "id": "door-s-sill",
       "group": "door-s",
       "type": "box",
-      "position": [500, 1.5, -60.84],
+      "position": [500, 1.5, -11.9],
       "size": [10, 5, 2],
       "color": "#2a6a9a",
       "union": "shell"
@@ -76,7 +82,7 @@
       "id": "door-s-glow-l",
       "group": "door-s",
       "type": "box",
-      "position": [494.7, 8, -59.69],
+      "position": [494.7, 8, -10.75],
       "size": [0.4, 8, 0.2],
       "color": "#ff8c1a",
       "glow": 4,
@@ -86,7 +92,7 @@
       "id": "door-s-glow-r",
       "group": "door-s",
       "type": "box",
-      "position": [505.3, 8, -59.69],
+      "position": [505.3, 8, -10.75],
       "size": [0.4, 8, 0.2],
       "color": "#ff8c1a",
       "glow": 4,
@@ -96,7 +102,7 @@
       "id": "door-s-glow-top",
       "group": "door-s",
       "type": "box",
-      "position": [500, 12.3, -59.69],
+      "position": [500, 12.3, -10.75],
       "size": [11, 0.4, 0.2],
       "color": "#ff8c1a",
       "glow": 4,
@@ -106,9 +112,9 @@
       "id": "door-ne-l",
       "group": "door-ne",
       "type": "box",
-      "position": [643.74, 74.5, 170.02],
+      "position": [604.85, 74.5, 139.49],
       "rotation": [0, -120, 0],
-      "size": [10.9, 151, 2],
+      "size": [24.89, 151, 2],
       "color": "#2a6a9a",
       "union": "shell"
     },
@@ -116,9 +122,9 @@
       "id": "door-ne-r",
       "group": "door-ne",
       "type": "box",
-      "position": [633.29, 74.5, 188.12],
+      "position": [587.41, 74.5, 169.71],
       "rotation": [0, -120, 0],
-      "size": [10.9, 151, 2],
+      "size": [24.89, 151, 2],
       "color": "#2a6a9a",
       "union": "shell"
     },
@@ -126,7 +132,7 @@
       "id": "door-ne-top",
       "group": "door-ne",
       "type": "box",
-      "position": [638.51, 79, 179.07],
+      "position": [596.13, 79, 154.6],
       "rotation": [0, -120, 0],
       "size": [10, 142, 2],
       "color": "#2a6a9a",
@@ -136,7 +142,7 @@
       "id": "door-ne-glow-l",
       "group": "door-ne",
       "type": "box",
-      "position": [640.17, 4, 173.9],
+      "position": [597.79, 4, 149.43],
       "rotation": [0, -120, 0],
       "size": [0.4, 8, 0.2],
       "color": "#ff8c1a",
@@ -147,7 +153,7 @@
       "id": "door-ne-glow-r",
       "group": "door-ne",
       "type": "box",
-      "position": [634.87, 4, 183.08],
+      "position": [592.49, 4, 158.61],
       "rotation": [0, -120, 0],
       "size": [0.4, 8, 0.2],
       "color": "#ff8c1a",
@@ -158,7 +164,7 @@
       "id": "door-ne-glow-top",
       "group": "door-ne",
       "type": "box",
-      "position": [637.52, 8.3, 178.49],
+      "position": [595.14, 8.3, 154.02],
       "rotation": [0, -120, 0],
       "size": [11, 0.4, 0.2],
       "color": "#ff8c1a",
@@ -169,7 +175,7 @@
       "id": "door-ne-floor",
       "group": "door-ne",
       "type": "box",
-      "position": [644.57, -0.3, 182.57],
+      "position": [602.19, -0.3, 158.1],
       "rotation": [0, -120, 0],
       "size": [12, 1, 13],
       "color": "#2a6a9a"
@@ -178,7 +184,7 @@
       "id": "door-ne-wall-l",
       "group": "door-ne",
       "type": "box",
-      "position": [647.32, 4, 177.81],
+      "position": [604.94, 4, 153.34],
       "rotation": [0, -120, 0],
       "size": [1, 9, 12],
       "color": "#2a6a9a"
@@ -187,7 +193,7 @@
       "id": "door-ne-wall-r",
       "group": "door-ne",
       "type": "box",
-      "position": [641.82, 4, 187.33],
+      "position": [599.44, 4, 162.86],
       "rotation": [0, -120, 0],
       "size": [1, 9, 12],
       "color": "#2a6a9a"
@@ -196,7 +202,7 @@
       "id": "door-ne-roof",
       "group": "door-ne",
       "type": "box",
-      "position": [644.57, 8.5, 182.57],
+      "position": [602.19, 8.5, 158.1],
       "rotation": [0, -120, 0],
       "size": [12, 1, 12],
       "color": "#2a6a9a"
@@ -205,7 +211,7 @@
       "id": "door-ne-end",
       "group": "door-ne",
       "type": "box",
-      "position": [650.2, 4, 185.82],
+      "position": [607.82, 4, 161.35],
       "rotation": [0, -120, 0],
       "size": [12, 9, 1],
       "color": "#2a6a9a"
@@ -214,7 +220,7 @@
       "id": "door-ne-end-glow",
       "group": "door-ne",
       "type": "box",
-      "position": [649.64, 4, 185.49],
+      "position": [607.26, 4, 161.02],
       "rotation": [0, -120, 0],
       "size": [8, 6, 0.2],
       "color": "#ff8c1a",
@@ -225,9 +231,9 @@
       "id": "door-nw-l",
       "group": "door-nw",
       "type": "box",
-      "position": [366.71, 74.5, 188.12],
+      "position": [412.59, 74.5, 169.71],
       "rotation": [0, 120, 0],
-      "size": [10.9, 151, 2],
+      "size": [24.89, 151, 2],
       "color": "#2a6a9a",
       "union": "shell"
     },
@@ -235,9 +241,9 @@
       "id": "door-nw-r",
       "group": "door-nw",
       "type": "box",
-      "position": [356.26, 74.5, 170.02],
+      "position": [395.15, 74.5, 139.49],
       "rotation": [0, 120, 0],
-      "size": [10.9, 151, 2],
+      "size": [24.89, 151, 2],
       "color": "#2a6a9a",
       "union": "shell"
     },
@@ -245,7 +251,7 @@
       "id": "door-nw-top",
       "group": "door-nw",
       "type": "box",
-      "position": [361.49, 79, 179.07],
+      "position": [403.87, 79, 154.6],
       "rotation": [0, 120, 0],
       "size": [10, 142, 2],
       "color": "#2a6a9a",
@@ -255,7 +261,7 @@
       "id": "door-nw-glow-l",
       "group": "door-nw",
       "type": "box",
-      "position": [365.13, 4, 183.08],
+      "position": [407.51, 4, 158.61],
       "rotation": [0, 120, 0],
       "size": [0.4, 8, 0.2],
       "color": "#ff8c1a",
@@ -266,7 +272,7 @@
       "id": "door-nw-glow-r",
       "group": "door-nw",
       "type": "box",
-      "position": [359.83, 4, 173.9],
+      "position": [402.21, 4, 149.43],
       "rotation": [0, 120, 0],
       "size": [0.4, 8, 0.2],
       "color": "#ff8c1a",
@@ -277,7 +283,7 @@
       "id": "door-nw-glow-top",
       "group": "door-nw",
       "type": "box",
-      "position": [362.48, 8.3, 178.49],
+      "position": [404.86, 8.3, 154.02],
       "rotation": [0, 120, 0],
       "size": [11, 0.4, 0.2],
       "color": "#ff8c1a",
@@ -288,7 +294,7 @@
       "id": "door-nw-floor",
       "group": "door-nw",
       "type": "box",
-      "position": [355.43, -0.3, 182.57],
+      "position": [397.81, -0.3, 158.1],
       "rotation": [0, 120, 0],
       "size": [12, 1, 13],
       "color": "#2a6a9a"
@@ -297,7 +303,7 @@
       "id": "door-nw-wall-l",
       "group": "door-nw",
       "type": "box",
-      "position": [358.18, 4, 187.33],
+      "position": [400.56, 4, 162.86],
       "rotation": [0, 120, 0],
       "size": [1, 9, 12],
       "color": "#2a6a9a"
@@ -306,7 +312,7 @@
       "id": "door-nw-wall-r",
       "group": "door-nw",
       "type": "box",
-      "position": [352.68, 4, 177.81],
+      "position": [395.06, 4, 153.34],
       "rotation": [0, 120, 0],
       "size": [1, 9, 12],
       "color": "#2a6a9a"
@@ -315,7 +321,7 @@
       "id": "door-nw-roof",
       "group": "door-nw",
       "type": "box",
-      "position": [355.43, 8.5, 182.57],
+      "position": [397.81, 8.5, 158.1],
       "rotation": [0, 120, 0],
       "size": [12, 1, 12],
       "color": "#2a6a9a"
@@ -324,7 +330,7 @@
       "id": "door-nw-end",
       "group": "door-nw",
       "type": "box",
-      "position": [349.8, 4, 185.82],
+      "position": [392.18, 4, 161.35],
       "rotation": [0, 120, 0],
       "size": [12, 9, 1],
       "color": "#2a6a9a"
@@ -333,7 +339,7 @@
       "id": "door-nw-end-glow",
       "group": "door-nw",
       "type": "box",
-      "position": [350.36, 4, 185.49],
+      "position": [392.74, 4, 161.02],
       "rotation": [0, 120, 0],
       "size": [8, 6, 0.2],
       "color": "#ff8c1a",
@@ -344,191 +350,143 @@
       "id": "floor-0",
       "group": "floor",
       "type": "box",
-      "position": [500, -0.5, -48.84],
-      "size": [63.52, 1, 26],
+      "position": [500, -0.5, 0.47],
+      "size": [90.93, 1, 26.75],
       "color": "#2a6a9a"
     },
     {
       "id": "ceiling-0",
       "group": "ceiling",
       "type": "box",
-      "position": [500, 150.5, -48.84],
-      "size": [63.52, 1, 26],
+      "position": [500, 150.5, 0.47],
+      "size": [90.93, 1, 26.75],
       "color": "#2a6a9a"
     },
     {
       "id": "floor-1",
       "group": "floor",
       "type": "box",
-      "position": [500, -0.5, -22.84],
-      "size": [93.54, 1, 26],
+      "position": [500, -0.5, 27.22],
+      "size": [121.82, 1, 26.75],
       "color": "#2a6a9a"
     },
     {
       "id": "ceiling-1",
       "group": "ceiling",
       "type": "box",
-      "position": [500, 150.5, -22.84],
-      "size": [93.54, 1, 26],
+      "position": [500, 150.5, 27.22],
+      "size": [121.82, 1, 26.75],
       "color": "#2a6a9a"
     },
     {
       "id": "floor-2",
       "group": "floor",
       "type": "box",
-      "position": [500, -0.5, 3.16],
-      "size": [123.56, 1, 26],
+      "position": [500, -0.5, 53.97],
+      "size": [152.71, 1, 26.75],
       "color": "#2a6a9a"
     },
     {
       "id": "ceiling-2",
       "group": "ceiling",
       "type": "box",
-      "position": [500, 150.5, 3.16],
-      "size": [123.56, 1, 26],
+      "position": [500, 150.5, 53.97],
+      "size": [152.71, 1, 26.75],
       "color": "#2a6a9a"
     },
     {
       "id": "floor-3",
       "group": "floor",
       "type": "box",
-      "position": [500, -0.5, 29.16],
-      "size": [153.59, 1, 26],
+      "position": [500, -0.5, 80.72],
+      "size": [183.6, 1, 26.75],
       "color": "#2a6a9a"
     },
     {
       "id": "ceiling-3",
       "group": "ceiling",
       "type": "box",
-      "position": [500, 150.5, 29.16],
-      "size": [153.59, 1, 26],
+      "position": [500, 150.5, 80.72],
+      "size": [183.6, 1, 26.75],
       "color": "#2a6a9a"
     },
     {
       "id": "floor-4",
       "group": "floor",
       "type": "box",
-      "position": [500, -0.5, 55.16],
-      "size": [183.61, 1, 26],
+      "position": [500, -0.5, 99.1],
+      "size": [195.14, 1, 10],
       "color": "#2a6a9a"
     },
     {
-      "id": "ceiling-4",
+      "id": "ceiling-4a",
       "group": "ceiling",
       "type": "box",
-      "position": [500, 150.5, 55.16],
-      "size": [183.61, 1, 26],
+      "position": [448.72, 150.5, 99.1],
+      "size": [92.57, 1, 10],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "ceiling-4b",
+      "group": "ceiling",
+      "type": "box",
+      "position": [551.29, 150.5, 99.1],
+      "size": [92.57, 1, 10],
       "color": "#2a6a9a"
     },
     {
       "id": "floor-5",
       "group": "floor",
       "type": "box",
-      "position": [500, -0.5, 81.13],
-      "size": [213.56, 1, 25.94],
+      "position": [500, -0.5, 116.93],
+      "size": [223.98, 1, 25.67],
       "color": "#2a6a9a"
     },
     {
       "id": "ceiling-5",
       "group": "ceiling",
       "type": "box",
-      "position": [500, 150.5, 81.13],
-      "size": [213.56, 1, 25.94],
+      "position": [500, 150.5, 116.93],
+      "size": [223.98, 1, 25.67],
       "color": "#2a6a9a"
     },
     {
       "id": "floor-6",
       "group": "floor",
       "type": "box",
-      "position": [500, -0.5, 99.1],
-      "size": [225.11, 1, 10],
+      "position": [500, -0.5, 142.6],
+      "size": [223.24, 1, 25.67],
       "color": "#2a6a9a"
     },
     {
-      "id": "ceiling-6a",
+      "id": "ceiling-6",
       "group": "ceiling",
       "type": "box",
-      "position": [441.22, 150.5, 99.1],
-      "size": [107.55, 1, 10],
-      "color": "#2a6a9a"
-    },
-    {
-      "id": "ceiling-6b",
-      "group": "ceiling",
-      "type": "box",
-      "position": [558.78, 150.5, 99.1],
-      "size": [107.55, 1, 10],
+      "position": [500, 150.5, 142.6],
+      "size": [223.24, 1, 25.67],
       "color": "#2a6a9a"
     },
     {
       "id": "floor-7",
       "group": "floor",
       "type": "box",
-      "position": [500, -0.5, 117.1],
-      "size": [255.13, 1, 26],
+      "position": [500, -0.5, 168.27],
+      "size": [193.6, 1, 25.67],
       "color": "#2a6a9a"
     },
     {
       "id": "ceiling-7",
       "group": "ceiling",
       "type": "box",
-      "position": [500, 150.5, 117.1],
-      "size": [255.13, 1, 26],
-      "color": "#2a6a9a"
-    },
-    {
-      "id": "floor-8",
-      "group": "floor",
-      "type": "box",
-      "position": [500, -0.5, 143.1],
-      "size": [285.15, 1, 26],
-      "color": "#2a6a9a"
-    },
-    {
-      "id": "ceiling-8",
-      "group": "ceiling",
-      "type": "box",
-      "position": [500, 150.5, 143.1],
-      "size": [285.15, 1, 26],
-      "color": "#2a6a9a"
-    },
-    {
-      "id": "floor-9",
-      "group": "floor",
-      "type": "box",
-      "position": [500, -0.5, 169.1],
-      "size": [315.17, 1, 26],
-      "color": "#2a6a9a"
-    },
-    {
-      "id": "ceiling-9",
-      "group": "ceiling",
-      "type": "box",
-      "position": [500, 150.5, 169.1],
-      "size": [315.17, 1, 26],
-      "color": "#2a6a9a"
-    },
-    {
-      "id": "floor-10",
-      "group": "floor",
-      "type": "box",
-      "position": [500, -0.5, 187.79],
-      "size": [326, 1, 11.38],
-      "color": "#2a6a9a"
-    },
-    {
-      "id": "ceiling-10",
-      "group": "ceiling",
-      "type": "box",
-      "position": [500, 150.5, 187.79],
-      "size": [326, 1, 11.38],
+      "position": [500, 150.5, 168.27],
+      "size": [193.6, 1, 25.67],
       "color": "#2a6a9a"
     },
     {
       "id": "entry-landing",
       "group": "entry",
       "type": "box",
-      "position": [500, 3.5, -55.84],
+      "position": [500, 3.5, -6.9],
       "size": [10, 1, 8],
       "color": "#2a6a9a"
     },
@@ -536,7 +494,7 @@
       "id": "entry-ramp",
       "group": "entry",
       "type": "box",
-      "position": [500, 1.52, -44.98],
+      "position": [500, 1.52, 3.96],
       "rotation": [15.95, 0, 0],
       "size": [10, 1, 14.56],
       "color": "#2a6a9a"
@@ -602,7 +560,9 @@
       "type": "box",
       "position": [500, 45, 99.1],
       "size": [30, 90, 30],
-      "color": "#20c8ff",
+      "color": "#0bdcff",
+      "facade": true,
+      "glasslessRows": [6, 12],
       "union": "tower"
     },
     {
@@ -611,7 +571,8 @@
       "type": "box",
       "position": [500, 96, 99.1],
       "size": [21, 12, 21],
-      "color": "#20c8ff",
+      "color": "#0bdcff",
+      "facade": true,
       "union": "tower"
     },
     {
@@ -641,7 +602,9 @@
       "type": "box",
       "position": [458.43, 15, 123.1],
       "size": [30, 30, 30],
-      "color": "#20c8ff",
+      "color": "#0bdcff",
+      "facade": true,
+      "glasslessRows": [3],
       "union": "medbay"
     },
     {
@@ -650,7 +613,8 @@
       "type": "box",
       "position": [458.43, 51, 126.1],
       "size": [30, 42, 24],
-      "color": "#20c8ff",
+      "color": "#0bdcff",
+      "facade": true,
       "union": "medbay"
     },
     {
@@ -659,7 +623,8 @@
       "type": "box",
       "position": [447.93, 33, 111.1],
       "size": [9, 6, 6],
-      "color": "#20c8ff",
+      "color": "#0bdcff",
+      "facade": true,
       "union": "medbay"
     },
     {
@@ -668,7 +633,8 @@
       "type": "box",
       "position": [468.93, 33, 111.1],
       "size": [9, 6, 6],
-      "color": "#20c8ff",
+      "color": "#0bdcff",
+      "facade": true,
       "union": "medbay"
     },
     {
@@ -677,7 +643,8 @@
       "type": "box",
       "position": [458.43, 54, 111.1],
       "size": [30, 36, 6],
-      "color": "#20c8ff",
+      "color": "#0bdcff",
+      "facade": true,
       "union": "medbay"
     },
     {
@@ -705,7 +672,9 @@
       "type": "box",
       "position": [541.57, 15, 123.1],
       "size": [30, 30, 30],
-      "color": "#20c8ff",
+      "color": "#0bdcff",
+      "facade": true,
+      "glasslessRows": [4],
       "union": "armory"
     },
     {
@@ -714,7 +683,8 @@
       "type": "box",
       "position": [541.57, 51, 126.1],
       "size": [30, 42, 24],
-      "color": "#20c8ff",
+      "color": "#0bdcff",
+      "facade": true,
       "union": "armory"
     },
     {
@@ -723,7 +693,8 @@
       "type": "box",
       "position": [531.07, 33, 111.1],
       "size": [9, 6, 6],
-      "color": "#20c8ff",
+      "color": "#0bdcff",
+      "facade": true,
       "union": "armory"
     },
     {
@@ -732,7 +703,8 @@
       "type": "box",
       "position": [552.07, 33, 111.1],
       "size": [9, 6, 6],
-      "color": "#20c8ff",
+      "color": "#0bdcff",
+      "facade": true,
       "union": "armory"
     },
     {
@@ -741,7 +713,8 @@
       "type": "box",
       "position": [541.57, 54, 111.1],
       "size": [30, 36, 6],
-      "color": "#20c8ff",
+      "color": "#0bdcff",
+      "facade": true,
       "union": "armory"
     },
     {
@@ -804,7 +777,8 @@
       "type": "box",
       "position": [500, 12, 55.1],
       "size": [30, 24, 30],
-      "color": "#20c8ff"
+      "color": "#0bdcff",
+      "facade": true
     },
     {
       "id": "surf-lower",
@@ -1044,7 +1018,7 @@
       "id": "cover-1",
       "group": "cover",
       "type": "box",
-      "position": [568.81, 0.75, 108.91],
+      "position": [559.69, 0.75, 107.61],
       "rotation": [0, 67.5, 0],
       "size": [3, 1.5, 3],
       "color": "#3a90c0"
@@ -1053,7 +1027,7 @@
       "id": "cover-2",
       "group": "cover",
       "type": "box",
-      "position": [462.27, 1, 161.47],
+      "position": [467.27, 1, 153.2],
       "size": [2, 2, 2],
       "color": "#3a90c0"
     },
@@ -1061,7 +1035,7 @@
       "id": "cover-3",
       "group": "cover",
       "type": "box",
-      "position": [555.17, 1, 89.47],
+      "position": [547.86, 1, 90.75],
       "rotation": [0, 67.5, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1070,7 +1044,7 @@
       "id": "cover-4",
       "group": "cover",
       "type": "box",
-      "position": [461.67, 1, 49.72],
+      "position": [466.75, 1, 56.27],
       "rotation": [0, 22.5, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1079,7 +1053,7 @@
       "id": "cover-5",
       "group": "cover",
       "type": "box",
-      "position": [478.54, 1, 37.56],
+      "position": [481.39, 1, 45.72],
       "rotation": [0, 45, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1088,7 +1062,7 @@
       "id": "cover-6",
       "group": "cover",
       "type": "box",
-      "position": [476.43, 1, 6.98],
+      "position": [479.55, 1, 19.19],
       "size": [2, 2, 2],
       "color": "#3a90c0"
     },
@@ -1096,7 +1070,7 @@
       "id": "cover-7",
       "group": "cover",
       "type": "box",
-      "position": [459.34, 0.75, 76.29],
+      "position": [464.73, 0.75, 79.31],
       "rotation": [0, 45, 0],
       "size": [3, 1.5, 3],
       "color": "#3a90c0"
@@ -1105,7 +1079,7 @@
       "id": "cover-8",
       "group": "cover",
       "type": "box",
-      "position": [534.21, 1, 19.07],
+      "position": [529.67, 1, 29.68],
       "rotation": [0, 45, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1114,7 +1088,7 @@
       "id": "cover-9",
       "group": "cover",
       "type": "box",
-      "position": [608.9, 1, 139.64],
+      "position": [594.46, 1, 134.27],
       "rotation": [0, 45, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1123,7 +1097,7 @@
       "id": "cover-10",
       "group": "cover",
       "type": "box",
-      "position": [501.48, 1, 155.8],
+      "position": [501.28, 1, 148.28],
       "rotation": [0, 45, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1132,7 +1106,7 @@
       "id": "cover-11",
       "group": "cover",
       "type": "box",
-      "position": [526.06, 0.75, 54.28],
+      "position": [522.61, 0.75, 60.22],
       "rotation": [0, 45, 0],
       "size": [3, 1.5, 3],
       "color": "#3a90c0"
@@ -1141,7 +1115,7 @@
       "id": "cover-12",
       "group": "cover",
       "type": "box",
-      "position": [487.13, 0.75, 126.97],
+      "position": [488.84, 0.75, 123.28],
       "rotation": [0, 90, 0],
       "size": [3, 1.5, 3],
       "color": "#3a90c0"
@@ -1150,7 +1124,7 @@
       "id": "cover-13",
       "group": "cover",
       "type": "box",
-      "position": [572.34, 1, 95.91],
+      "position": [562.75, 1, 96.33],
       "rotation": [0, 22.5, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1159,7 +1133,7 @@
       "id": "cover-14",
       "group": "cover",
       "type": "box",
-      "position": [519.58, 0.75, 152.91],
+      "position": [516.98, 0.75, 145.78],
       "rotation": [0, 22.5, 0],
       "size": [3, 1.5, 3],
       "color": "#3a90c0"
@@ -1168,7 +1142,7 @@
       "id": "cover-15",
       "group": "cover",
       "type": "box",
-      "position": [412.68, 0.75, 118.42],
+      "position": [424.26, 0.75, 115.86],
       "rotation": [0, 67.5, 0],
       "size": [3, 1.5, 3],
       "color": "#3a90c0"
@@ -1177,7 +1151,7 @@
       "id": "cover-16",
       "group": "cover",
       "type": "box",
-      "position": [560.21, 1, 163.32],
+      "position": [552.23, 1, 154.81],
       "size": [2, 2, 2],
       "color": "#3a90c0"
     },
@@ -1185,7 +1159,7 @@
       "id": "cover-17",
       "group": "cover",
       "type": "box",
-      "position": [389.23, 1, 155.46],
+      "position": [405.35, 1, 147.16],
       "size": [2, 2, 2],
       "color": "#3a90c0"
     },
@@ -1193,7 +1167,7 @@
       "id": "cover-18",
       "group": "cover",
       "type": "box",
-      "position": [579.47, 0.75, 74.98],
+      "position": [568.93, 0.75, 78.18],
       "rotation": [0, 67.5, 0],
       "size": [3, 1.5, 3],
       "color": "#3a90c0"
@@ -1202,7 +1176,7 @@
       "id": "cover-19",
       "group": "cover",
       "type": "box",
-      "position": [410.83, 0.75, 165.98],
+      "position": [422.65, 0.75, 157.11],
       "rotation": [0, 22.5, 0],
       "size": [3, 1.5, 3],
       "color": "#3a90c0"
@@ -1211,7 +1185,7 @@
       "id": "cover-20",
       "group": "cover",
       "type": "box",
-      "position": [547.87, 0.75, 77.85],
+      "position": [541.52, 0.75, 80.67],
       "rotation": [0, 67.5, 0],
       "size": [3, 1.5, 3],
       "color": "#3a90c0"
@@ -1220,7 +1194,7 @@
       "id": "cover-21",
       "group": "cover",
       "type": "box",
-      "position": [623.01, 1, 153.37],
+      "position": [598.09, 1, 141.2],
       "size": [2, 2, 2],
       "color": "#3a90c0"
     },
@@ -1228,7 +1202,7 @@
       "id": "cover-22",
       "group": "cover",
       "type": "box",
-      "position": [578.59, 1, 129.41],
+      "position": [568.17, 1, 125.39],
       "rotation": [0, 90, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1237,7 +1211,7 @@
       "id": "cover-23",
       "group": "cover",
       "type": "box",
-      "position": [410.67, 0.75, 151.57],
+      "position": [422.51, 0.75, 144.61],
       "rotation": [0, 45, 0],
       "size": [3, 1.5, 3],
       "color": "#3a90c0"
@@ -1246,7 +1220,7 @@
       "id": "cover-24",
       "group": "cover",
       "type": "box",
-      "position": [502.62, 0.75, -14.25],
+      "position": [502.27, 0.75, 0.78],
       "rotation": [0, 45, 0],
       "size": [3, 1.5, 3],
       "color": "#3a90c0"
@@ -1255,7 +1229,7 @@
       "id": "cover-25",
       "group": "cover",
       "type": "box",
-      "position": [431.82, 1, 143.06],
+      "position": [440.86, 1, 137.23],
       "rotation": [0, 45, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1264,7 +1238,7 @@
       "id": "cover-26",
       "group": "cover",
       "type": "box",
-      "position": [583.24, 1, 178.28],
+      "position": [572.2, 1, 167.78],
       "rotation": [0, 67.5, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1273,7 +1247,7 @@
       "id": "cover-27",
       "group": "cover",
       "type": "box",
-      "position": [520.23, 1, 165.63],
+      "position": [517.55, 1, 156.81],
       "rotation": [0, 67.5, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1282,7 +1256,7 @@
       "id": "cover-28",
       "group": "cover",
       "type": "box",
-      "position": [540.56, 1, 162.54],
+      "position": [535.18, 1, 154.13],
       "rotation": [0, 45, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1291,7 +1265,7 @@
       "id": "cover-29",
       "group": "cover",
       "type": "box",
-      "position": [451.4, 1, 153.96],
+      "position": [457.84, 1, 146.69],
       "size": [2, 2, 2],
       "color": "#3a90c0"
     },
@@ -1299,7 +1273,7 @@
       "id": "cover-30",
       "group": "cover",
       "type": "box",
-      "position": [593.57, 1, 126.58],
+      "position": [581.16, 1, 122.94],
       "rotation": [0, 22.5, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1308,7 +1282,7 @@
       "id": "cover-31",
       "group": "cover",
       "type": "box",
-      "position": [587.59, 1, 147],
+      "position": [575.98, 1, 140.65],
       "size": [2, 2, 2],
       "color": "#3a90c0"
     },
@@ -1316,7 +1290,7 @@
       "id": "cover-32",
       "group": "cover",
       "type": "box",
-      "position": [494.28, 0.75, 17.13],
+      "position": [495.04, 0.75, 28],
       "size": [3, 1.5, 3],
       "color": "#3a90c0"
     },
@@ -1324,7 +1298,7 @@
       "id": "cover-33",
       "group": "cover",
       "type": "box",
-      "position": [560.12, 1, 65.51],
+      "position": [552.15, 1, 69.96],
       "rotation": [0, 90, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1333,7 +1307,7 @@
       "id": "cover-34",
       "group": "cover",
       "type": "box",
-      "position": [369.63, 1, 167.07],
+      "position": [405.46, 1, 147.35],
       "rotation": [0, 45, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1342,7 +1316,7 @@
       "id": "cover-35",
       "group": "cover",
       "type": "box",
-      "position": [611.01, 1, 152.56],
+      "position": [595.79, 1, 145.18],
       "rotation": [0, 67.5, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1351,7 +1325,7 @@
       "id": "cover-36",
       "group": "cover",
       "type": "box",
-      "position": [563.63, 1, 46.4],
+      "position": [555.19, 1, 53.39],
       "rotation": [0, 22.5, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1360,7 +1334,7 @@
       "id": "cover-37",
       "group": "cover",
       "type": "box",
-      "position": [511.46, 1, 174.43],
+      "position": [509.94, 1, 164.44],
       "rotation": [0, 45, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1369,7 +1343,7 @@
       "id": "cover-38",
       "group": "cover",
       "type": "box",
-      "position": [561, 0.75, 180.6],
+      "position": [552.91, 0.75, 169.8],
       "rotation": [0, 22.5, 0],
       "size": [3, 1.5, 3],
       "color": "#3a90c0"
@@ -1378,7 +1352,7 @@
       "id": "cover-39",
       "group": "cover",
       "type": "box",
-      "position": [521.32, 0.75, -2.45],
+      "position": [518.49, 0.75, 11.01],
       "size": [3, 1.5, 3],
       "color": "#3a90c0"
     },
@@ -1386,7 +1360,7 @@
       "id": "cover-40",
       "group": "cover",
       "type": "box",
-      "position": [471.08, 0.75, 86.35],
+      "position": [474.91, 0.75, 88.04],
       "rotation": [0, 67.5, 0],
       "size": [3, 1.5, 3],
       "color": "#3a90c0"
@@ -1395,7 +1369,7 @@
       "id": "cover-41",
       "group": "cover",
       "type": "box",
-      "position": [421.77, 1, 109.48],
+      "position": [432.14, 1, 108.1],
       "rotation": [0, 22.5, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1404,7 +1378,7 @@
       "id": "cover-42",
       "group": "cover",
       "type": "box",
-      "position": [520.11, 1, 14.6],
+      "position": [517.44, 1, 25.8],
       "rotation": [0, 45, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1413,7 +1387,7 @@
       "id": "cover-43",
       "group": "cover",
       "type": "box",
-      "position": [534.38, 0.75, 75.8],
+      "position": [529.82, 0.75, 78.89],
       "rotation": [0, 22.5, 0],
       "size": [3, 1.5, 3],
       "color": "#3a90c0"
@@ -1422,7 +1396,7 @@
       "id": "cover-44",
       "group": "cover",
       "type": "box",
-      "position": [479.64, 1, 139.64],
+      "position": [482.34, 1, 134.27],
       "rotation": [0, 45, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1431,7 +1405,7 @@
       "id": "cover-45",
       "group": "cover",
       "type": "box",
-      "position": [537.36, 0.75, 175.81],
+      "position": [532.41, 0.75, 165.64],
       "rotation": [0, 67.5, 0],
       "size": [3, 1.5, 3],
       "color": "#3a90c0"
@@ -1440,7 +1414,7 @@
       "id": "cover-46",
       "group": "cover",
       "type": "box",
-      "position": [623.38, 1, 179.61],
+      "position": [588.31, 1, 158.14],
       "size": [2, 2, 2],
       "color": "#3a90c0"
     },
@@ -1448,7 +1422,7 @@
       "id": "cover-47",
       "group": "cover",
       "type": "box",
-      "position": [600.62, 1, 161.45],
+      "position": [587.28, 1, 153.18],
       "size": [2, 2, 2],
       "color": "#3a90c0"
     },
@@ -1456,7 +1430,7 @@
       "id": "cover-48",
       "group": "cover",
       "type": "box",
-      "position": [436.26, 1, 70.69],
+      "position": [444.71, 1, 74.46],
       "rotation": [0, 67.5, 0],
       "size": [2, 2, 2],
       "color": "#3a90c0"
@@ -1464,14 +1438,14 @@
     {
       "id": "spawn",
       "type": "spawn",
-      "position": [500, 0, 4.1],
+      "position": [500, 0, 22],
       "rotation": [0, 180, 0]
     },
     {
       "id": "intro-talk",
       "name": "Companion intro",
       "type": "dialogueTrigger",
-      "position": [500, 2, 4.1],
+      "position": [500, 2, 22],
       "knot": "hub_intro",
       "size": [8, 4, 8]
     },
@@ -1479,18 +1453,25 @@
       "id": "return-pad",
       "name": "Arrival from arenas",
       "type": "teleporter",
-      "position": [500, 0, -1.9],
+      "position": [500, 0, 16],
       "rotation": [0, 180, 0]
     },
     {
       "id": "return-talk",
       "name": "Companion: back from arena 1",
       "type": "dialogueTrigger",
-      "position": [500, 2, -1.9],
+      "position": [500, 2, 16],
       "knot": "hub_after_arena_1",
       "requires": [
         "arena-1"
       ]
+    },
+    {
+      "id": "hub-canyon",
+      "type": "portal",
+      "position": [500, 8, -11.06],
+      "size": [10, 8],
+      "target": "synth-sun/hub"
     }
   ]
 }
