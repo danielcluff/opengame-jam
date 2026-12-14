@@ -112,7 +112,6 @@ export const PROMPTS: Record<string, PromptDef> = {
     hint: 'slow and precise',
     done: (f, p) => (f.input.walk && (f.input.forward || f.input.right) ? (p.acc += f.dt) : p.acc) > 0.6,
   },
-  throw: { id: 'throw', keys: 'RMB', label: 'Spawn a box', done: (f) => f.events.has('throw') },
   respawn: { id: 'respawn', keys: 'R', label: 'Back to the spawn point', done: (f) => f.events.has('respawn') },
 };
 

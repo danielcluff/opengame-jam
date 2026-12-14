@@ -20,8 +20,8 @@ EXTERNAL prompt(id)
 ~ return
 
 // ---- Tutorial prompts in places: a dialogueTrigger (mode: bark) on one of these knots ----
-=== tut_throw ===
-~ prompt("throw")
+=== tut_walk ===
+~ prompt("walk")
 -> DONE
 
 // ---- Hub: first conversation (dialogueTrigger at the hub spawn) ----

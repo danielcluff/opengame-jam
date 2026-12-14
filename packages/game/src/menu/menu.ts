@@ -5,7 +5,9 @@
 //   Load game  the save slots
 //   Options    mouse sensitivity, invert Y, field of view, resolution (render scale), volume (settings.ts)
 // In game, Esc (or losing the mouse) opens the pause screen over the paused game (`showPause`): Resume, Save,
-// Load, Settings, Quit to main menu. Load and Settings come back to it.
+// Load, Settings, Quit to main menu. Load and Settings come back to it. Resume (also Esc, or a click on the game
+// beside the panel) asks the game to capture the mouse; the game hides the menu once it has it (`resumeRefused`
+// when the browser says no: it only captures the mouse on a click).
 // Keyboard: arrows move, Enter picks, Esc goes back (on the pause screen: resumes).
 
 import type { Difficulty } from '@game/engine';
@@ -56,6 +58,10 @@ export class MainMenu {
     this.root.id = 'main-menu';
     this.panel.className = 'mm-panel';
     this.root.append(this.panel);
+    // Pause screen: a click on the game beside the panel resumes (a click, so the mouse can be captured)
+    this.root.addEventListener('click', (e) => {
+      if (e.target === this.root && this.screen === 'pause') this.cb.resume?.();
+    });
     document.body.append(this.root);
     addEventListener('keydown', this.onKey, true);
   }
@@ -75,6 +81,15 @@ export class MainMenu {
     this.paused = true;
     this.open_();
     this.go('pause');
+  }
+
+  /** Resume couldn't capture the mouse (Esc isn't a click to the browser): say how to resume. */
+  resumeRefused() {
+    if (this.screen !== 'pause') return;
+    const resume = this.panel.querySelector<HTMLElement>('.mm-resume');
+    if (!resume) return;
+    setSub(resume, 'Click to resume (the browser only captures the mouse on a click)');
+    resume.focus();
   }
 
   /** Is the pause screen (or one opened from it) showing? */
@@ -140,7 +155,9 @@ export class MainMenu {
 
   private pauseScreen(body: HTMLElement) {
     body.append(el('div', 'mm-heading', 'Paused'));
-    body.append(item('Resume', '', () => this.cb.resume?.()));
+    const resume = item('Resume', '', () => this.cb.resume?.());
+    resume.classList.add('mm-resume');
+    body.append(resume);
     const save = item('Save', '', () => {
       setSub(save, this.cb.save?.() ?? '');
     });
@@ -343,7 +360,8 @@ function injectStyle() {
 #main-menu.show { display: block; }
 body.in-menu #hud, body.in-menu #help, body.in-menu #crosshair, body.in-menu #combat-hud { display: none; }
 body.in-menu #tutorial, body.in-menu #boss-bar, body.in-menu #interact-prompt { display: none !important; }
-#main-menu.mm-paused { background: rgba(2, 4, 10, 0.55); }
+#main-menu.mm-paused { background: rgba(2, 4, 10, 0.55); cursor: pointer; }
+#main-menu.mm-paused .mm-panel { cursor: default; }
 .mm-panel { position: absolute; left: 0; top: 0; bottom: 0; width: min(460px, 42vw); box-sizing: border-box;
   padding: 0 32px 0 max(32px, 6vw); display: flex; flex-direction: column; justify-content: center; gap: 28px;
   background: linear-gradient(90deg, rgba(3, 4, 10, 0.88) 55%, rgba(3, 4, 10, 0)); }

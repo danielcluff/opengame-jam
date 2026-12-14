@@ -36,6 +36,6 @@ Companion: Line text.                           // "Name: text" sets the speaker
   (e.g. `hub_after_arena_1`).
 
 - **Tutorial prompts:** `~ prompt("slide")` shows a control prompt (ids in `packages/game/src/tutorial/tutorial.ts`).
-  To teach something in a place, point a `dialogueTrigger` (mode `bark`) at a knot that calls it, like `tut_throw`.
+  To teach something in a place, point a `dialogueTrigger` (mode `bark`) at a knot that calls it, like `tut_walk`.
 
 All current writing is placeholder.

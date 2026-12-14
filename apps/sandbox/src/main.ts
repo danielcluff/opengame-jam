@@ -260,6 +260,8 @@ async function main() {
   let firing = false;
   /** Loaded and warmed up: the pause menu can open. */
   let gameReady = false;
+  /** In a game started from the menu: the mouse must be captured, else the game pauses (pause menu). */
+  let playing = false;
   /** Opens the pause menu (set once the menu exists; events before that do nothing). */
   let pause = (): boolean => false;
   /** Melee button went down since the last tick (consumed by the next tick). */
@@ -325,12 +327,6 @@ async function main() {
       if (combat.stowed) combat.setStowed(false); // first click draws the weapon
       else firing = true;
     }
-    if (e.button === 2) {
-      const dir = camera.getWorldDirection(new THREE.Vector3());
-      const p = camera.position.clone().addScaledVector(dir, 3);
-      throwBox(p, { x: dir.x * 15, y: dir.y * 15, z: dir.z * 15 });
-      tutorial.did('throw');
-    }
   });
   addEventListener('mouseup', (e) => {
     if (e.button === 0) firing = false;
@@ -376,7 +372,11 @@ async function main() {
     // Esc while the mouse is captured only lets it go (the page never sees the key): that opens the pause menu.
     // Checked a moment later, so conversations and menus that free the mouse themselves are open by then.
     if (!document.pointerLockElement) setTimeout(() => !document.pointerLockElement && pause(), 0);
+    // Resume closes the pause menu only once the mouse is captured
+    if (document.pointerLockElement === canvas && menu?.pausedOpen) menu.hide();
   });
+  // The browser refused to capture the mouse (Esc isn't a click; right after Esc it may refuse a click too)
+  document.addEventListener('pointerlockerror', () => menu?.resumeRefused());
   addEventListener('mousemove', (e) => {
     if (document.pointerLockElement === canvas && !editor?.active) rig.look(e.movementX, e.movementY);
   });
@@ -598,6 +598,7 @@ async function main() {
     else {
       stage.end();
       progress.save(); // choices and story flags
+      if (playing) void canvas.requestPointerLock()?.catch?.(() => undefined); // back to looking (refused: pause menu)
     }
     if (on) {
       keys.clear();
@@ -733,6 +734,8 @@ async function main() {
   /** Play a save slot: everything resets to that save (or to a new game in it), then you continue where it was. */
   async function play(slot: number, newDifficulty?: Difficulty) {
     menu?.hide();
+    playing = true;
+    void canvas.requestPointerLock()?.catch?.(() => undefined); // the menu click: capture the mouse now (refused: pause menu)
     progress.use(slot, newDifficulty !== undefined);
     flags.reset();
     dialogue.resetState();
@@ -763,6 +766,7 @@ async function main() {
   }
   /** Quit (pause menu): back to the main menu over its own scene, as at startup. Nothing is saved. */
   function quitToMenu() {
+    playing = false;
     keys.clear();
     firing = false;
     menu!.show();
@@ -787,8 +791,9 @@ async function main() {
           },
           zoneName: (id) => world.zoneData(id)?.name,
           resume: () => {
-            menu!.hide();
-            void canvas.requestPointerLock()?.catch?.(() => undefined); // may be refused right after Esc: click to look again
+            // The menu closes when the mouse is captured (pointerlockchange). Refused (Esc isn't a click): it says so.
+            if (document.pointerLockElement === canvas) return menu!.hide();
+            void canvas.requestPointerLock()?.catch?.(() => menu!.resumeRefused());
           },
           save: () => {
             if (!progress.persist) return 'Saving is off (?save=off)';
@@ -873,6 +878,8 @@ async function main() {
     acc += frameDt;
     const ps = performance.now();
     dialogueUI.update(frameDt); // typewriter and bark timing (real time, also while paused)
+    // Playing without the mouse captured (Esc, switching windows, a refused capture): paused, with the pause menu
+    if (playing && !document.pointerLockElement && !difficultyPrompt.classList.contains('show')) pause();
     if (dialogue.active || traveling || hostPaused || menu?.open) acc = 0; // conversations pause the game; so do loading a zone and the host page
     if (editor?.active) {
       acc = 0; // simulation paused while editing

@@ -134,7 +134,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   swap melee) at the first weapon pickup, 2 at a time; each goes away when done (or times out).
   `PROMPTS` holds the definitions; keep their keys in step with the input handlers in `apps/sandbox/src/main.ts`. Teach
   a mechanic later with `tutorial.show(id)`, Ink `~ prompt("id")` (e.g. a `dialogueTrigger` with mode bark on a
-  knot like `tut_throw`), or MCP `tutorial_show`. Finished prompts are saved (`tutorial` in `ogj-save-v1`).
+  knot like `tut_walk`), or MCP `tutorial_show`. Finished prompts are saved (`tutorial` in `ogj-save-v1`).
   `?tutorial=off`. MCP: tutorial_state/show/reset.
 - OpenGame (`@opengamehq/sdk`, docs https://docs.opengame.io, index at /llms.txt): `og.init()` at startup, `og.ready()`
   after the first rendered frame (OpenGame times "playable" from it), `og.onPause` stops the simulation, `og.audio.onHostMute`
@@ -143,7 +143,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   only with the user's approval. Production builds start in `wake-chamber`.
 - Main menu (`packages/game/src/menu/`): `MainMenu` = panel on the left (Continue/Start, New game → (Normal / Hard while `DIFFICULTY_CHOICE` is on) →
   first empty save slot or pick one to replace, Load game, Options). In game, Esc (or the mouse being let go) opens
-  its pause screen over the paused game (`showPause`: Resume, Save, Load, Settings, Quit to main menu; not on /editor); `MenuScene` = the 3D scene behind it, empty for now
+  its pause screen over the paused game (`showPause`: Resume, Save, Load, Settings, Quit to main menu; not on /editor). In a game started from the menu
+  (`playing`) the mouse must be captured: without it the game pauses. Resume (Esc, or a click beside the panel) closes
+  the menu only once the mouse is captured; browsers refuse that on Esc, so the menu then says to click; `MenuScene` = the 3D scene behind it, empty for now
   (design it there; it renders straight to the screen, no post). Shown at startup on `/` in builds and dev
   (not with `?zone=`; `?menu=off` skips it, `?menu` forces it). While it's open the game is paused and not drawn. `play(slot, difficulty?)`
   in main.ts resets everything to that save and travels to its `zone` (new game: `START_ZONE`, wake-chamber).
