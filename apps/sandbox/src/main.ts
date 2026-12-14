@@ -195,14 +195,9 @@ async function main() {
     backCam.matrixWorldInverse.copy(backCam.matrixWorld).invert();
     return backCam;
   };
-  // Checkpoints: the last `checkpoint` box walked through sets where dying respawns you (packages/game/src/checkpoints.ts)
+  // Checkpoints: the last `checkpoint` box walked through sets where dying respawns you (packages/game/src/checkpoints.ts).
+  // Silent: nothing on screen when one is reached.
   const checkpoints = new Checkpoints(world, player);
-  const checkpointNote = document.getElementById('checkpoint-note')!;
-  checkpoints.onReached = () => {
-    checkpointNote.classList.remove('show');
-    void checkpointNote.offsetWidth; // restart the CSS animation
-    checkpointNote.classList.add('show');
-  };
   const respawn = () => {
     const s = checkpoints.spawnPoint() ?? world.spawnPoint();
     player.teleport(s.position);
