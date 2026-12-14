@@ -80,7 +80,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   nothing). The shared viewport depth texture is set to float (reversed depth; soft particles copy it). Library changes:
   commit and push in the submodule, then commit the new pointer here. `__sandbox.particles`.
 - `packages/game`: player movement (`pmove.ts`; the mover is Box3D's capsule, but footing works like a flat-bottomed
-  cylinder: `footRing` rays hold you on a ledge's edge; attacks hit an upright cylinder, `playerCylinderDistance`; the
+  cylinder: `footRing` rays hold you on a ledge's edge; `coyoteTime` 0.15 s to jump after walking off one; holding walk
+  never steps off an edge, `walkEdgeGuard`; attacks hit an upright cylinder, `playerCylinderDistance`; the
   body is a cylinder that dithers to 25% while the camera is inside it), pads, third-person camera, combat (`combat/`: Q3-style health/armor,
   9 weapons in `weapons.ts`, projectiles/splash/knockback, pickups, training dummies, placeholder VFX/HUD/SFX).
   Combat runs in the fixed tick; MCP `play_run_script` accepts `fire` and per-step `weapon`.

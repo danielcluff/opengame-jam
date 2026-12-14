@@ -48,9 +48,13 @@ export const tuning = {
    * within this fraction of the radius holds you up (on a ledge's edge instead of rolling off it). 0 = off.
    */
   footRing: 0.9,
+  /** Coyote time: a jump pressed this long (s) after walking or sliding off an edge still jumps. 0 = off. */
+  coyoteTime: 0.15,
 
   /** Walk button: max speed as a fraction of run speed. */
   walkSpeedScale: 0.33,
+  /** Holding walk on the ground never steps off an edge (drop deeper than stepSnap), like sneaking in Minecraft. */
+  walkEdgeGuard: true,
   /** Crouched (not sliding): max speed as a fraction of run speed. */
   crouchSpeedScale: 0.25,
   /** Pressing crouch on the ground at this speed or faster starts a slide (m/s). */
@@ -151,6 +155,8 @@ export class Player {
   prevPosition: Vec3 = { ...this.position };
   crouched = false;
   sliding = false;
+  /** Coyote time left (s): set while on the ground, runs out in the air, 0 after a jump. */
+  private coyote = 0;
   /** Normal of the surface we moved along last tick (ground or skate contact), for parallel transport. */
   private lastSurfaceNormal: Vec3 | null = null;
   /**
@@ -200,6 +206,7 @@ export class Player {
     this.prevPosition = { ...p };
     this.velocity = { ...v };
     this.sliding = false;
+    this.coyote = 0;
     this.lastSurfaceNormal = null;
   }
 
@@ -234,6 +241,7 @@ export class Player {
       return;
     }
     this.categorize();
+    this.coyote = this.state === 'ground' ? t.coyoteTime : Math.max(0, this.coyote - dt);
     this.updateCrouch(!!input.crouch);
     this.updateSurfMode(dt);
 
@@ -244,7 +252,10 @@ export class Player {
     this.wishVelocity = { x: wx * wishSpeed, y: 0, z: wz * wishSpeed };
 
     let jumped = false;
-    if (this.state === 'ground' && input.jump) {
+    // Coyote time: just walked off an edge (falling, not launched by a pad or rocket) still counts as the ground
+    const coyote = this.state === 'air' && this.coyote > 0 && v.y <= 0;
+    if ((this.state === 'ground' || coyote) && input.jump) {
+      this.coyote = 0;
       if (this.sliding) {
         // Jumping out of a slide costs speed: keep half, but never drop below run speed
         const h = this.horizontalSpeed;
@@ -275,6 +286,7 @@ export class Player {
       projectKeepSpeed(v, this.groundNormal!);
       // Slide is over once it's down to crouch-walk speed (steering alone holds it right at that speed)
       if (this.sliding && this.horizontalSpeed <= crouchSpeed * 1.05) this.sliding = false;
+      if (input.walk && t.walkEdgeGuard && !this.sliding) this.holdEdge(dt);
     } else {
       const auto = this.forwardSurfWish(input);
       if (auto) accelerate(v, auto.x, 0, auto.z, Math.min(wishSpeed, auto.cap), wishSpeed, this.airAccelNow, dt);
@@ -533,6 +545,37 @@ export class Player {
    * most the capsule's sag above the feet (how far its round bottom sinks beside an edge) and at most the ground
    * probe below them. Null if none.
    */
+  /**
+   * Walk edge guard: drop the part of this tick's move that would leave the ground (Minecraft sneaking). Tries the
+   * whole move, then each horizontal axis alone, so you slide along an edge instead of sticking to it.
+   */
+  private holdEdge(dt: number) {
+    const v = this.velocity;
+    const { x, z } = this.position;
+    const dx = v.x * dt,
+      dz = v.z * dt;
+    if (Math.abs(dx) + Math.abs(dz) < 1e-6 || this.supportedAt(x + dx, z + dz)) return;
+    const keepX = this.supportedAt(x + dx, z);
+    const keepZ = !keepX && this.supportedAt(x, z + dz);
+    if (!keepX) v.x = 0;
+    if (!keepZ) v.z = 0;
+  }
+
+  /** Is there walkable ground within stepSnap below the feet if they stood at (x, z)? Center and foot ring. */
+  private supportedAt(x: number, z: number) {
+    const t = tuning;
+    const r = capsule.radius * t.footRing;
+    const top = this.position.y + capsule.c1.y;
+    const floor = this.position.y - t.stepSnap - 0.05;
+    for (let i = -1; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const from = i < 0 ? { x, y: top, z } : { x: x + Math.cos(a) * r, y: top, z: z + Math.sin(a) * r };
+      const hit = this.physics.raycast(from, { x: 0, y: -(top - floor), z: 0 }, this.mask);
+      if (hit && hit.normal.y >= t.walkableNormalY) return true;
+    }
+    return false;
+  }
+
   private footSupport(): { normal: Vec3; shape: number; y: number } | null {
     const t = tuning;
     const r = capsule.radius * t.footRing;
