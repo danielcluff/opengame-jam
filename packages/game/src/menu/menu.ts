@@ -6,9 +6,9 @@
 //   Options    mouse sensitivity, invert Y, field of view, resolution (render scale), volume (settings.ts)
 // In game, Esc (or losing the mouse) opens the pause screen over the paused game (`showPause`): Resume, Save,
 // Load, Settings, Quit to main menu. Load and Settings come back to it. Only the panel's controls take clicks.
-// Resume (also Esc) asks the game to capture the mouse; the game hides the menu once it has it. When the browser
-// says no (it only captures the mouse on a click, never on Esc), `waitForClick` swaps the menu for a separate
-// "Click to resume" overlay in the middle of the screen (still paused; a click anywhere resumes, Esc = the menu).
+// Resume asks the game to capture the mouse; the game hides the menu once it has it. Esc (which can never capture
+// it) and a refused Resume go to `waitForClick`: the menu gives way to a separate "Click to resume" overlay in the
+// middle of the screen (still paused; a click anywhere resumes, Esc = the menu).
 // Keyboard: arrows move, Enter picks, Esc goes back (on the pause screen: resumes).
 
 import type { Difficulty } from '@game/engine';
@@ -26,7 +26,8 @@ export interface MenuCallbacks {
   /** Display name of a zone id (for save summaries). */
   zoneName?(id: string): string | undefined;
   /** Pause screen: back to the game. */
-  resume?(): void;
+  /** Pause screen: back to the game (`byKey`: Esc, which can't capture the mouse: the game shows "Click to resume"). */
+  resume?(byKey?: boolean): void;
   /** Pause screen: save the game now; returns what to tell the player. */
   save?(): string;
   /** Pause screen: leave the game for the main menu. */
@@ -325,7 +326,7 @@ export class MainMenu {
       focusables[(i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n]?.focus();
     } else if (e.key === 'Escape' && this.screen === 'pause') {
       e.preventDefault();
-      if (!e.repeat) this.cb.resume?.();
+      if (!e.repeat) this.cb.resume?.(true);
     } else if (e.key === 'Escape' && this.screen !== 'main') {
       e.preventDefault();
       this.go(this.screen === 'overwrite' && DIFFICULTY_CHOICE ? 'difficulty' : this.home);
@@ -380,7 +381,7 @@ body.in-menu #tutorial, body.in-menu #boss-bar, body.in-menu #interact-prompt { 
   cursor: pointer; background: rgba(2, 4, 10, 0.35); }
 #mm-click-resume.show { display: flex; }
 .mm-click-text { padding: .9em 1.6em; color: #f2fbff; font: 500 clamp(15px,1.3vw,22px)/1.25 Arial, sans-serif;
-  letter-spacing: .24em; text-transform: uppercase; background: rgba(1, 4, 9, 0.8); border-left: 2px solid #a0eaff;
+  letter-spacing: .24em; text-transform: uppercase; background: rgba(1, 4, 9, 0.8);
   text-shadow: 0 0 12px #8de9ff70; pointer-events: none; }
 .mm-panel { position: absolute; left: 0; top: 0; bottom: 0; width: min(460px, 42vw); box-sizing: border-box;
   padding: 0 32px 0 max(32px, 6vw); display: flex; flex-direction: column; justify-content: center; gap: 28px;

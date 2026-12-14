@@ -145,8 +145,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   first empty save slot or pick one to replace, Load game, Options). In game, Esc (or the mouse being let go) opens
   its pause screen over the paused game (`showPause`: Resume, Save, Load, Settings, Quit to main menu; not on /editor). In a game started from the menu
   (`playing`) the mouse must be captured: without it the game pauses. Resume (or Esc) closes the menu
-  once the mouse is captured (`resumeGame`: a click refused right after Esc is retried a second later); browsers
-  refuse on Esc, so the menu then gives way to a separate "Click to resume" overlay (`waitForClick`; Esc = back to the
+  once the mouse is captured (`resumeGame`: a click refused right after Esc is retried a second later); Esc on the
+  menu never tries (browsers refuse it): the menu gives way at once to a separate "Click to resume" overlay (`waitForClick`; Esc = back to the
   menu). Only the panel's controls take clicks. Menu, overlay and host pause freeze per-frame animation too (dt 0); `MenuScene` = the 3D scene behind it, empty for now
   (design it there; it renders straight to the screen, no post). Shown at startup on `/` in builds and dev
   (not with `?zone=`; `?menu=off` skips it, `?menu` forces it). While it's open the game is paused and not drawn. `play(slot, difficulty?)`

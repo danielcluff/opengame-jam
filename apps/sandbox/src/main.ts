@@ -318,7 +318,10 @@ async function main() {
   });
   addEventListener('blur', () => keys.clear());
   const canvas = renderer.domElement;
-  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  // No browser right-click menu anywhere in the game (text fields keep theirs: copy and paste in the editor)
+  addEventListener('contextmenu', (e) => {
+    if (!(e.target as Element | null)?.closest?.('input, textarea, [contenteditable]')) e.preventDefault();
+  });
   canvas.addEventListener('mousedown', (e) => {
     if (editor?.active || dialogue.active) return; // conversations take mouse clicks on their own UI
     combat.sfx.unlock();
@@ -805,7 +808,9 @@ async function main() {
             saveSettings(next);
           },
           zoneName: (id) => world.zoneData(id)?.name,
-          resume: () => void resumeGame(),
+          // Esc on the pause menu: the menu goes away at once; browsers never capture the mouse on Esc, so
+          // "Click to resume" waits for the click (no capture attempt: a late one made the menu linger or bounce)
+          resume: (byKey) => (byKey && document.pointerLockElement !== canvas ? menu!.waitForClick() : void resumeGame()),
           save: () => {
             if (!progress.persist) return 'Saving is off (?save=off)';
             progress.save();
