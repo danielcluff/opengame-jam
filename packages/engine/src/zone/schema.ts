@@ -677,7 +677,8 @@ export const SwitchEntity = v.object({
 });
 
 /**
- * Mover: moves other entities in this zone (`targets`: ids of boxes, cylinders, ramps… anything with a body) together
+ * Mover: moves other entities in this zone (`targets`: ids of boxes, cylinders, ramps… anything with a body; `groups`:
+ * every member of those editor groups) together
  * along `path`, offsets in meters from where they're placed (the start, [0, 0, 0], is implied; world axes, the mover's
  * rotation is unused). Its position only marks where the path is drawn in the editor. It's on when its `active` flags
  * hold (unset = always) and its switch state is on (`on` = the state it starts in; a `switch` targeting the mover
@@ -692,6 +693,8 @@ export const MoverEntity = v.object({
   ...base,
   type: v.literal('mover'),
   targets: v.optional(v.array(v.string()), () => []),
+  /** Editor groups it moves too: every entity in these groups (in this zone), whatever joins them later. */
+  groups: v.optional(v.array(v.string()), () => []),
   path: v.optional(v.pipe(v.array(Vec3), v.minLength(1)), () => [[0, 4, 0]]),
   mode: v.optional(v.picklist(['pingpong', 'loop', 'once']), 'pingpong'),
   /** Travel speed (m/s). */

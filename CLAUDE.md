@@ -206,7 +206,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   to `openLightColor` as it opens), `switch` toggles its `target` door.
   E = interact (nearest switch in reach the player faces; prompt via the tutorial keycaps). `__sandbox.doors`.
 - Moving geometry (`mover` entity; engine `zone/mover.ts` = path math, game `movers.ts` = `MoverSystem`): moves its
-  `targets` (ids of anything with a body) along `path` (offsets from where they're placed, world axes; [0,0,0] implied)
+  `targets` (ids of anything with a body) and every member of its `groups` (editor groups; `moverTargetIds`) along `path` (offsets from where they're placed, world axes; [0,0,0] implied)
   via `World.setOffset` (visuals + collider; a rebuild resets it, the system re-applies). `mode` pingpong / loop
   (platforms; stop in place while off) / once (triggered: at the end while on, back while off; already on when first
   seen = starts at the end). On = `active` flags hold (like `when`) and its switch state (`on`; a `switch` targeting it

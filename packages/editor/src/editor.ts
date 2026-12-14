@@ -8,7 +8,7 @@
 
 import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
-import { conditionMet, MoverPath, moverEase, BossKind, bossNames, DEFAULT_SKY, SKY_COLOR_KEYS, eulerQuat, parseEntity, RampPath, resolveSky, setSkyViewScale, type ZoneSky, parseZone, type Entity, type EntityInstance, type EntityType, type World, type Zone, type ZoneChange, type ZoneRuntime } from '@game/engine';
+import { conditionMet, MoverPath, moverEase, moverTargetIds, BossKind, bossNames, DEFAULT_SKY, SKY_COLOR_KEYS, eulerQuat, parseEntity, RampPath, resolveSky, setSkyViewScale, type ZoneSky, parseZone, type Entity, type EntityInstance, type EntityType, type World, type Zone, type ZoneChange, type ZoneRuntime } from '@game/engine';
 import { deleteDraft, fetchZoneFile, readDrafts, writeDraft } from './drafts';
 import { CurveTool } from './curve-tool';
 import { createEnemyDrawer, createBossDrawer, type EnemyEditorHost, type BossEditorHost } from './enemy-drawer';
@@ -933,10 +933,13 @@ export class Editor {
         def = { position: at(), rotation: [0, yawDeg, 0] };
         break;
       case 'mover': {
-        // Moves the selection (its targets; else set `targets` in the inspector), 4 m up and back. Sits on the first one.
-        const targets = this.selectedIds().filter((t) => zone.entities.get(t)?.def.type !== 'mover');
-        const first = targets.length ? zone.entities.get(targets[0])?.def.position : undefined;
-        def = { position: first ? [...first] : at(1), targets };
+        // Moves the selection (a selected group: the whole group, `groups`; else its entities, `targets`; or set them in
+        // the inspector), 4 m up and back. Sits on the first one.
+        const group = this.selectedGroup && !this.zoneSelected ? this.selectedGroup : null;
+        const targets = group ? [] : this.selectedIds().filter((t) => zone.entities.get(t)?.def.type !== 'mover');
+        const firstId = group ? groupMembers(zone, group)[0]?.def.id : targets[0];
+        const first = firstId ? zone.entities.get(firstId)?.def.position : undefined;
+        def = { position: first ? [...first] : at(1), targets, groups: group ? [group] : [] };
         break;
       }
       case 'switch': {
@@ -2054,7 +2057,7 @@ export class Editor {
         if (m?.type !== 'mover') return;
         const path = new MoverPath(m);
         const [x, y, z] = path.offsetAt((m.ease ? moverEase(t) : t) * path.length);
-        for (const target of m.targets) zone.setOffset(target, x, y, z);
+        for (const target of moverTargetIds(m, zone)) zone.setOffset(target, x, y, z);
         this.reattach(); // the gizmo / selection box follow
       },
       pick: (id, key) => {

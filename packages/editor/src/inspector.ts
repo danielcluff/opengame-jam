@@ -240,7 +240,8 @@ function moverPath(el: HTMLElement, def: Extract<EntityT, { type: 'mover' }>, cb
     row.append(field);
     el.append(row);
   }
-  if (!def.targets.length) el.append(div('ed-hint warn', 'No targets: list the ids it moves in `targets` (or select them, then add a Mover from the palette).'));
+  if (!def.targets.length && !def.groups.length)
+    el.append(div('ed-hint warn', 'No targets: list the ids it moves in `targets` or the groups in `groups` (or select them, then add a Mover from the palette).'));
 }
 
 function div(cls: string, text: string) {

@@ -5,7 +5,7 @@
 //   - leaving a moving platform (jumping or walking off) keeps its velocity.
 // On/off: the mover's `active` flags and its switch state (`on`, toggled by a `switch` that targets it).
 
-import { MoverPath, conditionMet, keyOfTarget, moverEase, type MoverDef, type World } from '@game/engine';
+import { MoverPath, conditionMet, keyOfTarget, moverEase, moverTargetIds, type MoverDef, type World } from '@game/engine';
 import type { Physics } from '@game/box3d-wasm';
 import type { Player } from './pmove';
 
@@ -23,6 +23,8 @@ interface MoverState {
   on: boolean;
   /** Offset now, and its change this tick (m). */
   offset: [number, number, number];
+  /** Keys of what it moved last tick (put back on reset). */
+  moved: string[];
   delta: [number, number, number];
 }
 
@@ -75,8 +77,8 @@ export class MoverSystem {
       const [ox, oy, oz] = s.path.offsetAt((def.ease ? moverEase(s.u) : s.u) * s.path.length);
       s.delta = [ox - s.offset[0], oy - s.offset[1], oz - s.offset[2]];
       s.offset = [ox, oy, oz];
-      for (const id of def.targets) {
-        const t = keyOfTarget(key, id);
+      s.moved = moverTargetIds(def, this.world.zones.get(key.slice(0, key.indexOf('/')))).map((id) => keyOfTarget(key, id));
+      for (const t of s.moved) {
         this.world.setOffset(t, ox, oy, oz); // no-op unless it changed (or the target was rebuilt)
         this.targetOf.set(t, key);
       }
@@ -86,7 +88,7 @@ export class MoverSystem {
 
   /** Editor opens / new game: everything back where it's placed, movers start over. */
   reset() {
-    for (const [key, s] of this.movers) for (const id of s.def.targets) this.world.setOffset(keyOfTarget(key, id), 0, 0, 0);
+    for (const s of this.movers.values()) for (const t of s.moved) this.world.setOffset(t, 0, 0, 0);
     this.movers.clear();
     this.targetOf.clear();
     this.ride = null;
@@ -109,7 +111,7 @@ export class MoverSystem {
       // `once` movers that are already on when first seen (saved flag, zone streaming in) start at the end
       const u = def.mode === 'once' && def.on && conditionMet(def.active, this.has) ? 1 : 0;
       const o = path.offsetAt((def.ease ? moverEase(u) : u) * path.length);
-      s = { def, path, u, dir: 1, wait: 0, on: def.on, offset: [...o], delta: [0, 0, 0] };
+      s = { def, path, u, dir: 1, wait: 0, on: def.on, offset: [...o], delta: [0, 0, 0], moved: [] };
       this.movers.set(key, s);
     }
     return s;

@@ -47,6 +47,14 @@ export class MoverPath {
 }
 
 /** Ease in and out (smootherstep) of a trip's progress 0..1. */
+/** Ids a mover moves: its `targets`, then every member of its `groups` (looked up in `zone`, the mover's zone). */
+export function moverTargetIds(def: MoverDef, zone: { entities: Map<string, { def: Entity }> } | undefined): string[] {
+  if (!def.groups.length || !zone) return def.targets;
+  const ids = [...def.targets];
+  for (const { def: e } of zone.entities.values()) if (e.group && def.groups.includes(e.group) && !ids.includes(e.id)) ids.push(e.id);
+  return ids;
+}
+
 export function moverEase(u: number) {
   u = Math.min(Math.max(u, 0), 1);
   return u * u * u * (u * (u * 6 - 15) + 10);
