@@ -641,10 +641,16 @@ export class ZoneRuntime {
         const trimmed = members.length > 1 ? trimEdges(world, solids[i], solids.filter((_, j) => j !== i)) : world;
         const local = new THREE.BufferAttribute(trimmed, 3).applyMatrix4(toWorld.clone().invert());
         const geo = new LineSegmentsGeometry().setPositions(local.array as Float32Array);
-        // Free the old buffers a moment later (a frame in flight may still draw them; see refreshWater)
-        const old = lines.geometry;
-        lines.geometry = geo;
-        setTimeout(() => old.dispose(), 250);
+        // A new line object, not a geometry swap: the WebGPU renderer keeps the fat-line object's first buffers, so
+        // swapping its geometry and freeing the old one broke every later frame ("buffer used while destroyed").
+        // The old object leaves the scene; its geometry is freed a moment later (a frame in flight may still draw it).
+        const fresh = new LineSegments2(geo, lines.material);
+        fresh.userData = { ...lines.userData };
+        fresh.raycast = lines.raycast;
+        fresh.visible = lines.visible;
+        lines.parent?.add(fresh);
+        lines.removeFromParent();
+        setTimeout(() => lines.geometry.dispose(), 250);
       });
     }
   }
