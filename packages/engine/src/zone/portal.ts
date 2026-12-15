@@ -68,6 +68,7 @@ export class PortalIndex {
   cross(from: { x: number; y: number; z: number }, to: { x: number; y: number; z: number }): PortalCrossing | null {
     let best: PortalCrossing | null = null;
     for (const link of this.links) {
+      if (link.def.oneWay) continue; // exit only
       a.set(from.x, from.y, from.z).applyMatrix4(link.inverse);
       b.set(to.x, to.y, to.z).applyMatrix4(link.inverse);
       if (a.z === b.z || (a.z > 0) === (b.z > 0)) continue;

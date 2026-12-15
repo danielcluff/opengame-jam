@@ -1,5 +1,5 @@
 diff --git a/build/three.webgpu.js b/build/three.webgpu.js
-index da6128d25f3443904c6be038b761365b7c884168..1996f8db474c618e75c7ffca901166a44fed6230 100644
+index da6128d25f3443904c6be038b761365b7c884168..b714748bd36cc3d7cd3a5ce7e85cdf53a38655c7 100644
 --- a/build/three.webgpu.js
 +++ b/build/three.webgpu.js
 @@ -22263,9 +22263,7 @@ class Line2NodeMaterial extends NodeMaterial {
@@ -13,8 +13,34 @@ index da6128d25f3443904c6be038b761365b7c884168..1996f8db474c618e75c7ffca901166a4
  
  			const alpha = nearEstimate.sub( start.z ).div( end.z.sub( start.z ) );
  
+@@ -55273,6 +55271,11 @@ class ClippingContext {
+ 
+ 		let update = false;
+ 
++		// patched (opengame-jam): follow the parent's camera. The constructor copies the view matrix of the camera
++		// that first drew this pass, and updateGlobal() replaces the parent's per render, so later cameras' planes
++		// were projected with that first camera's matrix.
++		this.viewMatrix = parentContext.viewMatrix;
++
+ 		if ( parentContext.version !== this.parentVersion ) {
+ 
+ 			this.intersectionPlanes = Array.from( parentContext.intersectionPlanes );
+@@ -55321,7 +55324,12 @@ class ClippingContext {
+ 
+ 			for ( let i = 0; i < l; i ++ ) {
+ 
+-				dstClippingPlanes[ offset + i ] = new Vector4();
++				// patched (opengame-jam): every context of a clipping group shares its plane vectors. A compiled program
++				// keeps the vectors of the context it was built in, and render objects in other passes (render targets)
++				// reuse it, so per-context vectors left those passes with another pass's planes. Each render projects
++				// the planes for its own camera before drawing, so shared vectors always hold the current render's.
++				const shared = clippingGroup._sharedClippingPlanes ??= [];
++				dstClippingPlanes[ offset + i ] = shared[ offset + i ] ??= new Vector4();
+ 
+ 			}
+ 
 diff --git a/build/three.webgpu.nodes.js b/build/three.webgpu.nodes.js
-index 6834eb44a42521d85dd0da42bc84c09f286c9d3b..314ea61d7f19253a7fa23709bc99453d9d320c66 100644
+index 6834eb44a42521d85dd0da42bc84c09f286c9d3b..ca96447b51a0e5914d480113cce7385015855856 100644
 --- a/build/three.webgpu.nodes.js
 +++ b/build/three.webgpu.nodes.js
 @@ -22263,9 +22263,7 @@ class Line2NodeMaterial extends NodeMaterial {
@@ -27,6 +53,32 @@ index 6834eb44a42521d85dd0da42bc84c09f286c9d3b..314ea61d7f19253a7fa23709bc99453d
 +			const nearEstimate = cameraNear.negate(); // patched (opengame-jam): exact near plane, works with reversed depth / oblique projections
  
  			const alpha = nearEstimate.sub( start.z ).div( end.z.sub( start.z ) );
+ 
+@@ -55273,6 +55271,11 @@ class ClippingContext {
+ 
+ 		let update = false;
+ 
++		// patched (opengame-jam): follow the parent's camera. The constructor copies the view matrix of the camera
++		// that first drew this pass, and updateGlobal() replaces the parent's per render, so later cameras' planes
++		// were projected with that first camera's matrix.
++		this.viewMatrix = parentContext.viewMatrix;
++
+ 		if ( parentContext.version !== this.parentVersion ) {
+ 
+ 			this.intersectionPlanes = Array.from( parentContext.intersectionPlanes );
+@@ -55321,7 +55324,12 @@ class ClippingContext {
+ 
+ 			for ( let i = 0; i < l; i ++ ) {
+ 
+-				dstClippingPlanes[ offset + i ] = new Vector4();
++				// patched (opengame-jam): every context of a clipping group shares its plane vectors. A compiled program
++				// keeps the vectors of the context it was built in, and render objects in other passes (render targets)
++				// reuse it, so per-context vectors left those passes with another pass's planes. Each render projects
++				// the planes for its own camera before drawing, so shared vectors always hold the current render's.
++				const shared = clippingGroup._sharedClippingPlanes ??= [];
++				dstClippingPlanes[ offset + i ] = shared[ offset + i ] ??= new Vector4();
+ 
+ 			}
  
 diff --git a/src/materials/nodes/Line2NodeMaterial.js b/src/materials/nodes/Line2NodeMaterial.js
 index e53129fa3d1fa3ecca42e44793ecee0868122cc8..d6d89c7872b5ad7620c2279afdc90d6dfb6e3e47 100644
@@ -51,4 +103,34 @@ index e53129fa3d1fa3ecca42e44793ecee0868122cc8..d6d89c7872b5ad7620c2279afdc90d6d
 +			const nearEstimate = cameraNear.negate(); // patched (opengame-jam): exact near plane, works with reversed depth / oblique projections
  
  			const alpha = nearEstimate.sub( start.z ).div( end.z.sub( start.z ) );
+ 
+diff --git a/src/renderers/common/ClippingContext.js b/src/renderers/common/ClippingContext.js
+index f556143fd5058353c4574af295ca7d20e5887814..29828e7d6d9890a2fd87c205f8fd652b12edcef4 100644
+--- a/src/renderers/common/ClippingContext.js
++++ b/src/renderers/common/ClippingContext.js
+@@ -153,6 +153,11 @@ class ClippingContext {
+ 
+ 		let update = false;
+ 
++		// patched (opengame-jam): follow the parent's camera. The constructor copies the view matrix of the camera
++		// that first drew this pass, and updateGlobal() replaces the parent's per render, so later cameras' planes
++		// were projected with that first camera's matrix.
++		this.viewMatrix = parentContext.viewMatrix;
++
+ 		if ( parentContext.version !== this.parentVersion ) {
+ 
+ 			this.intersectionPlanes = Array.from( parentContext.intersectionPlanes );
+@@ -201,7 +206,12 @@ class ClippingContext {
+ 
+ 			for ( let i = 0; i < l; i ++ ) {
+ 
+-				dstClippingPlanes[ offset + i ] = new Vector4();
++				// patched (opengame-jam): every context of a clipping group shares its plane vectors. A compiled program
++				// keeps the vectors of the context it was built in, and render objects in other passes (render targets)
++				// reuse it, so per-context vectors left those passes with another pass's planes. Each render projects
++				// the planes for its own camera before drawing, so shared vectors always hold the current render's.
++				const shared = clippingGroup._sharedClippingPlanes ??= [];
++				dstClippingPlanes[ offset + i ] = shared[ offset + i ] ??= new Vector4();
+ 
+ 			}
  

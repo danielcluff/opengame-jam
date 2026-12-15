@@ -50,6 +50,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   Hitscan and beams follow rays through portals (`Combat.castPath`; the aim maps the crosshair point back).
   `viewDistance` (default 100 m): beyond it the opening is a flat fill in the target's horizon color (fades over
   the last 20%). A portal view draws the exit zone and its `neighbours` (a joined group); those stay loaded too.
+  `oneWay: true` = exit only: nothing crosses it, its view shows only while the camera arm reaches through its
+  partner (synth-sun's portal back to the hall). `viewAngle` is measured to the nearest point of the opening.
   Different from teleporters (pads). Test: `?zone=portal-test` (door → `synth-conduit/gate`).
 - Terrain (`terrain` entity, `zone/terrain.ts`, matte Lambert surface: no specular): synthwave valley + mountains + main/cross chasms, `scale`, `lineWidth`
   (px, fat lines via `fatLineMaterial`), optional `lake` (glowing false floor at `lakeLevel` under the
@@ -236,7 +238,8 @@ on frame rate or a hidden tab. Prefer it to wall-clock checks.
 - **Never deploy or publish to OpenGame without explicit approval from the user** (jam rule).
 - Pin three.js to **r184** (required by the particle-fluids library). Write custom shaders in **TSL**, not GLSL.
   three is patched (`patches/three@0.184.0.patch`, pnpm `patchedDependencies`): fat lines trim at the real near plane
-  (the stock estimate breaks with reversed depth). After changing it, restart `pnpm dev`.
+  (the stock estimate breaks with reversed depth); clipping groups share their plane vectors across passes and follow
+  the current camera (stock three left portal views with the main view's plane, so the portal clip did nothing). After changing it, restart `pnpm dev`.
 - Player movement is a kinematic custom controller (Quake pmove), never a Box3D rigid body.
 - All third-party code and assets must be licensed for browser distribution. Record them in `THIRD_PARTY_NOTICES.md`.
 - Performance is a judging criterion: ≥45 fps median at 1080p, <50 MB before first playable frame, first frame <30 s.

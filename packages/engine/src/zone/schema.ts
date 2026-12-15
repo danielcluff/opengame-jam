@@ -259,6 +259,11 @@ export const PortalEntity = v.object({
    */
   fade: v.optional(v.picklist(['horizon', 'color', 'clear']), 'horizon'),
   fadeColor: v.optional(Color, 0xff8a5c),
+  /**
+   * Exit only: things come out of it, but nothing goes in (player, shots, enemies, the camera arm), and its view
+   * isn't drawn, except while the camera arm reaches through its partner (looking back at the player).
+   */
+  oneWay: v.optional(v.boolean(), false),
 });
 
 /**

@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
-  three@0.184.0: fc91367cb78666caacc65c3a0851e30ecfeadea194ea41a694a05b0daf26fe91
+  three@0.184.0: ad40f4df27a4febcf82f46f604aecdb4bdfd28060c072eae86ebd7b2f73b3662
 
 importers:
 
@@ -34,7 +34,7 @@ importers:
         version: 0.5.1
       three:
         specifier: 0.184.0
-        version: 0.184.0(patch_hash=fc91367cb78666caacc65c3a0851e30ecfeadea194ea41a694a05b0daf26fe91)
+        version: 0.184.0(patch_hash=ad40f4df27a4febcf82f46f604aecdb4bdfd28060c072eae86ebd7b2f73b3662)
     devDependencies:
       '@game/editor':
         specifier: workspace:*
@@ -61,7 +61,7 @@ importers:
         version: link:../engine
       three:
         specifier: 0.184.0
-        version: 0.184.0(patch_hash=fc91367cb78666caacc65c3a0851e30ecfeadea194ea41a694a05b0daf26fe91)
+        version: 0.184.0(patch_hash=ad40f4df27a4febcf82f46f604aecdb4bdfd28060c072eae86ebd7b2f73b3662)
       valibot:
         specifier: 1.5.0
         version: 1.5.0(typescript@7.0.2)
@@ -86,7 +86,7 @@ importers:
         version: 2.4.0
       three:
         specifier: 0.184.0
-        version: 0.184.0(patch_hash=fc91367cb78666caacc65c3a0851e30ecfeadea194ea41a694a05b0daf26fe91)
+        version: 0.184.0(patch_hash=ad40f4df27a4febcf82f46f604aecdb4bdfd28060c072eae86ebd7b2f73b3662)
       valibot:
         specifier: 1.5.0
         version: 1.5.0(typescript@7.0.2)
@@ -111,7 +111,7 @@ importers:
         version: 2.4.0
       three:
         specifier: 0.184.0
-        version: 0.184.0(patch_hash=fc91367cb78666caacc65c3a0851e30ecfeadea194ea41a694a05b0daf26fe91)
+        version: 0.184.0(patch_hash=ad40f4df27a4febcf82f46f604aecdb4bdfd28060c072eae86ebd7b2f73b3662)
     devDependencies:
       '@types/three':
         specifier: 0.184.0
@@ -152,7 +152,7 @@ importers:
         version: 0.184.0
       three:
         specifier: 0.184.0
-        version: 0.184.0(patch_hash=fc91367cb78666caacc65c3a0851e30ecfeadea194ea41a694a05b0daf26fe91)
+        version: 0.184.0(patch_hash=ad40f4df27a4febcf82f46f604aecdb4bdfd28060c072eae86ebd7b2f73b3662)
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -2165,7 +2165,7 @@ snapshots:
 
   std-env@4.3.0: {}
 
-  three@0.184.0(patch_hash=fc91367cb78666caacc65c3a0851e30ecfeadea194ea41a694a05b0daf26fe91): {}
+  three@0.184.0(patch_hash=ad40f4df27a4febcf82f46f604aecdb4bdfd28060c072eae86ebd7b2f73b3662): {}
 
   tinybench@2.9.0: {}
 

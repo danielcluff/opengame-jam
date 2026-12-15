@@ -540,6 +540,7 @@ async function main() {
     combat.portalBodies(bodies);
     enemies.portalBodies(bodies);
     doorways.collect(portals, bodies);
+    portalViews.through = rig.through?.exitKey ?? null; // a one-way portal shows only to the camera reaching out of it
     portalViews.update(camera, portals.links, zoneList, mainVisible, skyOfZone, joined, (vcam, link) => {
       doorways.show(link.exitZone, sameSide);
       applyAmbient(world.zones.get(link.exitZone));

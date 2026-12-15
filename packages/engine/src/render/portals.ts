@@ -71,6 +71,8 @@ export const portalTuning = {
 
 export class PortalRenderer {
   private slots: Slot[] = [];
+  /** The portal the camera arm reaches out of (`rig.through.exitKey`): a one-way portal shows only then. */
+  through: string | null = null;
   /** Views of portals inside a portal view. */
   private nestedSlots: Slot[] = [];
   /** Portals too far to render, or past maxViews: a flat fill in the target's horizon color. */
@@ -85,7 +87,8 @@ export class PortalRenderer {
     // The whole scene is a clipping group with one plane, always: every material compiles once with it (the warm-up
     // covers that), and a portal view only moves the plane. Outside portal views it keeps everything.
     KEEP_ALL();
-    Object.assign(scene, { isClippingGroup: true, enabled: true, clippingPlanes: [clipPlane], clipIntersection: false, clipShadows: false });
+    // (isGroup too: three only applies a clipping group to groups; without it the plane never cut anything)
+    Object.assign(scene, { isGroup: true, isClippingGroup: true, enabled: true, clippingPlanes: [clipPlane], clipIntersection: false, clipShadows: false });
     this.distant = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
     this.distant.colorNode = fadeColor;
     this.distant.fog = false;
@@ -136,7 +139,7 @@ export class PortalRenderer {
     for (const z of zoneList) z.root.visible = mainVisible(z);
     if (links.length === 0) return;
 
-    const visible = this.visibleFrom(camera, links, (l) => !!l.mesh.parent?.parent?.visible, skyOf);
+    const visible = this.visibleFrom(camera, links, (l) => !!l.mesh.parent?.parent?.visible && (!l.def.oneWay || l.key === this.through), skyOf);
     const n = Math.min(visible.length, portalTuning.maxViews, this.slots.length);
     if (n === 0) return;
     for (const { link } of visible) link.mesh.visible = false; // not in each other's views
@@ -150,7 +153,7 @@ export class PortalRenderer {
       const vcam = this.virtualCamera(slot.camera, camera, link, sky);
       const shown = viewZones(link.exitZone);
       // Portals in this view (but its own exit): the nearest gets a view of its own, rendered first; the others a fill
-      const inner = this.visibleFrom(vcam, links, (l) => shown.has(l.zone) && l.key !== link.exitKey && l.zone !== link.zone, skyOf);
+      const inner = this.visibleFrom(vcam, links, (l) => shown.has(l.zone) && l.key !== link.exitKey && l.zone !== link.zone && !l.def.oneWay, skyOf);
       for (const { link: l } of inner) l.mesh.visible = false;
       for (let j = 0; j < inner.length && nestedLeft > 0; j++, nestedLeft--) {
         const nested = inner[j];
@@ -194,9 +197,13 @@ export class PortalRenderer {
       // Faded by distance, and by how far off straight on it's seen (viewAngle)
       let fade = THREE.MathUtils.smoothstep(d, def.viewDistance * (1 - FADE_BAND), def.viewDistance);
       if (def.viewAngle < 90) {
-        normal.set(0, 0, 1).transformDirection(link.matrix);
-        center.setFromMatrixPosition(link.matrix).sub(cam.position);
-        const off = THREE.MathUtils.radToDeg(Math.acos(Math.min(1, Math.abs(normal.dot(center)) / Math.max(center.length(), 1e-6))));
+        // Measured to the nearest point of the opening: anywhere in front of it is straight on (right at a portal the
+        // angle to its center says nothing; the camera arm reaching through one sits just past its plane)
+        const local = center.copy(cam.position).applyMatrix4(link.inverse);
+        const dx = local.x - THREE.MathUtils.clamp(local.x, -w / 2, w / 2);
+        const dy = local.y - THREE.MathUtils.clamp(local.y, -h / 2, h / 2);
+        const len = Math.hypot(dx, dy, local.z);
+        const off = len < 1e-6 ? 0 : THREE.MathUtils.radToDeg(Math.acos(Math.min(1, Math.abs(local.z) / len)));
         fade = Math.max(fade, THREE.MathUtils.smoothstep(off, def.viewAngle - ANGLE_BAND, def.viewAngle));
       }
       ud.portalFade = fade;
@@ -249,7 +256,9 @@ export class PortalRenderer {
     });
     if (exitMesh) exitMesh.visible = exitShown;
     KEEP_ALL();
-    const view = link.mesh.userData.portalClear ? slot.clear : slot.material;
+    // See-through only while it fades: drawn see-through, glass and lines behind it (drawn later) showed on it
+    const ud = link.mesh.userData;
+    const view = ud.portalClear && (ud.portalFade as number) > 0 ? slot.clear : slot.material;
     link.mesh.material = view;
     const cap = link.mesh.userData.cap as THREE.Mesh | undefined;
     if (cap) cap.material = view;
