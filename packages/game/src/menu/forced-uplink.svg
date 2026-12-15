@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 345 104" role="img" aria-labelledby="title">
+  <title id="title">Forced Uplink</title>
+  <defs>
+    <linearGradient id="steel" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop stop-color="#fbfdff"/>
+      <stop offset=".42" stop-color="#e6f0fa"/>
+      <stop offset="1" stop-color="#a5bacc"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#steel)" fill-rule="evenodd">
+    <path d="M0 0H49L39 10H13V20H40L30 30H13V48H0Z"/>
+    <path transform="translate(55)" d="M10 0H54V38L44 48H0V10ZM17 10L13 14V38H37L41 34V10Z"/>
+    <path transform="translate(116)" d="M0 0H45L53 8V24L45 32H40L56 48H39L23 32H13V48H0ZM13 10V22H37L40 19V13L37 10Z"/>
+    <path transform="translate(177)" d="M10 0H52V10H17L13 14V38H52L42 48H0V10Z"/>
+    <path transform="translate(236)" d="M0 0H48V10H13V19H43L33 29H13V38H48V48H0Z"/>
+    <path transform="translate(291)" d="M0 0H42L54 12V36L42 48H0ZM13 10V38H36L41 33V15L36 10Z"/>
+    <g transform="translate(0 56)">
+      <path d="M0 0H13V34L17 38H39L43 34V0H56V38L46 48H10L0 38Z"/>
+      <path transform="translate(64)" d="M0 0H48L56 8V26L48 34H13V48H0ZM13 10V24H40L43 21V13L40 10Z"/>
+      <path transform="translate(128)" d="M0 0H13V38H51L41 48H0Z"/>
+      <path transform="translate(185)" d="M0 0H13V48H0Z"/>
+      <path transform="translate(207)" d="M0 0H13L47 31V0H60V48H47L13 17V48H0Z"/>
+      <path transform="translate(276)" d="M0 0H13V19H26L46 0H65L39 23L69 48H49L26 29H13V48H0Z"/>
+    </g>
+  </g>
+</svg>

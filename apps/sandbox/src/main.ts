@@ -750,12 +750,13 @@ async function main() {
 
   // ---------- main menu and game sessions ----------
   // The menu (packages/game/src/menu) shows over its own 3D scene; the game waits behind it, paused and not drawn.
-  const menuScene = new MenuScene();
+  let menuScene = menuOn ? new MenuScene() : null;
   /** Play a save slot: everything resets to that save (or to a new game in it), then you continue where it was. */
   async function play(slot: number, newDifficulty?: Difficulty) {
     menu?.hide();
     playing = true;
     void canvas.requestPointerLock()?.catch?.(() => undefined); // the menu click: capture the mouse now (refused: pause menu)
+    // The menu scene stays loaded (not drawn in game), its pipelines compiled, so quitting shows it at once
     progress.use(slot, newDifficulty !== undefined);
     flags.reset();
     dialogue.resetState();
@@ -790,6 +791,10 @@ async function main() {
     keys.clear();
     firing = false;
     menu!.show();
+    if (menuScene) return;
+    // No menu at startup (?zone=): its scene draws black until the character has loaded
+    const scene = (menuScene = new MenuScene());
+    void scene.load().catch((err) => console.error('[menu] character failed to load', err));
   }
   /**
    * Resume (pause menu / "Click to resume"): capture the mouse; the menu closes once it's captured (pointerlockchange).
@@ -849,6 +854,7 @@ async function main() {
   const zoneAssets = new ZoneAssets(world, assets, [enemies.assetProvider, bosses.assetProvider]);
   loadingStep('loading models');
   await Promise.all([
+    menuScene?.load().catch((err) => console.error('[menu] character failed to load', err)),
     companion.load().catch((err) => console.error('[companion] model failed to load', err)),
     heldGun.load().catch((err) => console.error('[held gun] model failed to load', err)),
     world.current ? zoneAssets.ready(world.current.id) : undefined,
@@ -888,6 +894,10 @@ async function main() {
     post.render(camera);
     for (const o of culled) o.frustumCulled = true;
     post.render(camera); // and the level as the player first sees it
+    if (menuScene) {
+      menuScene.update(0, innerWidth / Math.max(1, innerHeight));
+      menuScene.render(renderer);
+    }
     const device = (renderer.backend as { device?: GPUDevice }).device;
     if (device) await device.queue.onSubmittedWorkDone();
     if (zeroSize) renderer.setSize(innerWidth, innerHeight, false);
@@ -940,8 +950,8 @@ async function main() {
     physMs = physMs * 0.9 + (performance.now() - ps) * 0.1;
 
     if (!firstFrameMs) loadTimes.firstRenderStart = performance.now();
-    if (menu?.open && !menu.pausedOpen) {
-      menuScene.update(frameDt, innerWidth / Math.max(1, innerHeight));
+    if (menu?.open && !menu.pausedOpen && menuScene) {
+      menuScene.update(hostPaused ? 0 : frameDt, innerWidth / Math.max(1, innerHeight));
       menuScene.render(renderer);
     } else render();
     if (!firstFrameMs) {

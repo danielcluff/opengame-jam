@@ -1,6 +1,6 @@
 # Game Design (working draft)
 
-> Working title: **TBD** (placeholder: *Neon Synapse*). Everything here is a draft to argue with.
+> **Forced Uplink** is the current title. Everything here is a draft to argue with.
 
 ## Pitch
 

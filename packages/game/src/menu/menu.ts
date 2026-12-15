@@ -15,6 +15,9 @@ import type { Difficulty } from '@game/engine';
 import { DIFFICULTY_CHOICE } from '../flags';
 import { Progress, SLOTS, type SaveData } from '../progress';
 import { RESOLUTIONS, SETTING_RANGES, defaultSettings, pixelRatioFor, type Settings } from '../settings';
+import wordmark from './forced-uplink.svg?url';
+
+const GAME_TITLE = 'Forced Uplink';
 
 export interface MenuCallbacks {
   /** Play a save slot as saved. */
@@ -55,8 +58,7 @@ export class MainMenu {
   constructor(
     private cb: MenuCallbacks,
     private settings: Settings,
-    /** Game title shown above the menu (placeholder until there's a name and a logo). */
-    private title = 'Neon Synapse',
+    private title = GAME_TITLE,
   ) {
     injectStyle();
     this.root.id = 'main-menu';
@@ -134,7 +136,15 @@ export class MainMenu {
   private go(screen: Screen) {
     this.screen = screen;
     this.panel.replaceChildren();
-    this.panel.append(el('div', 'mm-title', this.title));
+    const title = el('h1', 'mm-title', this.title);
+    if (this.title === GAME_TITLE) {
+      const logo = el('img', 'mm-logo');
+      logo.src = wordmark;
+      logo.alt = this.title;
+      title.replaceChildren(logo);
+    }
+    this.panel.classList.toggle('mm-settings', screen === 'options');
+    this.panel.append(title);
     const body = el('div', 'mm-body');
     this.panel.append(body);
     if (screen === 'main') this.mainScreen(body);
@@ -383,26 +393,46 @@ body.in-menu #tutorial, body.in-menu #boss-bar, body.in-menu #interact-prompt { 
 .mm-click-text { padding: .9em 1.6em; color: #f2fbff; font: 500 clamp(15px,1.3vw,22px)/1.25 Arial, sans-serif;
   letter-spacing: .24em; text-transform: uppercase; background: rgba(1, 4, 9, 0.8);
   text-shadow: 0 0 12px #8de9ff70; pointer-events: none; }
-.mm-panel { position: absolute; left: 0; top: 0; bottom: 0; width: min(460px, 42vw); box-sizing: border-box;
-  padding: 0 32px 0 max(32px, 6vw); display: flex; flex-direction: column; justify-content: center; gap: 28px;
-  background: linear-gradient(90deg, rgba(3, 4, 10, 0.88) 55%, rgba(3, 4, 10, 0)); }
-.mm-title { color: #cff; font-size: 30px; letter-spacing: 0.35em; text-transform: uppercase; text-shadow: 0 0 14px #0ff; }
-.mm-body { display: flex; flex-direction: column; gap: 6px; }
-.mm-heading { color: #6cc; letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 8px; }
-.mm-item { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px;
-  border-left: 2px solid transparent; color: #9ff; font: 18px/1.3 ui-monospace, monospace; letter-spacing: 0.2em; text-transform: uppercase; }
-.mm-item:hover, .mm-item:focus-visible, .mm-item:focus { border-left-color: #0ff; background: linear-gradient(90deg, rgba(0, 255, 255, 0.14), transparent);
-  color: #eff; text-shadow: 0 0 10px #0ff; }
-.mm-item:disabled { cursor: default; color: #355; text-shadow: none; background: none; border-left-color: transparent; }
-.mm-sub { font-size: 12px; letter-spacing: 0.05em; text-transform: none; color: #4a8; text-shadow: none; }
-.mm-hard .mm-name { color: #fcd; } .mm-hard:hover, .mm-hard:focus { border-left-color: #f2a; background: linear-gradient(90deg, rgba(255, 30, 140, 0.16), transparent); }
-.mm-armed { border-left-color: #f2a; } .mm-armed .mm-sub { color: #f6a; }
-.mm-back { margin-top: 14px; font-size: 14px; color: #6aa; }
-.mm-option { display: grid; grid-template-columns: 1fr 140px 64px; align-items: center; gap: 10px; padding: 6px 14px; color: #9ff; letter-spacing: 0.05em; }
-.mm-option input[type=range] { accent-color: #0ff; width: 100%; }
-.mm-option select { grid-column: 2 / 4; font: inherit; color: #9ff; background: rgba(0, 30, 40, 0.8); border: 1px solid #0aa; padding: 4px 6px; }
-.mm-option input[type=checkbox] { accent-color: #0ff; justify-self: start; width: 18px; height: 18px; }
-.mm-value { color: #6cc; text-align: right; }
+.mm-panel { position: absolute; inset: 0 auto 0 0; width: min(620px, 44vw); box-sizing: border-box;
+  padding: 5vh min(4vw,72px) 5vh min(6.5vw,140px); display: flex; flex-direction: column; justify-content: safe center; gap: clamp(20px, 6vh, 72px);
+  overflow-y: auto; background: linear-gradient(90deg, rgba(1,4,9,.92), rgba(1,4,9,.8) 53%, transparent); }
+.mm-title { margin: 0; color: #ebf4ff; font: 700 clamp(25px,3.8vw,63px)/1 Arial, sans-serif; letter-spacing: .075em; text-transform: uppercase; }
+.mm-logo { display: block; width: min(100%,clamp(205px,22vw,375px)); height: auto; aspect-ratio: 345 / 104; }
+.mm-body { display: flex; flex-direction: column; gap: clamp(3px,.8vh,10px); }
+.mm-heading { color: #b6d2e3; letter-spacing: .25em; text-transform: uppercase; margin-bottom: 8px; }
+.mm-item { all: unset; position: relative; cursor: pointer; display: flex; flex-direction: column; gap: 4px;
+  padding: .68em 1.1em; color: #a3b5c7; font: 500 clamp(14px,1.15vw,20px)/1.25 Arial, sans-serif;
+  letter-spacing: .24em; text-transform: uppercase; }
+.mm-item::before { content: ''; position: absolute; left: 0; top: 18%; bottom: 18%; width: 2px; }
+.mm-item:is(:hover,:focus):enabled { color: #f2fbff; background: linear-gradient(90deg, #43749040, transparent 85%); text-shadow: 0 0 12px #8de9ff70; }
+.mm-item:is(:hover,:focus):enabled::before { background: #a0eaff; box-shadow: 0 0 10px #54dfff; }
+.mm-item:disabled { cursor: default; color: #566676; }
+.mm-sub { font: 12px/1.4 ui-monospace, monospace; letter-spacing: .035em; text-transform: none; color: #8aa7bb; text-shadow: none; }
+.mm-hard .mm-name, .mm-armed .mm-sub { color: #ffc5d7; }
+.mm-item.mm-armed::before { background: #ff85ab; }
+.mm-back { margin-top: 8px; font-size: 13px; }
+.mm-settings { width: min(640px, 64vw); gap: 3vh; background: linear-gradient(90deg,#02060ced 70%,transparent); }
+.mm-settings .mm-body { width: min(100%,406px); }
+.mm-option { display: grid; grid-template-columns: minmax(0,1fr) 35% 52px; align-items: center; gap: 9px; padding: 6px 0; color: #d4e6f3; }
+.mm-option input[type=range] { accent-color: #a0eaff; width: 100%; }
+.mm-option select { grid-column: 2 / 4; min-width: 0; font: inherit; color: #c8edff; background: #0a1722; border: 1px solid #537686; padding: 4px 6px; }
+.mm-option input[type=checkbox] { accent-color: #a0eaff; justify-self: start; width: 18px; height: 18px; }
+.mm-value { color: #b6d2e3; text-align: right; }
+@media (min-aspect-ratio: 2/1) {
+  .mm-panel:not(.mm-settings) { width: 38vw; background: linear-gradient(90deg,#010409ef,#010409d9 42%,transparent); }
+  .mm-panel:not(.mm-settings) .mm-body { max-width: 410px; }
+}
+@media (max-aspect-ratio: 1/1) {
+  .mm-panel { width: 100%; justify-content: safe end; background: linear-gradient(0deg,#010409 16%,#010409cb 40%,transparent 68%); gap: 3vh; }
+  .mm-title { font-size: clamp(26px,7vw,48px); }
+  .mm-logo { width: min(61vw,275px); }
+  .mm-settings { background: #010409cf; }
+}
+@media (max-height: 570px) {
+  .mm-panel { gap: 12px; padding-block: 12px; }
+  .mm-settings .mm-title { display: none; }
+  .mm-item, .mm-option { padding-block: 6px; }
+}
 `;
   document.head.append(style);
 }

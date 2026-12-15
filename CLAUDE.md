@@ -142,8 +142,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `?tutorial=off`. MCP: tutorial_state/show/reset.
 - OpenGame (`@opengamehq/sdk`, docs https://docs.opengame.io, index at /llms.txt): `og.init()` at startup, `og.ready()`
   after the first rendered frame (OpenGame times "playable" from it), `og.onPause` stops the simulation, `og.audio.onHostMute`
-  mutes `combat.sfx`. `opengame.json` (repo root): build command/output, `requires.renderer: "webgpu"`; the title is a
-  placeholder. Deploy is `opengame deploy .` with the OpenGame CLI: every deploy starts a review (5 deploys a day), so
+  mutes `combat.sfx`. `opengame.json` (repo root) sets the title **Forced Uplink**, build command/output and `requires.renderer: "webgpu"`.
+  Deploy is `opengame deploy .` with the OpenGame CLI: every deploy starts a review (5 deploys a day), so
   only with the user's approval. Production builds start in `wake-chamber`.
 - Main menu (`packages/game/src/menu/`): `MainMenu` = panel on the left (Continue/Start, New game → (Normal / Hard while `DIFFICULTY_CHOICE` is on) →
   first empty save slot or pick one to replace, Load game, Options). In game, Esc (or the mouse being let go) opens
@@ -151,9 +151,12 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   (`playing`) the mouse must be captured: without it the game pauses. Resume (or Esc) closes the menu
   once the mouse is captured (`resumeGame`: a click refused right after Esc is retried a second later); Esc on the
   menu never tries (browsers refuse it): the menu gives way at once to a separate "Click to resume" overlay (`waitForClick`; Esc = back to the
-  menu). Only the panel's controls take clicks. Menu, overlay and host pause freeze per-frame animation too (dt 0); `MenuScene` = the 3D scene behind it, empty for now
-  (design it there; it renders straight to the screen, no post). Shown at startup on `/` in builds and dev
-  (not with `?zone=`; `?menu=off` skips it, `?menu` forces it). While it's open the game is paused and not drawn. `play(slot, difficulty?)`
+  menu). Only the panel's controls take clicks. Menu, overlay and host pause freeze per-frame animation too (dt 0). `MenuScene` renders a separate real-world clinic with
+  five camera moves and its own lighting, depth of field, bloom and FXAA. Edit the shot list in `scene.ts`, the hardware
+  in `clinic.ts` (millimetres), and the steel and reflection probe in `finishes.ts`. Re-export the posed mesh with
+  `art/characters/export-clinic.py` from the original Midnight Lily remesh. It runs Blender Cloth on the panels in
+  `clinic_cloth.py` and bakes their resting shape into the GLB. Keep `CUFF_MM` in sync between the exporter and `clinic.ts`.
+  Shown at startup on `/` in builds and dev (not with `?zone=`; `?menu=off` skips it, `?menu` forces it). While it's open the game is paused and not drawn. The menu scene stays loaded (and compiled) through play, so Quit to main menu shows it at once. `play(slot, difficulty?)`
   in main.ts resets everything to that save and travels to its `zone` (new game: `START_ZONE`, wake-chamber).
   Saves: `SLOTS` (3) slots in `ogj-save-v1:<n>`, last played in `ogj-save-last` (the old single save became slot 1).
   Options (`settings.ts`, `ogj-settings-v1`): mouse sensitivity, invert Y, FOV, forward surfing (`tuning.forwardSurf`, on by
