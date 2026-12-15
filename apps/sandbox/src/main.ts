@@ -490,7 +490,8 @@ async function main() {
     // Free look (camera.ts turnBody): the body follows the camera only while a move key is held or attacking
     const engaged = !!scripted || firing || meleePress || BODY_KEYS.some((k) => keys.has(k));
     rig.turnBody(lastFrameDt, engaged);
-    aimDir.set(0, 0, -1).applyEuler(aimEuler.set(rig.pitch, rig.yaw, 0));
+    // The gun aims where the body faces: the camera's aim once turned, where she last faced during free look
+    aimDir.set(0, 0, -1).applyEuler(aimEuler.set(rig.bodyPitch, rig.bodyYaw, 0));
     heldGun.update(combat.stowed ? null : combat.current, aimDir);
 
     portals.refresh();

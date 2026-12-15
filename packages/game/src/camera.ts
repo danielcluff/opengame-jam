@@ -59,6 +59,11 @@ export class ThirdPersonCamera {
    * look moves only the camera (the offset takes it up); yaw changes from teleports and portals turn both.
    */
   bodyOffset = 0;
+  /**
+   * The pitch the character aims at (the held gun): follows the camera's pitch while engaged, stays where it was in
+   * free look (with bodyYaw: the gun keeps pointing where she last faced).
+   */
+  bodyPitch = 0;
   /** Free look is on (set per frame by turnBody): mouse look orbits the camera only. */
   private freeLook = false;
   private bodyHoldLeft = 0;
@@ -122,7 +127,9 @@ export class ThirdPersonCamera {
     if (this.freeLook) return;
     // Shortest way round, then ease toward 0
     const o = Math.atan2(Math.sin(this.bodyOffset), Math.cos(this.bodyOffset));
-    this.bodyOffset = Math.abs(o) < 1e-3 ? 0 : o * Math.exp(-cameraTuning.bodyTurnRate * dt);
+    const k = Math.exp(-cameraTuning.bodyTurnRate * dt);
+    this.bodyOffset = Math.abs(o) < 1e-3 ? 0 : o * k;
+    this.bodyPitch = this.pitch + (this.bodyPitch - this.pitch) * k;
   }
 
   look(dx: number, dy: number) {
