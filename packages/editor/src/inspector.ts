@@ -134,7 +134,7 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
       const fallback = def.type === 'enemy' ? cb.defaultSkin?.(def.enemy) : undefined;
       input.value = '#' + colorNumber((value ?? fallback ?? 0xffffff) as number | string).toString(16).padStart(6, '0');
       input.onchange = () => commit(() => cb.patch(def.id, { [key]: input.value }));
-      field.append(input);
+      field.append(input, hexInput(input, (hex) => commit(() => cb.patch(def.id, { [key]: hex }))));
       if (key === 'skinColor' && def.type === 'enemy') {
         const inherit = button('Use default', 'Inherit the sentinel family skin color');
         inherit.disabled = value === undefined;
@@ -168,6 +168,7 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
     row.append(b);
     el.append(row);
   }
+  styleButtons(el, def, schema, cb, commit);
   if (def.type === 'rampBoost') el.append(div('ed-hint ok', 'Drag the sphere (start), cone (end) or cube (slide) on the ramp in the viewport.'));
   if (def.type === 'mover') moverPath(el, def, cb, commit);
 
@@ -184,6 +185,77 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
     );
   }
   el.append(err);
+}
+
+/**
+ * Hex text box beside a color picker: shows #rrggbb, takes a pasted or typed hex (# optional, 3 or 6 digits), and
+ * keeps the picker in step while it's dragged.
+ */
+function hexInput(picker: HTMLInputElement, set: (hex: string) => void) {
+  const input = textInput(picker.value);
+  input.className = 'ed-hex';
+  input.spellcheck = false;
+  input.title = 'Hex color: copy it, or paste one in';
+  picker.addEventListener('input', () => (input.value = picker.value));
+  input.onfocus = () => input.select();
+  input.onchange = () => {
+    const hex = parseHex(input.value);
+    if (!hex) {
+      input.value = picker.value;
+      return;
+    }
+    input.value = picker.value = hex;
+    set(hex);
+  };
+  return input;
+}
+
+function parseHex(text: string) {
+  let h = text.trim().replace(/^#|^0x/i, '');
+  if (/^[0-9a-f]{3}$/i.test(h)) h = [...h].map((c) => c + c).join('');
+  return /^[0-9a-f]{6}$/i.test(h) ? '#' + h.toLowerCase() : null;
+}
+
+/** Look fields copied by Copy style (besides every color field): how it's drawn, not where it is or how it plays. */
+const STYLE_KEYS = ['shader', 'texture', 'drift', 'glow'];
+/** Last copied style (kept across selections; Paste applies the fields the target has). */
+let copiedStyle: { from: string; values: Record<string, unknown> } | null = null;
+
+function styleKeys(schema: JsonSchema) {
+  return Object.entries(schema.properties ?? {})
+    .filter(([key, prop]) => STYLE_KEYS.includes(key) || prop.anyOf?.some((s) => s.pattern?.startsWith('^#')))
+    .map(([key]) => key);
+}
+
+/** Copy style / Paste style: carry the colors and look (shader, texture, drift, glow) from one entity to another. */
+function styleButtons(el: HTMLElement, def: EntityT, schema: JsonSchema, cb: InspectorCallbacks, commit: (fn: () => void) => void) {
+  const keys = styleKeys(schema);
+  if (!keys.length) return;
+  const row = div('ed-field', '');
+  const copy = button('Copy style', `Copy ${keys.join(', ')}`);
+  const paste = button('Paste style', '');
+  const pastable = () => (copiedStyle ? keys.filter((k) => k in copiedStyle!.values) : []);
+  const refresh = () => {
+    const ks = pastable();
+    paste.disabled = !ks.length || copiedStyle?.from === def.id;
+    paste.title = copiedStyle ? `Paste ${ks.join(', ') || 'nothing (no shared fields)'} from ${copiedStyle.from}` : 'Copy a style first';
+  };
+  copy.onclick = () => {
+    const values: Record<string, unknown> = {};
+    for (const k of keys) values[k] = (def as Record<string, unknown>)[k];
+    copiedStyle = { from: def.id, values };
+    copy.textContent = 'Copied';
+    setTimeout(() => (copy.textContent = 'Copy style'), 900);
+    refresh();
+  };
+  paste.onclick = () => {
+    const patch: Record<string, unknown> = {};
+    for (const k of pastable()) patch[k] = copiedStyle!.values[k];
+    commit(() => cb.patch(def.id, patch));
+  };
+  refresh();
+  row.append(copy, paste);
+  el.append(row);
 }
 
 /**

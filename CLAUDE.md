@@ -196,6 +196,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   selects a range; a viewport click on a grouped entity selects its group first, a second click (into the selected
   group) the entity, Alt-click the entity directly; the group inspector's position (X/Y/Z of its bounds center) moves every member; the gizmo moves them together (Alt/Option-drag drops a copy instead: `gizmo.cloneDrag`; Duplicate /
   ⌘D copies next to the selection), Group (⌘G) puts them in a `group` (⇧⌘G ungroups a selected group).
+  Color fields have a hex box (paste or copy a hex); Copy style / Paste style (inspector) carry every color field plus
+  shader, texture, drift and glow from one entity to another (the fields the target has; one undo step).
   Unsaved zone edits are backed up to localStorage (`drafts.ts`, `ogj-editor-draft-v1:<zone>`) with a hash of the zone
   file they started from; on load a draft comes back only if the file is unchanged, else it's dropped. Save deletes
   it; toolbar Revert reloads dirty zones from their files.
