@@ -204,6 +204,7 @@ async function main() {
     const s = checkpoints.spawnPoint() ?? world.spawnPoint();
     player.teleport(s.position);
     rig.yaw = s.yaw;
+    rig.bodyOffset = 0; // facing the spawn's way
     companion.snap(player.position, rig.yaw);
   };
   respawn();
@@ -308,6 +309,8 @@ async function main() {
 
   // ---------- input ----------
   const keys = new Set<string>();
+  /** Keys that make the character face the camera's way (free look while none is held): move, jump, crouch, walk. */
+  const BODY_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'AltLeft', 'AltRight'];
   let scripted: Partial<Input> | null = null;
   addEventListener('keydown', (e) => {
     if (editor?.active || dialogue.active) return; // conversations own the keyboard (DialogueUI)
@@ -484,6 +487,9 @@ async function main() {
     playerMesh.geometry = player.crouched ? crouchGeo : standGeo;
     playerOutline.geometry = player.crouched ? crouchHull : standHull;
     playerMesh.position.set(ip.x, ip.y + (cap.c2.y + cap.radius) / 2, ip.z);
+    // Free look (camera.ts turnBody): the body follows the camera only while a move key is held or attacking
+    const engaged = !!scripted || firing || meleePress || BODY_KEYS.some((k) => keys.has(k));
+    rig.turnBody(lastFrameDt, engaged);
     aimDir.set(0, 0, -1).applyEuler(aimEuler.set(rig.pitch, rig.yaw, 0));
     heldGun.update(combat.stowed ? null : combat.current, aimDir);
 

@@ -30,6 +30,14 @@ export const cameraTuning = {
   /** How fast the spring arm lets back out after being pulled in (per second). Pulling in is instant. */
   armEaseOut: 5,
   sensitivity: 0.0022,
+  /**
+   * Free look: while the player isn't pressing anything (no move/jump/crouch/walk key, not attacking) the mouse orbits
+   * the camera around the character, who keeps facing where they were. Pressing something turns the body back to the
+   * camera's facing at bodyTurnRate (exponential, per second), and it follows the camera while anything is held.
+   */
+  bodyTurnRate: 14,
+  /** Seconds the body keeps following the camera after the last key is let go (a shot or melee turns it fully). */
+  bodyHold: 0.35,
   /** Mouse up looks down (settings). */
   invertY: false,
 };
@@ -46,6 +54,14 @@ export class ThirdPersonCamera {
   distance = 0;
   /** Solved shoulder offset to the left of the pivot (m); negative = camera to the right. */
   shoulder = 0;
+  /**
+   * The character's facing relative to the camera's (radians; bodyYaw = yaw + bodyOffset). Mouse look during free
+   * look moves only the camera (the offset takes it up); yaw changes from teleports and portals turn both.
+   */
+  bodyOffset = 0;
+  /** Free look is on (set per frame by turnBody): mouse look orbits the camera only. */
+  private freeLook = false;
+  private bodyHoldLeft = 0;
   /** Collision mask for the spring-arm probe (exclude enemies so they don't shove the camera). */
   mask = 0xffffffff;
   /** See-through portals: the camera arm can pass through one (the camera then sits on the far side). */
@@ -90,8 +106,29 @@ export class ThirdPersonCamera {
     this.crouchTarget = drop;
   }
 
+  /** Where the character faces (radians, same convention as yaw). */
+  get bodyYaw() {
+    return this.yaw + this.bodyOffset;
+  }
+
+  /**
+   * Per frame: `engaged` = the player is pressing a move/jump/crouch/walk key or attacking. Engaged (or within bodyHold
+   * s of it) the body turns to the camera's facing and follows it; otherwise mouse look orbits around the body.
+   */
+  turnBody(dt: number, engaged: boolean) {
+    if (engaged) this.bodyHoldLeft = cameraTuning.bodyHold;
+    else this.bodyHoldLeft = Math.max(0, this.bodyHoldLeft - dt);
+    this.freeLook = this.bodyHoldLeft <= 0;
+    if (this.freeLook) return;
+    // Shortest way round, then ease toward 0
+    const o = Math.atan2(Math.sin(this.bodyOffset), Math.cos(this.bodyOffset));
+    this.bodyOffset = Math.abs(o) < 1e-3 ? 0 : o * Math.exp(-cameraTuning.bodyTurnRate * dt);
+  }
+
   look(dx: number, dy: number) {
-    this.yaw -= dx * cameraTuning.sensitivity;
+    const turn = dx * cameraTuning.sensitivity;
+    this.yaw -= turn;
+    if (this.freeLook) this.bodyOffset += turn; // the body stays put
     this.pitch = THREE.MathUtils.clamp(this.pitch - (cameraTuning.invertY ? -dy : dy) * cameraTuning.sensitivity, -1.4, 1.2);
   }
 

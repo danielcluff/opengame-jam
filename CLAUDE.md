@@ -91,7 +91,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
 - `packages/game`: player movement (`pmove.ts`; the mover is Box3D's capsule, but footing works like a flat-bottomed
   cylinder: `footRing` rays hold you on a ledge's edge; `coyoteTime` 0.15 s to jump after walking off one; holding walk
   never steps off an edge, `walkEdgeGuard`; attacks hit an upright cylinder, `playerCylinderDistance`; the
-  body is a cylinder that dithers to 25% while the camera is inside it), pads, third-person camera, combat (`combat/`: Q3-style health/armor,
+  body is a cylinder that dithers to 25% while the camera is inside it), pads, third-person camera (free look: with no
+  move/jump/crouch/walk key held and not attacking, the mouse orbits the camera around the character; pressing one turns
+  the body to the camera's facing and it follows while held, `rig.bodyYaw` / `turnBody`, `cameraTuning.bodyTurnRate`), combat (`combat/`: Q3-style health/armor,
   9 weapons in `weapons.ts`, projectiles/splash/knockback, pickups, training dummies, placeholder VFX/HUD/SFX).
   Combat runs in the fixed tick; MCP `play_run_script` accepts `fire` and per-step `weapon`.
   The game starts unarmed (`START_LOADOUT` empty): stowed camera, no melee, and no vitals/weapon HUD (`body.unarmed`)
