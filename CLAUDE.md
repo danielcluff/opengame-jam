@@ -82,6 +82,17 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `warmupParticles` plays every effect once in the shader warm-up. No per-particle light pool (`light` renderers do
   nothing). The shared viewport depth texture is set to float (reversed depth; soft particles copy it). Library changes:
   commit and push in the submodule, then commit the new pointer here. `__sandbox.particles`.
+- Fracture (`packages/game/src/fracture/`, three-pinata): Voronoi fracturing runs in a worker (`worker.ts`) ahead of
+  time, never on the frame something breaks. `prefracture(key, geometry, opts)` caches a `FractureSet` (centered
+  fragments, cut faces = material group 1 in `sharedFractureCore()`, color in `userData.core`); `FractureSystem`
+  (`fracture` in main.ts, `tick` / `render` / `reset`) places pieces as dynamic Box3D hulls on `DEBRIS_CATEGORY`
+  (hull ≤ 48 points; slivers get a box: near-zero mass blows up the solver), fizzles them out (dither fade, shrink,
+  `fragment-fizzle` sparks) and drops them below `killY`. Enemies: each kind pre-fractures when its model loads
+  (2 variants × 5 and 7 pieces; extra islands are merged so a set has exactly that many). A killing hit ≥
+  `fractureTuning.overkill` (25) hp past 0 blows it apart at once; otherwise a corpse body drops (tall walkers topple)
+  and bursts after `corpseDelay` s. GC bowl: `bowlFractureProvider` (ZoneAssets) fractures a `bowlShell` with
+  `shatterOn` into 120 shards when its zone loads; the flag throws them out and pulls them into the abyss
+  (`bowlShatterTuning`). `__sandbox.fracture.state()`.
 - Speed effects (`packages/game/src/speedfx.ts` + engine `render/speedFx.ts`): ten sense-of-speed effects, each on its
   own switch, all scaled by one eased amount (`speedFxTuning.minSpeed`..`maxSpeed` horizontal m/s). Screen (one post
   node, weight uniforms, no variants): lines, blur (zoom toward the heading), chroma, vignette, glow, scan. World/camera:

@@ -382,6 +382,24 @@ function ditherFade(m: THREE.NodeMaterial) {
   m.alphaTest = 0.5;
 }
 
+let sharedCore: THREE.MeshBasicNodeMaterial | null = null;
+
+/**
+ * Cut faces of fractured pieces (three-pinata's inner material): unlit glow, color × brightness per mesh in
+ * `userData.core` (a THREE.Color; its own key, so the piece's outer material can still read `userData.tint`), with
+ * the same dithered `userData.fade` as the character materials so pieces fizzle out together.
+ */
+export function sharedFractureCore() {
+  if (!sharedCore) {
+    sharedCore = new THREE.MeshBasicNodeMaterial();
+    const core: N = uniform(new THREE.Color(1, 1, 1));
+    sharedCore.colorNode = core.onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.core as THREE.Color | undefined) ?? WHITE);
+    ditherFade(sharedCore);
+    sharedCore.userData.shared = true;
+  }
+  return sharedCore;
+}
+
 /**
  * Textured PBR material for imported (glTF) characters: keeps the model's own maps, adds the same per-object
  * dither fade (`userData.fade`) and hit/speech flash (`userData.flash`, brightens the emissive) as toonMaterial.

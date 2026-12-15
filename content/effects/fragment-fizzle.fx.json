@@ -1,0 +1,325 @@
+{
+  "format": "elate-particles",
+  "version": 1,
+  "name": "Fragment fizzle",
+  "emitters": [
+    {
+      "id": "flash",
+      "name": "flash",
+      "duration": 0.2,
+      "looping": false,
+      "startDelay": 0,
+      "maxParticles": 2,
+      "space": "world",
+      "spawn": [
+        {
+          "id": "spawn-burst",
+          "type": "spawn.burst",
+          "params": {
+            "time": 0,
+            "count": 1,
+            "cycles": 1,
+            "interval": 0.1,
+            "probability": 1
+          }
+        }
+      ],
+      "init": [
+        {
+          "id": "init-lifetime",
+          "type": "init.lifetime",
+          "params": {
+            "lifetime": {
+              "kind": "range",
+              "min": 0.16,
+              "max": 0.16
+            }
+          }
+        },
+        {
+          "id": "init-size",
+          "type": "init.size",
+          "params": {
+            "size": {
+              "kind": "range",
+              "min": 0.5,
+              "max": 0.5
+            }
+          }
+        },
+        {
+          "id": "init-color",
+          "type": "init.color",
+          "params": {
+            "color": {
+              "kind": "constant",
+              "color": "#e8fbff",
+              "intensity": 3
+            }
+          }
+        }
+      ],
+      "update": [],
+      "render": [
+        {
+          "id": "render-size-over-life",
+          "type": "render.sizeOverLife",
+          "params": {
+            "curve": {
+              "keys": [
+                {
+                  "t": 0,
+                  "v": 0.5
+                },
+                {
+                  "t": 0.3,
+                  "v": 1
+                },
+                {
+                  "t": 1,
+                  "v": 0.7
+                }
+              ],
+              "interp": "smooth"
+            }
+          }
+        },
+        {
+          "id": "render-color-over-life",
+          "type": "render.colorOverLife",
+          "params": {
+            "gradient": {
+              "colors": [
+                {
+                  "t": 0,
+                  "color": "#e8fbff"
+                },
+                {
+                  "t": 1,
+                  "color": "#5ee8ff"
+                }
+              ],
+              "alphas": [
+                {
+                  "t": 0,
+                  "a": 1
+                },
+                {
+                  "t": 1,
+                  "a": 0
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "renderers": [
+        {
+          "type": "sprite",
+          "id": "sprite",
+          "blend": "additive",
+          "shape": "glow",
+          "facing": "camera",
+          "softness": 1,
+          "depthFade": 0.15
+        }
+      ]
+    },
+    {
+      "id": "sparks",
+      "name": "sparks",
+      "duration": 0.5,
+      "looping": false,
+      "startDelay": 0,
+      "maxParticles": 16,
+      "space": "world",
+      "spawn": [
+        {
+          "id": "spawn-burst",
+          "type": "spawn.burst",
+          "params": {
+            "time": 0,
+            "count": 10,
+            "cycles": 1,
+            "interval": 0.1,
+            "probability": 1
+          }
+        }
+      ],
+      "init": [
+        {
+          "id": "init-lifetime",
+          "type": "init.lifetime",
+          "params": {
+            "lifetime": {
+              "kind": "range",
+              "min": 0.25,
+              "max": 0.6
+            }
+          }
+        },
+        {
+          "id": "init-shape",
+          "type": "init.shape",
+          "params": {
+            "shape": "sphere",
+            "radius": 0.25,
+            "thickness": 1,
+            "angle": 90,
+            "arc": 360,
+            "boxSize": [
+              1,
+              1,
+              1
+            ],
+            "length": 1,
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "speed": {
+              "kind": "range",
+              "min": 1.5,
+              "max": 4.5
+            },
+            "randomDirection": 0
+          }
+        },
+        {
+          "id": "init-size",
+          "type": "init.size",
+          "params": {
+            "size": {
+              "kind": "range",
+              "min": 0.02,
+              "max": 0.045
+            }
+          }
+        },
+        {
+          "id": "init-color",
+          "type": "init.color",
+          "params": {
+            "color": {
+              "kind": "randomGradient",
+              "gradient": {
+                "colors": [
+                  {
+                    "t": 0,
+                    "color": "#e8fbff"
+                  },
+                  {
+                    "t": 1,
+                    "color": "#5ee8ff"
+                  }
+                ],
+                "alphas": [
+                  {
+                    "t": 0,
+                    "a": 1
+                  }
+                ],
+                "intensity": 6
+              }
+            }
+          }
+        }
+      ],
+      "update": [
+        {
+          "id": "update-gravity",
+          "type": "update.gravity",
+          "params": {
+            "gravity": [
+              0,
+              -9.81,
+              0
+            ],
+            "scale": 1.2
+          }
+        },
+        {
+          "id": "update-drag",
+          "type": "update.drag",
+          "params": {
+            "drag": 2.5
+          }
+        }
+      ],
+      "render": [
+        {
+          "id": "render-size-over-life",
+          "type": "render.sizeOverLife",
+          "params": {
+            "curve": {
+              "keys": [
+                {
+                  "t": 0,
+                  "v": 1
+                },
+                {
+                  "t": 1,
+                  "v": 0.2
+                }
+              ],
+              "interp": "smooth"
+            }
+          }
+        },
+        {
+          "id": "render-color-over-life",
+          "type": "render.colorOverLife",
+          "params": {
+            "gradient": {
+              "colors": [
+                {
+                  "t": 0,
+                  "color": "#e8fbff"
+                },
+                {
+                  "t": 0.4,
+                  "color": "#5ee8ff"
+                },
+                {
+                  "t": 1,
+                  "color": "#3a2cff"
+                }
+              ],
+              "alphas": [
+                {
+                  "t": 0,
+                  "a": 1
+                },
+                {
+                  "t": 0.7,
+                  "a": 1
+                },
+                {
+                  "t": 1,
+                  "a": 0
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "renderers": [
+        {
+          "type": "sprite",
+          "id": "sprite",
+          "blend": "additive",
+          "shape": "spark",
+          "facing": "velocity",
+          "softness": 1,
+          "stretch": 0.035
+        }
+      ]
+    }
+  ]
+}

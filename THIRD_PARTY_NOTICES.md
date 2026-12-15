@@ -9,6 +9,7 @@ Dev-only tools (Vite, TypeScript, the MCP SDK, the Ink compiler used at build ti
 | [Box3D](https://github.com/erincatto/box3d) | git submodule | MIT | © 2026 Erin Catto | Physics (compiled to WebAssembly) |
 | [inkjs](https://github.com/y-lohse/inkjs) | 2.4.0 | MIT | © 2017 inkle Ltd. | Dialogue runtime (Ink stories) |
 | [Valibot](https://github.com/fabian-hiller/valibot) | 1.5.0 | MIT | © Fabian Hiller | Zone file validation |
+| [three-pinata](https://github.com/dgreenheck/three-pinata) (`@dgreenheck/three-pinata`) | 2.0.1 | MIT | © 2023 Daniel Greenheck | Voronoi fracturing: enemy death pieces, the shattering glass bowl |
 | [@opengamehq/sdk](https://www.npmjs.com/package/@opengamehq/sdk) | 0.5.1 | Apache-2.0 | © OpenGame | OpenGame platform: ready signal, host pause and mute |
 
 The full license texts are in each package (`node_modules/<package>/LICENSE`, `packages/box3d-wasm/box3d/LICENSE`).

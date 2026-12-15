@@ -97,6 +97,9 @@ importers:
 
   packages/game:
     dependencies:
+      '@dgreenheck/three-pinata':
+        specifier: 2.0.1
+        version: 2.0.1(three@0.184.0(patch_hash=ad40f4df27a4febcf82f46f604aecdb4bdfd28060c072eae86ebd7b2f73b3662))
       '@game/box3d-wasm':
         specifier: workspace:*
         version: link:../box3d-wasm
@@ -167,6 +170,11 @@ importers:
         version: 4.1.12(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(tsx@4.23.15))
 
 packages:
+
+  '@dgreenheck/three-pinata@2.0.1':
+    resolution: {integrity: sha512-1pQU68B5xguxvRryl6nxZBARDqOW+/lXf7Xpz8QZ87awadSpN85mDNChTEdA4fPfJYyrft+thHS6Ooe7E5rdFA==}
+    peerDependencies:
+      three: '>=0.158.0'
 
   '@dimforge/rapier3d-compat@0.12.0':
     resolution: {integrity: sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow==}
@@ -1329,6 +1337,10 @@ packages:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
+
+  '@dgreenheck/three-pinata@2.0.1(three@0.184.0(patch_hash=ad40f4df27a4febcf82f46f604aecdb4bdfd28060c072eae86ebd7b2f73b3662))':
+    dependencies:
+      three: 0.184.0(patch_hash=ad40f4df27a4febcf82f46f604aecdb4bdfd28060c072eae86ebd7b2f73b3662)
 
   '@dimforge/rapier3d-compat@0.12.0': {}
 

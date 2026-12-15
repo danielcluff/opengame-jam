@@ -1,0 +1,474 @@
+// Fractured pieces (three-pinata, https://github.com/dgreenheck/three-pinata): enemies that die blow apart into
+// a few Voronoi pieces, the Garbage Collector's glass bowl into many.
+//
+// Fracturing is far too slow for the frame something dies in (~40 ms for a 6k-triangle enemy, seconds for the
+// bowl), so it runs ahead of time in a worker (worker.ts): `prefracture` returns a cached FractureSet of
+// centered fragment geometries for a source geometry. `FractureSystem.shatter` then only places those pieces on
+// the source's current transform and gives each a dynamic Box3D hull (DEBRIS_CATEGORY: the player mover, camera
+// and drops ignore it). Pieces live for a while and fizzle out (dither fade, shrink, a spark), or are dropped
+// once they fall below `killY`. Corpses (`corpse`) fall as one body first and shatter after a delay.
+
+import * as THREE from 'three/webgpu';
+import { BodyType, type Physics } from '@game/box3d-wasm';
+import { setTint, sharedFractureCore } from '@game/engine';
+import type { ParticleWorld } from 'elate-particles/three';
+import type { FractureJob, FractureResult } from './types';
+import { BOSS_CATEGORY } from '../bosses/bosses';
+import { DEBRIS_CATEGORY, ENEMY_CATEGORY } from '../enemies/enemies';
+
+export const fractureTuning = {
+  /** A killing hit that takes an enemy this far below 0 hp blows it apart at once. */
+  overkill: 25,
+  /** Pieces for an overkill blast and for a corpse bursting. */
+  overkillPieces: 5,
+  corpsePieces: 7,
+  /** Fracture variants per enemy kind and piece count (picked at random). */
+  variants: 2,
+  /** Seconds a corpse lies there before it bursts. */
+  corpseDelay: 2,
+  /** Seconds pieces stay (±15%), then the last `fizzle` s they fade out. */
+  pieceLife: 4,
+  fizzle: 0.7,
+  /** Outward speed (m/s): overkill blast, corpse burst. */
+  blastSpeed: 9,
+  burstSpeed: 4.5,
+  /** Cut-face glow brightness (× the enemy color). */
+  coreGlow: 2.2,
+  /** Most pieces alive at once (oldest go first). */
+  maxPieces: 220,
+};
+
+export interface FragmentPiece {
+  geometry: THREE.BufferGeometry;
+  /** Where the centered geometry sits in the source geometry's space. */
+  center: THREE.Vector3;
+  /** Hull points (source-space size, around `center`). */
+  hull: Float32Array;
+  radius: number;
+  /** Half extents of its (centered) bounding box. */
+  half: THREE.Vector3;
+}
+export type FractureSet = FragmentPiece[];
+
+// ---------------------------------------------------------------------------------------------------------------
+// Worker client
+
+let worker: Worker | null = null;
+let nextJob = 1;
+const pending = new Map<number, (r: FractureResult) => void>();
+const cache = new Map<string, Promise<FractureSet>>();
+
+function run(job: Omit<FractureJob, 'id'>): Promise<FractureResult> {
+  if (!worker) {
+    worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: 'fracture' });
+    worker.onmessage = (ev: MessageEvent<FractureResult>) => {
+      pending.get(ev.data.id)?.(ev.data);
+      pending.delete(ev.data.id);
+    };
+  }
+  const id = nextJob++;
+  return new Promise((resolve) => {
+    pending.set(id, resolve);
+    worker!.postMessage({ ...job, id });
+  });
+}
+
+export interface PrefractureOptions {
+  count: number;
+  seed?: number;
+  /** Voronoi seeds (source space) instead of `count` random ones. */
+  seedPoints?: THREE.Vector3[];
+  approximate?: boolean;
+}
+
+/**
+ * Fracture `geometry` (position, normal, uv; any other attributes are ignored) in the worker, once per `key`.
+ * The geometry is copied right away, so the caller may change or free it afterwards.
+ */
+export function prefracture(key: string, geometry: THREE.BufferGeometry, o: PrefractureOptions): Promise<FractureSet> {
+  let p = cache.get(key);
+  if (p) return p;
+  const pos = geometry.getAttribute('position');
+  const count = pos.count;
+  const read = (name: string, size: number) => {
+    const a = geometry.getAttribute(name);
+    const out = new Float32Array(count * size);
+    if (a) for (let i = 0; i < count; i++) for (let k = 0; k < size; k++) out[i * size + k] = a.getComponent(i, k);
+    return out;
+  };
+  const index = geometry.getIndex();
+  const job: Omit<FractureJob, 'id'> = {
+    position: read('position', 3),
+    normal: read('normal', 3),
+    uv: read('uv', 2),
+    index: index ? Uint32Array.from(index.array as ArrayLike<number>) : null,
+    count: o.count,
+    seed: o.seed ?? 1,
+    seedPoints: o.seedPoints && Float32Array.from(o.seedPoints.flatMap((v) => [v.x, v.y, v.z])),
+    approximate: o.approximate ?? false,
+  };
+  p = run(job).then((r) => {
+    if (r.error) throw new Error(`fracture ${key}: ${r.error}`);
+    return r.fragments.map((f) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(f.position, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(f.normal, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(f.uv, 2));
+      if (f.index) g.setIndex(new THREE.BufferAttribute(f.index, 1));
+      for (const [start, n, m] of f.groups) g.addGroup(start, n, m);
+      g.computeBoundingSphere();
+      g.computeBoundingBox();
+      const half = g.boundingBox!.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+      // Hull: at most ~48 of its vertices (more can exceed Box3D's half-edge limit and fail)
+      const n = f.position.length / 3;
+      const stride = Math.max(1, Math.floor(n / 48));
+      const hull: number[] = [];
+      for (let i = 0; i < n; i += stride) hull.push(f.position[i * 3], f.position[i * 3 + 1], f.position[i * 3 + 2]);
+      g.userData.shared = true; // cached: reused by every shatter, never disposed
+      return { geometry: g, center: new THREE.Vector3(...f.center), hull: new Float32Array(hull), radius: g.boundingSphere!.radius, half };
+    });
+  });
+  p.catch((err) => {
+    cache.delete(key);
+    console.error('[fracture]', err);
+  });
+  cache.set(key, p);
+  return p;
+}
+
+/** A ready FractureSet for `key`, or null while it's still being made. */
+export function readySet(key: string): FractureSet | null {
+  return ready.get(key) ?? null;
+}
+const ready = new Map<string, FractureSet>();
+/** prefracture() that also makes the result available synchronously through readySet(). */
+export function prefractureReady(key: string, geometry: THREE.BufferGeometry, o: PrefractureOptions) {
+  const p = prefracture(key, geometry, o);
+  p.then((set) => ready.set(key, set), () => {});
+  return p;
+}
+
+/**
+ * Merge every mesh under `root` (its rest pose, in `root`'s space) into one position/normal/uv geometry:
+ * multi-part models fracture as one.
+ */
+export function mergedRestGeometry(root: THREE.Object3D): THREE.BufferGeometry {
+  root.updateWorldMatrix(true, true);
+  const toRoot = new THREE.Matrix4();
+  const inv = root.matrixWorld.clone().invert();
+  const pos: number[] = [], nrm: number[] = [], uv: number[] = [], idx: number[] = [];
+  const v = new THREE.Vector3();
+  const nm = new THREE.Matrix3();
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    const g = m.geometry;
+    const p = g.getAttribute('position');
+    const n = g.getAttribute('normal');
+    const t = g.getAttribute('uv');
+    toRoot.multiplyMatrices(inv, m.matrixWorld);
+    nm.getNormalMatrix(toRoot);
+    const base = pos.length / 3;
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(toRoot);
+      pos.push(v.x, v.y, v.z);
+      if (n) v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize();
+      else v.set(0, 1, 0);
+      nrm.push(v.x, v.y, v.z);
+      uv.push(t ? t.getX(i) : 0, t ? t.getY(i) : 0);
+    }
+    const index = g.getIndex();
+    if (index) for (let i = 0; i < index.count; i++) idx.push(base + index.getX(i));
+    else for (let i = 0; i < p.count; i++) idx.push(base + i);
+  });
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  out.setIndex(idx);
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Pieces in play
+
+export interface Pull {
+  center: THREE.Vector3;
+  outward: number;
+  depth: number;
+  accel: number;
+}
+
+export interface ShatterOptions {
+  /** Pieces fly away from here (default: the source's center). */
+  origin?: THREE.Vector3;
+  /** Outward speed (m/s), plus `up` upward and `velocity` inherited. */
+  speed?: number;
+  up?: number;
+  velocity?: THREE.Vector3;
+  /** Random spin (rad/s). */
+  spin?: number;
+  /** Seconds before they fizzle out (±15%). */
+  life?: number;
+  /** Seconds of fade at the end. */
+  fizzle?: number;
+  /** Removed at once below this height. */
+  killY?: number;
+  /**
+   * Extra acceleration (m/s², on top of gravity) into an abyss: toward a point `outward` m further out from
+   * `center` (horizontally) than the piece, at height `depth`.
+   */
+  pull?: Pull;
+  /** userData.tint for the outer material (glass and neon surfaces read it). */
+  tint?: number;
+  /** Pieces collide with each other (default true). */
+  selfCollide?: boolean;
+  density?: number;
+  /** Spark ('fragment-fizzle') when a piece fizzles out (default true). */
+  spark?: boolean;
+  /** Called once every piece of this shatter is gone. */
+  onGone?: () => void;
+}
+
+interface Piece {
+  body: number;
+  mesh: THREE.Mesh;
+  scale: number;
+  age: number;
+  life: number;
+  fizzle: number;
+  killY: number;
+  pull?: Pull;
+  mass: number;
+  spark: boolean;
+  group: { left: number; onGone?: () => void };
+}
+
+interface Corpse {
+  body: number;
+  holder: THREE.Group;
+  visual: THREE.Object3D;
+  age: number;
+  delay: number;
+  burst: () => void;
+  dispose: () => void;
+}
+
+export interface CorpseOptions {
+  /** The thing to drop (moved into a holder that follows the body; removed when it bursts). */
+  visual: THREE.Object3D;
+  /** Body center and half extents (world, m), its rotation, starting velocity. */
+  center: THREE.Vector3;
+  half: THREE.Vector3;
+  quat: THREE.Quaternion;
+  velocity: THREE.Vector3;
+  /** Starting spin (rad/s; default a small random tumble). */
+  spin?: THREE.Vector3;
+  delay?: number;
+  /** Shatter it (the visual's current pose is still in place). */
+  burst: () => void;
+  /** Free what the visual owns. */
+  dispose?: () => void;
+}
+
+/** What pieces collide with: the level and each other, not characters. (A function: enemies.ts imports this module.) */
+const pieceMask = () => (0xffffffff & ~ENEMY_CATEGORY & ~BOSS_CATEGORY) >>> 0;
+
+export class FractureSystem {
+  private pieces: Piece[] = [];
+  private corpses: Corpse[] = [];
+  private reader?: ReturnType<Physics['createTransformReader']>;
+  private readerDirty = false;
+  private readonly m = new THREE.Matrix4();
+  private readonly p = new THREE.Vector3();
+  private readonly q = new THREE.Quaternion();
+  private readonly s = new THREE.Vector3();
+  stats = { shattered: 0, corpsesDropped: 0, piecesMade: 0 };
+
+  constructor(
+    private physics: Physics,
+    private scene: THREE.Scene,
+    private particles?: ParticleWorld,
+  ) {}
+
+  get count() {
+    return this.pieces.length;
+  }
+
+  /**
+   * Break `set` out of `space` (an object whose local space is the set's source space, with its world matrix
+   * current): one piece per fragment, materials [outer, glowing cut faces in `coreColor`].
+   */
+  shatter(set: FractureSet, space: THREE.Object3D | THREE.Matrix4, outer: THREE.Material, coreColor: number, o: ShatterOptions = {}) {
+    const matrix = space instanceof THREE.Matrix4 ? space : space.matrixWorld;
+    matrix.decompose(this.p, this.q, this.s);
+    const scale = this.s.x;
+    const quat = this.q.clone();
+    const origin = o.origin ?? new THREE.Vector3().setFromMatrixPosition(matrix);
+    const core = new THREE.Color(coreColor).multiplyScalar(fractureTuning.coreGlow);
+    const material = [outer, sharedFractureCore()];
+    const group = { left: set.length, onGone: o.onGone };
+    const speed = o.speed ?? fractureTuning.burstSpeed;
+    const spin = o.spin ?? 8;
+    const life = o.life ?? fractureTuning.pieceLife;
+    const at = new THREE.Vector3();
+    const out = new THREE.Vector3();
+    const mask = pieceMask();
+    for (const f of set) {
+      at.copy(f.center).applyMatrix4(matrix);
+      const body = this.physics.createBody(BodyType.Dynamic, at, { x: quat.x, y: quat.y, z: quat.z, w: quat.w });
+      const shapeOpts = { density: o.density ?? 1, friction: 0.7, restitution: 0.15, category: DEBRIS_CATEGORY,
+        mask: o.selfCollide === false ? (mask & ~DEBRIS_CATEGORY) >>> 0 : mask };
+      // Hull, unless it's a sliver (near-zero mass and inertia make the solver blow up): then a box around it
+      const half = f.half.clone().multiplyScalar(scale);
+      const thin = Math.min(half.x, half.y, half.z) < 0.04;
+      const shape = thin ? -1 : this.physics.addHull(body, scale === 1 ? f.hull : f.hull.map((x) => x * scale), shapeOpts);
+      const mass = shape >= 0 ? this.physics.getMass(body) : 0;
+      if (shape >= 0 && !(mass > 1e-3 && Number.isFinite(mass))) this.physics.destroyShape(shape);
+      if (shape < 0 || !(mass > 1e-3 && Number.isFinite(mass))) {
+        this.physics.addBox(body, { x: Math.max(half.x, 0.05), y: Math.max(half.y, 0.05), z: Math.max(half.z, 0.05) }, shapeOpts);
+      }
+      out.subVectors(at, origin);
+      if (out.lengthSq() < 1e-6) out.set(Math.random() - 0.5, 0.5, Math.random() - 0.5);
+      out.normalize().multiplyScalar(speed * (0.7 + Math.random() * 0.6));
+      out.y += o.up ?? speed * 0.5;
+      if (o.velocity) out.add(o.velocity);
+      this.physics.setLinearVelocity(body, out);
+      this.physics.setAngularVelocity(body, { x: (Math.random() - 0.5) * spin, y: (Math.random() - 0.5) * spin, z: (Math.random() - 0.5) * spin });
+      const mesh = new THREE.Mesh(f.geometry, material);
+      mesh.userData.core = core;
+      if (o.tint !== undefined) setTint(mesh, o.tint);
+      mesh.position.copy(at);
+      mesh.quaternion.copy(quat);
+      mesh.scale.setScalar(scale);
+      this.scene.add(mesh);
+      this.pieces.push({
+        body, mesh, scale, age: 0, life: life * (0.85 + Math.random() * 0.3), fizzle: o.fizzle ?? fractureTuning.fizzle,
+        killY: o.killY ?? -Infinity, pull: o.pull, mass: o.pull ? this.physics.getMass(body) : 0, spark: o.spark ?? true, group,
+      });
+    }
+    this.stats.shattered++;
+    this.stats.piecesMade += set.length;
+    // Too many: the oldest go now
+    while (this.pieces.length > fractureTuning.maxPieces) this.removePiece(0, false);
+    this.readerDirty = true;
+  }
+
+  /** Drop `visual` as one body; after `delay` s it bursts (its `burst` shatters it) and the visual goes. */
+  corpse(o: CorpseOptions) {
+    const body = this.physics.createBody(BodyType.Dynamic, o.center, { x: o.quat.x, y: o.quat.y, z: o.quat.z, w: o.quat.w });
+    this.physics.addBox(body, { x: Math.max(0.05, o.half.x), y: Math.max(0.05, o.half.y), z: Math.max(0.05, o.half.z) },
+      { density: 1, friction: 0.8, restitution: 0.05, category: DEBRIS_CATEGORY, mask: (pieceMask() & ~DEBRIS_CATEGORY) >>> 0 });
+    this.physics.setLinearVelocity(body, o.velocity);
+    const spin = o.spin ?? new THREE.Vector3((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 3);
+    this.physics.setAngularVelocity(body, spin);
+    this.physics.setDamping(body, 0.1, 0.3);
+    const holder = new THREE.Group();
+    holder.position.copy(o.center);
+    holder.quaternion.copy(o.quat);
+    this.scene.add(holder);
+    holder.updateMatrixWorld(true);
+    holder.attach(o.visual); // keeps its world pose
+    this.corpses.push({ body, holder, visual: o.visual, age: 0, delay: o.delay ?? fractureTuning.corpseDelay, burst: o.burst, dispose: o.dispose ?? (() => {}) });
+    this.stats.corpsesDropped++;
+    this.readerDirty = true;
+  }
+
+  /** Fixed tick: ages, pulls, removals. */
+  tick(dt: number) {
+    for (let i = this.corpses.length - 1; i >= 0; i--) {
+      const c = this.corpses[i];
+      c.age += dt;
+      if (c.age < c.delay) continue;
+      this.syncCorpse(c);
+      c.holder.updateMatrixWorld(true);
+      c.burst();
+      this.removeCorpse(i);
+    }
+    for (let i = this.pieces.length - 1; i >= 0; i--) {
+      const p = this.pieces[i];
+      p.age += dt;
+      if (p.pull) {
+        const at = p.mesh.position;
+        const d = this.p.set(at.x - p.pull.center.x, 0, at.z - p.pull.center.z);
+        const flat = d.length();
+        if (flat > 1e-3) d.multiplyScalar(p.pull.outward / flat);
+        d.y = p.pull.depth - at.y;
+        const len = d.length();
+        if (len > 1e-3) {
+          d.multiplyScalar((p.pull.accel * p.mass * dt) / len);
+          this.physics.applyImpulse(p.body, d);
+        }
+      }
+      if (p.age >= p.life || p.mesh.position.y < p.killY) this.removePiece(i, p.age >= p.life);
+    }
+  }
+
+  /** Move meshes to their bodies; fade the ones near the end. */
+  render() {
+    if (this.readerDirty) {
+      this.reader?.dispose();
+      const handles = [...this.corpses.map((c) => c.body), ...this.pieces.map((p) => p.body)];
+      this.reader = handles.length ? this.physics.createTransformReader(handles) : undefined;
+      this.readerDirty = false;
+    }
+    if (!this.reader) return;
+    const xf = this.reader.read();
+    let k = 0;
+    for (const c of this.corpses) {
+      c.holder.position.set(xf[k], xf[k + 1], xf[k + 2]);
+      c.holder.quaternion.set(xf[k + 3], xf[k + 4], xf[k + 5], xf[k + 6]);
+      k += 7;
+    }
+    for (const p of this.pieces) {
+      p.mesh.position.set(xf[k], xf[k + 1], xf[k + 2]);
+      p.mesh.quaternion.set(xf[k + 3], xf[k + 4], xf[k + 5], xf[k + 6]);
+      k += 7;
+      const left = p.life - p.age;
+      const f = left < p.fizzle ? 1 - Math.max(0, left) / p.fizzle : 0;
+      p.mesh.userData.fade = f;
+      p.mesh.scale.setScalar(p.scale * (1 - f * 0.5));
+    }
+  }
+
+  /** Remove everything (player death, zone reload, editor). */
+  reset() {
+    while (this.corpses.length) this.removeCorpse(this.corpses.length - 1);
+    while (this.pieces.length) this.removePiece(this.pieces.length - 1, false);
+    this.reader?.dispose();
+    this.reader = undefined;
+    this.readerDirty = false;
+  }
+
+  state() {
+    return { pieces: this.pieces.length, corpses: this.corpses.length, cached: [...ready.keys()], ...this.stats };
+  }
+
+  private syncCorpse(c: Corpse) {
+    // The holder shows last frame's pose; read the body now so the burst starts where it lies
+    const xf = this.physics.createTransformReader([c.body]);
+    const t = xf.read();
+    c.holder.position.set(t[0], t[1], t[2]);
+    c.holder.quaternion.set(t[3], t[4], t[5], t[6]);
+    xf.dispose();
+  }
+
+  private removeCorpse(i: number) {
+    const c = this.corpses[i];
+    this.physics.destroyBody(c.body);
+    c.holder.removeFromParent();
+    c.dispose();
+    this.corpses.splice(i, 1);
+    this.readerDirty = true;
+  }
+
+  private removePiece(i: number, spark: boolean) {
+    const p = this.pieces[i];
+    if (spark && p.spark && this.particles) this.particles.spawn('fragment-fizzle', { position: p.mesh.position, scale: Math.min(2, 0.6 + p.scale * 0.4) });
+    this.physics.destroyBody(p.body);
+    p.mesh.removeFromParent(); // geometry is the cached set's, materials are shared: never disposed
+    this.pieces.splice(i, 1);
+    if (--p.group.left === 0) p.group.onGone?.();
+    this.readerDirty = true;
+  }
+}

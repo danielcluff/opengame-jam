@@ -9,6 +9,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@dgreenheck/three-pinata": "2.0.1",
     "@game/box3d-wasm": "workspace:*",
     "@game/engine": "workspace:*",
     "elate-particles": "workspace:*",

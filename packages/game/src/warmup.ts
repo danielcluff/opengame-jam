@@ -24,6 +24,7 @@ import {
   setTint,
   sharedGlassSurface,
   sharedGlowSurface,
+  sharedFractureCore,
   hazeSurface,
   setSun,
   sunMaterial,
@@ -111,6 +112,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
     for (const skate of [false, true]) add(setTint(new THREE.Mesh(curve.render, sharedGlassSurface({ skate, texture })), 0xffffff));
   }
   add(setGlow(new THREE.Mesh(curve.rails, sharedGlowSurface()), 0xffffff, 2));
+  add(new THREE.Mesh(box, sharedFractureCore())); // cut faces of fractured pieces (enemy deaths, the GC bowl)
   // Ramp boost strips (additive, own vertex layout: position + boostEdge)
   const boostRamp = parseEntity({ id: 'w', type: 'surfRamp', position: [0, 0, 0], points: [{ p: [0, 0, 0] }, { p: [0, 0, -4] }] });
   const boostDef = parseEntity({ id: 'wb', type: 'rampBoost', ramp: 'w', from: 0, to: 4 });

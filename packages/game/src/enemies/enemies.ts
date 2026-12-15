@@ -13,7 +13,7 @@ import * as THREE from 'three/webgpu';
 import { assets, warmModel, type AssetProvider } from '../assets';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { BodyType, type Physics } from '@game/box3d-wasm';
-import { SENTINEL_GUNMETAL, checkEnemyProfiles, colorNumber, supportsEnemySkin, type EnemyProfile, eulerQuat, pbrCharacterMaterial } from '@game/engine';
+import { SENTINEL_GUNMETAL, checkEnemyProfiles, colorNumber, supportsEnemySkin, type EnemyProfile, eulerQuat, pbrCharacterMaterial, sharedFractureCore } from '@game/engine';
 import droneModelUrl from '../../../../art/characters/enemy-sentinel-game.glb?url';
 import crimsonModelUrl from '../../../../art/characters/crimson-sentinel-game.glb?url';
 import spiderModelUrl from '../../../../art/characters/crimson-sentinel-spider-game.glb?url';
@@ -24,6 +24,7 @@ import { instanceBody, objectBody, type PortalBody } from '../doorways';
 import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
 import { playerCylinderDistance, type Player } from '../pmove';
 import { KNOCKBACK_PER_DAMAGE, WEAPONS, type ProjectileDef } from '../combat/weapons';
+import { fractureTuning, mergedRestGeometry, prefractureReady, readySet, type FractureSet, type FractureSystem } from '../fracture/fracture';
 
 /** Collision category bit for enemies (exclude it from the player mover / camera masks). */
 export const ENEMY_CATEGORY = 0x4;
@@ -338,6 +339,8 @@ function mulberry32(seed: number) {
 
 export class EnemySystem {
   readonly enemies = new Map<string, Enemy>();
+  /** Death pieces (set by the game; without it enemies just vanish). */
+  fracture?: FractureSystem;
   /** See-through portals enemies and their bolts pass through. */
   portals?: PortalIndex;
   /** Counters for tests and tuning. */
@@ -392,6 +395,7 @@ export class EnemySystem {
     }
     this.meshes = meshes;
     combat.addTargets(this.provider());
+    for (const k of ALL_KINDS) if (!MODELS[k].url) this.prefractureKind(k); // the rest fracture once their models load
   }
 
   private addBodySphere(kind: EnemyKind, body: number) {
@@ -563,6 +567,7 @@ export class EnemySystem {
       this.templates.set(kind, { scene: gltf.scene, clips: gltf.animations, scale: def.scale ?? 1, center, minY: box.min.y, yaw: def.yaw });
     }
     this.modelReady.add(kind);
+    this.prefractureKind(kind);
   }
 
   /** Clone the template for `e` (a rigged kind whose model has loaded). */
@@ -685,8 +690,9 @@ export class EnemySystem {
     if (e.spawner) this.spawners.get(e.spawner)?.alive.delete(id);
   }
 
-  private kill(e: Enemy, byPlayer: boolean) {
+  private kill(e: Enemy, byPlayer: boolean, overkill = 0) {
     this.combat.vfx.burst(e.pos, flies(e.kind) ? 1.6 : 1.2, tuningOf(e.kind).color, 0.25);
+    this.breakUp(e, overkill);
     if (byPlayer) {
       this.stats.killed++;
       const roll = this.rng();
@@ -701,6 +707,114 @@ export class EnemySystem {
       }
     }
     this.remove(e.id);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Death: pieces (fracture/fracture.ts)
+
+  private fractureKey(kind: EnemyKind, pieces: number, variant: number) {
+    return `enemy:${kind}:${pieces}:${variant}:${this.modelReady.has(kind) ? 'model' : 'placeholder'}`;
+  }
+
+  /** Fracture a kind's model (or placeholder) in the background, ready for its deaths. */
+  private prefractureKind(kind: EnemyKind) {
+    const t = this.templates.get(kind);
+    const geometry = t ? mergedRestGeometry(t.scene) : this.meshes[kind].geometry;
+    const jobs: Promise<unknown>[] = [];
+    for (const pieces of new Set([fractureTuning.overkillPieces, fractureTuning.corpsePieces]))
+      for (let v = 0; v < fractureTuning.variants; v++)
+        jobs.push(prefractureReady(this.fractureKey(kind, pieces, v), geometry, { count: pieces, seed: 1 + v * 7919 + pieces * 31 }));
+    if (t) geometry.dispose(); // (copied for the worker)
+    if (!MODELS[kind].url) return; // placeholders: plain basic materials, nothing to warm
+    // Compile what a death draws (its material on a plain mesh: a piece with cut faces, a flier's corpse) in the background
+    void jobs[0].then(async (set) => {
+      const material = (t ? this.skins.get(kind)?.material ?? this.templateMaterial(kind) : this.meshes[kind].material) as THREE.Material;
+      const probe = new THREE.Group();
+      const pieces = set as FractureSet;
+      if (pieces[0]) probe.add(new THREE.Mesh(pieces[0].geometry, [material, sharedFractureCore()]));
+      if (!t) probe.add(new THREE.Mesh(this.meshes[kind].geometry, material));
+      await warmModel(probe); // nothing disposed: shared geometry and materials
+    }, () => {});
+  }
+
+  /** The material a rigged kind's template meshes share. */
+  private templateMaterial(kind: EnemyKind) {
+    let material: THREE.Material | undefined;
+    this.templates.get(kind)?.scene.traverse((o) => { if (!material && (o as THREE.Mesh).isMesh) material = (o as THREE.Mesh).material as THREE.Material; });
+    return material!;
+  }
+
+  private fractureSet(kind: EnemyKind, pieces: number) {
+    const first = Math.floor(this.rng() * fractureTuning.variants);
+    for (let i = 0; i < fractureTuning.variants; i++) {
+      const set = readySet(this.fractureKey(kind, pieces, (first + i) % fractureTuning.variants));
+      if (set) return set;
+    }
+    return null;
+  }
+
+  /**
+   * A killing hit `overkill` hp past 0: at least fractureTuning.overkill blows it apart at once; otherwise its
+   * body drops (a corpse, fracture.ts) and bursts a couple of seconds later. Called before remove(): a corpse
+   * takes over a rigged enemy's model.
+   */
+  private breakUp(e: Enemy, overkill: number) {
+    const fx = this.fracture;
+    if (!fx) return;
+    const kind = e.kind;
+    const color = tuningOf(kind).color;
+    const rig = this.rigs.get(e.id);
+    // Pieces use the kind's shared material (a per-enemy skin override would compile a new pipeline mid-fight)
+    const material = rig
+      ? (this.skins.get(kind)?.material ?? this.templateMaterial(kind))
+      : (this.meshes[kind].material as THREE.Material);
+    // `space`: an object whose local space is the fracture set's source space
+    let space: THREE.Object3D;
+    let visual: THREE.Object3D;
+    if (rig) {
+      for (const m of rig.meshes) m.userData.flash = 0;
+      visual = rig.root;
+      space = rig.holder.children[0];
+    } else {
+      const mesh = new THREE.Mesh(this.meshes[kind].geometry, material);
+      const slot = this.slotOf.get(e.id);
+      if (slot !== undefined) this.meshes[kind].getMatrixAt(slot, mesh.matrix);
+      else mesh.matrix.compose(e.pos, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, e.yaw + DRONE_MODEL_YAW, 0)), new THREE.Vector3(1, 1, 1));
+      mesh.matrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
+      visual = space = mesh;
+    }
+    visual.updateMatrixWorld(true);
+    const away = e.pos.clone().sub(this.player.position).setY(0);
+    const origin = e.pos.clone().addScaledVector(away.lengthSq() > 1e-6 ? away.normalize() : away, -0.8);
+    if (overkill >= fractureTuning.overkill) {
+      const set = this.fractureSet(kind, fractureTuning.overkillPieces);
+      if (set) fx.shatter(set, space.matrixWorld, material, color, { origin, speed: fractureTuning.blastSpeed, velocity: e.vel.clone().multiplyScalar(0.5) });
+      return; // remove() takes the rig away as usual
+    }
+    if (rig) this.rigs.delete(e.id); // the corpse owns it now
+    const box = new THREE.Box3().setFromObject(visual);
+    const center = box.getCenter(new THREE.Vector3());
+    const half = box.getSize(new THREE.Vector3()).multiply(new THREE.Vector3(0.4, 0.5, 0.4));
+    // Tall bodies (walkers) topple away from the player instead of dying on their feet
+    const tall = half.y > Math.max(half.x, half.z) * 0.8;
+    const fall = away.lengthSq() > 1e-6 ? away.clone().normalize() : new THREE.Vector3(0, 0, -1);
+    const spin = tall ? new THREE.Vector3(fall.z, 0, -fall.x).multiplyScalar(3) : undefined;
+    fx.corpse({
+      visual, center, half, quat: new THREE.Quaternion(), spin,
+      velocity: e.vel.clone().multiplyScalar(0.6).add(new THREE.Vector3(0, 1.5, 0)),
+      burst: () => {
+        const set = this.fractureSet(kind, fractureTuning.corpsePieces);
+        const at = new THREE.Vector3().setFromMatrixPosition(space.matrixWorld);
+        this.combat.vfx.burst(at, flies(kind) ? 1.4 : 1, color, 0.2);
+        this.combat.sfx.play('explode', at);
+        if (set) fx.shatter(set, space.matrixWorld, material, color, { origin: at.clone().setY(at.y - 0.5), speed: fractureTuning.burstSpeed });
+      },
+      dispose: () => {
+        if (!rig) return;
+        rig.mixer.stopAllAction();
+        rig.overrideMaterial?.dispose();
+      },
+    });
   }
 
   private updateSpawners() {
@@ -1327,6 +1441,7 @@ export class EnemySystem {
         const saved = absorbedDamage(amount, e.armor);
         e.armor -= saved;
         const damage = Math.min(amount - saved, e.hp);
+        const overkill = amount - saved - e.hp; // how far below 0 this hit alone would take it
         e.hp -= damage;
         const dealt = saved + damage;
         e.flash = 0.08;
@@ -1335,7 +1450,7 @@ export class EnemySystem {
           if (flies(e.kind) && !e.frozen) e.heat = Math.min(enemyTuning.drone.dodgeHeatMax, e.heat + enemyTuning.drone.dodgeHeat);
           return { dealt, killed: false };
         }
-        this.kill(e, true);
+        this.kill(e, true, overkill);
         return { dealt, killed: true };
       },
     };

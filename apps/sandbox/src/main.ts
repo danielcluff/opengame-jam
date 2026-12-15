@@ -7,7 +7,7 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, Checkpoints, Flags, shatterBowls, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
 import type { Editor } from '@game/editor';
 import { og } from '@opengamehq/sdk';
@@ -174,6 +174,7 @@ async function main() {
     respawn();
     combat.respawn();
     enemies.reset(); // fresh waves after a death
+    fracture.reset();
     bosses.reset(); // and a fresh boss fight
     props.reset(); // broken crates come back, spawned boxes go
     barks.respawned();
@@ -238,6 +239,9 @@ async function main() {
   combat.respawn();
   combat.onPlayerDeath = (reason) => die(reason);
   const enemies = new EnemySystem(physics, world, player, combat, scene);
+  // Death pieces (three-pinata, fracture/fracture.ts): enemies blow apart, the GC bowl shatters
+  const fracture = new FractureSystem(physics, scene, particles);
+  enemies.fracture = fracture;
   combat.portals = portals;
   enemies.portals = portals;
   const defaultsResponse = await fetch('enemies.json', { cache: 'no-store' });
@@ -432,6 +436,7 @@ async function main() {
     if (input.fire || input.melee) companion.noteAttack(); // it keeps out of the view while you fight
     if (live) tutorial.tick(TICK, input, player, combat, document.pointerLockElement === canvas);
     enemies.tick(TICK);
+    fracture.tick(TICK);
     bosses.tick(TICK);
     dialogue.tick(TICK);
     if (storyOn) triggers.tick();
@@ -477,6 +482,7 @@ async function main() {
     }
     world.syncDynamics(simulationSeconds);
     props.render();
+    fracture.render();
     const a = acc / TICK;
     const ip = {
       x: player.prevPosition.x + (player.position.x - player.prevPosition.x) * a,
@@ -676,7 +682,7 @@ async function main() {
   doors.flags = flags;
   const movers = new MoverSystem(world, physics, (f) => flags.has(f), NO_ENEMIES); // moving platforms / triggered geometry
   doors.movers = movers;
-  flags.onSet = (flag, value) => { if (value) shatterBowls(world, combat, flag); };
+  flags.onSet = (flag, value) => { if (value) shatterBowls(world, combat, flag, fracture); };
   flags.load(progress.loaded);
   const difficultyParam = params.get('difficulty');
   if (difficultyParam === 'normal' || difficultyParam === 'hard') flags.setDifficulty(difficultyParam);
@@ -742,6 +748,7 @@ async function main() {
     editor?.attachZone(zone(), true);
     editor?.zonesChanged();
     enemies.reset();
+    fracture.reset();
     bosses.reset();
     combat.clearDrops();
   }
@@ -872,7 +879,7 @@ async function main() {
   // Models stream with their zones (assets.ts): the start zone's load now, its neighbours' in the background, the
   // rest when their zones load. New ones compile their shaders in the background before they show.
   setModelWarmer(makeWarmer({ renderer, scene, camera: () => camera, targets: () => [post.sceneTarget, backdropTarget] }));
-  const zoneAssets = new ZoneAssets(world, assets, [enemies.assetProvider, bosses.assetProvider]);
+  const zoneAssets = new ZoneAssets(world, assets, [enemies.assetProvider, bosses.assetProvider, bowlFractureProvider]);
   loadingStep('loading models');
   await Promise.all([
     menuScene?.load().catch((err) => console.error('[menu] character failed to load', err)),
@@ -1075,6 +1082,7 @@ async function main() {
     if (next.id === zone().id) editor?.attachZone(zone(), true);
     editor?.zonesChanged();
     enemies.reset();
+    fracture.reset();
     bosses.reset();
     if (next.id === world.current?.id) respawn();
     return true;
@@ -1348,6 +1356,8 @@ async function main() {
       enemies,
       bosses,
       props,
+      fracture,
+      fractureTuning,
       dialogue,
       companion,
       companionTuning,

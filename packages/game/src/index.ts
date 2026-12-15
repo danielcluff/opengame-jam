@@ -26,3 +26,4 @@ export * from './assets';
 export * from './settings';
 export * from './menu/menu';
 export * from './menu/scene';
+export * from './fracture/fracture';
