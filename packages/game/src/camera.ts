@@ -55,6 +55,8 @@ export class ThirdPersonCamera {
    * at the player through it: render that view's zone and sky.
    */
   through: PortalLink | null = null;
+  /** Extra arm length (m) on top of the solved framing: the speed dolly (speedfx.ts) pulls the camera back with it. */
+  dolly = 0;
   /** Weapon stowed: frame the character in the screen center, camera directly behind. */
   centered = false;
   /** Current horizontal framing (eases toward frameX, or 0 when centered). */
@@ -107,7 +109,7 @@ export class ThirdPersonCamera {
     this.frame += (goal - this.frame) * Math.min(1, dt * t.frameEase);
     this.feetNdc += ((this.centered ? t.stowedFeetY : t.feetY) - this.feetNdc) * Math.min(1, dt * t.frameEase);
     // Feet are pivotHeight below the camera at depth d: feetY = -pivotHeight / (d * tanHalf).
-    const d = t.pivotHeight / (-this.feetNdc * tanHalf);
+    const d = t.pivotHeight / (-this.feetNdc * tanHalf) + this.dolly;
     this.crouchOffset += (this.crouchTarget - this.crouchOffset) * Math.min(1, dt * 12);
     // Character at depth d projects to `frame` when shifted by frame * half-width at that depth.
     const s = this.frame * d * tanHalf * (cam.aspect > 0 && Number.isFinite(cam.aspect) ? cam.aspect : 1);

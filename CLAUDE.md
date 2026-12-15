@@ -82,6 +82,12 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `warmupParticles` plays every effect once in the shader warm-up. No per-particle light pool (`light` renderers do
   nothing). The shared viewport depth texture is set to float (reversed depth; soft particles copy it). Library changes:
   commit and push in the submodule, then commit the new pointer here. `__sandbox.particles`.
+- Speed effects (`packages/game/src/speedfx.ts` + engine `render/speedFx.ts`): ten sense-of-speed effects, each on its
+  own switch, all scaled by one eased amount (`speedFxTuning.minSpeed`..`maxSpeed` horizontal m/s). Screen (one post
+  node, weight uniforms, no variants): lines, blur (zoom toward the heading), chroma, vignette, glow, scan. World/camera:
+  motes (air streaks), ghosts (afterimages), shake, dolly (`rig.dolly`). All off unless chosen: `?speedfx=all|none|a,b`
+  shows a toggle panel (Alt+1..0, a `preview` slider forces the amount), saved in localStorage `ogj-speedfx-v1`;
+  MCP `tuning_set { speedFx: { lines: true, strength: 1, force: 1 } }`; `__sandbox.speedFx`.
 - `packages/game`: player movement (`pmove.ts`; the mover is Box3D's capsule, but footing works like a flat-bottomed
   cylinder: `footRing` rays hold you on a ledge's edge; `coyoteTime` 0.15 s to jump after walking off one; holding walk
   never steps off an edge, `walkEdgeGuard`; attacks hit an upright cylinder, `playerCylinderDistance`; the

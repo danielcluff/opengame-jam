@@ -18,6 +18,7 @@ export * from './companion';
 export * from './progress';
 export * from './warmup';
 export * from './particles';
+export * from './speedfx';
 export * from './dialogue';
 export * from './tutorial';
 export * from './doorways';

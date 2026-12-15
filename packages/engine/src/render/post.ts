@@ -10,6 +10,7 @@ import { pass, renderOutput } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { smaa } from 'three/addons/tsl/display/SMAANode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
+import { speedOverlay } from './speedFx';
 
 export type Antialias = 'smaa' | 'fxaa' | 'off';
 
@@ -46,7 +47,7 @@ export class PostFx {
     (this.scenePass as { updateBeforeType: string }).updateBeforeType = 'render';
     (this.bloomNode as unknown as { updateBeforeType: string }).updateBeforeType = 'render';
     this.pipeline = new THREE.RenderPipeline(renderer);
-    const lit = color.add(this.bloomNode);
+    const lit = speedOverlay(color, this.bloomNode); // color + bloom, with the speed overlays (render/speedFx.ts)
     if (antialias === 'smaa') this.pipeline.outputNode = smaa(lit);
     else if (antialias === 'fxaa') {
       this.pipeline.outputColorTransform = false; // FXAA wants display colors: tone map + sRGB first

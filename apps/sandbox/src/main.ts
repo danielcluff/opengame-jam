@@ -8,6 +8,7 @@ import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
 import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, Checkpoints, Flags, shatterBowls, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
 import type { Editor } from '@game/editor';
 import { og } from '@opengamehq/sdk';
 
@@ -284,6 +285,12 @@ async function main() {
   const playerOutline = outlineMesh(standHull, 0.03);
   playerMesh.add(playerOutline);
   scene.add(playerMesh);
+  // Sense-of-speed overlays (speedfx.ts): ?speedfx=all|none|lines,blur,... picks them and shows the toggle panel
+  const speedFx = new SpeedFx(standGeo);
+  scene.add(speedFx.group);
+  const speedFxParam = params.get('speedfx');
+  speedFx.load(speedFxParam);
+  if (speedFxParam !== null) speedFx.panel();
   // The gun in hand (models load with the companion, before the warm-up); bolts leave its barrel tip
   const heldGun = new HeldGun();
   playerMesh.add(heldGun.object);
@@ -462,6 +469,7 @@ async function main() {
       for (const z of world.zones.values()) z.root.visible = true;
       setBackdropOn(false); // the editor sees backdrop zones where they are
       aimFarSuns(null, world.zones.values()); // and suns at their real size
+      speedFx.idle(); // no speed effects in the editor view
       post.render(editor.camera);
       return;
     }
@@ -482,6 +490,7 @@ async function main() {
 
     portals.refresh();
     rig.update(ip, player.horizontalSpeed);
+    speedFx.update(lastFrameDt, camera, rig, player.velocity, player.horizontalSpeed, playerMesh);
     // The zone the camera is looking from: across a portal while the arm reaches through one
     const viewZone = (rig.through ? world.zones.get(rig.through.exitZone) : null) ?? world.current;
     applyAmbient(viewZone);
@@ -1261,8 +1270,8 @@ async function main() {
         return combatState();
       })
       .on('play.run_script', runScript)
-      .on('tuning.get', () => ({ movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, enemySkinColors: { ...enemySkinColors }, conversation: { ...convCameraTuning }, sfx: { ...sfxTuning }, ...lookState() }))
-      .on('tuning.set', ({ movement, camera: cam, post: postSet, look, companion: comp, enemySkinColors: skins, conversation, sfx }) => {
+      .on('tuning.get', () => ({ speedFx: speedFx.state(), movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, enemySkinColors: { ...enemySkinColors }, conversation: { ...convCameraTuning }, sfx: { ...sfxTuning }, ...lookState() }))
+      .on('tuning.set', ({ movement, camera: cam, post: postSet, look, companion: comp, enemySkinColors: skins, conversation, sfx, speedFx: speedSet }) => {
         for (const [kind, color] of Object.entries(skins ?? {})) {
           if (!Object.hasOwn(enemySkinColors, kind) || typeof color !== 'number' || !Number.isInteger(color) || color < 0 || color > 0xffffff)
             throw new Error(`Invalid sentinel skin color for "${kind}"`);
@@ -1273,6 +1282,12 @@ async function main() {
             if (!(k in group)) throw new Error(`Unknown tuning "${k}"`);
             (group as Record<string, number>)[k] = Number(v);
           }
+        for (const [k, v] of Object.entries(speedSet ?? {})) {
+          if ((SPEED_FX as readonly string[]).includes(k)) speedFx.set(k as SpeedFxKind, Boolean(v));
+          else if (k === 'force') speedFx.force = v === null || v === false ? null : Number(v);
+          else if (k in speedFxTuning) (speedFxTuning as Record<string, number>)[k] = Number(v);
+          else throw new Error(`Unknown speedFx tuning "${k}"`);
+        }
         for (const [k, v] of Object.entries(postSet ?? {})) {
           if (k === 'enabled') post.enabled = Boolean(v);
           else if (k in postTuning) (postTuning as Record<string, number>)[k] = Number(v);
@@ -1291,7 +1306,7 @@ async function main() {
           (cameraTuning as Record<string, number | boolean>)[k] = typeof cameraTuning[k as keyof typeof cameraTuning] === 'boolean' ? Boolean(v) : Number(v);
         }
         if (movement?.gravity !== undefined) physics.setGravity({ x: 0, y: -tuning.gravity, z: 0 });
-        return { movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, enemySkinColors: { ...enemySkinColors }, conversation: { ...convCameraTuning }, sfx: { ...sfxTuning }, ...lookState() };
+        return { speedFx: speedFx.state(), movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, enemySkinColors: { ...enemySkinColors }, conversation: { ...convCameraTuning }, sfx: { ...sfxTuning }, ...lookState() };
       })
       .on('screenshot', ({ maxWidth, quality }) => screenshot(maxWidth, quality))
       .on('editor.state', () => editor!.state())
@@ -1338,6 +1353,7 @@ async function main() {
       triggers,
       post,
       postTuning,
+      speedFx,
       neonLook,
       setScripted: (i: Partial<Input> | null) => (scripted = i),
       throwBox,
