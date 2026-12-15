@@ -43,6 +43,7 @@ export const SETTING_RANGES = {
 const KEY = 'ogj-settings-v1';
 const BASE_SENSITIVITY = cameraTuning.sensitivity;
 const BASE_FOV = cameraTuning.baseFov;
+const OLD_DEFAULT_FOV = 75;
 /** Volume 100 = this sound-effect gain (50 = the old default). */
 const FULL_VOLUME = 0.5;
 
@@ -58,6 +59,8 @@ export function loadSettings(): Settings {
         const r = SETTING_RANGES[k];
         if (typeof v === 'number' && Number.isFinite(v)) s[k] = Math.min(r.max, Math.max(r.min, v));
       }
+      // Saved before the default became 65 (no `fovRev`): 75 was the old default, not a choice
+      if (!(raw as { fovRev?: number }).fovRev && raw.fov === OLD_DEFAULT_FOV) s.fov = BASE_FOV;
       if (typeof raw.invertY === 'boolean') s.invertY = raw.invertY;
       if (typeof raw.forwardSurf === 'boolean') s.forwardSurf = raw.forwardSurf;
       if (typeof raw.hideHud === 'boolean') s.hideHud = raw.hideHud;
@@ -71,7 +74,7 @@ export function loadSettings(): Settings {
 
 export function saveSettings(s: Settings) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    localStorage.setItem(KEY, JSON.stringify({ ...s, fovRev: 2 }));
   } catch {
     /* storage blocked */
   }

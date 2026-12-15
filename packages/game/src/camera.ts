@@ -19,7 +19,8 @@ export const cameraTuning = {
   frameX: -0.14,
   /** Feet position in NDC y when the weapon is stowed (camera pulls back to show more of the character). */
   stowedFeetY: -0.7,
-  baseFov: 75,
+  /** Vertical FOV degrees at rest (65 ≈ 98° across at 16:9; 75 stretched the screen edges). */
+  baseFov: 65,
   /** Vertical FOV degrees added per m/s of horizontal speed, up to maxSpeedFov m/s. */
   speedFov: 0.35,
   maxSpeedFov: 40,
