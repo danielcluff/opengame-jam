@@ -113,9 +113,12 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   (`weapons` in the save). Dev gives every weapon on `/editor` or with `?zone=` (`devAllWeapons`, not saved;
   `?loadout=start` / `?loadout=all` override).
   Held gun (`combat/held-gun.ts`, `HeldGun`): weapon models at the right shoulder, aimed with the camera, child of the
-  player mesh; shots leave the barrel tip (`combat.gunMuzzle`, shoulder if a wall is in between). Only the Disintegrator
-  has one: `art/weapons/amber-prism-game.glb`, re-export with `art/weapons/export-amber-prism.py` (Blender, from
-  "Amber Prism/Amber Prism - Faceted.blend"). The Disintegrator fires fast projectile bolts (`look: 'bolt'`, 120 m/s)
+  player mesh; shots leave the barrel tip (`combat.gunMuzzle`, shoulder if a wall is in between). Models per weapon in
+  `GUN_MODELS` (url, grip, tip, file length, game length; barrel along -X in the file). Disintegrator:
+  `art/weapons/amber-prism-game.glb`, re-export with `art/weapons/export-amber-prism.py` (Blender, from
+  "Amber Prism/Amber Prism - Faceted.blend"). Brute Force: `art/weapons/brute-force-game.glb`, re-export with
+  `art/weapons/export-brute-force.py` (Blender, from the Tripo generation in `art/weapons/generated/`; prints the tip;
+  glow map = the texture's saturated amber). Concept sheets: `art/weapons/concepts/` (branch `art/weapon-concepts`). The Disintegrator fires fast projectile bolts (`look: 'bolt'`, 120 m/s)
   with particle `trail`/`impact` effects (`amber-bolt-trail`, `amber-bolt-impact`; projectile defs name them).
   Enemies (`enemies/`): Bit Crawlers and Glitch Drones, kinematic spheres on collision category `ENEMY_CATEGORY`
   (player mover/camera use `NO_ENEMIES`). Combat hits anything registered via `combat.addTargets(provider)`.

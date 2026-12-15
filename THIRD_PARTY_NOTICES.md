@@ -14,6 +14,15 @@ Dev-only tools (Vite, TypeScript, the MCP SDK, the Ink compiler used at build ti
 
 The full license texts are in each package (`node_modules/<package>/LICENSE`, `packages/box3d-wasm/box3d/LICENSE`).
 
+## Generated assets
+
+Made for this game with generative tools. The author owns the outputs under the providers' terms; no third-party
+work is included.
+
+| Asset | Tool | Source | Used for |
+|---|---|---|---|
+| `art/weapons/brute-force-game.glb` | Tripo H3.5 image-to-3D (via fal.ai), cleaned up by `art/weapons/export-brute-force.py` | Our concept sheet `art/weapons/concepts/brute-force.png` (Nano Banana 3 via fal.ai) | Brute Force held weapon |
+
 ## Own libraries
 
 Written by the game's author before the jam and reused here as general-purpose code (allowed by the jam rules).

@@ -4,14 +4,18 @@
 // The pose is one function of (body center, aim direction), used both for drawing (main.ts, in the player mesh's
 // frame so it goes through portals with the body) and for firing (Combat.gunMuzzle: bolts leave the barrel tip).
 //
-// Model: art/weapons/amber-prism-game.glb, exported from "Amber Prism/Amber Prism - Faceted.blend" by
-// art/weapons/export-amber-prism.py. In its file the barrel points along -X, tip at (-0.95, 0.122, 0).
+// Models (barrel along -X in their files, glTF +Y up):
+// - Disintegrator: art/weapons/amber-prism-game.glb, exported from "Amber Prism/Amber Prism - Faceted.blend" by
+//   art/weapons/export-amber-prism.py.
+// - Brute Force: art/weapons/brute-force-game.glb, exported by art/weapons/export-brute-force.py from a Tripo H3.5
+//   generation (art/weapons/generated/) of art/weapons/concepts/brute-force.png; grip at the file origin.
 
 import * as THREE from 'three/webgpu';
 import { pbrCharacterMaterial } from '@game/engine';
 import { assets } from '../assets';
 import type { WeaponId } from './weapons';
 import amberPrismUrl from '../../../../art/weapons/amber-prism-game.glb?url';
+import bruteForceUrl from '../../../../art/weapons/brute-force-game.glb?url';
 
 export const heldGunTuning = {
   /** Gun length in meters (stock to tip). */
@@ -22,12 +26,24 @@ export const heldGunTuning = {
   glow: 1.4,
 };
 
-/** Where the hand holds it, in the model file's coordinates (the grip, under the prism). */
-const GRIP = new THREE.Vector3(0.3, -0.06, 0);
-const TIP = new THREE.Vector3(-0.95, 0.122, 0);
-const FILE_LENGTH = 1.9;
+interface GunModel {
+  url: string;
+  /** Where the hand holds it, in the model file's coordinates. */
+  grip: THREE.Vector3;
+  /** Barrel tip, in the model file's coordinates. */
+  tip: THREE.Vector3;
+  /** Length of the model in its file (m). */
+  fileLength: number;
+  /** Length in the game (m); unset = heldGunTuning.length. */
+  length?: number;
+}
 
-const GUN_MODELS: Partial<Record<WeaponId, string>> = { disintegrator: amberPrismUrl };
+const GUN_MODELS: Partial<Record<WeaponId, GunModel>> = {
+  // Grip under the prism
+  disintegrator: { url: amberPrismUrl, grip: new THREE.Vector3(0.3, -0.06, 0), tip: new THREE.Vector3(-0.95, 0.122, 0), fileLength: 1.9 },
+  // Values printed by export-brute-force.py
+  bruteForce: { url: bruteForceUrl, grip: new THREE.Vector3(0, 0, 0), tip: new THREE.Vector3(-0.8086, 0.1437, 0), fileLength: 0.981, length: 0.85 },
+};
 
 const UP = new THREE.Vector3(0, 1, 0);
 const m4 = new THREE.Matrix4();
@@ -46,14 +62,14 @@ export class HeldGun {
   /** Load every gun model (await before the shader warm-up so their materials compile behind the loading screen). */
   async load() {
     await Promise.all(
-      Object.entries(GUN_MODELS).map(async ([id, url]) => {
-        const gltf = await assets.keep(url); // the player carries it everywhere
-        const scale = heldGunTuning.length / FILE_LENGTH;
+      Object.entries(GUN_MODELS).map(async ([id, spec]) => {
+        const gltf = await assets.keep(spec.url); // the player carries it everywhere
+        const scale = (spec.length ?? heldGunTuning.length) / spec.fileLength;
         // Holder frame: hand at the origin, barrel along +Z
         const holder = new THREE.Group();
         holder.rotation.y = Math.PI / 2; // file -X -> +Z
         holder.scale.setScalar(scale);
-        gltf.scene.position.copy(GRIP).negate();
+        gltf.scene.position.copy(spec.grip).negate();
         holder.add(gltf.scene);
         const mats = new Map<THREE.Material, THREE.Material>();
         gltf.scene.traverse((o) => {
@@ -64,7 +80,7 @@ export class HeldGun {
           mesh.material = mats.get(src)!;
         });
         holder.updateMatrixWorld(true);
-        const tip = TIP.clone().applyMatrix4(gltf.scene.matrixWorld);
+        const tip = spec.tip.clone().applyMatrix4(gltf.scene.matrixWorld);
         holder.visible = false;
         this.object.add(holder);
         this.models.set(id as WeaponId, { root: holder, tip });
