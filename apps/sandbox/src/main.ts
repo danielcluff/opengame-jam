@@ -285,12 +285,11 @@ async function main() {
   const playerOutline = outlineMesh(standHull, 0.03);
   playerMesh.add(playerOutline);
   scene.add(playerMesh);
-  // Sense-of-speed overlays (speedfx.ts): ?speedfx=all|none|lines,blur,... picks them and shows the toggle panel
+  // Sense-of-speed overlays (speedfx.ts): picked in the dev overlay's "speed fx" drawer (/editor), saved locally
   const speedFx = new SpeedFx(standGeo);
   scene.add(speedFx.group);
-  const speedFxParam = params.get('speedfx');
-  speedFx.load(speedFxParam);
-  if (speedFxParam !== null) speedFx.panel();
+  speedFx.load();
+  if (editorRoute) speedFx.drawer();
   // The gun in hand (models load with the companion, before the warm-up); bolts leave its barrel tip
   const heldGun = new HeldGun();
   playerMesh.add(heldGun.object);

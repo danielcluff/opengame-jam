@@ -8,8 +8,8 @@
 //   shake   a fine high-frequency rumble of the camera (position + roll; the aim is untouched)
 //   dolly   the camera arm pulls back with speed (the character shrinks a little: the world rushes past)
 //
-// Choose: ?speedfx=all | none | lines,blur,... (also shows the toggle panel), __sandbox.speedFx, MCP
-// tuning_set { speedFx: { lines: true, strength: 1 } }. The choice is kept in localStorage (ogj-speedfx-v1).
+// Choose in the "speed fx" drawer of the dev overlay (/editor, while playing; Alt+1..0 toggle too), __sandbox.speedFx,
+// or MCP tuning_set { speedFx: { lines: true, strength: 1 } }. The choice is kept in localStorage (ogj-speedfx-v1).
 
 import * as THREE from 'three/webgpu';
 import { abs, attribute, dot, float, normalView, positionViewDirection, uniform, vec3, vec4 } from 'three/tsl';
@@ -77,6 +77,9 @@ export class SpeedFx {
   /** Current eased amount 0..1 (× strength). */
   amount = 0;
   readonly group = new THREE.Group();
+  /** The dev overlay drawer is expanded. */
+  private drawerOpen = false;
+  private boxes: HTMLInputElement[] = [];
 
   private time = 0;
   private focus = new THREE.Vector2(0.5, 0.5);
@@ -134,24 +137,21 @@ export class SpeedFx {
     // Visible until the first update: the shader warm-up (drawn with everything else) compiles them
   }
 
-  /** Load the saved choice, then apply a ?speedfx= list over it ('all', 'none', or names). */
-  load(param: string | null) {
+  /** Load the saved choice (all off when there is none). */
+  load() {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as { on?: Partial<Record<SpeedFxKind, boolean>>; strength?: number } | null;
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as { on?: Partial<Record<SpeedFxKind, boolean>>; strength?: number; open?: boolean } | null;
       for (const k of SPEED_FX) if (typeof saved?.on?.[k] === 'boolean') this.on[k] = saved.on[k]!;
       if (typeof saved?.strength === 'number') speedFxTuning.strength = saved.strength;
+      this.drawerOpen = saved?.open === true;
     } catch {
       /* no saved choice */
     }
-    if (param === null || param === '' || param === '1') return;
-    const names = param === 'all' ? [...SPEED_FX] : param === 'none' ? [] : param.split(',').map((s) => s.trim());
-    for (const k of SPEED_FX) this.on[k] = names.includes(k);
-    this.save();
   }
 
   save() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ on: this.on, strength: speedFxTuning.strength }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ on: this.on, strength: speedFxTuning.strength, open: this.drawerOpen }));
     } catch {
       /* private mode */
     }
@@ -159,6 +159,8 @@ export class SpeedFx {
 
   set(kind: SpeedFxKind, on: boolean) {
     this.on[kind] = on;
+    const box = this.boxes[SPEED_FX.indexOf(kind)];
+    if (box) box.checked = on;
     this.save();
   }
 
@@ -310,57 +312,84 @@ export class SpeedFx {
     this.group.visible = false;
   }
 
-  /** Small checkbox panel (top right) to switch the effects live. Returns its element. */
-  panel(): HTMLElement {
+  /**
+   * Collapsible drawer in the dev overlay (top right, like a lil-gui folder): click the title to open it, then toggle
+   * effects. Shown only where the dev overlay is (body.dev-overlay, not while editing: index.html). Alt+1..0 toggle too.
+   */
+  drawer(): HTMLElement {
     const el = document.createElement('div');
-    el.id = 'speedfx-panel';
-    el.style.cssText =
-      'position:fixed;top:12px;right:12px;z-index:50;padding:10px 12px;background:rgba(5,10,20,.82);border:1px solid #0ff4;' +
-      'font:12px/1.6 ui-monospace,monospace;color:#bff;border-radius:6px;user-select:none';
-    const title = document.createElement('div');
-    title.textContent = 'speed fx';
-    title.style.cssText = 'color:#0ff;margin-bottom:4px';
-    el.append(title);
-    SPEED_FX.forEach((k, i) => {
+    el.id = 'speedfx-drawer';
+    el.classList.toggle('open', this.drawerOpen);
+    const title = document.createElement('button');
+    title.className = 'title';
+    const on = () => SPEED_FX.filter((k) => this.on[k]).length;
+    const label = () => (title.textContent = `speed fx  ${on()}/${SPEED_FX.length}`);
+    title.onclick = () => {
+      this.drawerOpen = !this.drawerOpen;
+      el.classList.toggle('open', this.drawerOpen);
+      this.save();
+    };
+    const body = document.createElement('div');
+    body.className = 'body';
+    el.append(title, body);
+    this.boxes = SPEED_FX.map((k, i) => {
       const row = document.createElement('label');
-      row.style.cssText = 'display:block;cursor:pointer';
       const box = document.createElement('input');
       box.type = 'checkbox';
       box.checked = this.on[k];
-      box.onchange = () => this.set(k, box.checked);
-      row.append(box, ` ${(i + 1) % 10} ${SPEED_FX_LABELS[k]}`);
-      el.append(row);
+      box.onchange = () => {
+        this.set(k, box.checked);
+        label();
+      };
+      const key = document.createElement('span');
+      key.className = 'key';
+      key.textContent = `⌥${(i + 1) % 10}`;
+      row.append(box, ` ${SPEED_FX_LABELS[k]}`, key);
+      body.append(row);
+      return box;
     });
-    const mk = (label: string, min: number, max: number, step: number, get: () => number, set: (v: number) => void) => {
+    const buttons = document.createElement('div');
+    buttons.className = 'buttons';
+    for (const [text, value] of [['all', true], ['none', false]] as const) {
+      const b = document.createElement('button');
+      b.textContent = text;
+      b.onclick = () => {
+        for (const k of SPEED_FX) this.set(k, value);
+        label();
+      };
+      buttons.append(b);
+    }
+    body.append(buttons);
+    const slider = (name: string, min: number, max: number, step: number, get: () => number, set: (v: number) => void) => {
       const row = document.createElement('label');
-      row.style.cssText = 'display:block;margin-top:4px';
+      row.className = 'slider';
       const r = document.createElement('input');
       r.type = 'range';
       r.min = String(min);
       r.max = String(max);
       r.step = String(step);
       r.value = String(get());
-      r.style.cssText = 'width:110px;vertical-align:middle';
-      r.oninput = () => set(Number(r.value));
-      row.append(`${label} `, r);
-      el.append(row);
+      const out = document.createElement('span');
+      out.textContent = get().toFixed(2);
+      r.oninput = () => {
+        set(Number(r.value));
+        out.textContent = Number(r.value).toFixed(2);
+      };
+      row.append(name, r, out);
+      body.append(row);
     };
-    mk('strength', 0, 2, 0.05, () => speedFxTuning.strength, (v) => {
+    slider('strength', 0, 2, 0.05, () => speedFxTuning.strength, (v) => {
       speedFxTuning.strength = v;
       this.save();
     });
-    mk('preview', 0, 1, 0.05, () => this.force ?? 0, (v) => (this.force = v > 0 ? v : null));
-    const hint = document.createElement('div');
-    hint.textContent = 'Alt+1..0 toggles';
-    hint.style.cssText = 'color:#6aa;margin-top:4px';
-    el.append(hint);
-    // Alt+digit toggles (works while the mouse is captured); keeps the checkboxes in step
+    // Preview: show the effects at this amount standing still (0 = from speed)
+    slider('preview', 0, 1, 0.05, () => this.force ?? 0, (v) => (this.force = v > 0 ? v : null));
+    label();
     addEventListener('keydown', (e) => {
       if (!e.altKey || !/^Digit\d$/.test(e.code)) return;
-      const n = Number(e.code.slice(5));
-      const k = SPEED_FX[(n + 9) % 10];
+      const k = SPEED_FX[(Number(e.code.slice(5)) + 9) % 10];
       this.set(k, !this.on[k]);
-      (el.querySelectorAll('input[type=checkbox]')[(n + 9) % 10] as HTMLInputElement).checked = this.on[k];
+      label();
       e.preventDefault();
     });
     document.body.append(el);
