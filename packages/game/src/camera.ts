@@ -21,8 +21,8 @@ export const cameraTuning = {
   stowedFeetY: -0.7,
   /** Vertical FOV degrees at rest (65 ≈ 98° across at 16:9; 75 stretched the screen edges). */
   baseFov: 65,
-  /** Vertical FOV degrees added per m/s of horizontal speed, up to maxSpeedFov m/s. */
-  speedFov: 0.35,
+  /** Vertical FOV degrees added per m/s of horizontal speed, up to maxSpeedFov m/s (at most +10°). */
+  speedFov: 0.25,
   maxSpeedFov: 40,
   probeRadius: 0.2,
   /** How fast the framing eases between over-the-shoulder and centered (per second). */
