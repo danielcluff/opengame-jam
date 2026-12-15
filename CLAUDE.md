@@ -44,8 +44,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   lit with the exit zone's ambient; three refreshes light colors and instance matrices once per animation frame, so call
   `newView(renderer)` before each extra render of the scene that changed them). Anything standing in a portal (player, enemies incl. rigs and
   instances, projectiles, orbs, flames, bolts) is moved through it for views of the far side only (`doorways.ts`:
-  systems list their `portalBodies`; new projectile models are covered if they use `objectBody`). Build the frames on both sides the same shape and depth (each view shows half of each). Portal targets stay loaded (no `neighbours` needed); zones only reachable by a
-  portal from the view zone are hidden in the main view. Keep the space just past each portal plane walkable.
+  systems list their `portalBodies`; new projectile models are covered if they use `objectBody`). Build the frames on both sides the same shape and depth (each view shows half of each). Portal targets stay loaded (no `neighbours` needed), two portals deep; zones only reachable by a
+  portal from the view zone are hidden in the main view. Two levels deep: a portal seen inside a portal view (hub →
+  hallway → zone) renders its own view first (`portalTuning.maxNestedViews`, 1 per frame; others a flat fill). Keep the space just past each portal plane walkable.
   Hitscan and beams follow rays through portals (`Combat.castPath`; the aim maps the crosshair point back).
   `viewDistance` (default 100 m): beyond it the opening is a flat fill in the target's horizon color (fades over
   the last 20%). A portal view draws the exit zone and its `neighbours` (a joined group); those stay loaded too.

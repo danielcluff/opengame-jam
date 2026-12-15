@@ -6,7 +6,9 @@
 //   - only the exit zone is drawn (other zones hidden), under the exit zone's sky and fog
 // The portal's view box then samples that texture at screen coordinates, so it lines up pixel for pixel with the
 // main view. The views are linear HDR, so bloom and tone mapping in the main pass treat them like the rest.
-// One level deep: portals inside a portal view are not drawn.
+// Two levels deep: a portal seen inside a portal view (hub → hallway → zone) gets a view of its own, rendered first
+// from the view's camera carried through it too. Portals inside that one are a flat fill. Each view still samples
+// at screen coordinates: every virtual camera is the main camera moved, with the same projection.
 
 import * as THREE from 'three/webgpu';
 import { mix, screenUV, texture, uniform } from 'three/tsl';
@@ -61,12 +63,16 @@ const KEEP_ALL = () => clipPlane.set(new THREE.Vector3(0, 1, 0), 1e9);
 export const portalTuning = {
   /** Portal views rendered per frame (nearest visible first). Others show nothing. */
   maxViews: 2,
+  /** Views of portals seen inside a portal view, per frame (nearest first, in the nearest views). Others: a flat fill. */
+  maxNestedViews: 1,
   /** Resolution of the portal views relative to the screen. */
   resolution: 1,
 };
 
 export class PortalRenderer {
   private slots: Slot[] = [];
+  /** Views of portals inside a portal view. */
+  private nestedSlots: Slot[] = [];
   /** Portals too far to render, or past maxViews: a flat fill in the target's horizon color. */
   private distant: THREE.MeshBasicNodeMaterial;
 
@@ -75,6 +81,7 @@ export class PortalRenderer {
     private scene: THREE.Scene,
   ) {
     for (let i = 0; i < 2; i++) this.slots.push(this.makeSlot());
+    this.nestedSlots.push(this.makeSlot());
     // The whole scene is a clipping group with one plane, always: every material compiles once with it (the warm-up
     // covers that), and a portal view only moves the plane. Outside portal views it keeps everything.
     KEEP_ALL();
@@ -106,7 +113,7 @@ export class PortalRenderer {
 
   /** A mesh per view material, for shader warm-up. */
   warmupMeshes() {
-    return [...this.slots.flatMap((s) => [s.material, s.clear]), this.distant].map((m) => new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m));
+    return [...[...this.slots, ...this.nestedSlots].flatMap((s) => [s.material, s.clear]), this.distant].map((m) => new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m));
   }
 
   /**
@@ -129,16 +136,57 @@ export class PortalRenderer {
     for (const z of zoneList) z.root.visible = mainVisible(z);
     if (links.length === 0) return;
 
-    camera.updateMatrixWorld();
-    projView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-    frustum.setFromProjectionMatrix(projView, camera.coordinateSystem);
+    const visible = this.visibleFrom(camera, links, (l) => !!l.mesh.parent?.parent?.visible, skyOf);
+    const n = Math.min(visible.length, portalTuning.maxViews, this.slots.length);
+    if (n === 0) return;
+    for (const { link } of visible) link.mesh.visible = false; // not in each other's views
+
+    this.renderer.getDrawingBufferSize(size).multiplyScalar(portalTuning.resolution).floor();
+    const prevTarget = this.renderer.getRenderTarget();
+    let nestedLeft = Math.min(portalTuning.maxNestedViews, this.nestedSlots.length);
+    for (let i = 0; i < n; i++) {
+      const { link, sky } = visible[i];
+      const slot = this.slots[i];
+      const vcam = this.virtualCamera(slot.camera, camera, link, sky);
+      const shown = viewZones(link.exitZone);
+      // Portals in this view (but its own exit): the nearest gets a view of its own, rendered first; the others a fill
+      const inner = this.visibleFrom(vcam, links, (l) => shown.has(l.zone) && l.key !== link.exitKey && l.zone !== link.zone, skyOf);
+      for (const { link: l } of inner) l.mesh.visible = false;
+      for (let j = 0; j < inner.length && nestedLeft > 0; j++, nestedLeft--) {
+        const nested = inner[j];
+        const nslot = this.nestedSlots[this.nestedSlots.length - nestedLeft];
+        const ncam = this.virtualCamera(nslot.camera, vcam, nested.link, nested.sky);
+        this.renderView(nslot, nested.link, ncam, nested.sky, links, zoneList, viewZones, beforeView);
+        nested.link.mesh.userData.portalRendered = true;
+      }
+      this.showViews(inner, true);
+      this.renderView(slot, link, vcam, sky, links, zoneList, viewZones, beforeView);
+      for (const { link: l } of inner) {
+        l.mesh.visible = false;
+        l.mesh.userData.portalRendered = false;
+      }
+      link.mesh.userData.portalRendered = true;
+    }
+    this.renderer.setRenderTarget(prevTarget);
+    for (const z of zoneList) z.root.visible = mainVisible(z);
+    this.showViews(visible, false);
+  }
+
+  /**
+   * The portals `cam` sees (that pass `include`), nearest first, each set up to show a flat fill (or nothing, for
+   * portals that fade to clear) until its view is rendered. Fully faded ones are left out.
+   */
+  private visibleFrom(cam: THREE.PerspectiveCamera, links: PortalLink[], include: (l: PortalLink) => boolean, skyOf: (zoneId: string) => SkySettings) {
+    cam.updateMatrixWorld();
+    projView.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(projView, cam.coordinateSystem);
     const visible: { link: PortalLink; d: number; sky: SkySettings }[] = [];
     for (const link of links) {
-      if (!link.mesh.parent?.parent?.visible) continue; // its zone isn't drawn in this view
+      if (!include(link)) continue;
       const [w, h] = link.def.size;
       box.setFromCenterAndSize(center.set(0, 0, 0), new THREE.Vector3(w, h, 0.4)).applyMatrix4(link.matrix);
       if (!frustum.intersectsBox(box)) continue;
-      const d = box.distanceToPoint(camera.position);
+      const d = box.distanceToPoint(cam.position);
       const sky = skyOf(link.exitZone);
       const ud = link.mesh.userData;
       const def = link.def;
@@ -147,61 +195,64 @@ export class PortalRenderer {
       let fade = THREE.MathUtils.smoothstep(d, def.viewDistance * (1 - FADE_BAND), def.viewDistance);
       if (def.viewAngle < 90) {
         normal.set(0, 0, 1).transformDirection(link.matrix);
-        center.setFromMatrixPosition(link.matrix).sub(camera.position);
+        center.setFromMatrixPosition(link.matrix).sub(cam.position);
         const off = THREE.MathUtils.radToDeg(Math.acos(Math.min(1, Math.abs(normal.dot(center)) / Math.max(center.length(), 1e-6))));
         fade = Math.max(fade, THREE.MathUtils.smoothstep(off, def.viewAngle - ANGLE_BAND, def.viewAngle));
       }
       ud.portalFade = fade;
       // Fading to clear: nothing shows until its view is rendered (then it's drawn see-through as it fades)
       ud.portalClear = def.fade === 'clear';
+      ud.portalRendered = false;
       link.mesh.material = this.distant;
       link.mesh.visible = !ud.portalClear;
-      this.updateCap(link, camera);
+      this.updateCap(link, cam);
       if (fade < 1) visible.push({ link, d, sky });
     }
     visible.sort((x, y) => x.d - y.d);
-    const n = Math.min(visible.length, portalTuning.maxViews, this.slots.length);
-    if (n === 0) return;
-    for (const { link } of visible) link.mesh.visible = false; // not in each other's views
+    return visible;
+  }
 
-    this.renderer.getDrawingBufferSize(size).multiplyScalar(portalTuning.resolution).floor();
-    const prevTarget = this.renderer.getRenderTarget();
-    for (let i = 0; i < n; i++) {
-      const { link } = visible[i];
-      const slot = this.slots[i];
-      if (slot.rt.width !== size.x || slot.rt.height !== size.y) slot.rt.setSize(Math.max(1, size.x), Math.max(1, size.y));
-      const { sky } = visible[i];
-      const vcam = this.virtualCamera(slot.camera, camera, link, sky);
-      beforeView?.(vcam, link);
-      const shown = viewZones(link.exitZone);
-      // The portal's own zone stays hidden, unless the link leads back into it (a same-zone portal)
-      for (const z of zoneList) z.root.visible = shown.has(z.id) && (z.id !== link.zone || link.exitZone === link.zone);
-      this.exitPlane(link, vcam);
-      // The exit's own panel lies on the exit plane; it would cover the whole view (a same-zone link can show it)
-      const exitMesh = links.find((l) => l.key === link.exitKey)?.mesh;
-      const exitShown = exitMesh?.visible ?? false;
-      if (exitMesh) exitMesh.visible = false;
-      withSky(sky, () => {
-        newView(this.renderer);
-        this.renderer.setRenderTarget(slot.rt);
-        this.renderer.render(this.scene, vcam);
-      });
-      if (exitMesh) exitMesh.visible = exitShown;
-      KEEP_ALL();
-      const view = link.mesh.userData.portalClear ? slot.clear : slot.material;
-      link.mesh.material = view;
-      link.mesh.userData.portalRendered = true;
-      const cap = link.mesh.userData.cap as THREE.Mesh | undefined;
-      if (cap) cap.material = view;
-    }
-    this.renderer.setRenderTarget(prevTarget);
-    for (const z of zoneList) z.root.visible = mainVisible(z);
-    // Past maxViews: a flat fill, or nothing for portals that fade to clear
-    for (const { link } of visible) {
+  /** Show portals: rendered views as their view, the rest as a flat fill (or nothing for portals that fade to clear). */
+  private showViews(list: { link: PortalLink }[], keepFlag: boolean) {
+    for (const { link } of list) {
       const ud = link.mesh.userData;
       link.mesh.visible = !!ud.portalRendered || !ud.portalClear;
-      ud.portalRendered = false;
+      if (!keepFlag) ud.portalRendered = false;
     }
+  }
+
+  /** Render one portal's view into `slot` and put it on the portal's panel. */
+  private renderView(
+    slot: Slot,
+    link: PortalLink,
+    vcam: THREE.PerspectiveCamera,
+    sky: SkySettings,
+    links: PortalLink[],
+    zoneList: ZoneRuntime[],
+    viewZones: (exitZone: string) => Set<string>,
+    beforeView?: (vcam: THREE.PerspectiveCamera, link: PortalLink) => void,
+  ) {
+    if (slot.rt.width !== size.x || slot.rt.height !== size.y) slot.rt.setSize(Math.max(1, size.x), Math.max(1, size.y));
+    beforeView?.(vcam, link);
+    const shown = viewZones(link.exitZone);
+    // The portal's own zone stays hidden, unless the link leads back into it (a same-zone portal)
+    for (const z of zoneList) z.root.visible = shown.has(z.id) && (z.id !== link.zone || link.exitZone === link.zone);
+    this.exitPlane(link, vcam);
+    // The exit's own panel lies on the exit plane; it would cover the whole view (a same-zone link can show it)
+    const exitMesh = links.find((l) => l.key === link.exitKey)?.mesh;
+    const exitShown = exitMesh?.visible ?? false;
+    if (exitMesh) exitMesh.visible = false;
+    withSky(sky, () => {
+      newView(this.renderer);
+      this.renderer.setRenderTarget(slot.rt);
+      this.renderer.render(this.scene, vcam);
+    });
+    if (exitMesh) exitMesh.visible = exitShown;
+    KEEP_ALL();
+    const view = link.mesh.userData.portalClear ? slot.clear : slot.material;
+    link.mesh.material = view;
+    const cap = link.mesh.userData.cap as THREE.Mesh | undefined;
+    if (cap) cap.material = view;
   }
 
   /**

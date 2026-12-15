@@ -518,8 +518,13 @@ async function main() {
     const joined = (id: string) => new Set([id, ...(world.zones.get(id)?.neighbours ?? [])]);
     const hidden = new Set<string>();
     if (viewZone) {
-      for (const l of portals.links) if (l.zone === viewZone.id) for (const id of joined(l.exitZone)) hidden.add(id);
-      for (const id of joined(viewZone.id)) hidden.delete(id);
+      // Two portals deep: the zones seen through a portal in a portal view too
+      const near = joined(viewZone.id);
+      const seen = new Set<string>();
+      for (const l of portals.links) if (near.has(l.zone)) for (const id of joined(l.exitZone)) seen.add(id);
+      for (const l of portals.links) if (seen.has(l.zone)) for (const id of joined(l.exitZone)) hidden.add(id);
+      for (const id of seen) hidden.add(id);
+      for (const id of near) hidden.delete(id);
     }
     // Backdrop zones (3D skybox miniatures) are only drawn through their backdrop pass
     for (const z of world.zones.values()) {

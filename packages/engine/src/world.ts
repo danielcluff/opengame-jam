@@ -228,19 +228,37 @@ export class World implements ZoneSet {
 
   /**
    * Zones kept loaded with this one: its `neighbours`, the zones its portals lead to, and their neighbours (a
-   * portal view shows the target zone and the zones joined to it).
+   * portal view shows the target zone and the zones joined to it). Two portals deep: a portal view shows the
+   * portals in it too (hub → hallway → zone).
    */
   neighboursOf(z: ZoneRuntime) {
     const out = new Set(z.neighbours);
     const bd = this.backdropOf(z.id);
     if (bd) out.add(bd.zone);
-    for (const l of z.linkedZones()) {
+    const through = (l: string) => {
       out.add(l);
       const lb = this.backdropOf(l);
       if (lb) out.add(lb.zone);
       for (const n of this.zones.get(l)?.neighbours ?? this.zoneData(l)?.neighbours ?? []) if (n !== z.id) out.add(n);
+    };
+    for (const l of z.linkedZones()) {
+      through(l);
+      for (const l2 of this.linkedZonesOf(l)) if (l2 !== z.id) through(l2);
     }
     out.delete(z.id);
+    return [...out];
+  }
+
+  /** The zones a zone's portals lead to (from its file while it isn't loaded). */
+  private linkedZonesOf(id: string): string[] {
+    const loaded = this.zones.get(id);
+    if (loaded) return loaded.linkedZones();
+    const out = new Set<string>();
+    for (const def of this.zoneData(id)?.entities ?? []) {
+      if (def.type !== 'portal' || !def.target.includes('/')) continue;
+      const t = def.target.slice(0, def.target.indexOf('/'));
+      if (t !== id) out.add(t);
+    }
     return [...out];
   }
 
