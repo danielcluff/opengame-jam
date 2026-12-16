@@ -1502,6 +1502,10 @@ export class ZoneRuntime {
         const fog = setFogVolume(new THREE.Mesh(box, sharedFogVolumeMaterial()), def) as THREE.Mesh;
         fog.raycast = () => {};
         fog.frustumCulled = true;
+        // Before glass ramps, always: both are transparent, so by distance alone they swapped order as the camera
+        // moved. Drawn after the glass, the fog read a depth copy without it and painted over it; drawn before, the
+        // glass refracts the fog behind it like the rest of the scene
+        fog.renderOrder = -2;
         group.add(fog);
         const color = colorNumber(def.color);
         const outline = new THREE.LineSegments(new THREE.EdgesGeometry(box), cachedMat(`fogLine:${color}`, () => new THREE.LineBasicMaterial({ color, toneMapped: false })));
