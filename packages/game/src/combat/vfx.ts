@@ -14,6 +14,7 @@ import {
   dot,
   exp,
   float,
+  floor,
   fract,
   fwidth,
   length,
@@ -32,6 +33,7 @@ import {
   pow,
   sin,
   smoothstep,
+  step,
   time,
   uniform,
   uv,
@@ -48,7 +50,7 @@ type N = any;
 /** Untyped `pow`: three's typings only accept float bases, but vec3.pow(vec3) is what the cube's triplanar weights need. */
 const tslPow: N = pow;
 
-type Kind = 'line' | 'burst' | 'projectile' | 'bolt' | 'crystal' | 'flame' | 'patch' | 'shard' | 'packet' | 'cube' | 'blastCore' | 'blastDome' | 'blastWave';
+type Kind = 'line' | 'burst' | 'projectile' | 'bolt' | 'crystal' | 'leak' | 'shard' | 'packet' | 'cube' | 'blastCore' | 'blastDome' | 'blastWave';
 type FadeMat = THREE.Material & { opacity: number; color: THREE.Color };
 
 interface Effect {
@@ -66,6 +68,7 @@ interface Effect {
 
 const sphereGeo = new THREE.SphereGeometry(1, 16, 12);
 const discGeo = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2);
+const unitPlane = new THREE.PlaneGeometry(1, 1);
 const shardGeo = new THREE.BufferGeometry().setAttribute('position',
   new THREE.Float32BufferAttribute([-0.8, -0.45, 0, 0.65, -0.7, 0, 0.14, 1, 0], 3));
 const UP = new THREE.Vector3(0, 1, 0);
@@ -74,20 +77,43 @@ const tmpDir = new THREE.Vector3();
 /** Diamond bolt: an octahedron (long axis +Z after the mesh's scale) with flat facets. */
 const boltGeo = new THREE.OctahedronGeometry(1, 0);
 
-// Fade the silhouette of each energy volume. Overlapping flames share a soft edge,
-// while a single plasma orb keeps a small bright core in its own color.
-function energyMaterial(kind: 'flame' | 'packet') {
+// Soft additive plasma orb: a small bright core in its own color.
+function energyMaterial() {
   const mat = new THREE.MeshBasicNodeMaterial({
     transparent: true, toneMapped: false, depthWrite: false, blending: THREE.AdditiveBlending,
   });
   const facing = dot(normalViewGeometry, positionViewDirection).saturate();
-  if (kind === 'flame') {
-    const ripple = sin(positionWorld.y.mul(15).add(positionWorld.x.mul(9)).sub(time.mul(10)));
-    mat.opacityNode = (materialOpacity as N).mul(facing.pow(2.4)).mul(ripple.mul(0.15).add(0.7));
-  } else {
-    mat.colorNode = (materialColor as N).rgb.mul(1.6).add(vec3(0.85).mul(facing.pow(14)));
-    mat.opacityNode = smoothstep(0.05, 0.95, facing);
-  }
+  mat.colorNode = (materialColor as N).rgb.mul(1.6).add(vec3(0.85).mul(facing.pow(14)));
+  mat.opacityNode = smoothstep(0.05, 0.95, facing);
+  return mat;
+}
+
+/**
+ * Memory Leak stream head: a camera-facing glitch core. The concept's stream has a white-hot pink core torn into
+ * horizontal scan slices, so the quad draws a jagged diamond blob whose rows shear sideways and drop out in bands.
+ * `userData.coreSize` is the quad's half-size in meters (set by Vfx.setLeakSize).
+ */
+function leakCoreMaterial() {
+  const mat = new THREE.MeshBasicNodeMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide,
+  });
+  const size: N = uniform(1);
+  mat.userData.coreSize = size;
+  const center: N = modelViewMatrix.mul(vec4(0, 0, 0, 1));
+  const corner: N = positionGeometry.xy.mul(size.mul(2));
+  mat.vertexNode = cameraProjectionMatrix.mul(vec4(center.xy.add(corner), center.z, center.w));
+  const tint: N = (materialColor as N).rgb;
+  const p: N = uv().sub(0.5).mul(2);
+  // Each horizontal slice is shifted sideways and some slices drop out: a torn scanline core
+  const row: N = floor(p.y.mul(5).add(time.mul(3.2)));
+  const jitter: N = fract(sin(row.mul(12.9898)).mul(43758.5453)).sub(0.5).mul(1.05);
+  const sx: N = p.x.add(jitter);
+  const body: N = pow(clamp(float(1).sub(abs(sx).mul(1.1).add(abs(p.y).mul(1.4))), 0, 1), 2.0);
+  const hot: N = pow(clamp(float(1).sub(abs(p.x).add(abs(p.y).mul(1.15))), 0, 1), 4.5);
+  const gaps: N = step(0.28, fract(p.y.mul(4).add(time.mul(2.1))));
+  const core: N = body.mul(gaps.mul(0.5).add(0.42));
+  mat.colorNode = mix(tint.mul(1.6), vec3(1.0, 0.84, 1.0).mul(2.4), clamp(hot.mul(0.7).add(hot.mul(hot).mul(0.3)), 0, 1));
+  mat.opacityNode = (materialOpacity as N).mul(clamp(core.add(hot.mul(0.42)), 0, 1));
   return mat;
 }
 
@@ -383,7 +409,7 @@ export class Vfx {
   private effects: Effect[] = [];
   private drains: { liquid: THREE.Object3D; start: THREE.Vector3; end: THREE.Vector3; age: number }[] = [];
   private pools: Record<Kind, THREE.Object3D[]> = {
-    line: [], burst: [], projectile: [], bolt: [], crystal: [], flame: [], patch: [], shard: [], packet: [], cube: [],
+    line: [], burst: [], projectile: [], bolt: [], crystal: [], leak: [], shard: [], packet: [], cube: [],
     blastCore: [], blastDome: [], blastWave: [],
   };
 
@@ -467,7 +493,7 @@ export class Vfx {
 
   /** Player plasma only. Enemy telegraphs keep their solid silhouette. */
   packet(size: number, color: number) {
-    const m = this.take('packet', () => new THREE.Mesh(sphereGeo, energyMaterial('packet')));
+    const m = this.take('packet', () => new THREE.Mesh(sphereGeo, energyMaterial()));
     m.material.color.setHex(color);
     m.scale.setScalar(size);
     return m;
@@ -641,30 +667,22 @@ export class Vfx {
     return m;
   }
 
-  flame(size: number, color: number) {
-    const m = this.take('flame', () => new THREE.Mesh(sphereGeo, energyMaterial('flame')));
-    m.material.color.setHex(color);
-    m.material.opacity = 0.55;
-    m.scale.setScalar(size);
+  /**
+   * Memory Leak stream head: the glitchy scanline core that rides the front of each stream packet. `size` is its
+   * visual half-width in meters; the caller moves it and calls remove().
+   */
+  leak(size: number, color: number) {
+    const m = this.take('leak', () => new THREE.Mesh(unitPlane, leakCoreMaterial()));
+    const mat = m.material as unknown as THREE.MeshBasicMaterial;
+    mat.color.setHex(color);
+    mat.opacity = 1;
+    Vfx.setLeakSize(m, size);
     return m;
   }
 
-  patch(p: THREE.Vector3, normal: THREE.Vector3, radius: number, color: number) {
-    const m = this.take(
-      'patch',
-      () =>
-        new THREE.Mesh(
-          discGeo,
-          new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
-        ),
-    );
-    const mat = m.material as THREE.MeshBasicMaterial;
-    mat.color.set(color);
-    mat.opacity = 0.5;
-    m.position.copy(p).addScaledVector(normal, 0.05);
-    m.quaternion.setFromUnitVectors(UP, normal);
-    m.scale.setScalar(radius);
-    return m;
+  static setLeakSize(m: THREE.Mesh, size: number) {
+    const s = (m.material as unknown as { userData: { coreSize?: { value: number } } }).userData.coreSize;
+    if (s) s.value = size;
   }
 
   /** Done with an effect object: back to its pool. */

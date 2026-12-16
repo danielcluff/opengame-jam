@@ -263,6 +263,8 @@ interface Enemy {
   hover: number;
   range: number;
   flash: number;
+  /** Seconds of Memory Leak corrosion left (visual magenta wash; damage is ticked by Combat). */
+  corrupt: number;
   /** Knows where the player is (engaged). */
   aware: boolean;
   aggro: number;
@@ -390,6 +392,8 @@ export class EnemySystem {
   private white = new THREE.Color(0xffffff);
   /** Instance color of a flashing model (> 1 brightens its textured base color). */
   private hot = new THREE.Color(4, 4, 4);
+  /** Magenta tint of a Memory Leak-corrupted enemy. */
+  private readonly corruptTint = new THREE.Color(1.0, 0.22, 0.78);
   /** Outline each enemy's hitboxes (debug): body sphere, and the drone's wing box. Toggled with H in dev builds. */
   hitboxes = false;
   private hitboxViews = new Map<string, THREE.Group>();
@@ -685,7 +689,7 @@ export class EnemySystem {
       const e: Enemy = {
         id, kind, skinColor: opts.skinColor, hp: authored[kind]?.hp ?? t.hp, armor: authored[kind]?.armor ?? 0, pos: p, vel: new THREE.Vector3(), body, shape, wing, frozen: opts.frozen ?? false, spawner,
         fireT: this.between(cooldownOf(kind)), hover: this.between(enemyTuning.drone.hover),
-        range: this.between(enemyTuning.drone.range), flash: 0, grounded: false, fuse: -1, charging: -1, shots: 0, shotT: 0, relocate: null, aim: null,
+        range: this.between(enemyTuning.drone.range), flash: 0, corrupt: 0, grounded: false, fuse: -1, charging: -1, shots: 0, shotT: 0, relocate: null, aim: null,
         aware: opts.aware ?? spawner === null, aggro: opts.aggro ?? 25, senseT: this.rng() * enemyTuning.senseInterval,
         home: p.clone(), patrol: opts.patrol ?? null,
         offset: new THREE.Vector3((this.rng() * 2 - 1) * spread, flies(kind) ? (this.rng() * 2 - 1) * 1 : 0, (this.rng() * 2 - 1) * spread),
@@ -1039,6 +1043,7 @@ export class EnemySystem {
       } else this.physics.setTransform(e.body, e.pos, { x: 0, y: 0, z: 0, w: 1 });
       if (!flies(e.kind) && !e.frozen && e.vel.x * e.vel.x + e.vel.z * e.vel.z > 0.09) this.turnToward(e, e.vel.x, e.vel.z, dt);
       e.flash = Math.max(0, e.flash - dt);
+      e.corrupt = Math.max(0, e.corrupt - dt);
     }
     this.stepBolts(dt);
   }
@@ -1582,7 +1587,7 @@ export class EnemySystem {
         return out;
       },
       shapeOwner: (shape) => this.byShape.get(shape) ?? null,
-      hurt: (id, amount) => {
+      hurt: (id, amount, dot) => {
         const e = this.enemies.get(id);
         if (!e) return null;
         const saved = absorbedDamage(amount, e.armor);
@@ -1591,7 +1596,7 @@ export class EnemySystem {
         const overkill = amount - saved - e.hp; // how far below 0 this hit alone would take it
         e.hp -= damage;
         const dealt = saved + damage;
-        e.flash = 0.08;
+        if (!dot) e.flash = 0.08;
         if (e.hp > 0) {
           this.alert(e);
           if (flies(e.kind) && !e.frozen) e.heat = Math.min(enemyTuning.drone.dodgeHeatMax, e.heat + enemyTuning.drone.dodgeHeat);
@@ -1599,6 +1604,10 @@ export class EnemySystem {
         }
         this.kill(e, true, overkill);
         return { dealt, killed: true };
+      },
+      corrupt: (id, seconds) => {
+        const e = this.enemies.get(id);
+        if (e) e.corrupt = Math.max(e.corrupt, seconds);
       },
     };
   }
@@ -1650,6 +1659,8 @@ export class EnemySystem {
         firing = true;
       }
       const hot = e.flash > 0 || blink;
+      // Memory Leak corrosion: a flickering magenta wash (0 = clean)
+      const corrupt = e.corrupt > 0 ? 0.55 + 0.45 * Math.sin(this.time * 16 + e.pos.x * 2.1 + e.pos.z * 1.3) : 0;
 
       const rig = this.rigs.get(e.id);
       if (rig) {
@@ -1671,7 +1682,10 @@ export class EnemySystem {
           rig.fire.weight = useFire ? 1 : 0;
         }
         rig.mixer.update(dt);
-        for (const m of rig.meshes) m.userData.flash = hot ? 0.6 : 0;
+        for (const m of rig.meshes) {
+          m.userData.flash = hot ? 0.6 : 0;
+          m.userData.corrupt = corrupt;
+        }
         continue;
       }
 
@@ -1689,13 +1703,21 @@ export class EnemySystem {
       this.dummy.updateMatrix();
       m.setMatrixAt(i, this.dummy.matrix);
       if (this.modelReady.has(e.kind) && supportsEnemySkin(e.kind)) {
-        this.tint.setHex(e.skinColor ?? this.sentinelSkinColor).multiply(inverseGunmetal);
+        if (corrupt > 0) {
+          // Corroded: a bright flickering magenta wash (the skin's lifted base would drown a small lerp)
+          const k = 1.5 + corrupt * 1.6;
+          this.tint.setRGB(1.1 * k, 0.16 * k, 0.72 * k);
+        } else this.tint.setHex(e.skinColor ?? this.sentinelSkinColor).multiply(inverseGunmetal);
         if (hot) this.tint.multiply(this.hot);
         m.setColorAt(i, this.tint);
       } else if (this.modelReady.has(e.kind)) {
-        m.setColorAt(i, hot ? this.hot : this.white);
+        if (hot) m.setColorAt(i, this.hot);
+        else if (corrupt > 0) m.setColorAt(i, this.tint.copy(this.corruptTint).multiplyScalar(0.55 + corrupt * 1.35));
+        else m.setColorAt(i, this.white);
       } else {
-        m.setColorAt(i, hot ? this.white : this.tint.setHex(base.color));
+        if (hot) m.setColorAt(i, this.white);
+        else if (corrupt > 0) m.setColorAt(i, this.tint.setHex(base.color).lerp(this.corruptTint, corrupt * 0.7).multiplyScalar(0.8 + corrupt * 0.8));
+        else m.setColorAt(i, this.tint.setHex(base.color));
       }
     }
     for (const kind of ALL_KINDS) {

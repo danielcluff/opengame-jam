@@ -411,11 +411,14 @@ export function toonMaterial(o: ToonOptions): ToonMaterial {
   const view = cameraPosition.sub(positionWorld).normalize();
   const rimF = smoothstep(0.62, 0.68, float(1).sub(max(dot(normalWorld, view), 0))).mul(uniform(o.rimStrength ?? 0.8)); // uniforms, not constants: one shader for every toon
   const flash: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.flash as number | undefined) ?? 0);
+  // Memory Leak corrosion: `mesh.userData.corrupt` (0..1) washes the character in flickering magenta
+  const corrupt: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.corrupt as number | undefined) ?? 0);
   m.colorNode = mix(shade, base, lit)
     .add(base.mul(highlight))
     .add(tintNode(o.rim ?? 0xffffff).mul(rimF).mul(lit.mul(0.6).add(0.4)))
     .mul(uniform(1 + (o.glow ?? 0)))
-    .add(vec3(flash, flash, flash).mul(2.5));
+    .add(vec3(flash, flash, flash).mul(2.5))
+    .add(vec3(1.0, 0.1, 0.62).mul(corrupt).mul(sin(time.mul(26)).mul(0.25).add(1.55)));
   ditherFade(m);
   return m;
 }
@@ -471,8 +474,10 @@ export function pbrCharacterMaterial(src: THREE.MeshStandardMaterial, emissiveBo
     side: src.side,
   });
   const flash: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.flash as number | undefined) ?? 0);
-  // The default emissive (color * map * intensity) times a boost while flashing
-  m.emissiveNode = (materialEmissive as N).mul(emissiveBoost).mul(float(1).add(flash.mul(3)));
+  const corrupt: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.corrupt as number | undefined) ?? 0);
+  // The default emissive (color * map * intensity) times a boost while flashing; corrosion adds a magenta glow
+  m.emissiveNode = (materialEmissive as N).mul(emissiveBoost).mul(float(1).add(flash.mul(3)))
+    .add(vec3(1.0, 0.1, 0.62).mul(corrupt).mul(sin(time.mul(26)).mul(0.3).add(1.8)));
   ditherFade(m);
   return m;
 }

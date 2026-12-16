@@ -1,0 +1,425 @@
+// Memory Leak area denial: the corrupted patch of ground left where the stream hits.
+//
+// The look is the concept sheet's leak decal: a black jagged tear in the floor with glowing magenta cracks and veins
+// running out across a bent neon grid, throwing little glitch pixels (magenta, violet, a few cyan/white). Two
+// instanced layers share one pool of slots (two draw calls, like the rail's burn marks):
+//   mark: alpha blended: dark tear + dark crack strokes, dim grid and pixel blocks;
+//   glow: additive: hot pink-white crack edges, glowing veins, the rim of the tear, bright grid lines and pixels.
+// The shape comes from procedural DataTextures built in code from one shared field, so the glow sits exactly on the
+// scar. The patch grows (spreads) when it lands, pulses while it is active, and shrinks away at the end of its life.
+
+import * as THREE from 'three/webgpu';
+
+/** Patches kept at once (matches the weapon's patch cap with a little headroom). */
+const SLOTS = 32;
+/** Seconds for a fresh patch to spread to full size. */
+const GROW = 0.28;
+/** Seconds it takes to shrink away at the end of its life. */
+const SHRINK = 0.55;
+const SIZE = 256;
+const FORWARD = new THREE.Vector3(0, 0, 1);
+const WHITE = new THREE.Color(1, 1, 1);
+const TAU = Math.PI * 2;
+
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+/** Smoothstep that accepts a descending edge pair too (mix(a,b,t) with t clamped). */
+function smoothstep(edge0: number, edge1: number, x: number) {
+  const t = clamp01((x - edge0) / (edge1 - edge0 || 1e-9));
+  return t * t * (3 - 2 * t);
+}
+
+/** Deterministic hash of a grid cell to 0..1. */
+function hash2(x: number, y: number, seed: number) {
+  let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+
+/** Distance from a point to a segment. */
+function distToSeg(px: number, py: number, x0: number, y0: number, x1: number, y1: number) {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const l2 = dx * dx + dy * dy || 1e-9;
+  const t = clamp01(((px - x0) * dx + (py - y0) * dy) / l2);
+  return Math.hypot(px - (x0 + dx * t), py - (y0 + dy * t));
+}
+
+interface CrackSeg {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  w0: number;
+  w1: number;
+  /** Glowing energy veins are bright strokes; structural cracks are dark strokes with a pink edge. */
+  vein: boolean;
+}
+
+/** Build the crack network once: structural cracks with two branches each, plus thinner bright veins. */
+const CRACKS: CrackSeg[] = (() => {
+  const segs: CrackSeg[] = [];
+  const N = 9;
+  for (let k = 0; k < N; k++) {
+    const base = (k / N) * TAU + 0.35 + 0.42 * Math.sin(k * 2.3 + 1);
+    const reach = 0.58 + 0.26 * Math.abs(Math.sin(k * 1.7 + 0.4));
+    // Main wobbly spoke from the rim of the tear outward: sampled in pieces so the angle drift shows as bends
+    const steps = 7;
+    let px = Math.cos(base) * 0.26;
+    let py = Math.sin(base) * 0.26;
+    for (let s = 1; s <= steps; s++) {
+      const r = 0.26 + (s / steps) * (reach - 0.26);
+      const ang = base + 0.20 * Math.sin(r * 5.2 + k * 1.9) + 0.07 * Math.sin(r * 13.0 + k * 2.7);
+      const nx = Math.cos(ang) * r;
+      const ny = Math.sin(ang) * r;
+      const t0 = (s - 1) / steps;
+      const t1 = s / steps;
+      segs.push({ x0: px, y0: py, x1: nx, y1: ny, w0: 0.052 * (1 - t0) ** 1.35 + 0.006, w1: 0.052 * (1 - t1) ** 1.35 + 0.006, vein: false });
+      // Branches fork off around the middle of the spoke
+      if (s === 3 || s === 5) {
+        const sign = (k + s) % 2 ? 1 : -1;
+        const bAng = ang + sign * (0.55 + 0.18 * Math.sin(k * 1.3 + s));
+        const bLen = reach * (s === 3 ? 0.34 : 0.24) * (0.8 + 0.35 * Math.abs(Math.sin(k * 2.7 + s)));
+        const ex = nx + Math.cos(bAng) * bLen;
+        const ey = ny + Math.sin(bAng) * bLen;
+        // Keep branches inside the decal
+        const lim = Math.min(1, 0.86 / Math.max(1e-6, Math.hypot(ex, ey)));
+        segs.push({ x0: nx, y0: ny, x1: nx + (ex - nx) * lim, y1: ny + (ey - ny) * lim, w0: Math.max(0.012, 0.030 * (1 - t1) ** 0.8 + 0.004), w1: 0.004, vein: false });
+      }
+      px = nx;
+      py = ny;
+    }
+  }
+  // Bright energy veins between the cracks
+  const V = 6;
+  for (let k = 0; k < V; k++) {
+    const base = (k / V) * TAU + 1.05 + 0.55 * Math.sin(k * 1.9 + 0.3);
+    const reach = 0.62 + 0.3 * Math.abs(Math.cos(k * 1.3 + 0.7));
+    const steps = 6;
+    let px = Math.cos(base) * 0.29;
+    let py = Math.sin(base) * 0.29;
+    for (let s = 1; s <= steps; s++) {
+      const r = 0.29 + ((s - 1) / (steps - 1)) * (reach - 0.29);
+      const ang = base + 0.24 * Math.sin(r * 6.0 + k * 2.2) + 0.08 * Math.sin(r * 15 + k);
+      const nx = Math.cos(ang) * r;
+      const ny = Math.sin(ang) * r;
+      const t0 = (s - 1) / steps;
+      const t1 = s / steps;
+      segs.push({ x0: px, y0: py, x1: nx, y1: ny, w0: 0.018 * (1 - t0) ** 1.1 + 0.003, w1: 0.018 * (1 - t1) ** 1.1 + 0.003, vein: true });
+      px = nx;
+      py = ny;
+    }
+  }
+  return segs;
+})();
+
+const PIXEL_CELLS = 76;
+
+function buildLeakTextures() {
+  const mark = new Uint8Array(SIZE * SIZE * 4);
+  const glow = new Uint8Array(SIZE * SIZE * 4);
+  const gridSpace = 0.27;
+  for (let py = 0; py < SIZE; py++) {
+    for (let px = 0; px < SIZE; px++) {
+      const x = ((px + 0.5) / SIZE) * 2 - 1;
+      const y = ((py + 0.5) / SIZE) * 2 - 1;
+      const r = Math.hypot(x, y);
+      const a = Math.atan2(y, x);
+
+      // Jagged tear in the middle
+      const rim = 0.31 + 0.08 * Math.sin(3 * a + 0.7) + 0.05 * Math.sin(5 * a - 1.2) + 0.032 * Math.sin(8 * a + 2.1) + 0.02 * Math.sin(13 * a - 0.5);
+      const hole = smoothstep(rim + 0.018, rim - 0.016, r);
+      const sheen = 0.5 + 0.5 * Math.sin(x * 6.3 + y * 5.1 + Math.sin(r * 12) * 0.9);
+      const rimGlow = smoothstep(rim + 0.055, rim + 0.005, r) * (1 - smoothstep(rim - 0.004, rim - 0.07, r));
+      const rimHot = smoothstep(rim + 0.012, rim - 0.004, r) * (1 - smoothstep(rim - 0.01, rim - 0.045, r));
+
+      // Crack network
+      let crackDark = 0;
+      let crackEdge = 0;
+      let veinCore = 0;
+      let veinHalo = 0;
+      for (const s of CRACKS) {
+        // Bounding check
+        if (x < Math.min(s.x0, s.x1) - 0.09 || x > Math.max(s.x0, s.x1) + 0.09) continue;
+        if (y < Math.min(s.y0, s.y1) - 0.09 || y > Math.max(s.y0, s.y1) + 0.09) continue;
+        const d = distToSeg(x, y, s.x0, s.y0, s.x1, s.y1);
+        const dx = s.x1 - s.x0;
+        const dy = s.y1 - s.y0;
+        const l2 = dx * dx + dy * dy || 1e-9;
+        const t = clamp01(((x - s.x0) * dx + (y - s.y0) * dy) / l2);
+        const w = s.w0 + (s.w1 - s.w0) * t;
+        if (s.vein) {
+          const core = smoothstep(w, w * 0.3, d);
+          const halo = smoothstep(w * 4.5, w * 0.8, d) * 0.55;
+          if (core > veinCore) veinCore = core;
+          if (halo > veinHalo) veinHalo = halo;
+        } else {
+          const dark = smoothstep(w * 1.15, w * 0.45, d);
+          const edge = smoothstep(w * 2.4, w * 1.0, d) * (1 - smoothstep(w * 0.95, w * 0.35, d));
+          if (dark > crackDark) crackDark = dark;
+          if (edge > crackEdge) crackEdge = edge;
+        }
+      }
+      // Fade the crack network out before the quad edge
+      const edgeFade = smoothstep(1.0, 0.84, r);
+      crackDark *= edgeFade;
+      crackEdge *= edgeFade;
+      veinCore *= edgeFade;
+      veinHalo *= edgeFade;
+
+      // Bent grid aligned with the floor
+      const wx = x + 0.028 * Math.sin(y * 3.4 + 0.5);
+      const wy = y + 0.028 * Math.sin(x * 3.1 - 0.3);
+      const lx = Math.abs(wx / gridSpace - Math.round(wx / gridSpace)) * gridSpace;
+      const ly = Math.abs(wy / gridSpace - Math.round(wy / gridSpace)) * gridSpace;
+      const lineX = smoothstep(0.016, 0.005, lx);
+      const lineY = smoothstep(0.016, 0.005, ly);
+      const gridMask = Math.max(lineX, lineY);
+      const gridFade = smoothstep(1.0, 0.86, r) * (0.62 + 0.38 * smoothstep(0.95, 0.3, r));
+      // Some grid segments drop out (glitched): hash the grid cell along the line
+      const segHash = hash2(Math.round(wx / gridSpace), Math.round(wy / gridSpace), 5);
+      const grid = gridMask * gridFade * (0.55 + 0.45 * segHash) * (1 - hole * 0.97);
+
+      // Glitch pixel blocks, clustered outside the tear
+      const cx = Math.floor(((x + 1) * 0.5) * PIXEL_CELLS);
+      const cy = Math.floor(((y + 1) * 0.5) * PIXEL_CELLS);
+      const pcx = ((cx + 0.5) / PIXEL_CELLS) * 2 - 1;
+      const pcy = ((cy + 0.5) / PIXEL_CELLS) * 2 - 1;
+      const pr = Math.hypot(pcx, pcy);
+      const h = hash2(cx, cy, 7);
+      const h2 = hash2(cx, cy, 23);
+      // Denser in a band around the tear and along its cracks
+      const chance = pr > 0.2 && pr < 0.92 ? 0.028 + 0.05 * smoothstep(0.55, 0.25, pr) : 0;
+      let pixR = 0, pixG = 0, pixB = 0, pixA = 0, pixDark = 0;
+      if (h < chance * (1 - hole)) {
+        if (h2 < 0.12) {
+          pixDark = 1;
+        } else {
+          pixA = 0.82 + 0.18 * hash2(cx, cy, 41);
+          if (h2 < 0.58) { pixR = 255; pixG = 64; pixB = 214; }
+          else if (h2 < 0.8) { pixR = 176; pixG = 86; pixB = 255; }
+          else if (h2 < 0.92) { pixR = 88; pixG = 242; pixB = 255; }
+          else { pixR = 255; pixG = 235; pixB = 255; }
+        }
+      }
+
+      // ---- mark layer (alpha blended) ----
+      let mr = 0, mg = 0, mb = 0, ma = 0;
+      const over = (cr: number, cg: number, cb: number, ca: number) => {
+        if (ca <= 0) return;
+        const na = ca + ma * (1 - ca);
+        if (na > 0) {
+          mr = (cr * ca + mr * ma * (1 - ca)) / na;
+          mg = (cg * ca + mg * ma * (1 - ca)) / na;
+          mb = (cb * ca + mb * ma * (1 - ca)) / na;
+        }
+        ma = na;
+      };
+      over(186, 36, 176, grid * 0.68);
+      if (pixA > 0) over(pixR, pixG, pixB, pixA * 0.9);
+      if (pixDark > 0) over(4, 1, 8, 0.92);
+      const tearR = 4 + sheen * 7 + rimGlow * 12;
+      const tearG = 1 + sheen * 2 + rimGlow * 2;
+      const tearB = 8 + sheen * 12 + rimGlow * 22;
+      over(tearR, tearG, tearB, Math.max(hole * 0.985, crackDark * 0.96));
+      if (crackDark > 0 && hole < 0.5) over(2, 0, 6, 0.94 * crackDark * (1 - hole));
+
+      // ---- glow layer (additive) ----
+      let gr = 0, gg = 0, gb = 0;
+      const add = (cr: number, cg: number, cb: number, k: number) => {
+        gr += cr * k;
+        gg += cg * k;
+        gb += cb * k;
+      };
+      add(255, 46, 204, grid * 0.55);
+      add(110, 52, 255, grid * 0.18);
+      add(255, 46, 202, crackEdge * 0.62);
+      add(255, 196, 246, crackEdge * crackEdge * 0.16);
+      add(255, 44, 196, veinHalo * 0.34);
+      add(255, 110, 230, veinHalo * veinHalo * 0.14);
+      add(255, 172, 240, veinCore * 0.68);
+      add(255, 228, 252, veinCore * veinCore * 0.22);
+      add(255, 46, 212, rimGlow * 0.36);
+      add(255, 186, 244, rimHot * 0.26);
+      if (pixA > 0) add(pixR, pixG, pixB, pixA * 0.62);
+
+      const i = (py * SIZE + px) * 4;
+      mark[i] = Math.round(clamp01(mr / 255) * 255);
+      mark[i + 1] = Math.round(clamp01(mg / 255) * 255);
+      mark[i + 2] = Math.round(clamp01(mb / 255) * 255);
+      mark[i + 3] = Math.round(clamp01(ma) * 255);
+      glow[i] = Math.round(clamp01(gr / 255) * 255);
+      glow[i + 1] = Math.round(clamp01(gg / 255) * 255);
+      glow[i + 2] = Math.round(clamp01(gb / 255) * 255);
+      glow[i + 3] = 255;
+    }
+  }
+  const make = (pixels: Uint8Array) => {
+    const tex = new THREE.DataTexture(pixels, SIZE, SIZE, THREE.RGBAFormat);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.magFilter = THREE.LinearFilter;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.generateMipmaps = true;
+    tex.needsUpdate = true;
+    return tex;
+  };
+  return { mark: make(mark), glow: make(glow) };
+}
+
+let textures: { mark: THREE.DataTexture; glow: THREE.DataTexture } | null = null;
+
+export interface LeakHandle {
+  readonly slot: number;
+  readonly id: number;
+}
+
+interface LeakDecal {
+  handle: LeakHandle;
+  position: THREE.Vector3;
+  quaternion: THREE.Quaternion;
+  radius: number;
+  age: number;
+  life: number;
+}
+
+const quad = new THREE.PlaneGeometry(1, 1);
+
+/** The corrupted ground patches (visual side): instanced mark + glow quads pinned to the surface. */
+export class LeakFx {
+  readonly object = new THREE.Group();
+  private markMesh: THREE.InstancedMesh;
+  private glowMesh: THREE.InstancedMesh;
+  private decals: (LeakDecal | null)[] = new Array(SLOTS).fill(null);
+  private next = 0;
+  private nextId = 1;
+  private dirty = false;
+  private matrix = new THREE.Matrix4();
+  private scale = new THREE.Vector3();
+  private tint = new THREE.Color();
+
+  constructor(scene: THREE.Scene) {
+    if (!textures) textures = buildLeakTextures();
+    this.object.name = 'memory-leak-ground';
+    const markMaterial = new THREE.MeshBasicMaterial({
+      map: textures.mark, transparent: true, depthWrite: false, opacity: 0.96, fog: false, toneMapped: false,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+    });
+    const glowMaterial = new THREE.MeshBasicMaterial({
+      map: textures.glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    });
+    this.markMesh = new THREE.InstancedMesh(quad, markMaterial, SLOTS);
+    this.glowMesh = new THREE.InstancedMesh(quad, glowMaterial, SLOTS);
+    this.markMesh.name = 'memory-leak-mark';
+    this.glowMesh.name = 'memory-leak-glow';
+    this.glowMesh.renderOrder = 1;
+    for (const mesh of [this.markMesh, this.glowMesh]) {
+      mesh.count = SLOTS;
+      mesh.frustumCulled = false; // instances are scattered over the level
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      this.object.add(mesh);
+    }
+    this.matrix.makeScale(0, 0, 0);
+    for (let i = 0; i < SLOTS; i++) {
+      this.markMesh.setMatrixAt(i, this.matrix);
+      this.glowMesh.setMatrixAt(i, this.matrix);
+      this.markMesh.setColorAt(i, WHITE);
+      this.glowMesh.setColorAt(i, WHITE);
+    }
+    scene.add(this.object);
+  }
+
+  /** Pin a fresh patch at `point` on a surface with `normal`. `radius` is its half-size in metres. */
+  add(point: THREE.Vector3, normal: THREE.Vector3, radius: number, duration: number): LeakHandle {
+    const slot = this.next;
+    this.next = (this.next + 1) % SLOTS;
+    // Quarter-turn rolls keep the grid aligned with the floor's axes while varying the crack pattern per patch
+    const roll = new THREE.Quaternion().setFromAxisAngle(FORWARD, Math.floor(Math.random() * 4) * (Math.PI / 2));
+    const quaternion = new THREE.Quaternion().setFromUnitVectors(FORWARD, normal.clone().normalize()).multiply(roll);
+    const handle: LeakHandle = { slot, id: this.nextId++ };
+    this.decals[slot] = {
+      handle,
+      // A hair off the surface so it never z-fights the floor it sits on
+      position: point.clone().addScaledVector(normal, 0.025),
+      quaternion,
+      radius,
+      age: 0,
+      life: duration,
+    };
+    this.dirty = true;
+    this.update(0, 0); // write its first transform now, so it is visible even before the next render frame
+    return handle;
+  }
+
+  /** The stream hit an existing patch: keep the decal alive and spread it back to full strength. */
+  refresh(handle: LeakHandle, duration: number) {
+    const d = this.decals[handle.slot];
+    if (!d || d.handle.id !== handle.id) return;
+    d.life = Math.max(d.life, duration);
+    d.age = Math.min(d.age, GROW * 0.5); // a quick re-spread on refresh
+    this.dirty = true;
+  }
+
+  /** Drop a decal early (a patch pushed out by the weapon's cap). */
+  remove(handle: LeakHandle) {
+    const d = this.decals[handle.slot];
+    if (!d || d.handle.id !== handle.id) return;
+    this.decals[handle.slot] = null;
+    this.matrix.makeScale(0, 0, 0);
+    this.markMesh.setMatrixAt(handle.slot, this.matrix);
+    this.glowMesh.setMatrixAt(handle.slot, this.matrix);
+    this.dirty = true;
+  }
+
+  update(dt: number, time: number) {
+    let touched = this.dirty;
+    this.dirty = false;
+    for (const d of this.decals) {
+      if (!d) continue;
+      d.age += dt;
+      touched = true;
+      if (d.age >= d.life) {
+        this.decals[d.handle.slot] = null;
+        this.matrix.makeScale(0, 0, 0);
+        this.markMesh.setMatrixAt(d.handle.slot, this.matrix);
+        this.glowMesh.setMatrixAt(d.handle.slot, this.matrix);
+        continue;
+      }
+      const growT = Math.min(1, d.age / GROW);
+      const grow = 1 - (1 - growT) ** 3;
+      const left = d.life - d.age;
+      const shrink = Math.min(1, left / SHRINK);
+      // quad is 1 m across: double the radius so the decal's half-size is `radius` metres
+      const s = d.radius * 2 * (0.62 + 0.38 * grow) * shrink;
+      this.scale.set(s, s, s);
+      this.matrix.compose(d.position, d.quaternion, this.scale);
+      this.markMesh.setMatrixAt(d.handle.slot, this.matrix);
+      this.glowMesh.setMatrixAt(d.handle.slot, this.matrix);
+      // Slow breathing + fast digital flicker; fresh patches burn a little hotter
+      const pulse = 0.8 + 0.16 * Math.sin(time * 5.2 + d.handle.slot * 1.9) + 0.08 * Math.sin(time * 19 + d.handle.slot * 4.3);
+      const fresh = 0.55 + 0.45 * grow + 0.45 * Math.exp(-d.age * 2.2);
+      const heat = pulse * fresh * shrink;
+      const hdr = heat * 1.55;
+      this.tint.setRGB(hdr, hdr, hdr);
+      this.glowMesh.setColorAt(d.handle.slot, this.tint);
+    }
+    if (!touched) return;
+    this.markMesh.instanceMatrix.needsUpdate = true;
+    this.glowMesh.instanceMatrix.needsUpdate = true;
+    if (this.glowMesh.instanceColor) this.glowMesh.instanceColor.needsUpdate = true;
+  }
+
+  /** Forget every patch (zone loads, warm-up cleanup). */
+  clear() {
+    this.decals.fill(null);
+    this.next = 0;
+    this.matrix.makeScale(0, 0, 0);
+    for (let i = 0; i < SLOTS; i++) {
+      this.markMesh.setMatrixAt(i, this.matrix);
+      this.glowMesh.setMatrixAt(i, this.matrix);
+    }
+    this.markMesh.instanceMatrix.needsUpdate = true;
+    this.glowMesh.instanceMatrix.needsUpdate = true;
+  }
+}

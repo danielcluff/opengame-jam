@@ -75,13 +75,15 @@ export function buildWarmup(s: WarmupSystems): () => void {
   vfx.blast(at, 1, 0xffffff); // Packet Burst blast layers (core flash, shock dome, pressure ring)
   const transient = [
     vfx.projectile(0.3, 0xffffff), vfx.packet(0.3, 0xffffff), vfx.cube(0.3, 0xffffff), vfx.bolt(0.3, 0xffffff, fwd),
-    vfx.crystal(0.3, 0xffffff, fwd), vfx.flame(0.5, 0xffffff), vfx.patch(at, new THREE.Vector3(0, 1, 0), 1, 0xffffff),
+    vfx.crystal(0.3, 0xffffff, fwd), vfx.leak(0.5, 0xffffff),
   ];
   for (const m of transient) m.position.copy(at);
   // Kill Process rail: a beam (crossed quads with stepped bands) and a burn mark with its cooling glow underneath
   const rail = s.combat.rail;
   rail.fire([[at.clone().addScaledVector(fwd, -1), at.clone().addScaledVector(fwd, 6)]], 0xffffff);
   rail.impact(0xffffff, { at: at.clone(), normal: new THREE.Vector3(0, 0, 1), quiet: true });
+  // Memory Leak corrupted-ground decal (mark + glow instanced layers)
+  s.combat.leak.add(at.clone(), new THREE.Vector3(0, 1, 0), 1.5, 5);
 
   // Pickups and drops
   for (const kind of PICKUP_KINDS) add(pickupVisual(kind));
@@ -179,6 +181,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
     vfx.update(1e3); // the line and burst end and go back to their pools
     for (const m of transient) vfx.remove(m); // back to their pools
     rail.clear(); // the warm-up beam ends and the mark is dropped
+    s.combat.leak.clear();
     s.enemies.reset();
     removeBoss();
     s.props.reset();

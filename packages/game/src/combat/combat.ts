@@ -15,6 +15,7 @@ import { CombatHud } from './hud';
 import { Sfx } from './sfx';
 import { Vfx } from './vfx';
 import { RailFx } from './rail';
+import { LeakFx, type LeakHandle } from './leak';
 import type { ParticleEffect, ParticleWorld } from 'elate-particles/three';
 import {
   BOUNCE_LIFE,
@@ -64,8 +65,13 @@ export interface TargetProvider {
   targets(): CombatTarget[];
   /** For a physics shape: the living target id, 'dead' (shots pass through), or null (not ours). */
   shapeOwner(shape: number): string | 'dead' | null;
-  /** Apply damage. Returns damage dealt and whether it killed, or null if not ours / already dead. */
-  hurt(id: string, amount: number): { dealt: number; killed: boolean } | null;
+  /**
+   * Apply damage. Returns damage dealt and whether it killed, or null if not ours / already dead.
+   * `dot`: damage over time (Memory Leak corrosion): no white hit flash or hit-marker ticks.
+   */
+  hurt(id: string, amount: number, dot?: boolean): { dealt: number; killed: boolean } | null;
+  /** Memory Leak's corrosion: mark the target corrupted for `seconds` (refreshed by hits). Optional visual state. */
+  corrupt?(id: string, seconds: number): void;
 }
 
 export interface AimSource {
@@ -102,14 +108,31 @@ interface Flame {
   pos: THREE.Vector3;
   vel: THREE.Vector3;
   life: number;
+  /** Glitch core at the head of the stream packet. */
   mesh: THREE.Mesh;
+  /** The stream particles left behind it (memory-leak-stream), moved and aimed with the packet. */
+  trail?: ParticleEffect;
   hit: Set<string>;
 }
 interface Patch {
   pos: THREE.Vector3;
   life: number;
-  mesh: THREE.Mesh;
+  /** The corrupted-ground decal (combat/leak.ts). */
+  decal: LeakHandle;
 }
+interface Corruption {
+  remaining: number;
+  dps: number;
+  /** Damage pooled since the last damage tick. */
+  acc: number;
+  /** Countdown to the next rising glitch-pixel burst. */
+  fxT: number;
+}
+
+/** Particle effects (content/effects) the Memory Leak stream uses. */
+export const LEAK_STREAM = 'memory-leak-stream';
+export const LEAK_SPLAT = 'memory-leak-splat';
+export const LEAK_CORRUPT = 'memory-leak-corrupt';
 
 const PICKUP_RESPAWN: Record<PickupDef['item'], number> = {
   health: 35, healthSmall: 35, megaHealth: 35, armorShard: 25, armor: 25, heavyArmor: 25, weapon: 5, ammo: 40,
@@ -118,6 +141,8 @@ const PICKUP_RESPAWN: Record<PickupDef['item'], number> = {
 const UP = new THREE.Vector3(0, 1, 0);
 /** Packet cubes emit their trail this many cube-sizes behind their centre, so the glow starts behind the cube. */
 const CUBE_TRAIL_BACK = 0.7;
+const leakDir = new THREE.Vector3();
+const leakQ = new THREE.Quaternion();
 
 /** Small deterministic RNG so scripted tests are repeatable. */
 function mulberry32(seed: number) {
@@ -142,6 +167,8 @@ export class Combat {
   readonly vfx: Vfx;
   /** Kill Process rail: the beam, its fizzle and burn marks (combat/rail.ts). */
   readonly rail: RailFx;
+  /** Memory Leak ground patches: the corrupted decal layer (combat/leak.ts). */
+  readonly leak: LeakFx;
   readonly sfx = new Sfx();
   readonly hud = new CombatHud();
   /** Counters for tests and tuning. */
@@ -178,6 +205,8 @@ export class Combat {
   gunMuzzle?: (weapon: WeaponId, center: THREE.Vector3, dir: THREE.Vector3) => THREE.Vector3 | null;
   private flames: Flame[] = [];
   private patches: Patch[] = [];
+  /** Targets currently corrupted by Memory Leak (damage over time, refreshed by stream hits and patches). */
+  private corruptions = new Map<string, Corruption>();
   private dummies = new Map<string, DummyState>();
   private pickupReady = new Map<string, number>();
   private rng = mulberry32(1);
@@ -196,6 +225,7 @@ export class Combat {
     this.vfx = new Vfx(scene);
     // Particles are asked for lazily: the sandbox hands combat its ParticleWorld after construction
     this.rail = new RailFx(scene, () => this.particles);
+    this.leak = new LeakFx(scene);
     this.providers.push(this.dummyProvider());
     this.respawn();
   }
@@ -239,6 +269,9 @@ export class Combat {
     this.meleeCooldown = 0;
     this.windup = null;
     this.gunLock = 0;
+    this.corruptions.clear();
+    for (const p of this.patches) this.leak.remove(p.decal);
+    this.patches.length = 0;
     if (this.devAllWeapons) this.giveAll();
   }
 
@@ -340,6 +373,7 @@ export class Combat {
     this.stepProjectiles(dt);
     this.stepFlames(dt);
     this.stepPatches(dt);
+    this.stepCorruptions(dt);
   }
 
   private fire() {
@@ -558,12 +592,12 @@ export class Combat {
         if (!st) return null;
         return st.deadUntil > 0 ? 'dead' : owner!;
       },
-      hurt: (id, amount) => {
+      hurt: (id, amount, dot) => {
         const st = this.dummies.get(id);
         if (!st || st.deadUntil > 0) return null;
         const dealt = Math.min(amount, st.hp);
         st.hp -= amount;
-        st.flash = 0.1;
+        if (!dot) st.flash = 0.1;
         if (st.hp > 0) return { dealt, killed: false };
         const def = world.get(id)!.def as DummyDef;
         st.deadUntil = this.time + Math.max(def.respawn, 0.01);
@@ -598,14 +632,14 @@ export class Combat {
     return dmg;
   }
 
-  /** Apply damage to a target id (a dummy, or PLAYER_TARGET). Returns damage dealt. */
-  damage(id: string, amount: number) {
+  /** Apply damage to a target id (a dummy, or PLAYER_TARGET). Returns damage dealt. `dot` = corrosion tick. */
+  damage(id: string, amount: number, dot = false) {
     if (amount <= 0) return 0;
     if (id === PLAYER_TARGET) return this.damagePlayer(amount, false);
     const target = this.findTarget(id);
     if (!target) return 0;
     let r: { dealt: number; killed: boolean } | null = null;
-    for (const p of this.providers) if ((r = p.hurt(id, amount))) break;
+    for (const p of this.providers) if ((r = p.hurt(id, amount, dot))) break;
     if (!r) return 0;
     const dealt = r.dealt;
     if (target.quiet) return dealt;
@@ -615,7 +649,7 @@ export class Combat {
       this.stats.kills++;
       this.hud.hit(true);
       this.sfx.play('kill');
-    } else {
+    } else if (!dot) {
       this.hud.hit(false);
       if (this.hitSoundT <= 0) {
         this.sfx.play('hit');
@@ -964,13 +998,29 @@ export class Combat {
     const { muzzle, dir } = this.aim(w);
     const v = this.player.velocity;
     const vel = this.spread(dir, 0.06).multiplyScalar(w.speed).add(new THREE.Vector3(v.x, v.y, v.z).multiplyScalar(0.5));
-    this.flames.push({
-      pos: muzzle.clone().addScaledVector(dir, 0.6),
-      vel,
-      life: w.life,
-      mesh: this.vfx.flame(w.radius[0], w.color),
-      hit: new Set(),
-    });
+    const pos = muzzle.clone().addScaledVector(dir, 0.6);
+    const mesh = this.vfx.leak(w.radius[0], w.color);
+    mesh.position.copy(pos);
+    // The stream effect's local +Y is aimed along the packet's velocity, so its cone throws particles down the stream
+    leakQ.setFromUnitVectors(UP, leakDir.copy(vel).normalize());
+    const trail = this.particles?.spawn(LEAK_STREAM, { position: pos, rotation: leakQ, autoRelease: false });
+    this.flames.push({ pos, vel, life: w.life, mesh, trail, hit: new Set() });
+  }
+
+  private aimLeakTrail(f: Flame) {
+    if (!f.trail) return;
+    leakQ.setFromUnitVectors(UP, leakDir.copy(f.vel).normalize());
+    f.trail.setTransform(f.pos, leakQ);
+  }
+
+  private endFlame(f: Flame, i: number) {
+    if (f.trail) {
+      f.trail.stop(); // let the spawned particles fade on their own
+      f.trail.autoRelease = true;
+      f.trail = undefined;
+    }
+    this.vfx.remove(f.mesh);
+    this.flames.splice(i, 1);
   }
 
   private stepFlames(dt: number) {
@@ -978,60 +1028,117 @@ export class Combat {
     for (let i = this.flames.length - 1; i >= 0; i--) {
       const f = this.flames[i];
       f.life -= dt;
+      if (f.life <= 0) {
+        this.endFlame(f, i);
+        continue;
+      }
+      // Gravity pulls the stream down in an arc until it reaches the floor
+      f.vel.y -= w.gravity * dt;
       const t = 1 - f.life / w.life;
       const radius = w.radius[0] + (w.radius[1] - w.radius[0]) * t;
       const step = f.vel.clone().multiplyScalar(dt);
       const len = step.length();
       const hit = len > 0 ? this.physics.raycast(f.pos, step) : null;
-      // Burn every target the growing flame touches (once per flame per target)
-      for (const t of this.targets()) {
-        if (f.hit.has(t.id)) continue;
-        if (t.distance(f.pos) < radius) {
-          f.hit.add(t.id);
-          this.damage(t.id, w.damage);
+      // Corrupt every target the growing packet touches (once per packet per target)
+      for (const tgt of this.targets()) {
+        if (f.hit.has(tgt.id)) continue;
+        if (tgt.distance(f.pos) < radius) {
+          f.hit.add(tgt.id);
+          this.damage(tgt.id, w.damage);
+          this.applyCorruption(tgt.id, w.corrupt.dps, w.corrupt.duration);
         }
       }
       if (hit && !this.targetOfHit(hit)) {
-        this.addPatch(v3(hit.point), v3(hit.normal), w);
-        f.life = 0;
-      } else f.pos.add(step);
-      if (f.life <= 0) {
-        this.vfx.remove(f.mesh);
-        this.flames.splice(i, 1);
+        const point = v3(hit.point);
+        const normal = v3(hit.normal);
+        f.pos.copy(point);
+        this.aimLeakTrail(f); // bring the stream particles up to the impact
+        if (normal.y >= 0.3) this.addPatch(point, normal, w);
+        else this.vfx.burst(point, 0.35, w.color, 0.15);
+        this.endFlame(f, i);
         continue;
       }
+      f.pos.add(step);
       f.mesh.position.copy(f.pos);
-      f.mesh.scale.setScalar(radius * 0.6);
-      (f.mesh.material as THREE.MeshBasicMaterial).opacity = 0.55 * (1 - t * 0.7);
+      this.aimLeakTrail(f);
+      Vfx.setLeakSize(f.mesh, 0.13 + 0.27 * t);
+      (f.mesh.material as THREE.MeshBasicMaterial).opacity = 0.8 * (1 - t * 0.7);
+    }
+  }
+
+  /** Corrupt a target: it takes `dps` for `duration` seconds (a stream hit or standing in a patch refreshes it). */
+  private applyCorruption(id: string, dps: number, duration: number) {
+    if (dps <= 0 || duration <= 0) return;
+    const cur = this.corruptions.get(id);
+    if (cur) {
+      cur.remaining = Math.max(cur.remaining, duration);
+      cur.dps = Math.max(cur.dps, dps);
+    } else {
+      this.corruptions.set(id, { remaining: duration, dps, acc: 0, fxT: 0.05 });
+    }
+    for (const p of this.providers) p.corrupt?.(id, duration);
+  }
+
+  /** Damage over time from corruption: tick damage in chunks so the HUD shows readable numbers. */
+  private stepCorruptions(dt: number) {
+    if (!this.corruptions.size) return;
+    for (const [id, c] of [...this.corruptions]) {
+      c.remaining -= dt;
+      const target = this.findTarget(id);
+      if (c.remaining <= 0 || !target) {
+        this.corruptions.delete(id);
+        continue;
+      }
+      c.acc += c.dps * dt;
+      c.fxT -= dt;
+      if (c.fxT <= 0 && this.particles) {
+        // Little glitch pixels lifting off the corrupted body
+        c.fxT = 0.3 + this.rng() * 0.16;
+        const at = target.center();
+        at.x += (this.rng() - 0.5) * 0.7;
+        at.y += (this.rng() - 0.35) * 0.6;
+        at.z += (this.rng() - 0.5) * 0.7;
+        this.particles.spawn(LEAK_CORRUPT, { position: at });
+      }
+      if (c.acc >= 0.25) {
+        const amount = c.acc;
+        c.acc = 0;
+        this.damage(id, amount, true);
+      }
     }
   }
 
   private addPatch(point: THREE.Vector3, normal: THREE.Vector3, w: FlameDef) {
     if (normal.y < 0.3) return; // only on floors/ramps
-    const near = this.patches.find((p) => p.pos.distanceToSquared(point) < 1);
+    const near = this.patches.find((p) => p.pos.distanceToSquared(point) < 1.2);
     if (near) {
       near.life = w.patch.duration; // refresh instead of stacking
+      this.leak.refresh(near.decal, w.patch.duration);
       return;
     }
-    if (this.patches.length >= w.patch.max) this.vfx.remove(this.patches.shift()!.mesh);
-    this.patches.push({ pos: point, life: w.patch.duration, mesh: this.vfx.patch(point, normal, w.patch.radius, w.color) });
+    if (this.patches.length >= w.patch.max) this.leak.remove(this.patches.shift()!.decal);
+    const decal = this.leak.add(point, normal, w.patch.radius, w.patch.duration);
+    this.patches.push({ pos: point.clone(), life: w.patch.duration, decal });
+    if (this.particles) {
+      const q = new THREE.Quaternion().setFromUnitVectors(UP, normal);
+      this.particles.spawn(LEAK_SPLAT, { position: point.clone().addScaledVector(normal, 0.04), rotation: q, scale: w.patch.radius / 1.8 });
+    }
   }
 
   private stepPatches(dt: number) {
     const w = WEAPONS.memoryLeak as FlameDef;
+    const reach = w.patch.radius - 0.4;
     for (let i = this.patches.length - 1; i >= 0; i--) {
       const p = this.patches[i];
       p.life -= dt;
-      // Burns anything standing in it (a target whose surface comes within the patch radius)
+      // Corrodes anything standing in it (a target whose surface comes within the patch radius)
       for (const t of this.targets()) {
-        if (t.distance(p.pos) < w.patch.radius - 0.4) this.damage(t.id, w.patch.dps * dt);
+        if (t.distance(p.pos) < reach) {
+          this.damage(t.id, w.patch.dps * dt);
+          this.applyCorruption(t.id, w.corrupt.dps, w.corrupt.duration);
+        }
       }
-      const m = p.mesh.material as THREE.MeshBasicMaterial;
-      m.opacity = Math.min(1, p.life) * (0.35 + 0.15 * Math.sin(this.time * 20 + i));
-      if (p.life <= 0) {
-        this.vfx.remove(p.mesh);
-        this.patches.splice(i, 1);
-      }
+      if (p.life <= 0) this.patches.splice(i, 1); // the decal fades out on its own timer
     }
   }
 
@@ -1178,6 +1285,7 @@ export class Combat {
         if (st && body) {
           st.flash = Math.max(0, st.flash - dt);
           body.userData.flash = st.flash > 0 ? 1 : 0; // toon material reads it per object
+          body.userData.corrupt = this.corruptions.has(key) ? 0.55 + 0.45 * Math.sin(this.time * 15) : 0;
           this.hpBar(object, st, camera);
         }
       } else if (def.type === 'pickup') {
@@ -1201,6 +1309,7 @@ export class Combat {
     }
     this.vfx.update(dt);
     this.rail.update(dt);
+    this.leak.update(dt, this.time);
     this.hud.frameIndicators(dt, camera, new THREE.Vector3(this.player.position.x, this.player.position.y, this.player.position.z));
     this.hud.update({
       hp: this.health.hp,

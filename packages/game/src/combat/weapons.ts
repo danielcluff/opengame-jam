@@ -66,10 +66,14 @@ export interface FlameDef extends Base {
   kind: 'flame';
   speed: number;
   life: number;
+  /** Downward acceleration of the stream (m/s²): it arcs and falls to the ground. */
+  gravity: number;
   /** Particle radius grows from start to end over its life. */
   radius: [number, number];
   damage: number;
-  /** Burning patch left where flames hit a surface: area denial. */
+  /** Caustic corruption: a hit corrupts the target, which then takes `dps` for `duration` seconds (refreshed by hits). */
+  corrupt: { dps: number; duration: number };
+  /** Corrupted patch left where the stream hits a surface: area denial, and it corrupts what stands in it. */
   patch: { radius: number; dps: number; duration: number; max: number };
 }
 export interface BeamDef extends Base {
@@ -131,10 +135,13 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     bounce: true, bounceImpact: 'brute-shard-ricochet',
   },
   memoryLeak: {
-    id: 'memoryLeak', slot: 3, name: 'Memory Leak', blurb: 'Flamethrower. Burning ground denies areas.',
-    kind: 'flame', cooldown: 0.05, ammo: { start: 100, max: 300, pickup: 50 }, color: 0xff6622,
-    speed: 18, life: 0.55, radius: [0.25, 1.6], damage: 5,
-    patch: { radius: 1.8, dps: 25, duration: 3, max: 24 },
+    id: 'memoryLeak', slot: 3, name: 'Memory Leak', blurb: 'Corruption stream. Corrodes enemies and the ground it hits.',
+    kind: 'flame', cooldown: 0.05, ammo: { start: 100, max: 300, pickup: 50 }, color: 0xff3ec8,
+    // Twice the old range (was 18 m/s × 0.55 s): fired level from standing height it falls to the ground ~20 m away
+    // (gravity 8.5, speed 36), while a longer life still lets an upward shot reach ~30 m.
+    speed: 36, life: 0.8, gravity: 8.5, radius: [0.25, 1.6], damage: 3,
+    corrupt: { dps: 24, duration: 3 },
+    patch: { radius: 1.8, dps: 25, duration: 4, max: 24 },
   },
   packetBurst: {
     id: 'packetBurst', slot: 4, name: 'Packet Burst', blurb: 'Rocket launcher. Rocket jumps.',

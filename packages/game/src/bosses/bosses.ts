@@ -68,6 +68,7 @@ interface Part {
   radius: number;
   mesh: THREE.Mesh;
   flash: number;
+  corrupt: number;
   alive: boolean;
 }
 
@@ -149,7 +150,7 @@ class GarbageCollector {
     this.root.add(coreMesh);
     const stats = this.sys.profile(this.def.boss);
     const coreShape = this.previewOnly ? -1 : physics.addSphere(this.body, t.coreRadius, { category: BOSS_CATEGORY, density: 0 }, { x: 0, y: t.coreHeight, z: 0 });
-    this.parts.push({ id: `${this.id}:core`, kind: 'core', hp: stats.hp, max: stats.hp, shape: coreShape, local: coreLocal, localQuat: new THREE.Quaternion(), radius: t.coreRadius, mesh: coreMesh, flash: 0, alive: true });
+    this.parts.push({ id: `${this.id}:core`, kind: 'core', hp: stats.hp, max: stats.hp, shape: coreShape, local: coreLocal, localQuat: new THREE.Quaternion(), radius: t.coreRadius, mesh: coreMesh, flash: 0, corrupt: 0, alive: true });
 
     // Plates: a ring of armor around the core, tilted inward like petals
     const [pw, ph, pd] = t.plateSize;
@@ -164,7 +165,7 @@ class GarbageCollector {
       mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(plateGeo), new THREE.LineBasicMaterial({ color: t.color, toneMapped: false })));
       this.root.add(mesh);
       const shape = this.previewOnly ? -1 : physics.addBox(this.body, { x: pw / 2, y: ph / 2, z: pd / 2 }, { category: BOSS_CATEGORY, density: 0 }, { p: { x: local.x, y: local.y, z: local.z }, q: { x: q.x, y: q.y, z: q.z, w: q.w } });
-      this.parts.push({ id: `${this.id}:plate${i + 1}`, kind: 'plate', hp: stats.armor / t.plates, max: stats.armor / t.plates, shape, local, localQuat: q, radius: 1.3 * SCALE, mesh, flash: 0, alive: true });
+      this.parts.push({ id: `${this.id}:plate${i + 1}`, kind: 'plate', hp: stats.armor / t.plates, max: stats.armor / t.plates, shape, local, localQuat: q, radius: 1.3 * SCALE, mesh, flash: 0, corrupt: 0, alive: true });
     }
 
     // Arms (visual; damage is computed geometrically)
@@ -312,13 +313,13 @@ class GarbageCollector {
   }
 
   /** Damage a part. Returns dealt/killed for combat, or null if it can't be hurt now. */
-  hurt(partId: string, amount: number) {
+  hurt(partId: string, amount: number, dot = false) {
     const part = this.parts.find((p) => p.id === partId);
     if (!part || !part.alive || this.phase === 'dormant' || this.phase === 'defeated') return null;
     if (part.kind === 'core' && !this.coreExposed) return null;
     const dealt = Math.min(amount, part.hp);
     part.hp -= amount;
-    part.flash = 0.08;
+    if (!dot) part.flash = 0.08;
     if (part.hp > 0) return { dealt, killed: false };
     part.alive = false;
     part.hp = 0;
@@ -362,14 +363,19 @@ class GarbageCollector {
   render(dt: number) {
     for (const p of this.parts) {
       p.flash = Math.max(0, p.flash - dt);
+      p.corrupt = Math.max(0, p.corrupt - dt);
+      const corrupt = p.corrupt > 0 ? 0.6 + 0.4 * Math.sin(this.time * 16 + p.local.x) : 0;
       const mat = p.mesh.material as THREE.MeshStandardMaterial | THREE.MeshBasicMaterial;
       if (p.kind === 'core') {
-        // Armored core: dim. Exposed: pulsing bright. Flash white on hit.
+        // Armored core: dim. Exposed: pulsing bright. Flash white on hit; corrosion pushes it magenta.
         const exposed = this.coreExposed;
         const pulse = exposed ? 0.75 + 0.25 * Math.sin(this.time * 8) : 0.25;
-        (mat as THREE.MeshBasicMaterial).color.setHex(p.flash > 0 ? 0xffffff : gcTuning.color).multiplyScalar(p.flash > 0 ? 1 : pulse);
+        (mat as THREE.MeshBasicMaterial).color.setHex(p.flash > 0 ? 0xffffff : gcTuning.color);
+        if (corrupt > 0) (mat as THREE.MeshBasicMaterial).color.lerp(new THREE.Color(0xff3ec8), corrupt * 0.8);
+        (mat as THREE.MeshBasicMaterial).color.multiplyScalar(p.flash > 0 ? 1 : pulse);
       } else {
-        (mat as THREE.MeshStandardMaterial).emissiveIntensity = p.flash > 0 ? 2 : 0.15 + 0.85 * (1 - p.hp / p.max);
+        (mat as THREE.MeshStandardMaterial).emissive.setHex(corrupt > 0 ? 0xff3ec8 : 0x88ffcc);
+        (mat as THREE.MeshStandardMaterial).emissiveIntensity = p.flash > 0 ? 2 : corrupt > 0 ? 0.8 + corrupt * 1.4 : 0.15 + 0.85 * (1 - p.hp / p.max);
       }
     }
   }
@@ -604,11 +610,17 @@ export class BossSystem {
         }
         return null;
       },
-      hurt: (id, amount) => {
+      hurt: (id, amount, dot) => {
         const f = find(id);
         if (!f) return null;
         if (f.b.phase === 'dormant' && f.b.def.ai === 'patrol') f.b.tick(0);
-        return f.b.hurt(id, amount);
+        return f.b.hurt(id, amount, dot);
+      },
+      corrupt: (id, seconds) => {
+        const f = find(id);
+        if (!f) return;
+        const p = f.p as { corrupt?: number };
+        p.corrupt = Math.max(p.corrupt ?? 0, seconds);
       },
     };
   }

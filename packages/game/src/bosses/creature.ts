@@ -159,7 +159,7 @@ export class CreatureBoss {
     this.play(this.attacking > 0 ? 'Attack' : 'Idle');
   }
 
-  hurt(id: string, amount: number) {
+  hurt(id: string, amount: number, dot = false) {
     const p = this.parts[0];
     if (id !== p.id || this.phase !== 'phase1') return null;
     const saved = absorbedDamage(amount, this.armor);
