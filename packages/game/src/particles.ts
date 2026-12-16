@@ -12,7 +12,7 @@
 // use, so warmupParticles() plays every effect once during the loading screen (see warmup.ts).
 
 import * as THREE from 'three/webgpu';
-import { viewportDepthTexture } from 'three/tsl';
+import { uniform, viewportDepthTexture } from 'three/tsl';
 import { normalizeEffect, type EffectDoc } from 'elate-particles';
 import { ParticleWorld, type ParticleEffect } from 'elate-particles/three';
 import { railFizzleTexture } from './combat/rail';
@@ -42,6 +42,9 @@ export const particleTuning = {
   maxParticles: 30_000,
 };
 
+/** Hard-landing flash shared by the foot-stream ribbons (surf-pose.ts sets it from the landing pulse). */
+export const surfFootBoost = uniform(1);
+
 export function createParticles(renderer: THREE.WebGPURenderer): ParticleWorld {
   // Soft particles read scene depth from three's shared viewport depth texture, which defaults to 24-bit depth. Our
   // reversed depth buffer is depth32float, and the per-frame copy into it fails unless the formats match.
@@ -53,8 +56,13 @@ export function createParticles(renderer: THREE.WebGPURenderer): ParticleWorld {
     // Particles are close-range; the scene's fog is not for them. Its distance comes from the mesh origin instead of
     // the billboarded particle, so in a black-sky zone (the hub) sprites turned black whenever the camera looked
     // toward the world origin (and additive ones vanished). Every material the world creates gets fog off.
-    materialHook: ({ material }) => {
-      material.fog = false;
+    materialHook: (ctx) => {
+      ctx.material.fog = false;
+      // The player's surf foot streams brighten together on a hard landing (same boost as the foot aura).
+      if (ctx.renderer === 'ribbon' && ctx.emitter.doc.id.startsWith('surf-foot-')) {
+        const opacity = ctx.material.opacityNode as THREE.Node<'float'> | null;
+        if (opacity) ctx.material.opacityNode = opacity.mul(surfFootBoost);
+      }
     },
     loadTexture: (ref) => {
       const made = proceduralTextures[ref];

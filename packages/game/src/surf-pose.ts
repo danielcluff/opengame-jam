@@ -1,7 +1,9 @@
 import * as THREE from 'three/webgpu';
 import { uv, vec3, float, uniform } from 'three/tsl';
+import type { ParticleEffect, ParticleWorld } from 'elate-particles/three';
 import type { Player } from './pmove';
 import { TwoBoneIK } from './two-bone-ik';
+import { surfFootBoost } from './particles';
 
 const V = THREE.Vector3;
 const Q = THREE.Quaternion;
@@ -18,7 +20,7 @@ const IMPACT_PULSE_TIME = 0.3;
 const IMPACT_AURA_BOOST = 1.6;
 const IMPACT_WAKE_BOOST = 2.5;
 
-function hoverLight(ring: boolean) {
+function hoverAura() {
   const mat = new THREE.MeshBasicNodeMaterial({
     blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   });
@@ -31,20 +33,11 @@ function hoverLight(ring: boolean) {
   const x = uv().x.mul(2).sub(1).abs();
   const y = uv().y;
   mat.colorNode = vec3(1.34, 1.38, 1.43);
-  if (ring) {
-    // A soft oval under the entire sole with a thin, luminous outer rim.
-    const r = x.mul(x).add(y.mul(2).sub(1).pow2()).sqrt();
-    const rim = float(1).sub(r.sub(0.77).abs().mul(29)).saturate();
-    const glow = r.oneMinus().saturate().pow(1.75);
-    mat.opacityNode = rim.mul(0.49).add(glow.mul(0.58)).mul(strength);
-  } else {
-    // Broad, feathered wake. The two narrow rails trace the edges of the board.
-    const s = x.div(y.mul(0.42).add(0.58));
-    const core = s.oneMinus().saturate().pow(1.7);
-    const rails = float(1).sub(s.sub(0.75).abs().mul(13)).saturate();
-    const fade = y.pow(1.55).mul(y.oneMinus().mul(9).saturate());
-    mat.opacityNode = core.mul(0.41).add(rails.mul(0.52)).mul(fade).mul(strength);
-  }
+  // A soft oval under the entire sole with a thin, luminous outer rim.
+  const r = x.mul(x).add(y.mul(2).sub(1).pow2()).sqrt();
+  const rim = float(1).sub(r.sub(0.77).abs().mul(29)).saturate();
+  const glow = r.oneMinus().saturate().pow(1.75);
+  mat.opacityNode = rim.mul(0.49).add(glow.mul(0.58)).mul(strength);
   return { mat, strength };
 }
 
@@ -54,20 +47,20 @@ class Leg {
   readonly foot: THREE.Object3D;
   private readonly rest: THREE.Quaternion;
   private readonly ik: TwoBoneIK;
-  private readonly wake = hoverLight(false);
-  private readonly aura = hoverLight(true);
+  private readonly aura = hoverAura();
   private readonly board = new THREE.Mesh(
     new THREE.PlaneGeometry(AURA_HALF_ACROSS * 2, AURA_HALF_ALONG * 2, 12, 16), this.aura.mat);
-  private readonly streak = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.wake.mat);
   // The same glow again, drawn after a glass ramp (see the constructor)
-  private readonly wakeOver = hoverLight(false);
-  private readonly auraOver = hoverLight(true);
+  private readonly auraOver = hoverAura();
   private readonly boardOver = new THREE.Mesh(this.board.geometry, this.auraOver.mat);
-  private readonly streakOver = new THREE.Mesh(this.streak.geometry, this.wakeOver.mat);
+  /** Particle stream following this foot's trajectory (world-space emitter ribbon). */
+  private readonly stream: ParticleEffect | null;
+  private streamActive = false;
+  private readonly streamLast = new V();
   readonly yaw: THREE.Quaternion;
   readonly toe: THREE.Vector3;
 
-  constructor(figure: THREE.Group, readonly side: number) {
+  constructor(figure: THREE.Group, readonly side: number, particles?: ParticleWorld | null) {
     const name = side > 0 ? 'Left' : 'Right';
     this.thigh = figure.getObjectByName(name + 'UpperLeg')!;
     this.shin = figure.getObjectByName(name + 'LowerLeg')!;
@@ -83,16 +76,18 @@ class Leg {
       const r = Math.hypot(p.getX(i) / AURA_HALF_ACROSS, p.getY(i) / AURA_HALF_ALONG);
       p.setZ(i, -0.036 * Math.min(1, r * r * 1.8));
     }
-    this.streak.name = name + ' boot wake';
     // A glass ramp (transparent, renderOrder 0) copies the frame drawn so far and replaces the pixels under it with
     // that copy, refracted. The glow is drawn before it (so it shows in the glass) and, while on a glass ramp, again
     // after it (the ramp covers the feet otherwise). Off glass only the first draws: no double brightness.
-    this.board.renderOrder = this.streak.renderOrder = -1;
-    this.boardOver.renderOrder = this.streakOver.renderOrder = 2;
+    this.board.renderOrder = -1;
+    this.boardOver.renderOrder = 2;
     this.boardOver.name = this.board.name + ' (over glass)';
-    this.streakOver.name = this.streak.name + ' (over glass)';
     this.clearTrail();
-    figure.add(this.board, this.streak, this.boardOver, this.streakOver);
+    figure.add(this.board, this.boardOver);
+    this.stream = particles?.spawn('surf-foot-stream', {
+      autoRelease: false,
+      params: { emit: 0, life: 0.1 },
+    }) ?? null;
   }
 
   plant(figure: THREE.Group, goal: THREE.Vector3, hint: THREE.Vector3, rotation: THREE.Quaternion, w: number) {
@@ -101,7 +96,7 @@ class Leg {
   }
 
   clearTrail() {
-    this.board.visible = this.streak.visible = this.boardOver.visible = this.streakOver.visible = false;
+    this.board.visible = this.boardOver.visible = false;
   }
 
   // The boot extends 52 mm behind the ankle and 176 mm ahead. Support its rounded
@@ -116,20 +111,17 @@ class Leg {
   trail(figure: THREE.Group, flow: THREE.Vector3, speed: number, w: number, overGlass: boolean, pulse: number) {
     this.place(figure, flow, speed, w, pulse);
     this.boardOver.visible = overGlass && this.board.visible;
-    this.streakOver.visible = overGlass && this.streak.visible;
     this.boardOver.position.copy(this.board.position);
     this.boardOver.quaternion.copy(this.board.quaternion);
-    this.streakOver.position.copy(this.streak.position);
-    this.streakOver.quaternion.copy(this.streak.quaternion);
-    this.streakOver.scale.copy(this.streak.scale);
     this.auraOver.strength.value = this.aura.strength.value;
-    this.wakeOver.strength.value = this.wake.strength.value;
   }
 
   private place(figure: THREE.Group, flow: THREE.Vector3, speed: number, w: number, pulse: number) {
     this.board.visible = w > 0.02 || pulse > 0.02;
-    this.streak.visible = w > 0.02 && speed > 0.2;
-    if (!this.board.visible) return;
+    if (!this.board.visible) {
+      this.updateStream(figure, flow, false, 0, 0.1);
+      return;
+    }
     // Follow the actual blended ankle during a landing, including its yaw.
     const q = figure.getWorldQuaternion(new Q()).invert()
       .multiply(this.foot.getWorldQuaternion(new Q())).multiply(this.rest.clone().invert());
@@ -137,20 +129,47 @@ class Leg {
     this.board.position.copy(ankle).add(new V(0.006 * this.side, -0.062, 0.062).applyQuaternion(q));
     this.board.quaternion.copy(q).multiply(new Q().setFromAxisAngle(new V(1, 0, 0), -Math.PI / 2));
     this.aura.strength.value = w * w + pulse * IMPACT_AURA_BOOST;
-    if (!this.streak.visible) return;
+    if (w <= 0.02 || speed <= 0.2) {
+      this.updateStream(figure, flow, false, 0, 0.1);
+      return;
+    }
     const across = new V().crossVectors(flow, up).normalize();
-    // Project the foot aura ellipse onto the trail's cross direction: the trail spans the outermost edge of the
+    // Project the foot aura ellipse onto the stream's cross direction: its width spans the outermost edge of the
     // aura whatever way the foot points relative to movement.
     const boardX = new V(1, 0, 0).applyQuaternion(this.board.quaternion);
     const boardY = new V(0, 1, 0).applyQuaternion(this.board.quaternion);
     const halfWidth = Math.hypot(AURA_HALF_ACROSS * boardX.dot(across), AURA_HALF_ALONG * boardY.dot(across));
     const width = halfWidth * 2;
     const length = clamp(0.22 + speed * 0.049, 0.24, 1.45);
-    this.streak.position.copy(this.board.position).addScaledVector(flow, -0.03 - length / 2);
-    this.streak.position.y -= 0.016;
-    this.streak.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, flow, new V().crossVectors(across, flow)));
-    this.streak.scale.set(width, length, 1);
-    this.wake.strength.value = w * w * clamp(speed / 3, 0, 1) * (1 + pulse * IMPACT_WAKE_BOOST);
+    const life = clamp(length / Math.max(speed, 0.001), 0.045, 0.8);
+    this.updateStream(figure, flow, true, width, life);
+  }
+
+  /** Move the attached particle emitter to the foot and run its world-space ribbon trail. */
+  private updateStream(figure: THREE.Group, flow: THREE.Vector3, active: boolean, width: number, life: number) {
+    const stream = this.stream;
+    if (!stream) return;
+    if (!active) {
+      stream.setParam('emit', 0);
+      this.streamActive = false;
+      return;
+    }
+    const anchor = this.board.position.clone().addScaledVector(flow, -0.03);
+    anchor.y -= 0.016;
+    figure.localToWorld(anchor);
+    const figQ = figure.getWorldQuaternion(new Q());
+    const flowWorld = flow.clone().applyQuaternion(figQ);
+    const across = new V().crossVectors(flowWorld, up);
+    if (across.lengthSq() < 1e-6) across.set(1, 0, 0);
+    else across.normalize();
+    // Local X of the effect lies across the stream, so the two rail emitters sit on the aura's edges as it curves.
+    const frame = new THREE.Matrix4().makeBasis(across, up, new V().crossVectors(across, up));
+    stream.setTransform(anchor, new Q().setFromRotationMatrix(frame), width);
+    stream.setParam('emit', 1);
+    stream.setParam('life', life);
+    if (!this.streamActive || this.streamLast.distanceToSquared(anchor) > 64) stream.teleport();
+    this.streamLast.copy(anchor);
+    this.streamActive = true;
   }
 }
 
@@ -166,8 +185,8 @@ export class SurfPose {
   private overGlass = false;
   private glassHold = 0;
 
-  constructor(private readonly figure: THREE.Group) {
-    this.legs = [new Leg(figure, 1), new Leg(figure, -1)];
+  constructor(private readonly figure: THREE.Group, particles?: ParticleWorld | null) {
+    this.legs = [new Leg(figure, 1, particles), new Leg(figure, -1, particles)];
   }
 
   /** Hard landing (fast enough and falling): flash the foot aura and boot glow. */
@@ -222,12 +241,9 @@ export class SurfPose {
     return board.y;
   }
 
-  /** The boots' glow ring and wake, after the legs are posed: on whenever the light is, in the surf stance or not. */
+  /** The boots' glow ring and stream, after the legs are posed: on whenever the light is, in the surf stance or not. */
   trails() {
-    if (this.glow < 0.02 && this.pulse < 0.02) {
-      for (const leg of this.legs) leg.clearTrail();
-      return;
-    }
+    surfFootBoost.value = 1 + this.pulse * IMPACT_WAKE_BOOST;
     const flow = this.velocity.clone().applyQuaternion(this.figure.getWorldQuaternion(new Q()).invert());
     const speed = flow.length();
     if (speed < 0.001) flow.set(0, 0, 1);

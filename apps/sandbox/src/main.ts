@@ -271,7 +271,7 @@ async function main() {
   /** Melee button went down since the last tick (consumed by the next tick). */
   let meleePress = false;
 
-  const avatar = new PlayerAvatar(renderer);
+  const avatar = new PlayerAvatar(renderer, particles);
   avatar.glassUnder = (shape) => world.surfaceOf(shape)?.glass === true; // surf glow over glass ramps (surf-pose.ts)
   const playerMesh = avatar.root;
   scene.add(playerMesh);

@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { diffuseColor, dot, normalViewGeometry, normalWorldGeometry, positionGeometry, positionViewDirection, sin, step, uniform, vec3 } from 'three/tsl';
 import { pbrCharacterMaterial, toonLight } from '@game/engine';
 import { assets } from './assets';
+import type { ParticleWorld } from 'elate-particles/three';
 import type { Player } from './pmove';
 import { SurfPose } from './surf-pose';
 import { TwoBoneIK } from './two-bone-ik';
@@ -229,7 +230,7 @@ export class PlayerAvatar {
   private neckHeight = 0;
   private airAnchor: number | null = null;
 
-  constructor(private readonly renderer?: THREE.WebGPURenderer) {
+  constructor(private readonly renderer?: THREE.WebGPURenderer, private readonly particles?: ParticleWorld | null) {
     this.root.name = 'Player';
     this.figure.name = 'Player visual';
     this.root.add(this.figure);
@@ -274,7 +275,7 @@ export class PlayerAvatar {
     this.upperArms = [joint('LeftUpperArm'), joint('RightUpperArm')];
     this.elbows = [joint('LeftLowerArm'), joint('RightLowerArm')];
     this.supportArm = new TwoBoneIK(this.upperArms[0], this.elbows[0], joint('LeftHand'));
-    this.surf = new SurfPose(this.figure);
+    this.surf = new SurfPose(this.figure, this.particles);
     if (!dress?.isSkinnedMesh) throw new Error('Missing skinned skirt');
     this.skirt = new SkirtSim(this.figure, dress, this.hips, this.surf.legs, this.renderer);
     for (const bone of [this.hips, this.spine, this.chest, this.upperChest, ...this.arms, ...this.upperArms, ...this.elbows,
