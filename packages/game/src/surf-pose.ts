@@ -26,6 +26,10 @@ function hoverLight(ring: boolean) {
     blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   });
   mat.forceSinglePass = true;
+  // Sits on the ramp surface: pulled toward the camera so a glass ramp's depth never hides it (see renderOrder)
+  mat.polygonOffset = true;
+  mat.polygonOffsetFactor = -2;
+  mat.polygonOffsetUnits = -4;
   const strength = uniform(0);
   const x = uv().x.mul(2).sub(1).abs();
   const y = uv().y;
@@ -80,6 +84,9 @@ class Leg {
       p.setZ(i, -0.036 * Math.min(1, r * r * 1.8));
     }
     this.streak.name = name + ' boot wake';
+    // After the glass ramp under the feet (transparent, samples the frame drawn so far): drawn before it, the glow
+    // only showed refracted in the glass and the glass covered the real one
+    this.board.renderOrder = this.streak.renderOrder = 2;
     this.clearTrail();
     figure.add(this.board, this.streak);
   }
