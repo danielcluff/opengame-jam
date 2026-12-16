@@ -32,6 +32,8 @@ export class PostFx {
   private scenePass: ReturnType<typeof pass>;
   private bloomNode: ReturnType<typeof bloom>;
   private _enabled = true;
+  /** PostFx.render() calls so far: the scene pass and bloom run once each. */
+  private renders = 0;
 
   constructor(
     private renderer: THREE.WebGPURenderer,
@@ -42,10 +44,20 @@ export class PostFx {
     this.scenePass = pass(scene, camera);
     const color = this.scenePass.getTextureNode('output');
     this.bloomNode = bloom(color, postTuning.bloomStrength, postTuning.bloomRadius, postTuning.bloomThreshold);
-    // Passes default to rendering once per animation frame. Screenshots (MCP) render between frames, so
-    // re-render on every render() call instead; the game loop renders once per frame anyway.
-    (this.scenePass as { updateBeforeType: string }).updateBeforeType = 'render';
-    (this.bloomNode as unknown as { updateBeforeType: string }).updateBeforeType = 'render';
+    // Passes default to rendering once per animation frame. Screenshots (MCP) and the bench render between frames,
+    // so these run on every renderer.render() call instead ('render'), but only on the first one of each
+    // PostFx.render(): the pipeline's own steps (bloom, the final combine, SMAA) are renderer.render() calls too,
+    // and each re-rendered the whole scene (4 scene passes a frame).
+    for (const node of [this.scenePass, this.bloomNode] as unknown as { updateBeforeType: string; updateBefore(f: unknown): unknown }[]) {
+      node.updateBeforeType = 'render';
+      const update = node.updateBefore.bind(node);
+      let done = -1;
+      node.updateBefore = (frame) => {
+        if (done === this.renders) return;
+        done = this.renders;
+        return update(frame);
+      };
+    }
     this.pipeline = new THREE.RenderPipeline(renderer);
     const lit = speedOverlay(color, this.bloomNode); // color + bloom, with the speed overlays (render/speedFx.ts)
     if (antialias === 'smaa') this.pipeline.outputNode = smaa(lit);
@@ -72,6 +84,7 @@ export class PostFx {
       this.renderer.render(this.scene, camera);
       return;
     }
+    this.renders++;
     this.scenePass.camera = camera;
     this.bloomNode.strength.value = postTuning.bloomStrength;
     this.bloomNode.radius.value = postTuning.bloomRadius;

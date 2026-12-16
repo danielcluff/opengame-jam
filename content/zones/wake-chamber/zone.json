@@ -2,7 +2,9 @@
   "version": 1,
   "id": "wake-chamber",
   "name": "Wake Chamber",
-  "neighbours": [],
+  "neighbours": [
+    "hub"
+  ],
   "grid": false,
   "ambient": {
     "sky": "#8c8c8c",

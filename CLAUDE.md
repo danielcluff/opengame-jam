@@ -10,12 +10,14 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
 ## Layout & commands
 - `packages/box3d-wasm`: Box3D physics (WASM + TS `Physics` wrapper). `dist/` is committed. Rebuild with `pnpm build:wasm` (needs emsdk).
 - `packages/engine`: zone schema (`zone/schema.ts`, valibot, shared with the MCP server, which keeps zod for its own tool inputs; the editor inspector reads it via `schema-info.ts`), `ZoneRuntime` (builds visuals and
-  colliders from zone JSON, live edits), `World` (`world.ts`: streams zones, current + `neighbours` loaded, budgeted
+  colliders from zone JSON, live edits), `World` (`world.ts`: streams zones, current + `neighbours` loaded (the main view draws only those: other loaded
+  zones stay hidden; hub and wake-chamber are neighbours), budgeted
   builds), `DevBridge` (dev-only WebSocket client to the MCP server).
 - Game systems take the `World` as a `ZoneSet` and key per-entity state by `EntityInstance.key` (`"<zone>/<id>"`),
   never by bare entity id (ids are only unique within a zone).
 - Rendering (`packages/engine/src/render/`): `PostFx` (RenderPipeline: scene pass + bloom + antialiasing, then tone mapping;
-  AA is a post pass, not MSAA: SMAA by default, `?aa=fxaa` / `?aa=off`) renders
+  AA is a post pass, not MSAA: SMAA by default, `?aa=fxaa` / `?aa=off`; the scene pass and bloom run once per
+  `PostFx.render()`: the pipeline's own steps are renderer.render() calls and used to re-render the scene each) renders
   both the game and editor cameras; `?post=0` turns it off. TSL materials: `neonSurface` (level geometry: dark base,
   world-space glowing grid, skate pulse; edge lines are fat lines `look.edgeWidth` px wide, default 2), `toonMaterial` + `outlineMesh` (characters; `userData.flash` for hits).
   Live tuning: MCP `tuning_set { post: {...}, look: {...} }`.

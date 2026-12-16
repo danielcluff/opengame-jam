@@ -2,7 +2,9 @@
   "version": 1,
   "id": "hub",
   "name": "Central Processing",
-  "neighbours": [],
+  "neighbours": [
+    "wake-chamber"
+  ],
   "sky": {
     "zenith": "#000000",
     "horizon": "#000000",

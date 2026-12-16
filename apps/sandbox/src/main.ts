@@ -532,6 +532,12 @@ async function main() {
       for (const id of near) hidden.delete(id);
     }
     // Backdrop zones (3D skybox miniatures) are only drawn through their backdrop pass
+    // Only the view's zone and the zones joined to it (`neighbours`) are drawn directly. Anything else loaded (a zone
+    // waiting out its unload delay, one loaded because its bounds reach the player) would show from across the world.
+    if (viewZone) {
+      const near = joined(viewZone.id);
+      for (const z of world.zones.values()) if (!near.has(z.id)) hidden.add(z.id);
+    }
     for (const z of world.zones.values()) {
       const bd = world.backdropOf(z.id);
       if (bd) hidden.add(bd.zone);
