@@ -1,7 +1,8 @@
 import * as THREE from 'three/webgpu';
+import { createHem } from './skirt-hem';
 
-// Skirt cloth: the ten Skirt01..10 bones (a ring around the hips, one segment each) are pendulums.
-// Each bone's tip is a Verlet particle in the figure's frame: gravity, a share of the body's own
+// Skirt cloth: ten animated panels, each with a flexible lower hem joint.
+// Each panel's tip is a Verlet particle in the figure's frame: gravity, a share of the body's own
 // acceleration and turns (inertia), a weak spring toward the animated pose (so the clips still
 // steer it, but physics leads), wind from the player's speed (strongest while surfing), a ring
 // constraint between neighbours, and collisions with the thighs and pelvis. The result is
@@ -12,21 +13,21 @@ export const skirtTuning = {
   /** 0 = clips only, 1 = full physics. */
   enabled: 1,
   /** rad/s: pull toward the animated pose. Low, so physics takes priority. */
-  stiffness: 8,
+  stiffness: 12,
   /** 1/s velocity loss. */
-  damping: 5,
+  damping: 17,
   /** × world gravity, on top of the hang the clips already have (0: at rest it keeps the authored drape;
    * falling still lifts it through inertia). */
   gravity: 0,
   /** Share of the body's acceleration the cloth feels (jumps, landings, speed changes). */
-  inertia: 0.25,
+  inertia: 0.14,
   /** Share of body turns that lag. */
-  turnInertia: 0.4,
+  turnInertia: 0.13,
   /** Degrees a bone may swing away from its animated direction. */
-  maxAngle: 65,
+  maxAngle: 23,
   /** Hem spacing between neighbours may stretch/squash to these multiples of the animated spacing. */
-  ringStretch: 1.3,
-  ringSquash: 0.65,
+  ringStretch: 1.15,
+  ringSquash: 0.85,
   /** m: thigh collision radius. */
   legRadius: 0.085,
   /** m: pelvis collision radius (pivots sit ~0.13 m out). */
@@ -55,7 +56,8 @@ const MAX_STEPS = 6;
 const { clamp, smoothstep } = THREE.MathUtils;
 
 interface Strand {
-  bone: THREE.Object3D;
+  bone: THREE.Bone;
+  hem: THREE.Bone;
   /** Bone-local direction and length from the joint to the hem. */
   axis: THREE.Vector3;
   length: number;
@@ -63,6 +65,55 @@ interface Strand {
   target: THREE.Vector3;
   pos: THREE.Vector3;
   prev: THREE.Vector3;
+  lastTarget: THREE.Vector3;
+}
+
+/** Extend only the dress skin. The body shares the imported skeleton and must
+ * retain its original indices, inverse binds and animation tracks. */
+function bindHem(mesh: THREE.SkinnedMesh, strands: Strand[], hips: THREE.Object3D, waist: THREE.Bone) {
+  const bones = mesh.skeleton.bones.slice();
+  const inverses = mesh.skeleton.boneInverses.slice();
+  const hemIndex = new Map<number, number>();
+  // Give the cloth its own pelvis transform. Keep the fitted top on the
+  // original spine and leave the leg skeleton and its animation untouched.
+  waist.name = 'DressWaist';
+  hips.parent!.add(waist);
+  const hipIndex = bones.findIndex(b => b === hips);
+  if (hipIndex < 0) throw new Error('Missing hips in dress skin');
+  waist.position.copy(hips.position);
+  waist.quaternion.copy(hips.quaternion);
+  waist.scale.copy(hips.scale);
+  bones[hipIndex] = waist;
+  for (const { bone, hem, length, axis } of strands) {
+    waist.add(bone);
+    const parent = bones.indexOf(bone);
+    hem.name = bone.name + 'Hem';
+    hem.position.copy(axis).multiplyScalar(length * 0.49);
+    bone.add(hem);
+    hemIndex.set(parent, bones.length);
+    bones.push(hem);
+    inverses.push(new THREE.Matrix4().makeTranslation(hem.position).invert().multiply(inverses[parent]));
+  }
+  const g = mesh.geometry;
+  const p = g.getAttribute('position');
+  const joints = g.getAttribute('skinIndex').clone(), weights = g.getAttribute('skinWeight').clone();
+  for (let i = 0; i < p.count; i++) {
+    // Below 89 cm the skirt is bound to two adjacent panels. Use the two
+    // remaining influences for their hem joints, preserving the UV seam.
+    const blend = 1 - smoothstep(p.getY(i), 0.815, 0.89);
+    if (!blend || weights.getZ(i) || weights.getW(i)) continue;
+    for (let k = 0; k < 2; k++) {
+      const child = hemIndex.get(joints.getComponent(i, k));
+      if (child === undefined) continue;
+      const weight = weights.getComponent(i, k);
+      joints.setComponent(i, k + 2, child);
+      weights.setComponent(i, k + 2, weight * blend);
+      weights.setComponent(i, k, weight * (1 - blend));
+    }
+  }
+  g.setAttribute('skinIndex', joints);
+  g.setAttribute('skinWeight', weights);
+  mesh.bind(new THREE.Skeleton(bones, inverses), mesh.bindMatrix);
 }
 
 export interface SkirtLeg { thigh: THREE.Object3D; shin: THREE.Object3D }
@@ -105,7 +156,11 @@ function pushOut(p: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3, r: number
 }
 
 export class SkirtSim {
+  private readonly waist = new THREE.Bone();
+  private lag = 0;
+  private readonly softHem: ReturnType<typeof createHem>;
   private readonly strands: Strand[];
+  get bones() { return this.strands.flatMap(s => [s.bone, s.hem]); }
   private readonly figureQ = new THREE.Quaternion();
   private readonly figureInv = new THREE.Matrix4();
   private readonly gravity = new THREE.Vector3();
@@ -125,13 +180,15 @@ export class SkirtSim {
   windAmount = 0;
 
   constructor(private readonly figure: THREE.Object3D, mesh: THREE.SkinnedMesh, private readonly hips: THREE.Object3D,
-    private readonly legs: SkirtLeg[]) {
+    private readonly legs: SkirtLeg[], renderer?: THREE.WebGPURenderer) {
     const bones = mesh.skeleton.bones.filter(b => /^Skirt\d+$/.test(b.name)).sort((a, b) => a.name.localeCompare(b.name));
     if (bones.length < 3) throw new Error('Missing skirt bones');
     this.strands = bones.map(bone => ({
-      bone, ...measure(mesh, bone),
+      bone, hem: new THREE.Bone(), ...measure(mesh, bone), lastTarget: new THREE.Vector3(),
       pivot: new THREE.Vector3(), target: new THREE.Vector3(), pos: new THREE.Vector3(), prev: new THREE.Vector3(),
     }));
+    bindHem(mesh, this.strands, hips, this.waist);
+    this.softHem = createHem(renderer, mesh);
     for (let i = 0; i < legs.length + 1; i++) this.capsules.push([new THREE.Vector3(), new THREE.Vector3(), 0]);
   }
 
@@ -141,6 +198,7 @@ export class SkirtSim {
   state() {
     return {
       wind: this.windAmount,
+      gpuHem: !!this.softHem,
       strands: this.strands.map(s => ({
         bone: s.bone.name, length: +s.length.toFixed(3),
         swing: +(THREE.MathUtils.radToDeg(v1.subVectors(s.pos, s.pivot).angleTo(v2.subVectors(s.target, s.pivot)))).toFixed(1),
@@ -153,13 +211,23 @@ export class SkirtSim {
   }
 
   private legClearance = 0;
+  private crouch = 0;
 
   /** Call after the clips and pose corrections, every frame. velocity: the player's world velocity. */
-  update(dt: number, vel: { x: number; y: number; z: number }, surfing: number, airborne = 0) {
+  update(dt: number, vel: { x: number; y: number; z: number }, surfing: number, airborne = 0, crouch = 0, strideYaw = 0) {
+    this.lag = THREE.MathUtils.damp(this.lag, strideYaw * 0.12, 10, dt);
+    this.waist.position.copy(this.hips.position);
+    this.waist.scale.copy(this.hips.scale);
+    this.waist.quaternion.setFromAxisAngle(v1.set(0, 1, 0), this.lag - strideYaw).multiply(this.hips.quaternion);
     const velocity = this.vel.set(vel.x, vel.y, vel.z);
-    this.legClearance = smoothstep(surfing + airborne, 0, 0.8);
+    this.legClearance = smoothstep(surfing + airborne + crouch, 0, 0.8);
+    this.crouch = crouch;
     const t = skirtTuning;
-    if (t.enabled <= 0) return;
+    if (t.enabled <= 0) {
+      this.softHem?.(0, this.inertial, this.air, 0);
+      this.reset();
+      return;
+    }
     this.figure.updateWorldMatrix(true, true);
     this.figureInv.copy(this.figure.matrixWorld).invert();
     this.figure.getWorldQuaternion(this.figureQ);
@@ -168,6 +236,14 @@ export class SkirtSim {
     for (const s of this.strands) {
       this.local(s.bone, zero, s.pivot);
       this.local(s.bone, v2.copy(s.axis).multiplyScalar(s.length), s.target);
+      // Transport the spring with its attachment. A fast turn or a crouch
+      // shouldn't pull the tips through the body to reach the new pose.
+      if (!this.fresh) {
+        const follow = v3.subVectors(s.target, s.lastTarget).multiplyScalar(0.88 + 0.12 * crouch);
+        s.pos.add(follow);
+        s.prev.add(follow);
+      }
+      s.lastTarget.copy(s.target);
       this.center.add(s.pivot);
     }
     this.center.divideScalar(this.strands.length);
@@ -203,8 +279,12 @@ export class SkirtSim {
     this.lastRoot.copy(root);
     let turn = Math.atan2(Math.sin(yaw - this.lastYaw), Math.cos(yaw - this.lastYaw));
     this.lastYaw = yaw;
-    if (jumped || Math.abs(turn) > 0.8) turn = 0;
-    if (jumped) this.lastVel.copy(velocity);
+    if (jumped || Math.abs(turn) > 0.8) {
+      turn = 0;
+      this.lastVel.copy(velocity);
+      this.accel.set(0, 0, 0);
+      for (const s of this.strands) { s.pos.copy(s.target); s.prev.copy(s.target); }
+    }
     const a = v1.subVectors(velocity, this.lastVel).divideScalar(dt);
     this.lastVel.copy(velocity);
     if (a.length() > 80) a.setLength(80);
@@ -219,6 +299,7 @@ export class SkirtSim {
     this.air.copy(velocity).negate().applyQuaternion(toLocal);
     if (this.air.lengthSq() > 1e-6) this.air.setLength(t.windSpeed * this.windAmount);
     this.air.y += t.windLift * t.windSpeed * this.windAmount;
+    this.softHem?.(dt, this.inertial, this.air, clamp(t.enabled, 0, 1) * (1 - crouch));
 
     // Lag part of the body's turn: the cloth stays a little where it was in the world.
     if (turn !== 0 && t.turnInertia > 0) {
@@ -280,7 +361,7 @@ export class SkirtSim {
   private constrain(s: Strand) {
     const t = skirtTuning;
     // Out of the thighs and pelvis, testing the hem and the middle of the panel.
-    const push = new THREE.Vector3();
+    const push = v2;
     for (const [a, b, r] of this.capsules) {
       pushOut(s.pos, a, b, r, push);
       s.pos.add(push);
@@ -295,7 +376,9 @@ export class SkirtSim {
     dir.normalize();
     // In a tuck or sideways stance a thigh can cross a panel in a single tick.
     // Keep panels near that thigh close to the sculpted drape, leaving the back free.
-    let limit = t.maxAngle;
+    // The crouch morph already wraps around the raised knees. Its front
+    // panels extend far beyond the bind-pose pendulums, magnifying rotations.
+    let limit = t.maxAngle * (1 - 0.9 * this.crouch);
     if (this.legClearance > 0) {
       for (let i = 1; i < this.capsules.length; i++) {
         const [hip, knee] = this.capsules[i];
@@ -327,7 +410,11 @@ export class SkirtSim {
       const parent = s.bone.parent!.getWorldQuaternion(q2);
       const delta = q3.copy(this.figureQ).multiply(q1).multiply(q1.copy(this.figureQ).invert());
       delta.multiply(parent).premultiply(parent.invert());
-      s.bone.quaternion.premultiply(delta);
+      // Share the swing along the panel. The upper portion stays close to
+      // the waist and the lower portion bends further with the moving hem.
+      const upper = q1.identity().slerp(delta, 0.38);
+      s.hem.quaternion.copy(s.bone.quaternion).invert().multiply(delta).multiply(s.bone.quaternion);
+      s.bone.quaternion.premultiply(upper);
     }
   }
 }

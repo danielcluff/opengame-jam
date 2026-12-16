@@ -45,23 +45,62 @@ function makeThumbLift(mesh: THREE.Mesh) {
   return mesh.morphTargetInfluences!;
 }
 
-// Use the existing drape as a template, widening the lower hem and lifting
-// only the uphill side. Leave the pinned waist and authored crouch intact.
+// Take up some of the clearance inside the costume during a turn. Keep
+// the leg openings and waistband pinned to their original positions.
+function hipInset(mesh: THREE.Mesh) {
+  const g = mesh.geometry;
+  const p = g.getAttribute('position');
+  const delta = new THREE.BufferAttribute(new Float32Array(p.count * 3), 3);
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i);
+    const covered = smoothstep(y, 0.846, 0.915) * (1 - smoothstep(y, 1, 1.09));
+    delta.setXYZ(i, -0.14 * p.getX(i) * covered, 0, -0.14 * p.getZ(i) * covered);
+  }
+  g.morphTargetsRelative = true;
+  g.morphAttributes.position = [delta];
+  mesh.updateMorphTargets();
+  return mesh.morphTargetInfluences!;
+}
+
+// Additional relative shapes for the ramp, slide, thigh drape and hip clearance.
 function surfDrape(mesh: THREE.Mesh) {
   const geom = mesh.geometry;
   const p = geom.getAttribute('position');
-  for (const side of [0, 1, -1, 2]) {
+  for (const side of [0, 1, -1, 2, 3, 4, 5, -5]) {
     for (const attr of ['position', 'normal'] as const) {
       const morphs = geom.morphAttributes[attr]!;
       const base = morphs[0];
       const change = new THREE.BufferAttribute(new Float32Array(p.count * 3), 3);
       for (let i = 0; i < p.count; i++) {
         const x = p.getX(i);
-        if (side === 2) {
+        if (Math.abs(side) === 5) {
+          const thigh = smoothstep(Math.sign(side) * x, -0.045, 0.077) * smoothstep(p.getZ(i), 0, 0.11);
+          const lift = thigh * (1 - smoothstep(p.getY(i), 0.81, 1.02));
+          if (attr === 'position') change.setXYZ(i, 0, lift * 0.064, 0);
+        } else if (side === 4) {
+          const z = p.getZ(i);
+          const ease = 1 - smoothstep(p.getY(i), 0.95, 1.09);
+          // The outer hip sweeps sideways as well as back during a turn.
+          const hip = ease * smoothstep(p.getY(i), 0.84, 0.94);
+          const frontHem = smoothstep(z, 0.09, 0.15) * (1 - smoothstep(p.getY(i), 0.81, 0.89));
+          if (attr === 'position') change.setXYZ(i, 0.004 * hip * clamp(x / 0.14, -1, 1),
+            0, 0.029 * ease * clamp(z / 0.105, -1, 1) + 0.014 * frontHem);
+        } else if (side === 3) {
+          // Lift the front hem onto the thighs and let the back hang freely.
+          const y = p.getY(i), z = p.getZ(i);
+          const drop = clamp((1.13 - y) / 0.325, 0, 1);
+          const front = smoothstep(z, -0.083, 0.118);
+          const center = 1 - smoothstep(Math.abs(x), 0, 0.075);
+          const bend = 0.022 * smoothstep(drop, 0.36, 0.68);
+          if (attr === 'position') change.setXYZ(i,
+            x * drop * (0.12 + 0.20 * front) - base.getX(i),
+            front * ((0.235 - 0.029 * center * drop) * drop - bend) - base.getY(i),
+            front * 0.107 * drop * drop - base.getZ(i));
+        } else if (side === 2) {
           const rise = (1 - smoothstep(p.getY(i), 0.8, 1.01)) * smoothstep(p.getZ(i), -0.09, 0.13);
           if (attr === 'position') change.setXYZ(i, 0, 0.145 * rise, 0.018 * rise);
         } else if (!side) {
-          const hem = 1 - smoothstep(p.getY(i), 0.8, 1.04);
+          const hem = 1 - smoothstep(p.getY(i), 0.87, 1.04);
           const extent = attr === 'position' ? 0.067 * hem : 0;
           change.setXYZ(i, extent * clamp(x / 0.12, -1, 1), 0, extent * p.getZ(i) * 1.4);
         } else {
@@ -72,6 +111,26 @@ function surfDrape(mesh: THREE.Mesh) {
       morphs.push(change);
     }
   }
+  // Replace the imported knee-wrap normals along with the crouch shape.
+  const folded = new THREE.BufferGeometry();
+  const coords = p.clone();
+  const normal = geom.getAttribute('normal');
+  const [base, , , , , correction] = geom.morphAttributes.position!;
+  const [baseN, , , , , correctionN] = geom.morphAttributes.normal!;
+  const point = new THREE.Vector3(), delta = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    point.fromBufferAttribute(p, i).add(delta.fromBufferAttribute(base, i)).add(delta.fromBufferAttribute(correction, i));
+    coords.setXYZ(i, point.x, point.y, point.z);
+  }
+  folded.setIndex(geom.index);
+  folded.setAttribute('position', coords);
+  folded.computeVertexNormals();
+  const normals = folded.getAttribute('normal');
+  for (let i = 0; i < p.count; i++) {
+    point.fromBufferAttribute(normals, i).sub(delta.fromBufferAttribute(normal, i)).sub(delta.fromBufferAttribute(baseN, i));
+    correctionN.setXYZ(i, point.x, point.y, point.z);
+  }
+  folded.dispose();
   mesh.updateMorphTargets();
   return mesh.morphTargetInfluences!;
 }
@@ -117,6 +176,8 @@ export class PlayerAvatar {
   private drape!: number[];
   private keyedDrape = 0;
   private arms!: THREE.Object3D[];
+  private upperArms!: THREE.Object3D[];
+  private neck!: THREE.Object3D;
   private elbows!: THREE.Object3D[];
   private readonly keyed: { bone: THREE.Object3D; q: THREE.Quaternion; p: THREE.Vector3 }[] = [];
   private lean = 0;
@@ -139,10 +200,17 @@ export class PlayerAvatar {
   private crouch = 0;
   private carry = 0;
   private moveYaw = 0;
+  private hipEase = 0;
+  private inset!: number[];
   private first = true;
-  private backwards = false;
+  private launched = false;
+  private tuck = 0;
+  private lateral = 0;
+  private longitudinal = 0;
+  private neckHeight = 0;
+  private airAnchor: number | null = null;
 
-  constructor() {
+  constructor(private readonly renderer?: THREE.WebGPURenderer) {
     this.root.name = 'Player';
     this.figure.name = 'Player visual';
     this.root.add(this.figure);
@@ -160,6 +228,7 @@ export class PlayerAvatar {
       if (!mesh.isMesh) return;
       const src = mesh.material as THREE.MeshStandardMaterial;
       if (src.name.startsWith('Costume')) this.thumb = makeThumbLift(mesh);
+      if (src.name.startsWith('Base layer')) this.inset = hipInset(mesh);
       if (src.name.includes('flared skirt')) {
         this.drape = surfDrape(mesh);
         dress = mesh as THREE.SkinnedMesh;
@@ -179,13 +248,15 @@ export class PlayerAvatar {
     this.hips = joint('Hips');
     this.spine = joint('Spine');
     this.chest = joint('Chest');
+    this.neck = joint('Neck');
     this.arms = [joint('LeftShoulder'), joint('RightShoulder')];
+    this.upperArms = [joint('LeftUpperArm'), joint('RightUpperArm')];
     this.elbows = [joint('LeftLowerArm'), joint('RightLowerArm')];
     this.surf = new SurfPose(this.figure);
     if (!dress?.isSkinnedMesh) throw new Error('Missing skinned skirt');
-    this.skirt = new SkirtSim(this.figure, dress, this.hips, this.surf.legs);
-    for (const bone of [this.hips, this.spine, this.chest, ...this.arms, ...this.elbows,
-      ...this.surf.legs.flatMap(l => [l.thigh, l.shin, l.foot])]) {
+    this.skirt = new SkirtSim(this.figure, dress, this.hips, this.surf.legs, this.renderer);
+    for (const bone of [this.hips, this.spine, this.chest, ...this.arms, ...this.upperArms, ...this.elbows,
+      this.neck, ...this.skirt.bones, ...this.surf.legs.flatMap(l => [l.thigh, l.shin, l.foot])]) {
       this.keyed.push({ bone, q: bone.quaternion.clone(), p: bone.position.clone() });
     }
     this.mixer = new THREE.AnimationMixer(scene);
@@ -230,13 +301,19 @@ export class PlayerAvatar {
       p.copy(bone.position);
     }
     this.thumb[0] = this.carry;
-    // Point the feet into a strafe while keeping the upper body aligned with the carried prop.
-    const twist = this.carry * this.moveYaw * standing * (1 - surfing) - 1.2 * surfing;
+    const strideYaw = this.strideYaw;
+    const twist = strideYaw - 1.2 * surfing;
     this.turn.setFromAxisAngle(Y, twist);
     this.counter.copy(this.hips.quaternion);
     this.hips.quaternion.premultiply(this.turn);
     this.counter.premultiply(this.turn.copy(this.hips.quaternion).invert());
     this.spine.quaternion.premultiply(this.counter);
+    const rising = 4 * this.crouch * standing;
+    this.drape[1] = (0.23 * run * standing + this.hipEase * 0.09 + 0.24 * rising * Math.abs(strideYaw)) * move;
+    this.drape[6] = this.hipEase;
+    // Start making room before the knees reach the crouch pose.
+    this.drape[5] = this.drape[0] * (1 - this.slide);
+    this.drape[0] += 0.42 * this.crouch * (1 - this.crouch);
     // Keep both hands in the authored carry frame while the lower spine leans.
     // Express it in figure space so yaw and ramp direction don't affect the correction.
     this.carryFrame.copy(this.hips.quaternion).multiply(this.spine.quaternion).multiply(this.chest.quaternion);
@@ -245,6 +322,14 @@ export class PlayerAvatar {
     // Solve the airborne pose first, then blend the ramp constraints over it.
     // Both layers remain continuous as the feet leave and rejoin the surface.
     if (player) this.secondaryMotion(player, move, landing);
+    if (this.drape[5] > 0) {
+      const pelvis = this.hips.getWorldPosition(this.hand).y;
+      for (const [i, leg] of this.surf.legs.entries()) {
+        const height = leg.shin.getWorldPosition(this.hand).y - pelvis;
+        this.drape[7 + i] = this.drape[5] * (2.5 * (1 - this.crouch) + smoothstep(height, -0.055, 0.09)
+          - 0.55 * smoothstep(-height, 0.035, 0.13));
+      }
+    }
     if (player && surfing > 0) {
       const incline = this.surf.apply(this.hips, player, sway, 0.075 * landing);
       this.drape[0] = THREE.MathUtils.lerp(this.drape[0], 0.23 + 0.13 * Math.abs(incline) + 0.13 * landing, surfing);
@@ -263,7 +348,40 @@ export class PlayerAvatar {
     this.tilt.setFromAxisAngle(X, -clamp(pitch, -0.7, 0.7));
     this.counter.copy(this.hips.quaternion).multiply(this.spine.quaternion).invert();
     this.chest.quaternion.slerp(this.counter.multiply(this.tilt).multiply(this.carryFrame), this.carry);
-    this.root.worldToLocal(this.socket.getWorldPosition(this.hand));
+  }
+
+  private get strideYaw() {
+    return this.carry * (1 - this.crouch) * this.moveYaw * (1 - this.surf.weight);
+  }
+
+  /** Called alongside the camera snap. */
+  shiftFeet(delta: number) {
+    if (this.first) return;
+    this.neckHeight -= delta;
+    this.airAnchor = this.neckHeight;
+  }
+
+  private alignTuck(player: Player, airborne: boolean) {
+    const height = this.figure.worldToLocal(this.neck.getWorldPosition(this.hand)).y;
+    if (!airborne) this.airAnchor = null;
+    let offset = 0;
+    if (this.airAnchor !== null) {
+      // The authored crouch shortens the rig by less than the capsule's 90 cm.
+      // Let the legs fold under the previous neck height, then meet the ground
+      // progressively over the last part of the descent.
+      const depth = Math.max(1, -player.velocity.y * 0.15);
+      const clearance = player.landingClearance(depth);
+      const blend = smoothstep(clearance, 0, depth);
+      offset = clamp(this.airAnchor - height, -clearance, 0.9) * blend;
+      if (!player.crouched) {
+        // A jump started while crouched has a different reference height.
+        // Fade any residual offset as the legs extend.
+        offset = Math.max(0, offset) * smoothstep(this.crouch, 0, 0.4);
+        if (offset === 0 || this.crouch < 0.01) this.airAnchor = null;
+      }
+    }
+    this.figure.position.y += offset;
+    this.neckHeight = height + offset;
   }
 
   private secondaryMotion(player: Player, move: number, landing: number) {
@@ -275,14 +393,18 @@ export class PlayerAvatar {
     const low = smoothstep(this.crouch, 0.58, 0.96);
     const slide = this.slide * low;
     const step = this.phase * Math.PI * 2;
-    const shuffle = move * low * (1 - this.slide);
-    if (jump < 0.001 && lift < 0.001 && landing < 0.001 && low < 0.001) return;
+    const stance = low * (1 - this.slide);
+    const shuffle = move * stance;
+    this.neck.quaternion.premultiply(this.turn.setFromAxisAngle(X, -0.36 * stance * (1 - this.carry)));
+    if (jump < 0.001 && lift < 0.001 && landing < 0.001 && this.crouch < 0.001) return;
     const drop = 0.085 * landing + 0.17 * slide + 0.012 * shuffle * Math.sin(step * 2);
     const hip = this.figure.worldToLocal(this.hips.getWorldPosition(new THREE.Vector3()));
-    hip.y -= drop;
+    hip.y += 0.045 * stance - drop;
+    hip.z += 0.075 * stance;
+    hip.x -= 0.034 * shuffle * Math.cos(step);
     this.hips.position.copy(this.hips.parent!.worldToLocal(this.figure.localToWorld(hip)));
-    this.drape[0] += ((0.17 + 0.20 * this.rise) * jump + 0.18 * landing) * (1 - this.drape[0]);
-    this.drape[1] = 0.32 * slide + 0.22 * jump * this.rise;
+    this.drape[0] += ((0.17 + 0.33 * this.tuck) * jump + 0.18 * landing) * (1 - this.drape[0]);
+    this.drape[1] += 0.32 * slide + 0.28 * jump * this.tuck;
     this.drape[4] = slide;
     const curl = jump * (0.13 * this.rise + 0.19 * this.plunge - 0.04);
     this.spine.quaternion.premultiply(this.turn.setFromAxisAngle(X,
@@ -292,30 +414,48 @@ export class PlayerAvatar {
       const arm = this.arms[i];
       // Reach forward on takeoff, open at the apex, then sweep up in a fast fall.
       const sweep = 0.22 + 0.73 * this.rise - 0.8 * this.plunge;
-      const spread = 0.72 - 0.44 * this.rise + (0.77 + side * 0.12) * this.plunge;
-      arm.quaternion.premultiply(this.turn.setFromAxisAngle(X, -lift * (sweep + side * 0.12)));
-      arm.quaternion.premultiply(this.turn.setFromAxisAngle(Z, side * (lift * spread + 0.2 * slide * (1 - this.carry))));
+      const spread = 0.72 - 0.44 * this.rise + (0.58 + side * 0.1) * this.plunge;
+      // Rotate about the shoulder socket in chest space, leaving the clavicle anchored.
+      const swing = this.turn.setFromAxisAngle(Z, side * lift * spread)
+        .multiply(this.tilt.setFromAxisAngle(X, -lift * (sweep + side * 0.12) - 0.19 * stance * (1 - this.carry)));
+      this.counter.copy(arm.quaternion).invert().multiply(swing).multiply(arm.quaternion);
+      this.upperArms[i].quaternion.premultiply(this.counter);
+      arm.quaternion.premultiply(this.turn.setFromAxisAngle(Z, side * 0.2 * slide * (1 - this.carry)));
       const bend = 0.26 + 0.25 * this.rise + (0.42 - side * 0.12) * this.plunge;
-      this.elbows[i].quaternion.multiply(this.turn.setFromAxisAngle(Z, -side * lift * bend));
+      const relax = (0.24 + side * (0.18 + 0.14 * move * Math.sin(step))) * stance * (1 - this.carry);
+      this.elbows[i].quaternion.multiply(this.turn.setFromAxisAngle(Z, side * (relax - lift * bend)));
       if (low > 0.001) {
-        const stride = side * 0.105 * Math.sin(step) * shuffle;
+        const stride = side * Math.sin(step) * shuffle;
         const rise = Math.max(0, side * Math.cos(step)) * 0.046 * shuffle;
         const leading = side === 1;
-        const goal = new THREE.Vector3(side * 0.094, 0.097 + rise,
-          -0.13 + stride + (leading ? 0.718 : 0.684) * slide);
-        leg.plant(this.figure, goal, new THREE.Vector3(0.11 * side, 0.95, 1),
+        const goal = new THREE.Vector3(
+          side * (0.094 + 0.04 * stance) + 0.074 * stride * this.lateral, 0.097 + rise,
+          -0.13 + (0.046 + side * 0.042) * stance + 0.093 * stride * this.longitudinal
+            + (leading ? 0.718 : 0.684) * slide);
+        const knee = (0.11 - 0.045 * stance) * side - 0.14 * stride * this.lateral;
+        leg.plant(this.figure, goal, new THREE.Vector3(knee, 0.95, 1),
           this.turn.setFromAxisAngle(X, -slide * (leading ? 0.88 : 0.67)), low);
       } else {
         // Let the leading knee come through high. As descent accelerates, reach
         // down with the lead leg while keeping the other knee slightly bent.
         const leading = side > 0;
-        const height = leading ? 0.14 + 0.20 * this.rise - 0.105 * this.plunge
-          : 0.075 + 0.15 * this.rise + 0.04 * this.plunge;
-        const travel = leading ? 0.055 + 0.065 * this.rise : -0.105 - 0.08 * this.rise - 0.045 * this.plunge;
+        const height = leading ? 0.14 + 0.28 * this.tuck - 0.105 * this.plunge
+          : 0.075 + 0.27 * this.tuck + 0.04 * this.plunge;
+        const travel = leading ? 0.055 + 0.105 * this.tuck : -0.105 + 0.07 * this.tuck - 0.045 * this.plunge;
         const goal = new THREE.Vector3(side * (0.082 + 0.036 * jump), 0.097 + height * jump, -0.026 + travel * jump);
         const ankle = (leading ? 0.22 : 0.43) + 0.13 * this.plunge;
         leg.plant(this.figure, goal, new THREE.Vector3(side * 0.12, 0, 1),
           this.turn.setFromAxisAngle(X, ankle * jump), Math.max(jump, landing * (1 - 0.7 * move)));
+      }
+      // Crouch blends and landing compression can sweep the ankles below
+      // the ground. Keep each step's horizontal placement.
+      const settling = this.crouch > 0.001 || jump > 0.001 || landing > 0;
+      if (player.state === 'ground' && settling && low < 1 && slide < 0.001) {
+        const foot = this.figure.worldToLocal(leg.foot.getWorldPosition(new THREE.Vector3()));
+        if (foot.y < 0.097) {
+          leg.plant(this.figure, foot.setY(0.097), new THREE.Vector3(side * 0.11, 0, 1),
+            this.turn.setFromAxisAngle(Y, this.carry * this.moveYaw * (1 - this.crouch)), 1);
+        }
       }
     }
   }
@@ -337,14 +477,20 @@ export class PlayerAvatar {
     this.lean = smooth(this.lean, clamp(delta * 0.028, -0.10, 0.13), 10);
     this.crouch = smooth(this.crouch, player.crouched ? 1 - surfing : 0, 17);
     this.carry = smooth(this.carry, equipped ? 1 : 0, 16);
-    const airborne = player.state === 'air' && !stopped && !onRamp;
+    const airborne = (player.state === 'air' || player.state === 'surf') && !stopped && !onRamp;
     if (airborne) {
       const vy = player.velocity.y;
-      // Crossfade through the apex. A drop from a ledge can start in descent.
-      const response = this.airTime === 0 && this.jump < 0.03 ? 1 : 1 - Math.exp(-16 * dt);
-      this.rise += (smoothstep(vy, -0.6, 4) - this.rise) * response;
-      this.plunge += (smoothstep(-vy, 3, 11) - this.plunge) * response;
+      // Hold the jump through a normal ~0.67 s arc, extending the legs before landing.
+      if (this.airTime === 0) this.launched = vy > 1;
+      // A jump immediately after landing must not inherit the previous fall stage.
+      const response = this.airTime === 0 ? 1 : 1 - Math.exp(-16 * dt);
       this.airTime += dt;
+      const hold = this.launched ? 1 - smoothstep(this.airTime, 0.69, 1.1) : 0;
+      this.rise += (Math.max(hold, smoothstep(vy, 0, 4)) - this.rise) * response;
+      this.tuck = this.rise * (1 - smoothstep(-vy, 1, 8));
+      // A 30 m hub drop lasts ~1.55 s. Require sustained air AND a rapid descent.
+      const fast = smoothstep(this.airTime, 1.6, 2.05) * smoothstep(-vy, 34, 43);
+      this.plunge += (fast - this.plunge) * response;
       this.descent = Math.max(0, -vy);
     } else {
       if (this.airTime > 0.1 && !stopped && (onRamp || player.state === 'ground')) {
@@ -365,22 +511,32 @@ export class PlayerAvatar {
     if (speed > 0.12) {
       const relative = Math.atan2(-x, -z) - yaw;
       angle = Math.atan2(Math.sin(relative), Math.cos(relative));
-      if (Math.abs(angle) > 1.77) this.backwards = true;
-      else if (Math.abs(angle) < 1.38) this.backwards = false;
-      if (this.backwards) angle -= Math.sign(angle) * Math.PI;
+      if (player.sideInput && !player.forwardInput) angle = -Math.sign(player.sideInput) * Math.PI / 2;
     }
+    const backwards = speed > 0.12 && Math.abs(angle) > Math.PI / 2 + 0.02;
+    this.lateral = smooth(this.lateral, Math.sin(angle) * (backwards ? -1 : 1), 16);
+    this.longitudinal = smooth(this.longitudinal, Math.abs(Math.cos(angle)), 16);
+    if (backwards) angle -= Math.sign(angle) * Math.PI;
     this.moveYaw = smooth(this.moveYaw, clamp(angle, -1.24, 1.24), 14);
-    this.figure.rotation.y = yaw + Math.PI + this.moveYaw * (1 - this.carry) * (1 - surfing);
+    this.figure.rotation.y = yaw + Math.PI + this.moveYaw * (1 - this.carry) * (1 - surfing) * (1 - this.crouch);
     this.breath = (this.breath + dt / 3) % 1;
     // Cap cadence at arcade speeds. Retain the takeoff pose instead of pedalling in midair.
     if (player.state === 'ground') {
       const stride = THREE.MathUtils.lerp(1.09, 1.982, run);
       const cycles = Math.min(this.speed / stride, 1.48 + 0.68 * run);
-      this.phase = euclideanModulo(this.phase + dt * cycles * (this.backwards ? -1 : 1), 1);
+      this.phase = euclideanModulo(this.phase + dt * cycles * (backwards ? -1 : 1), 1);
     }
+    // The covered layer responds immediately. The visible fabric follows
+    // more slowly, with a small minimum opening during the first frames.
+    const ease = Math.sin(Math.abs(this.strideYaw) * 1.26);
+    this.inset[0] = Math.max(Math.sqrt(ease), smooth(this.inset[0], ease, 10));
+    this.hipEase = Math.max(ease * 0.55, smooth(this.hipEase, ease, 10));
     this.pose(move, run, pitch, player);
+    this.alignTuck(player, airborne);
+    this.surf.trails();
+    this.root.worldToLocal(this.socket.getWorldPosition(this.hand));
     // Physics takes over the skirt bones from the clips (they still steer it through a weak spring).
-    this.skirt.update(stopped ? 0 : dt, player.velocity, surfing, this.jump);
+    this.skirt.update(stopped ? 0 : dt, player.velocity, surfing, this.jump, this.crouch, this.strideYaw);
     this.first = false;
   }
 }

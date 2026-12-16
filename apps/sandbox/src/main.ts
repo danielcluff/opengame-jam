@@ -145,7 +145,8 @@ async function main() {
 
   // ---------- player ----------
   // The player's mover and the camera ignore enemies (they're for weapons to hit, not to stand on)
-  const player = new Player(physics, (shape) => (world.surfaceOf(shape)?.surface === 'skate' ? 0 : 1), NO_ENEMIES);
+  const player = new Player(physics, (shape) => (world.surfaceOf(shape)?.surface === 'skate' ? 0 : 1),
+    NO_ENEMIES, (shape) => world.surfaceOf(shape)?.surfRamp === true);
   const pads = new PadSystem(world, () => tuning.gravity);
   const doors = new DoorSystem(world); // sliding doors + wall switches (E)
   // Teleporters turn the view with the player (exit facing = entry facing relative to the teleporter)
@@ -270,7 +271,7 @@ async function main() {
   /** Melee button went down since the last tick (consumed by the next tick). */
   let meleePress = false;
 
-  const avatar = new PlayerAvatar();
+  const avatar = new PlayerAvatar(renderer);
   const playerMesh = avatar.root;
   scene.add(playerMesh);
   // Sense-of-speed overlays (speedfx.ts): picked in the dev overlay's "speed fx" drawer (/editor), saved locally
@@ -433,6 +434,7 @@ async function main() {
     meleePress = false;
     rig.centered = combat.stowed;
     rig.setCrouch(player.crouched ? CROUCH_DROP : 0, player.crouchSnap);
+    if (player.crouchSnap) avatar.shiftFeet(player.crouched ? CROUCH_DROP : -CROUCH_DROP);
     player.crouchSnap = false;
     doors.tick(player, TICK, input.yaw ?? rig.yaw);
     if (pads.tick(player, TICK) === 'killed') die('you fell');
@@ -531,13 +533,13 @@ async function main() {
       for (const id of seen) hidden.add(id);
       for (const id of near) hidden.delete(id);
     }
-    // Backdrop zones (3D skybox miniatures) are only drawn through their backdrop pass
     // Only the view's zone and the zones joined to it (`neighbours`) are drawn directly. Anything else loaded (a zone
     // waiting out its unload delay, one loaded because its bounds reach the player) would show from across the world.
     if (viewZone) {
       const near = joined(viewZone.id);
       for (const z of world.zones.values()) if (!near.has(z.id)) hidden.add(z.id);
     }
+    // Backdrop zones (3D skybox miniatures) are only drawn through their backdrop pass
     for (const z of world.zones.values()) {
       const bd = world.backdropOf(z.id);
       if (bd) hidden.add(bd.zone);

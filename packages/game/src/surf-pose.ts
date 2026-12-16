@@ -155,19 +155,19 @@ export class SurfPose {
       const target = new V(surface.x, surface.y, surface.z).normalize();
       if (this.weight < 0.01) this.normal.copy(target);
       else this.normal.lerp(target, 1 - Math.exp(-19 * dt)).normalize();
-      // Hold the last tangent while the light fades, so launch velocity never
-      // swings a horizontal wake into a vertical streak.
       this.velocity.copy(player.velocity).projectOnPlane(this.normal);
+    } else {
+      // Between ramps the wake follows the horizontal velocity, so a launch never swings it into a vertical streak.
+      this.velocity.set(player.velocity.x, 0, player.velocity.z);
     }
-    // Set the stance before impact. Light and landing compression wait for contact.
-    this.glow = damp(this.glow, contact ? 1 : 0, contact ? 17 : 12, dt);
+    // Set the stance before impact. Landing compression waits for contact. The light follows surf mode (from a ramp,
+    // through the air and bhops between ramps: Player.surfEffect), not just the contact.
+    const lit = !stopped && (!!contact || player.surfEffect);
+    this.glow = damp(this.glow, lit ? 1 : 0, lit ? 17 : 12, dt);
     const prepare = approach ? THREE.MathUtils.smoothstep(1 - approach.fraction, 0, 0.95) : 0;
     this.weight = contact ? damp(this.weight, 1, 17, dt)
       : clamp(prepare, this.weight * Math.exp(-12 * dt), this.weight + 9 * dt);
-    if (this.weight < 0.001) {
-      this.weight = 0;
-      for (const leg of this.legs) leg.clearTrail();
-    }
+    if (this.weight < 0.001) this.weight = 0;
     return !!contact;
   }
 
@@ -178,10 +178,6 @@ export class SurfPose {
     const n = this.normal.clone().applyQuaternion(inverse);
     // Only the line between the boots inclines. Both soles stay horizontal.
     const board = new V(0, -n.z, n.y).normalize();
-    const flow = this.velocity.clone().applyQuaternion(inverse);
-    const speed = flow.length();
-    if (speed < 0.001) flow.copy(board);
-    else flow.normalize();
     // The lower sphere of the mover touches the plane at centre - radius * normal.
     const centre = new V(0, player.capsule.c1.y, 0).addScaledVector(n, -player.capsule.radius);
     const offset = (this.legs[0].clearance(n) + this.legs[1].clearance(n)) / 2;
@@ -191,8 +187,20 @@ export class SurfPose {
     for (const leg of this.legs) {
       const ankle = centre.clone().addScaledVector(n, leg.clearance(n)).addScaledVector(board, leg.side * 0.225);
       leg.plant(figure, ankle, new V(-1, 0, leg.side * 0.32 + 0.28), leg.yaw, w);
-      leg.trail(figure, flow, speed, this.glow);
     }
     return board.y;
+  }
+
+  /** The boots' glow ring and wake, after the legs are posed: on whenever the light is, in the surf stance or not. */
+  trails() {
+    if (this.glow < 0.02) {
+      for (const leg of this.legs) leg.clearTrail();
+      return;
+    }
+    const flow = this.velocity.clone().applyQuaternion(this.figure.getWorldQuaternion(new Q()).invert());
+    const speed = flow.length();
+    if (speed < 0.001) flow.set(0, 0, 1);
+    else flow.normalize();
+    for (const leg of this.legs) leg.trail(this.figure, flow, speed, this.glow);
   }
 }

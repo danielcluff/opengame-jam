@@ -184,10 +184,24 @@ export class Player {
   private surfEnding = false;
   /** Normal of the last surf ramp touched (forward surfing pushes into it). */
   private surfNormal: Vec3 | null = null;
+  private rampShape = -1;
+  /** This surf mode started on a surf ramp (not a steep box edge or wall): see surfEffect. */
+  private rampSurf = false;
+  forwardInput = 0;
+  sideInput = 0;
 
   /** In surf mode (high air control). */
   get surfMode() {
     return this.surfBlend > 0;
+  }
+
+  /**
+   * Surf visuals (the avatar's boot glow): on for surf mode entered from a surf ramp, through the air and bhops
+   * between ramps, by the same rules as the air control (updateSurfMode); off once it starts to end. Surf mode a
+   * steep box edge or wall started doesn't count.
+   */
+  get surfEffect() {
+    return this.rampSurf && this.surfBlend > 0 && !this.surfEnding;
   }
 
   /** Air acceleration right now (between airAccel and surfAirAccel). */
@@ -200,6 +214,7 @@ export class Player {
     /** Friction multiplier for a ground shape (skate surfaces return 0). */
     private surfaceFriction: (shape: number) => number = () => 1,
     private mask = 0xffffffff,
+    private isRamp: (shape: number) => boolean = () => false,
   ) {}
 
   teleport(p: Vec3, v: Vec3 = { x: 0, y: 0, z: 0 }) {
@@ -225,6 +240,8 @@ export class Player {
   }
 
   tick(input: Input, dt: number) {
+    this.forwardInput = input.forward;
+    this.sideInput = input.right;
     this.prevPosition = { ...this.position };
     const t = tuning;
     const v = this.velocity;
@@ -448,7 +465,7 @@ export class Player {
    * surf air-control timer. A launch away from the face releases immediately. */
   get rampContact(): Readonly<Vec3> | null {
     const n = this.surfNormal;
-    if (!n || this.sinceSurf === Infinity) return null;
+    if (!n || this.sinceSurf === Infinity || this.rampShape < 0 || !this.isRamp(this.rampShape)) return null;
     const riding = this.state === 'surf';
     if (!riding && (this.state !== 'air' || this.guidedJump || this.sinceSurf > tuning.surfTimeout)) return null;
     // Even on contact, prefer the triangle face over the capsule's edge normal.
@@ -456,6 +473,7 @@ export class Player {
     const centre = { ...this.position, y: this.position.y + this.capsule.c1.y };
     const d = this.capsule.radius + 0.18;
     const hit = this.physics.raycast(centre, { x: -n.x * d, y: -n.y * d, z: -n.z * d }, this.mask);
+    if (hit && !this.isRamp(hit.shape)) return null;
     if (hit && hit.normal.y > 0.05 && hit.normal.y < tuning.walkableNormalY && dot(n, hit.normal) > 0.7) {
       return riding || dot(this.velocity, hit.normal) <= 2 ? hit.normal : null;
     }
@@ -470,7 +488,7 @@ export class Player {
     const hit = this.physics.shapeCast(this.position, this.capsule, {
       x: v.x * t, y: (v.y - 0.5 * tuning.gravity * t) * t, z: v.z * t,
     }, this.mask);
-    return hit && hit.normal.y > 0.05 && hit.normal.y < tuning.walkableNormalY &&
+    return hit && this.isRamp(hit.shape) && hit.normal.y > 0.05 && hit.normal.y < tuning.walkableNormalY &&
       dot(v, hit.normal) < -0.5 ? hit : null;
   }
 
@@ -536,6 +554,11 @@ export class Player {
     this.touches = r.planes;
   }
 
+  /** Clearance for the visual tuck. The mover itself keeps its full crouch-jump clearance. */
+  landingClearance(depth: number) {
+    return Math.max(0, this.castDown(depth)?.distance ?? depth);
+  }
+
   /**
    * Downward capsule cast. The mover leaves the capsule touching (or a hair inside) the floor, and
    * a cast that starts in contact reports fraction 0 with no normal. So start a little above the
@@ -587,6 +610,7 @@ export class Player {
         this.holdLevel(ledge.y);
       }
     }
+    const contactShape = this.groundShape;
     if (!best || best.y < t.walkableNormalY) this.groundShape = -1;
     // Q3 PM_GroundTrace "kickoff": moving away from the ground plane (jump, pad, rocket) means
     // airborne, even if the probe still touches it. Walking up a slope moves along the plane, not away.
@@ -607,6 +631,10 @@ export class Player {
       if (!wasGrounded) clipInto(this.velocity, best);
     } else {
       this.state = 'surf';
+      this.rampShape = contactShape;
+      // A ramp starts (or keeps) the surf visuals; other steep contacts only start surf mode without them
+      if (this.isRamp(contactShape)) this.rampSurf = true;
+      else if (this.surfBlend <= 0) this.rampSurf = false;
       this.groundNormal = null;
       this.surfNormal = best;
     }

@@ -51,6 +51,7 @@ export const PROP_CATEGORY = 0x10;
 export interface SurfaceInfo {
   entityId: string;
   surface: 'default' | 'skate';
+  surfRamp?: boolean;
 }
 
 const deg = THREE.MathUtils.degToRad;
@@ -1158,7 +1159,7 @@ export class ZoneRuntime {
         if (!def.solid) return { def, object: place(mesh), shapes: [] };
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0 });
-        if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: def.surface });
+        if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: def.surface, surfRamp: true });
         return { def, object: place(mesh), body, shapes: shape >= 0 ? [shape] : [] };
       }
       case 'sun': {
