@@ -3,8 +3,9 @@
 // sheen. The edges are separate glowing rails (sharedGlowSurface).
 //
 // Distortion: by default the glass is one sheet: the view behind shifts with the face's tilt plus a smooth,
-// low-frequency warp (Perlin noise over the surface), fixed to the glass so it wobbles as you move past, the same
-// everywhere on the sheet (a ramp's `drift` > 0 also animates it). The pattern is painted on and doesn't bend the view. `hexLens` instead makes every hex tile its own lens.
+// low-frequency warp (baked tiling noise texture over the surface: one fetch instead of two 3D Perlin calls, which
+// were the main cost of the shader), fixed to the glass so it wobbles as you move past, the same everywhere on the
+// sheet (a ramp's `drift` > 0 also scrolls it). The pattern is painted on and doesn't bend the view. `hexLens` instead makes every hex tile its own lens.
 //
 // How: the material is transparent, so it draws after every opaque thing; its first draw in a render copies the
 // color buffer drawn so far (three's viewportTexture: one copy per render target per render; every variant samples
@@ -29,13 +30,13 @@ import {
   max,
   mix,
   mod,
-  mx_noise_vec3,
   normalView,
   positionView,
   screenUV,
   select,
   sin,
   smoothstep,
+  texture as textureSample,
   time,
   uniform,
   vec2,
@@ -78,6 +79,71 @@ export const glassLook = {
 };
 
 const SQRT3 = Math.sqrt(3);
+
+/**
+ * Sheet-glass warp noise baked once into a tiling 2D texture (R: x offset, G: y offset, centered on 0.5).
+ * One texture fetch replaces two MaterialX 3D Perlin calls per fragment, which were the main cost of the
+ * glass shader on large ramps. Periodic lattice value noise, two octaves per channel like the old FBM.
+ */
+const WARP_TEX_SIZE = 128;
+/** Tile spans this many `warpSize` units (default 5 m: a 20 m tile), large enough that repeats aren't obvious. */
+const WARP_TILE = 4;
+let warpTexture: THREE.DataTexture | null = null;
+
+export function glassWarpTexture() {
+  if (warpTexture) return warpTexture;
+  const n = WARP_TEX_SIZE;
+  const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
+  const hash = (x: number, y: number, seed: number) => {
+    let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 144269504)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  };
+  /** Periodic value noise over cells x cells, sampled at u,v in [0,1). Returns -1..1. */
+  const noise = (u: number, v: number, cells: number, seed: number) => {
+    const fx = u * cells,
+      fy = v * cells;
+    const ix = Math.floor(fx),
+      iy = Math.floor(fy);
+    const tx = fade(fx - ix),
+      ty = fade(fy - iy);
+    const p = (k: number) => ((k % cells) + cells) % cells;
+    const x0 = p(ix),
+      x1 = p(ix + 1),
+      y0 = p(iy),
+      y1 = p(iy + 1);
+    const a = hash(x0, y0, seed),
+      b = hash(x1, y0, seed),
+      c = hash(x0, y1, seed),
+      d = hash(x1, y1, seed);
+    const top = a + (b - a) * tx,
+      bot = c + (d - c) * tx;
+    return (top + (bot - top) * ty) * 2 - 1;
+  };
+  const data = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const u = (x + 0.5) / n,
+        v = (y + 0.5) / n;
+      // Same frequency relationship as the old two octaves (1 : 2.3) at an amplitude ratio of 0.4
+      const wx = (noise(u, v, 4, 11) + noise(u, v, 9, 23) * 0.4) / 1.4;
+      const wy = (noise(u, v, 4, 37) + noise(u, v, 9, 53) * 0.4) / 1.4;
+      const i = (y * n + x) * 4;
+      data[i] = Math.round((0.5 + 0.5 * wx) * 255);
+      data[i + 1] = Math.round((0.5 + 0.5 * wy) * 255);
+      data[i + 2] = 128;
+      data[i + 3] = 255;
+    }
+  }
+  const tex = new THREE.DataTexture(data, n, n, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.minFilter = tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.needsUpdate = true;
+  warpTexture = tex;
+  return tex;
+}
 
 /**
  * Hex tiling of 2D coordinates (in cells): offset from the nearest tile center (cells; corners at 0.577, flat
@@ -180,12 +246,12 @@ export function sharedGlassSurface(opts: { skate?: boolean; texture?: GlassTextu
       dir = mix(normalView.xy.mul(0.5), gv.mul(2), glassLook.lens);
       pattern = aaLine(float(0.5).sub(d)).add(smoothstep(0.36, 0.5, d).mul(0.15));
     } else {
-      // One sheet: tilt plus a smooth two-octave warp over the surface
+      // One sheet: tilt plus a smooth two-octave warp over the surface (baked noise texture, one fetch)
       const q: N = uvq.div(glassLook.warpSize);
       // Drift per ramp (surfRamp `drift`, userData.glassDrift; 0 = fixed to the glass, it only shifts as you move)
       const drift: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.glassDrift as number | undefined) ?? 0);
       const t: N = time.mul(drift);
-      const w: N = mx_noise_vec3(vec3(q.x, q.y, t)).xy.add(mx_noise_vec3(vec3(q.x.mul(2.3), q.y.mul(2.3), t.add(7.1))).xy.mul(0.4));
+      const w: N = textureSample(glassWarpTexture(), q.div(WARP_TILE).add(vec2(t.mul(0.045), t.mul(-0.032)))).rg.sub(0.5).mul(2);
       dir = normalView.xy.mul(0.4).add(w.mul(glassLook.warp));
       pattern = sheetPattern(texture, uvq);
     }

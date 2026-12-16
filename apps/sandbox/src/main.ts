@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, parseZone, postTuning, toonLight, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, type Input, type WeaponId } from '@game/game';
+import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
 import type { Editor } from '@game/editor';
 import { og } from '@opengamehq/sdk';
@@ -46,10 +46,11 @@ async function main() {
 
   // ---------- renderer / scene ----------
   loadingStep('starting the renderer');
-  // Antialiasing is a post-processing pass (PostFx: SMAA, or ?aa=fxaa / ?aa=off), not MSAA
+  // Antialiasing is a post-processing pass (PostFx: FXAA by default, ?aa=smaa / ?aa=off), not MSAA
   // Reversed depth (near = 1, far = 0) with float depth buffers: precise all the way out (distant ridges and their
   // lines no longer fight, also in portal views with the camera's 5 cm near plane)
-  const renderer = new THREE.WebGPURenderer({ antialias: false, reversedDepthBuffer: true });
+  // ?timestamps enables WebGPU pass timestamps for __sandbox.bench() (gpuMs).
+  const renderer = new THREE.WebGPURenderer({ antialias: false, reversedDepthBuffer: true, trackTimestamp: params.has('timestamps') });
   // Options menu settings (localStorage, apart from the saves); the resolution is the renderer's pixel ratio
   const settings = loadSettings();
   renderer.setPixelRatio(pixelRatioFor(settings));
@@ -108,8 +109,17 @@ async function main() {
   scene.add(grid);
 
   // Bloom + tone mapping (?post=0 renders without post-processing, for comparisons)
+  // FXAA is the default: its single pass is far cheaper than SMAA's three full-resolution passes (with search loops),
+  // which dominated frame time on high-DPI screens. ?aa=smaa opts back in for the sharpest lines, ?aa=off for none.
   const aaParam = params.get('aa');
-  const post = new PostFx(renderer, scene, camera, aaParam === 'fxaa' || aaParam === 'off' ? aaParam : 'smaa');
+  const post = new PostFx(
+    renderer,
+    scene,
+    camera,
+    aaParam === 'smaa' || aaParam === 'fxaa' || aaParam === 'off' ? aaParam : 'fxaa',
+    true,
+    BLOOM_DETAIL_SCALE[settings.bloomDetail],
+  );
   post.enabled = params.get('post') !== '0';
 
   // Particle effects (packages/game/src/particles.ts): one world, effects from content/effects/*.fx.json
@@ -530,7 +540,23 @@ async function main() {
     document.body.classList.toggle('underwater', world.waterAt(camera.position) !== null);
     // Zones only reachable through a portal from here aren't drawn directly (they're seen through it)
     // (and the zones joined to those: a portal leads into a whole group)
-    const joined = (id: string) => new Set([id, ...(world.zones.get(id)?.neighbours ?? [])]);
+    // Zones drawn as one view: the zone itself plus neighbours whose bounds actually reach into it. Neighbours kept
+    // loaded only for a fast transition (hub / wake-chamber are stacked ~30 m apart) are not drawn from the other zone.
+    const joined = (id: string) => {
+      const z = world.zones.get(id);
+      const out = new Set([id]);
+      for (const n of z?.neighbours ?? []) {
+        const nz = world.zones.get(n);
+        if (!nz || !z) {
+          out.add(n);
+          continue;
+        }
+        const a = z.bounds(),
+          b = nz.bounds();
+        if (a.min.x <= b.max.x && a.max.x >= b.min.x && a.min.y <= b.max.y && a.max.y >= b.min.y && a.min.z <= b.max.z && a.max.z >= b.min.z) out.add(n);
+      }
+      return out;
+    };
     const hidden = new Set<string>();
     if (viewZone) {
       // Two portals deep: the zones seen through a portal in a portal view too
@@ -599,7 +625,10 @@ async function main() {
     const device = (renderer.backend as { device?: GPUDevice }).device;
     const sim: number[] = [],
       cpu: number[] = [],
-      frame: number[] = [];
+      frame: number[] = [],
+      gpu: number[] = [];
+    const tracking = !!(renderer.backend as { trackTimestamp?: boolean }).trackTimestamp;
+    void renderer.resolveTimestampsAsync('render').catch(() => undefined); // clear what warm-up queued
     for (let i = 0; i < warmup + frames; i++) {
       const t0 = performance.now();
       if (o.sim !== false) for (let k = 0; k < 2; k++) tick({ forward: 0, right: 0, jump: false, yaw: rig.yaw, pitch: rig.pitch, ...o.input });
@@ -608,10 +637,17 @@ async function main() {
       const t2 = performance.now();
       if (device) await device.queue.onSubmittedWorkDone();
       const t3 = performance.now();
+      let g = 0;
+      if (tracking) {
+        g = (await renderer.resolveTimestampsAsync('render').catch(() => 0)) ?? 0;
+        if (!Number.isFinite(g) || g <= 0) g = 0;
+        await new Promise((r) => setTimeout(r, 0)); // yield so the timestamp mapAsync can settle
+      }
       if (i < warmup) continue;
       sim.push(t1 - t0);
       cpu.push(t2 - t1);
       frame.push(t3 - t0);
+      if (g) gpu.push(g);
     }
     // One more frame with fresh counters: draw calls / triangles per frame
     (renderer.info as unknown as { reset(): void }).reset();
@@ -624,11 +660,12 @@ async function main() {
     const stat = (a: number[]) => {
       const s = [...a].sort((x, y) => x - y);
       const q = (p: number) => +s[Math.min(s.length - 1, Math.floor(p * s.length))].toFixed(2);
-      return { median: q(0.5), p95: q(0.95), max: q(1) };
+      return { min: q(0), p10: q(0.1), median: q(0.5), p95: q(0.95), max: q(1) };
     };
     return {
       backend, size: `${w}x${h}`, post: post.enabled, gpuSynced: !!device,
       frameMs: stat(frame), simMs: stat(sim), renderSubmitMs: stat(cpu),
+      ...(gpu.length ? { gpuMs: stat(gpu) } : {}),
       fpsAtMedian: +(1000 / stat(frame).median).toFixed(0),
       drawCalls: info.drawCalls ?? info.calls, triangles: info.triangles,
     };
@@ -857,6 +894,7 @@ async function main() {
           newGame: (slot, difficulty) => void play(slot, difficulty),
           settingsChanged: (next) => {
             applySettings(next, combat.sfx, renderer);
+            post.bloomResolution = BLOOM_DETAIL_SCALE[next.bloomDetail];
             saveSettings(next);
           },
           zoneName: (id) => world.zoneData(id)?.name,

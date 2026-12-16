@@ -10,15 +10,20 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
 ## Layout & commands
 - `packages/box3d-wasm`: Box3D physics (WASM + TS `Physics` wrapper). `dist/` is committed. Rebuild with `pnpm build:wasm` (needs emsdk).
 - `packages/engine`: zone schema (`zone/schema.ts`, valibot, shared with the MCP server, which keeps zod for its own tool inputs; the editor inspector reads it via `schema-info.ts`), `ZoneRuntime` (builds visuals and
-  colliders from zone JSON, live edits), `World` (`world.ts`: streams zones, current + `neighbours` loaded (the main view draws only those: other loaded
-  zones stay hidden; hub and wake-chamber are neighbours), budgeted
+  colliders from zone JSON, live edits), `World` (`world.ts`: streams zones, current + `neighbours` loaded; the main view draws only the current zone and
+  neighbours whose bounds actually overlap it, so neighbours kept loaded just for a fast transition (hub and wake-chamber are stacked ~30 m apart) are
+  not drawn from the other zone; other loaded zones stay hidden), budgeted
   builds), `DevBridge` (dev-only WebSocket client to the MCP server).
 - Game systems take the `World` as a `ZoneSet` and key per-entity state by `EntityInstance.key` (`"<zone>/<id>"`),
   never by bare entity id (ids are only unique within a zone).
 - Rendering (`packages/engine/src/render/`): `PostFx` (RenderPipeline: scene pass + bloom + antialiasing, then tone mapping;
-  AA is a post pass, not MSAA: SMAA by default, `?aa=fxaa` / `?aa=off`; the scene pass and bloom run once per
-  `PostFx.render()`: the pipeline's own steps are renderer.render() calls and used to re-render the scene each) renders
-  both the game and editor cameras; `?post=0` turns it off. TSL materials: `neonSurface` (level geometry: dark base,
+  AA is a post pass, not MSAA: FXAA by default (one pass; SMAA's three full-resolution passes cost several times more on
+  high-DPI screens), `?aa=smaa` / `?aa=off`; the scene pass and bloom run once per `PostFx.render()`: the pipeline's own
+  steps are renderer.render() calls and used to re-render the scene each; `post.antialias` / `post.bloom` can be toggled
+  live; bloom is `render/bloom.ts`, a 5-mip blur chain starting at `post.bloomResolution` of the drawing buffer (0.5
+  high, 0.25 medium default, 0.125 low; settings "Bloom detail"; kernels scale with it so glow radii match)) renders
+  both the game and editor cameras; `?post=0` turns it off. `?timestamps` enables WebGPU pass timestamps
+  for `__sandbox.bench()` (`gpuMs`). TSL materials: `neonSurface` (level geometry: dark base,
   world-space glowing grid, skate pulse; edge lines are fat lines `look.edgeWidth` px wide, default 2), `toonMaterial` + `outlineMesh` (characters; `userData.flash` for hits).
   Live tuning: MCP `tuning_set { post: {...}, look: {...} }`.
 - Backdrops / 3D skyboxes (`render/backdrop.ts`, zone.json `backdrop {zone, origin, anchor, scale=16, fogScale=1}`):
@@ -214,7 +219,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   Saves: `SLOTS` (3) slots in `ogj-save-v1:<n>`, last played in `ogj-save-last` (the old single save became slot 1).
   Options (`settings.ts`, `ogj-settings-v1`): mouse sensitivity, invert Y, FOV, forward surfing (`tuning.forwardSurf`, on by
   default: W alone on a ramp pushes into it, in the air steers toward the camera; `forwardSurfWish` in pmove.ts), resolution (render scale = renderer pixel
-  ratio: native = screen density up to 2×, or 100/85/75/67/50% of the window; the HTML interface stays sharp), volume, Hide HUD
+  ratio: Native = full screen density up to 2× (default, e.g. 4K on a 4K TV), Native (1440p max) = that capped by the 2560×1440 pixel budget, or 100/85/75/67/50% of the window; the HTML interface stays sharp), bloom detail (High ½ res / Medium ¼ res default / Low ⅛ res; sets `post.bloomResolution`), volume, Hide HUD
   (`hideHud`: `body.hud-off` hides the combat HUD, crosshair, boss bar and tutorial prompts).
   Difficulty is `normal`/`hard`. The jam requires no graphics options, only that the game fills 1920×1080, 1366×768,
   2560×1440, 3440×1440 and 1024×640 and follows window resizes (checked).
@@ -234,7 +239,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   file they started from; on load a draft comes back only if the file is unchanged, else it's dropped. Save deletes
   it; toolbar Revert reloads dirty zones from their files.
   MCP `editor_view` opens it and aims its camera, so `screenshot` can show a build from any angle.
-  Surf ramps (`surfRamp`, the only ramp type): `shader` glass (default) or neon (opaque; `neonTexture` grid | edge = glow fading in from the face edges, `edge` vertex attribute); glass `texture` hex | hexLens | lines | crisscross | waves | triangles | dots | clear, `drift` (warp animation speed, per-object uniform; 0 = fixed to the glass). Glass (`render/glass.ts`): transparent, samples one copy of the frame drawn so far via `viewportTexture` (every variant `.sample()`s the same base node: still one copy), one smoothly warped sheet with the pattern painted on (hexLens: a lens per tile), fogs itself; `glassLook` uniforms + glowing edge rails (`rails` from `buildSurfRamp`, `sharedGlowSurface`). Select one, click anchors/handles to edit, N = draw mode (click to add, drag for handles),
+  Surf ramps (`surfRamp`, the only ramp type): `shader` glass (default) or neon (opaque; `neonTexture` grid | edge = glow fading in from the face edges, `edge` vertex attribute); glass `texture` hex | hexLens | lines | crisscross | waves | triangles | dots | clear, `drift` (warp animation speed, per-object uniform; 0 = fixed to the glass). Glass (`render/glass.ts`): transparent, samples one copy of the frame drawn so far via `viewportTexture` (every variant `.sample()`s the same base node: still one copy), one smoothly warped sheet with the pattern painted on (warp from a baked tiling 2D noise texture, one fetch per pixel; hexLens: a lens per tile), fogs itself; `glassLook` uniforms + glowing edge rails (`rails` from `buildSurfRamp`, `sharedGlowSurface`). Select one, click anchors/handles to edit, N = draw mode (click to add, drag for handles),
   Alt-drag breaks a handle's mirror. "Close loop" joins the ends (`closed`).
   Ramp boosts (`rampBoost`, `zone/rampBoost.ts`): an accel zone attached to a surf ramp (`ramp` id): `from`/`to` = m along
   the ramp's curve (boosts from → to, follows bends), `height` above its ride surface (`rideSurface` in curve.ts: every

@@ -16,20 +16,43 @@ export interface Settings {
   /** Forward surfing: hold forward on a ramp and the game strafes into it (off = classic strafe-into-the-ramp surf). */
   forwardSurf: boolean;
   /**
-   * Render resolution: pixels per CSS pixel of the window. 0 = native (the screen's own density, up to 2×: sharp on
-   * high-DPI screens, and the most expensive). Lower = faster, softer. The interface always stays sharp.
+   * Render resolution: pixels per CSS pixel of the window (up to the screen's density). 0 = native full (screen
+   * density up to 2×: sharpest on high-DPI screens and 4K TVs). -1 = native capped to the 1440p pixel budget. Positive
+   * values are 100/85/75/67/50% of CSS pixels. Lower = faster, softer. The interface always stays sharp.
    */
   resolution: number;
+  /** Bloom blur-chain resolution: high = half, medium = quarter (default), low = eighth of the drawing buffer. */
+  bloomDetail: BloomDetail;
   /** Hide the HUD: health, armor, weapons, crosshair, boss bar and tutorial prompts (conversations still show). */
   hideHud: boolean;
 }
 
-/** Resolution choices (0 = native), sharpest first. */
-export const RESOLUTIONS = [0, 1, 0.85, 0.75, 0.67, 0.5] as const;
+export type BloomDetail = 'high' | 'medium' | 'low';
+export const BLOOM_DETAILS: readonly BloomDetail[] = ['high', 'medium', 'low'];
+/** Bloom mip-chain start resolution relative to the drawing buffer, per detail setting. */
+export const BLOOM_DETAIL_SCALE: Record<BloomDetail, number> = { high: 0.5, medium: 0.25, low: 0.125 };
+
+/** Resolution choices, sharpest first. 0 = native full, -1 = native capped to 1440p, positive = fraction of CSS pixels. */
+export const RESOLUTIONS = [0, -1, 1, 0.85, 0.75, 0.67, 0.5] as const;
+
+/**
+ * "Native (1440p max)" draws at most this many device pixels (2560 x 1440). On a Retina screen the full 2× density can
+ * be 5–7+ megapixels; the extra pixels triple the cost of post-processing and full-screen shaders for little visible
+ * gain at normal viewing distance. Native full (0) and explicit resolution choices stay as chosen.
+ */
+export const MAX_NATIVE_PIXELS = 2560 * 1440;
 
 /** Renderer pixel ratio for a resolution setting. */
 export function pixelRatioFor(s: Pick<Settings, 'resolution'>) {
   const native = Math.min(globalThis.devicePixelRatio || 1, 2);
+  if (s.resolution === -1) {
+    if (native <= 1) return native;
+    const w = globalThis.innerWidth || 0,
+      h = globalThis.innerHeight || 0;
+    if (w <= 0 || h <= 0) return native;
+    // Never below 1× CSS pixels: a huge window still renders at least 1 pixel per CSS pixel.
+    return Math.max(1, Math.min(native, Math.sqrt(MAX_NATIVE_PIXELS / (w * h))));
+  }
   return s.resolution > 0 ? Math.min(s.resolution, native) : native;
 }
 
@@ -47,7 +70,7 @@ const OLD_DEFAULT_FOV = 75;
 /** Volume 100 = this sound-effect gain (50 = the old default). */
 const FULL_VOLUME = 0.5;
 
-export const defaultSettings = (): Settings => ({ sensitivity: 1, fov: BASE_FOV, volume: 50, invertY: false, forwardSurf: true, resolution: 0, hideHud: false });
+export const defaultSettings = (): Settings => ({ sensitivity: 1, fov: BASE_FOV, volume: 50, invertY: false, forwardSurf: true, resolution: 0, bloomDetail: 'medium', hideHud: false });
 
 export function loadSettings(): Settings {
   const s = defaultSettings();
@@ -64,6 +87,7 @@ export function loadSettings(): Settings {
       if (typeof raw.invertY === 'boolean') s.invertY = raw.invertY;
       if (typeof raw.forwardSurf === 'boolean') s.forwardSurf = raw.forwardSurf;
       if (typeof raw.hideHud === 'boolean') s.hideHud = raw.hideHud;
+      if (typeof raw.bloomDetail === 'string' && (BLOOM_DETAILS as readonly string[]).includes(raw.bloomDetail)) s.bloomDetail = raw.bloomDetail as BloomDetail;
       if ((RESOLUTIONS as readonly number[]).includes(raw.resolution as number)) s.resolution = raw.resolution!;
     }
   } catch {

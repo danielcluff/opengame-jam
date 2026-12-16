@@ -3,7 +3,7 @@
 //   New game   difficulty (Normal / Hard; skipped while DIFFICULTY_CHOICE is off), then the first empty save slot
 //              (all full: pick one to overwrite)
 //   Load game  the save slots
-//   Options    mouse sensitivity, invert Y, field of view, resolution (render scale), volume (settings.ts)
+//   Options    mouse sensitivity, invert Y, field of view, resolution (render scale / native cap), bloom detail, volume (settings.ts)
 // In game, Esc (or losing the mouse) opens the pause screen over the paused game (`showPause`): Resume, Save,
 // Load, Settings, Quit to main menu. Load and Settings come back to it. Only the panel's controls take clicks.
 // Resume asks the game to capture the mouse; the game hides the menu once it has it. Esc (which can never capture
@@ -14,7 +14,7 @@
 import type { Difficulty } from '@game/engine';
 import { DIFFICULTY_CHOICE } from '../flags';
 import { Progress, SLOTS, type SaveData } from '../progress';
-import { RESOLUTIONS, SETTING_RANGES, defaultSettings, pixelRatioFor, type Settings } from '../settings';
+import { BLOOM_DETAILS, RESOLUTIONS, SETTING_RANGES, defaultSettings, pixelRatioFor, type BloomDetail, type Settings } from '../settings';
 import wordmark from './forced-uplink.svg?url';
 
 const GAME_TITLE = 'Forced Uplink';
@@ -283,15 +283,20 @@ export class MainMenu {
     const res = el('label', 'mm-option');
     const sel = document.createElement('select');
     const fill = () => {
-      sel.replaceChildren(
-        // On a normal-density screen native is 100%: list it once
-        ...RESOLUTIONS.filter((r) => !(r === 1 && pixelRatioFor({ resolution: 0 }) <= 1 && s.resolution !== 1)).map((r) => {
-          const k = pixelRatioFor({ resolution: r });
-          const size = `${Math.round(innerWidth * k)}×${Math.round(innerHeight * k)}`;
-          const name = r === 0 ? 'Native' : `${Math.round(r * 100)}%`;
-          return new Option(`${name} · ${size}`, String(r), false, r === s.resolution);
-        }),
-      );
+      const rows = RESOLUTIONS.map((r) => {
+        const k = pixelRatioFor({ resolution: r });
+        const w = Math.round(innerWidth * k),
+          h = Math.round(innerHeight * k);
+        const name = r === 0 ? 'Native' : r === -1 ? 'Native (1440p max)' : `${Math.round(r * 100)}%`;
+        return { r, size: `${w}×${h}`, label: `${name} · ${w}×${h}` };
+      });
+      const seen = new Set<string>();
+      const unique = rows.filter((row) => {
+        if (seen.has(row.size)) return row.r === s.resolution; // duplicates only on 1× screens: keep the selected one
+        seen.add(row.size);
+        return true;
+      });
+      sel.replaceChildren(...unique.map((row) => new Option(row.label, String(row.r), false, row.r === s.resolution)));
     };
     fill();
     sel.onchange = () => {
@@ -301,6 +306,16 @@ export class MainMenu {
     sel.onfocus = fill; // the window may have been resized
     res.append(el('span', 'mm-label', 'Resolution'), sel);
     body.append(res);
+    const bloomRow = el('label', 'mm-option');
+    const bloomSel = document.createElement('select');
+    const bloomNames: Record<BloomDetail, string> = { high: 'High (½ res)', medium: 'Medium (¼ res)', low: 'Low (⅛ res)' };
+    for (const d of BLOOM_DETAILS) bloomSel.append(new Option(bloomNames[d], d, false, d === s.bloomDetail));
+    bloomSel.onchange = () => {
+      s.bloomDetail = bloomSel.value as BloomDetail;
+      changed();
+    };
+    bloomRow.append(el('span', 'mm-label', 'Bloom detail'), bloomSel);
+    body.append(bloomRow);
     slider('volume', 'Volume', (v) => `${v}%`);
     const reset = item('Reset to defaults', '', () => {
       Object.assign(s, defaultSettings());

@@ -1,13 +1,14 @@
 // Post-processing: scene pass + bloom (the neon glow), antialiasing, then tone mapping and color space.
 // One RenderPipeline for both the game camera and the editor camera (render(camera) swaps the pass camera).
-// Bloom is three's BloomNode (mip-chain blur), cheap enough to leave on; `enabled = false` renders directly.
+// Bloom is a quarter-resolution mip-chain blur (`./bloom.ts`: same 5-mip glow as three's BloomNode, half its
+// resolution); `enabled = false` renders directly.
 // Antialiasing is a pass over the finished frame (not MSAA), so portal views and backdrops composited into it are
-// smoothed the same way: SMAA (default; on linear color, before tone mapping) or FXAA (cheaper, softer on thin
-// lines; after conversion to sRGB, as it expects).
+// smoothed the same way: FXAA (default; one pass after conversion to sRGB, softens thin lines) or SMAA (sharper on
+// linear color before tone mapping, but three full-resolution passes with search loops: several times the GPU cost).
 
 import * as THREE from 'three/webgpu';
-import { pass, renderOutput } from 'three/tsl';
-import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { pass, renderOutput, vec4 } from 'three/tsl';
+import { bloom } from './bloom';
 import { smaa } from 'three/addons/tsl/display/SMAANode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { speedOverlay } from './speedFx';
@@ -30,8 +31,14 @@ export const postTuning = {
 export class PostFx {
   private pipeline: THREE.RenderPipeline;
   private scenePass: ReturnType<typeof pass>;
-  private bloomNode: ReturnType<typeof bloom>;
+  private bloomNode!: ReturnType<typeof bloom>;
+  private color: unknown;
+  private lits = new Map<boolean, unknown>();
+  private outputs = new Map<string, unknown>();
   private _enabled = true;
+  private _antialias: Antialias;
+  private _bloom = true;
+  private _bloomResolution: number;
   /** PostFx.render() calls so far: the scene pass and bloom run once each. */
   private renders = 0;
 
@@ -39,32 +46,99 @@ export class PostFx {
     private renderer: THREE.WebGPURenderer,
     private scene: THREE.Scene,
     camera: THREE.Camera,
-    antialias: Antialias = 'smaa',
+    antialias: Antialias = 'fxaa',
+    bloomOn = true,
+    bloomResolution = 0.25,
   ) {
+    this._antialias = antialias;
+    this._bloom = bloomOn;
+    this._bloomResolution = bloomResolution;
     this.scenePass = pass(scene, camera);
-    const color = this.scenePass.getTextureNode('output');
-    this.bloomNode = bloom(color, postTuning.bloomStrength, postTuning.bloomRadius, postTuning.bloomThreshold);
-    // Passes default to rendering once per animation frame. Screenshots (MCP) and the bench render between frames,
-    // so these run on every renderer.render() call instead ('render'), but only on the first one of each
-    // PostFx.render(): the pipeline's own steps (bloom, the final combine, SMAA) are renderer.render() calls too,
-    // and each re-rendered the whole scene (4 scene passes a frame).
-    for (const node of [this.scenePass, this.bloomNode] as unknown as { updateBeforeType: string; updateBefore(f: unknown): unknown }[]) {
-      node.updateBeforeType = 'render';
-      const update = node.updateBefore.bind(node);
-      let done = -1;
-      node.updateBefore = (frame) => {
-        if (done === this.renders) return;
-        done = this.renders;
-        return update(frame);
-      };
-    }
+    this.color = this.scenePass.getTextureNode('output');
+    this.wrapOnce(this.scenePass); // once per PostFx.render(), not per internal pipeline render pass
+    this.bloomNode = this.makeBloomNode();
     this.pipeline = new THREE.RenderPipeline(renderer);
-    const lit = speedOverlay(color, this.bloomNode); // color + bloom, with the speed overlays (render/speedFx.ts)
-    if (antialias === 'smaa') this.pipeline.outputNode = smaa(lit);
-    else if (antialias === 'fxaa') {
-      this.pipeline.outputColorTransform = false; // FXAA wants display colors: tone map + sRGB first
-      this.pipeline.outputNode = fxaa(renderOutput(lit));
-    } else this.pipeline.outputNode = lit;
+    this.applyOutput();
+  }
+
+  /**
+   * Passes default to rendering once per animation frame. Screenshots (MCP) and the bench render between frames,
+   * so these run on every renderer.render() call instead ('render'), but only on the first one of each
+   * PostFx.render(): the pipeline's own steps (bloom, the final combine, SMAA) are renderer.render() calls too,
+   * and each re-rendered the whole scene (4 scene passes a frame).
+   */
+  private wrapOnce(node: unknown) {
+    const n = node as { updateBeforeType: string; updateBefore(f: unknown): unknown };
+    n.updateBeforeType = 'render';
+    const update = n.updateBefore.bind(n);
+    let done = -1;
+    n.updateBefore = (frame) => {
+      if (done === this.renders) return;
+      done = this.renders;
+      return update(frame);
+    };
+  }
+
+  private makeBloomNode() {
+    const node = bloom(this.color as never, postTuning.bloomStrength, postTuning.bloomRadius, postTuning.bloomThreshold, this._bloomResolution);
+    this.wrapOnce(node);
+    return node;
+  }
+
+  /** Bloom blur-chain resolution relative to the drawing buffer (0.5 = half, 0.25 = quarter, 0.125 = eighth). */
+  get bloomResolution() {
+    return this._bloomResolution;
+  }
+  set bloomResolution(scale: number) {
+    const s = Math.max(0.0625, Math.min(0.5, scale));
+    if (s === this._bloomResolution) return;
+    this._bloomResolution = s;
+    const old = this.bloomNode;
+    this.bloomNode = this.makeBloomNode();
+    old.dispose();
+    this.lits.clear();
+    this.outputs.clear();
+    this.applyOutput();
+  }
+
+  private applyOutput() {
+    const litKey = this._bloom;
+    let lit = this.lits.get(litKey);
+    if (!lit) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      lit = speedOverlay(this.color as any, this._bloom ? this.bloomNode : vec4(0)); // color + bloom, with the speed overlays
+      this.lits.set(litKey, lit);
+    }
+    const key = `${this._antialias}:${litKey ? 1 : 0}`;
+    let out = this.outputs.get(key);
+    if (!out) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const l = lit as any;
+      if (this._antialias === 'smaa') out = smaa(l);
+      else if (this._antialias === 'fxaa') out = fxaa(renderOutput(l));
+      else out = l;
+      this.outputs.set(key, out);
+    }
+    this.pipeline.outputColorTransform = this._antialias !== 'fxaa'; // FXAA wants display colors: tone map + sRGB first
+    this.pipeline.outputNode = out as THREE.RenderPipeline['outputNode'];
+    this.pipeline.needsUpdate = true;
+  }
+
+  get antialias() {
+    return this._antialias;
+  }
+  set antialias(a: Antialias) {
+    if (a === this._antialias) return;
+    this._antialias = a;
+    this.applyOutput();
+  }
+  get bloom() {
+    return this._bloom;
+  }
+  set bloom(on: boolean) {
+    if (on === this._bloom) return;
+    this._bloom = on;
+    this.applyOutput();
   }
 
   get enabled() {
@@ -86,9 +160,11 @@ export class PostFx {
     }
     this.renders++;
     this.scenePass.camera = camera;
-    this.bloomNode.strength.value = postTuning.bloomStrength;
-    this.bloomNode.radius.value = postTuning.bloomRadius;
-    this.bloomNode.threshold.value = postTuning.bloomThreshold;
+    if (this._bloom) {
+      this.bloomNode.strength.value = postTuning.bloomStrength;
+      this.bloomNode.radius.value = postTuning.bloomRadius;
+      this.bloomNode.threshold.value = postTuning.bloomThreshold;
+    }
     this.pipeline.render();
   }
 }
