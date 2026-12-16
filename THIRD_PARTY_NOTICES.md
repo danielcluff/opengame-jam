@@ -23,7 +23,7 @@ work is included.
 |---|---|---|---|
 | `art/weapons/{disintegrator,brute-force,memory-leak,packet-burst,kill-process,buffer-overflow}-game.glb` | Tripo H3.5 image-to-3D (via fal.ai), cleaned up by `art/weapons/export-generated-guns.py` | Our concept sheets in `art/weapons/concepts/` (Nano Banana 3 via fal.ai) | Disintegrator, Brute Force, Memory Leak, Packet Burst, Kill Process and Buffer Overflow held weapons |
 | `art/characters/character-assembly-39-game.glb` | Meshy, assembled, retopologized and rigged in Blender | Generated in Meshy for this game | Player character |
-| `art/characters/clinic-lily.glb` | Meshy (remesh of the player model), posed and cloth-baked by `art/characters/export-clinic.py` | Generated in Meshy for this game | Main menu clinic scene |
+| `art/characters/clinic-lily.glb` | Meshy, posed and cloth-baked by `art/characters/export-clinic.py` | Its own Meshy generation from separate concept art of the same character (dark hair, her own clothes), made for this game | Main menu clinic scene |
 | `art/characters/{companion-sentinel,enemy-sentinel,crimson-sentinel,crimson-sentinel-spider,crimson-tripod-sentinel}-game.glb` | Meshy, cleaned up in Blender | Generated in Meshy for this game | Companion and enemies |
 | `art/characters/emberclaw-leviathan-game.glb` | Meshy, rigged in Blender | Generated in Meshy for this game | Emberclaw Leviathan boss |
 | Player hair (in `character-assembly-39-game.glb`) | Grown with [HairHarpy 2](https://github.com/Rackta/HairHarpy) 2.0.2 (`art/characters/hair/character-20-hair.py`); the tool is not shipped, its license allows using it and the meshes made with it are ours | Made for this game | Player hair |
