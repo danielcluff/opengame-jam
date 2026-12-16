@@ -18,7 +18,7 @@ import { fenceBox, hubCylinder, hubShell } from '../render/hubShell';
 import { facadeMesh } from '../render/facade';
 import { RAIL_GLOW, sharedGlassSurface } from '../render/glass';
 import { setFogVolume, sharedFogVolumeMaterial } from '../render/fogVolume';
-import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, sharedNeonSurface, toonMaterial } from '../render/materials';
+import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, hologramDepthCopy, sharedNeonSurface, toonMaterial } from '../render/materials';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
 import { colorNumber, parseEntity, parseZone, parseZoneBackdrop, parseZoneSky, type Entity, type Zone, type ZoneSky } from './schema';
 import { trimEdges, unionSolid, type UnionDef } from './union';
@@ -1107,7 +1107,10 @@ export class ZoneRuntime {
           ? (setGlow(new THREE.Mesh(geo, sharedGlowSurface()), color, def.glow) as THREE.Mesh)
           : this.withEdges(new THREE.Mesh(geo, this.material(color, skate)), color));
         this.hideInGame(mesh, def.invisible);
-        if (def.hologram && !shell && !def.facade) mesh.renderOrder = -1; // before glass ramps (sharedHologramSurface)
+        if (def.hologram && !shell && !def.facade) {
+          mesh.renderOrder = 1; // after glass ramps (sharedHologramSurface)
+          mesh.add(hologramDepthCopy());
+        }
         if (!def.solid) return { def, object: place(mesh), shapes: [] };
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addBox(

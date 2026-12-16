@@ -36,6 +36,12 @@ import {
   uv,
   vec2,
   vec3,
+  cameraFar,
+  cameraNear,
+  perspectiveDepthToViewZ,
+  positionView,
+  screenUV,
+  viewportDepthTexture,
 } from 'three/tsl';
 
 /**
@@ -265,11 +271,13 @@ export function sharedHologramSurface() {
   if (!sharedHolo) {
     const m = new THREE.MeshBasicNodeMaterial();
     m.transparent = true;
-    // Writes depth and draws before glass ramps (renderOrder -1, set in runtime.ts): a glass ramp replaces the
-    // pixels under it with a copy of the frame drawn so far, so a pane in front of the glass has to block the
-    // glass there (depth), and one behind it has to be in the copy already (order). Sorted by distance alone the
-    // pane sometimes drew first and the glass covered it
-    m.depthWrite = true;
+    // Glass ramps replace the pixels under them with a copy of the frame drawn so far, so additive panes go after
+    // them (renderOrder 1, runtime.ts) and can't use the depth buffer, which has the glass in it: a pane behind a
+    // ramp would vanish, one in front of it would hide the glass behind it (depth write). Instead it is hidden
+    // only by opaque geometry, from the viewport depth copy, which hologramDepthCopy() makes before any glass.
+    // A pane behind glass is then added over it unrefracted; additive, so it reads the same
+    m.depthTest = false;
+    m.depthWrite = false;
     m.blending = THREE.AdditiveBlending;
     m.toneMapped = false;
     const tint: N = objectTint();
@@ -288,11 +296,40 @@ export function sharedHologramSurface() {
     const border: N = float(1).sub(smoothstep(0.0, 0.035, e)).mul(hologramLook.border);
     const glass: N = float(0.015).add(float(1).sub(f.y).mul(0.03)); // faint tint, deeper at the bottom
     const v: N = scene.mul(scan).add(band.mul(0.35)).add(glass).mul(flick).mul(hologramLook.brightness).add(border);
-    m.colorNode = tint.mul(v);
+    const sceneZ: N = perspectiveDepthToViewZ(viewportDepthTexture(screenUV).x, cameraNear, cameraFar);
+    const shown: N = step(sceneZ.sub(0.02), positionView.z); // in front of the opaque scene (view z is negative)
+    m.colorNode = tint.mul(v).mul(shown);
     m.userData.shared = true;
     sharedHolo = m;
   }
   return sharedHolo;
+}
+
+let depthCopy: { geometry: THREE.BufferGeometry; material: THREE.MeshBasicNodeMaterial } | null = null;
+
+/**
+ * Draws nothing (one zero-area triangle) but samples the viewport depth texture before anything transparent
+ * (renderOrder -10), so three copies the depth buffer there, once per render, with only opaque geometry in it.
+ * Hologram panes rely on that copy (sharedHologramSurface); add one to each pane.
+ */
+export function hologramDepthCopy() {
+  if (!depthCopy) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3));
+    const material = new THREE.MeshBasicNodeMaterial();
+    material.transparent = true;
+    material.depthTest = material.depthWrite = false;
+    material.colorWrite = false;
+    material.colorNode = vec3(viewportDepthTexture(screenUV).x);
+    material.userData.shared = true;
+    depthCopy = { geometry, material };
+  }
+  const mesh = new THREE.Mesh(depthCopy.geometry, depthCopy.material);
+  mesh.renderOrder = -10;
+  mesh.frustumCulled = false;
+  mesh.raycast = () => {};
+  mesh.name = 'hologram depth copy';
+  return mesh;
 }
 
 let sharedEdges: THREE.LineBasicNodeMaterial | null = null;
