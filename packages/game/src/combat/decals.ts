@@ -131,9 +131,9 @@ export class Decals {
 
   constructor() {
     this.object.name = 'burn-marks';
-    const markMaterial = new THREE.MeshBasicMaterial({ map: markTexture, transparent: true, depthWrite: false, opacity: 0.92 });
+    const markMaterial = new THREE.MeshBasicMaterial({ map: markTexture, transparent: true, depthWrite: false, opacity: 0.92, fog: false });
     const glowMaterial = new THREE.MeshBasicNodeMaterial({
-      map: glowTexture, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+      map: glowTexture, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
     });
     this.markMesh = new THREE.InstancedMesh(quad, markMaterial, SLOTS);
     this.glowMesh = new THREE.InstancedMesh(quad, glowMaterial, SLOTS);

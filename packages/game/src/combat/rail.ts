@@ -83,6 +83,7 @@ function makeBeam() {
     side: THREE.DoubleSide,
     blending: THREE.NormalBlending, // flat bands: the face-on quad on top decides the look; additive would sum them to white
     toneMapped: false,
+    fog: false, // close-range effect: scene fog would only darken it (its sky-tinted color is wrong for a beam)
   });
   const across = abs(uv().x.sub(0.5)).mul(2); // 0 on the axis, 1 at the rim
   const along = uv().y;

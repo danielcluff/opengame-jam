@@ -6,7 +6,7 @@
     {
       "id": "quads",
       "name": "quads",
-      "duration": 0.9,
+      "duration": 1.05,
       "looping": false,
       "startDelay": 0,
       "maxParticles": 6,
@@ -206,7 +206,7 @@
     {
       "id": "embers",
       "name": "embers",
-      "duration": 1,
+      "duration": 0.95,
       "looping": false,
       "startDelay": 0,
       "maxParticles": 7,

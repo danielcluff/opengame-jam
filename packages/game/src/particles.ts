@@ -50,6 +50,12 @@ export function createParticles(renderer: THREE.WebGPURenderer): ParticleWorld {
   const world = new ParticleWorld({
     renderer,
     budget: { maxParticles: particleTuning.maxParticles },
+    // Particles are close-range; the scene's fog is not for them. Its distance comes from the mesh origin instead of
+    // the billboarded particle, so in a black-sky zone (the hub) sprites turned black whenever the camera looked
+    // toward the world origin (and additive ones vanished). Every material the world creates gets fog off.
+    materialHook: ({ material }) => {
+      material.fog = false;
+    },
     loadTexture: (ref) => {
       const made = proceduralTextures[ref];
       if (!made) {
@@ -64,6 +70,11 @@ export function createParticles(renderer: THREE.WebGPURenderer): ParticleWorld {
   });
   world.object.name = 'particles';
   for (const doc of EFFECT_DOCS) world.register(doc);
+  // The sort-group materials don't pass through materialHook: catch them (and anything else already built) here
+  world.object.traverse((o) => {
+    const m = (o as THREE.Mesh).material as (THREE.Material & { fog?: boolean }) | undefined;
+    if (m && 'fog' in m) m.fog = false;
+  });
   return world;
 }
 
