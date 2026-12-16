@@ -155,6 +155,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     id: 'bufferOverflow', slot: 6, name: 'Buffer Overflow', blurb: 'Plasma bolts with a little splash.',
     kind: 'projectile', cooldown: 0.1, ammo: { start: 50, max: 200, pickup: 30 }, color: 0x8866ff,
     pellets: 1, spread: 0, speed: 60, damage: 20, splashDamage: 15, splashRadius: 0.8, life: 4, size: 0.12, straightDown: false, push: 0.6,
+    trail: 'buffer-overflow-trail', impact: 'buffer-overflow-impact', hitScale: 1.25,
   },
   zeroDay: {
     id: 'zeroDay', slot: 8, name: 'Zero Day', blurb: 'Slow orb. Rail its core for a 4x blast.',

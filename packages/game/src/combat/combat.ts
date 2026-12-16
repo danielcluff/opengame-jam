@@ -846,7 +846,14 @@ export class Combat {
         } else {
           if (hit) this.pushBody(hit, dir, p.def.push); // before damage: breaking a prop destroys its body
           if (direct) this.damage(direct, p.def.damage);
-          if (p.def.splashRadius > 0) this.splash(at, p.def.splashDamage, p.def.splashRadius, p.def.color, direct ?? undefined);
+          if (p.def.splashRadius > 0) {
+            this.splash(at, p.def.splashDamage, p.def.splashRadius, p.def.color, direct ?? undefined);
+            // Splash weapons can carry their own particle impact (Buffer Overflow's electric burst)
+            if (p.def.impact && this.particles) {
+              const q = new THREE.Quaternion().setFromUnitVectors(UP, hit ? v3(hit.normal).normalize() : UP.clone());
+              this.particles.spawn(p.def.impact, { position: at, rotation: q, scale: direct ? (p.def.hitScale ?? 1) : 1 });
+            }
+          }
           else if (p.def.impact && this.particles) {
             // Splatter oriented off the surface (the effect's cones point along +Y); a body hit bursts wider
             const q = new THREE.Quaternion().setFromUnitVectors(UP, hit ? v3(hit.normal).normalize() : UP.clone());

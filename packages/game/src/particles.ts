@@ -16,6 +16,7 @@ import { viewportDepthTexture } from 'three/tsl';
 import { normalizeEffect, type EffectDoc } from 'elate-particles';
 import { ParticleWorld, type ParticleEffect } from 'elate-particles/three';
 import { railFizzleTexture } from './combat/rail';
+import { bufferOverflowArcsTexture } from './combat/lightning';
 
 const files = import.meta.glob<unknown>('../../../content/effects/*.fx.json', { eager: true, import: 'default' });
 
@@ -26,10 +27,12 @@ export const EFFECT_DOCS: EffectDoc[] = Object.entries(files).map(([file, json])
 
 /**
  * Textures an effect can name instead of a URL. The rail's fizzle quads are drawn from a stepped square made in
- * code (combat/rail.ts), so its effect file says `"texture": "kill-process-fizzle"`.
+ * code (combat/rail.ts), so its effect file says `"texture": "kill-process-fizzle"`; Buffer Overflow's arcs use
+ * a jagged bolt atlas made in code (combat/lightning.ts, `"buffer-overflow-arcs"`).
  */
 const proceduralTextures: Record<string, () => THREE.Texture> = {
   'kill-process-fizzle': railFizzleTexture,
+  'buffer-overflow-arcs': bufferOverflowArcsTexture,
 };
 const madeTextures = new Map<string, THREE.Texture>();
 const loader = new THREE.TextureLoader();
