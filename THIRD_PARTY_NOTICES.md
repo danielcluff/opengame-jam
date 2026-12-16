@@ -22,7 +22,6 @@ work is included.
 | Asset | Tool | Source | Used for |
 |---|---|---|---|
 | `art/weapons/{brute-force,memory-leak,packet-burst,kill-process,buffer-overflow}-game.glb` | Tripo H3.5 image-to-3D (via fal.ai), cleaned up by `art/weapons/export-generated-guns.py` | Our concept sheets in `art/weapons/concepts/` (Nano Banana 3 via fal.ai) | Brute Force, Memory Leak, Packet Burst, Kill Process and Buffer Overflow held weapons |
-| `art/characters/clinic-lily-source.glb`, `art/characters/clinic-lily.glb` | Hyper3D Rodin v2.5 image-to-3D (via fal.ai); nose and lips regrafted from our earlier Midnight Lily model, posed by `art/characters/pose-clinic-lily.py` | Our main menu concept art | The girl on the table in the main menu |
 
 ## Own libraries
 

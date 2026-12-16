@@ -6,9 +6,8 @@ import { bedFinish, brushedSteel, noise } from './finishes';
 type Point = [number, number, number];
 const Y = new THREE.Vector3(0, 1, 0);
 const sides = [-1, 1];
-// Cuff centres (mm): where the posed character's wrists lie (art/characters/pose-clinic-lily.py prints them).
-export const CUFF_MM = 258;
-export const CUFF_Z_MM = -112;
+// Also sets the wrist centre in art/characters/export-clinic.py.
+export const CUFF_MM = 233;
 const vector = (p: Point) => new THREE.Vector3(...p);
 
 // Work in millimetres, with the origin on the steel surface and the head at -Z.
@@ -51,7 +50,7 @@ class Fixtures {
 export function makeClinic() {
   const f = new Fixtures();
   const grain = brushedSteel();
-  const bed = bedFinish(grain, CUFF_MM, CUFF_Z_MM);
+  const bed = bedFinish(grain, CUFF_MM);
   const metal = (color: number, roughness: number, metalness = 0.83) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness, roughnessMap: grain });
   const steel = metal(0xb4bdc9, 0.37);
@@ -207,7 +206,7 @@ export function makeClinic() {
   function cuff(side: number) {
     // Half-cylinder, split along its crown. The retaining pins are sunk
     // through the lower ends into a recessed latch in the table.
-    const centre = new THREE.Vector3(side * CUFF_MM, 0, CUFF_Z_MM);
+    const centre = new THREE.Vector3(side * CUFF_MM, 0, -90);
     const { x, z } = centre;
     function place(m: THREE.Material, g: THREE.BufferGeometry) {
       f.add(m, g.translate(...centre.toArray()));
