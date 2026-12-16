@@ -145,6 +145,10 @@ const UP = new THREE.Vector3(0, 1, 0);
 const CUBE_TRAIL_BACK = 0.7;
 const leakDir = new THREE.Vector3();
 const leakQ = new THREE.Quaternion();
+/** Minimum seconds between player hurt sounds (stacked damage ticks share one sound). */
+const HURT_SOUND_INTERVAL = 0.4;
+/** Seconds between Memory Leak patch self-damage ticks (fixed in time, even when patches stack). */
+const PATCH_SELF_TICK = 0.25;
 
 /** Small deterministic RNG so scripted tests are repeatable. */
 function mulberry32(seed: number) {
@@ -193,6 +197,8 @@ export class Combat {
   /** Guns can't fire for a moment after a melee swing. */
   private gunLock = 0;
   private hitSoundT = 0;
+  /** Throttles the player's hurt sound so repeated damage ticks (or stacked hazards) make one sound per interval. */
+  private hurtSoundT = 0;
   /** Throttles the ricochet sound: a burst of shards skipping off a wall is one sound, not fifteen. */
   private ricochetSoundT = 0;
   private projectiles: Projectile[] = [];
@@ -209,8 +215,9 @@ export class Combat {
   private patches: Patch[] = [];
   /** Targets currently corrupted by Memory Leak (damage over time, refreshed by stream hits and patches). */
   private corruptions = new Map<string, Corruption>();
-  /** Damage pooled while the player stands in Memory Leak patches (applied in readable 0.25 s ticks). */
+  /** Damage pooled while the player stands in Memory Leak patches (applied in fixed 0.25 s ticks). */
   private patchSelfAcc = 0;
+  private patchSelfT = 0;
   private dummies = new Map<string, DummyState>();
   private pickupReady = new Map<string, number>();
   private rng = mulberry32(1);
@@ -275,6 +282,8 @@ export class Combat {
     this.gunLock = 0;
     this.corruptions.clear();
     this.patchSelfAcc = 0;
+    this.patchSelfT = 0;
+    this.hurtSoundT = 0;
     for (const p of this.patches) this.leak.remove(p.decal);
     this.patches.length = 0;
     if (this.devAllWeapons) this.giveAll();
@@ -357,6 +366,7 @@ export class Combat {
     }
     this.switchT = Math.max(0, this.switchT - dt);
     this.hitSoundT = Math.max(0, this.hitSoundT - dt);
+    this.hurtSoundT = Math.max(0, this.hurtSoundT - dt);
     this.ricochetSoundT = Math.max(0, this.ricochetSoundT - dt);
     this.syncDummies();
     this.touchPickups();
@@ -632,7 +642,10 @@ export class Combat {
     if (self) this.stats.selfDamage += dmg;
     this.hud.hurtFlash(dmg);
     if (from && !self) this.hud.damageFrom(from, dmg);
-    this.sfx.play('hurt');
+    if (this.hurtSoundT <= 0) {
+      this.sfx.play('hurt');
+      this.hurtSoundT = HURT_SOUND_INTERVAL;
+    }
     if (this.health.dead) this.onPlayerDeath?.(reason);
     return dmg;
   }
@@ -1154,11 +1167,17 @@ export class Combat {
       }
       if (p.life <= 0) this.patches.splice(i, 1); // the decal fades out on its own timer
     }
-    if (!playerInPatch) this.patchSelfAcc = 0;
-    else if (this.patchSelfAcc >= 0.25) {
-      const amount = this.patchSelfAcc;
+    if (!playerInPatch) {
       this.patchSelfAcc = 0;
-      this.damagePlayer(amount, true, 'corroded in your own Memory Leak');
+      this.patchSelfT = 0;
+    } else {
+      this.patchSelfT += dt;
+      if (this.patchSelfT >= PATCH_SELF_TICK) {
+        const amount = this.patchSelfAcc;
+        this.patchSelfAcc = 0;
+        this.patchSelfT = 0;
+        this.damagePlayer(amount, true, 'corroded in your own Memory Leak');
+      }
     }
   }
 
