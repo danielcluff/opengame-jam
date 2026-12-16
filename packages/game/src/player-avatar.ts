@@ -97,8 +97,8 @@ function surfDrape(mesh: THREE.Mesh) {
             front * ((0.235 - 0.029 * center * drop) * drop - bend) - base.getY(i),
             front * 0.107 * drop * drop - base.getZ(i));
         } else if (side === 2) {
-          const rise = (1 - smoothstep(p.getY(i), 0.8, 1.01)) * smoothstep(p.getZ(i), -0.09, 0.13);
-          if (attr === 'position') change.setXYZ(i, 0, 0.145 * rise, 0.018 * rise);
+          const rise = (1 - smoothstep(p.getY(i), 0.88, 1.09)) * smoothstep(p.getZ(i), -0.015, 0.115);
+          if (attr === 'position') change.setXYZ(i, 0, (0.034 + 0.095 * smoothstep(-x, -0.04, 0.095)) * rise, -0.025 * rise);
         } else if (!side) {
           const hem = 1 - smoothstep(p.getY(i), 0.87, 1.04);
           const extent = attr === 'position' ? 0.067 * hem : 0;
@@ -166,6 +166,7 @@ export class PlayerAvatar {
   private clips = new Map<string, THREE.AnimationAction>();
   private socket!: THREE.Object3D;
   private hips!: THREE.Object3D;
+  private upperChest!: THREE.Object3D;
   private chest!: THREE.Object3D;
   private spine!: THREE.Object3D;
   private surf!: SurfPose;
@@ -180,6 +181,7 @@ export class PlayerAvatar {
   private arms!: THREE.Object3D[];
   private upperArms!: THREE.Object3D[];
   private neck!: THREE.Object3D;
+  private head!: THREE.Object3D;
   private elbows!: THREE.Object3D[];
   private readonly keyed: { bone: THREE.Object3D; q: THREE.Quaternion; p: THREE.Vector3 }[] = [];
   private lean = 0;
@@ -189,12 +191,18 @@ export class PlayerAvatar {
   private plunge = 0;
   private airTime = 0;
   private descent = 0;
+  private slidePhase = 0;
+  private slideRecovery = 0;
+  private slideHeading = 0;
+  private slideTurn = 0;
   private slide = 0;
   private landTime = 1;
   private impact = 0;
   private readonly turn = new THREE.Quaternion();
   private readonly counter = new THREE.Quaternion();
   private readonly tilt = new THREE.Quaternion();
+  private readonly parentInverse = new THREE.Quaternion();
+  private readonly bendYaw = new THREE.Quaternion();
   private readonly carryFrame = new THREE.Quaternion();
   private phase = 0;
   private breath = 0;
@@ -251,15 +259,17 @@ export class PlayerAvatar {
     this.socket = joint('CarrySocket');
     this.hips = joint('Hips');
     this.spine = joint('Spine');
+    this.upperChest = joint('UpperChest');
     this.chest = joint('Chest');
     this.neck = joint('Neck');
+    this.head = joint('Head');
     this.arms = [joint('LeftShoulder'), joint('RightShoulder')];
     this.upperArms = [joint('LeftUpperArm'), joint('RightUpperArm')];
     this.elbows = [joint('LeftLowerArm'), joint('RightLowerArm')];
     this.surf = new SurfPose(this.figure);
     if (!dress?.isSkinnedMesh) throw new Error('Missing skinned skirt');
     this.skirt = new SkirtSim(this.figure, dress, this.hips, this.surf.legs, this.renderer);
-    for (const bone of [this.hips, this.spine, this.chest, ...this.arms, ...this.upperArms, ...this.elbows,
+    for (const bone of [this.hips, this.spine, this.chest, this.upperChest, ...this.arms, ...this.upperArms, ...this.elbows,
       this.neck, ...this.skirt.bones, ...this.surf.legs.flatMap(l => [l.thigh, l.shin, l.foot])]) {
       this.keyed.push({ bone, q: bone.quaternion.clone(), p: bone.position.clone() });
     }
@@ -316,7 +326,7 @@ export class PlayerAvatar {
     this.drape[1] = (0.23 * run * standing + this.hipEase * 0.09 + 0.24 * rising * Math.abs(strideYaw)) * move;
     this.drape[6] = this.hipEase;
     // Start making room before the knees reach the crouch pose.
-    this.drape[5] = this.drape[0] * (1 - this.slide);
+    this.drape[5] = this.drape[0];
     this.drape[0] += 0.42 * this.crouch * (1 - this.crouch);
     // Keep both hands in the authored carry frame while the lower spine leans.
     // Express it in figure space so yaw and ramp direction don't affect the correction.
@@ -330,7 +340,9 @@ export class PlayerAvatar {
       const pelvis = this.hips.getWorldPosition(this.hand).y;
       for (const [i, leg] of this.surf.legs.entries()) {
         const height = leg.shin.getWorldPosition(this.hand).y - pelvis;
-        this.drape[7 + i] = this.drape[5] * (2.5 * (1 - this.crouch) + smoothstep(height, -0.055, 0.09)
+        // Both knees peak as the heels draw back, especially the extended leg.
+        const fold = (leg.side > 0 ? 0.82 : 0.29) * 4 * this.slide * (1 - this.slide);
+        this.drape[7 + i] = this.drape[5] * (fold + 2.5 * (1 - this.crouch) + smoothstep(height, -0.055, 0.09)
           - 0.55 * smoothstep(-height, 0.035, 0.13));
       }
     }
@@ -349,13 +361,66 @@ export class PlayerAvatar {
       }
     }
     this.spine.quaternion.premultiply(this.turn.setFromAxisAngle(X, this.lean * standing * (1 - surfing) + 0.1 * surfing));
-    this.tilt.setFromAxisAngle(X, -clamp(pitch, -0.7, 0.7));
+    // Share the turn between spine and chest. Keep the entire carry frame
+    // (including the right-hand socket) aimed independently of the boots.
+    if (this.slideTurn && this.carry) {
+      this.turn.setFromAxisAngle(Y, -0.28 * Math.sin(this.slideTurn) * this.carry);
+      this.counter.copy(this.hips.quaternion).invert().multiply(this.turn).multiply(this.hips.quaternion);
+      this.spine.quaternion.premultiply(this.counter);
+    }
+    this.tilt.setFromAxisAngle(Y, -this.slideTurn)
+      .multiply(this.turn.setFromAxisAngle(X, -clamp(pitch, -0.7, 0.7)));
     this.counter.copy(this.hips.quaternion).multiply(this.spine.quaternion).invert();
     this.chest.quaternion.slerp(this.counter.multiply(this.tilt).multiply(this.carryFrame), this.carry);
+
+    // Spread the remaining twist up to the shoulders without moving the grip.
+    if (this.slideTurn && this.carry) {
+      this.turn.setFromAxisAngle(Y, 0.42 * this.slideTurn * this.carry);
+      this.counter.copy(this.hips.quaternion).multiply(this.spine.quaternion).multiply(this.chest.quaternion);
+      this.turn.premultiply(this.carryFrame.copy(this.counter).invert()).multiply(this.counter);
+      this.chest.quaternion.multiply(this.turn);
+      this.upperChest.quaternion.premultiply(this.turn.invert());
+    }
+
+    const recline = this.slide * smoothstep(this.crouch, 0.58, 0.96);
+    if (recline > 0) this.reclineSlide(recline);
+
+    // CarryCrouch tips the face down with the torso. Level the gaze in
+    // figure space while keeping the keyed grip through both transitions.
+    const look = this.crouch * this.carry + recline * (1 - this.carry);
+    if (look > 0.001) {
+      // Look along the slide when unarmed, or at the crosshair when carrying.
+      this.tilt.setFromAxisAngle(Y, -this.slideTurn * this.carry)
+        .multiply(this.turn.setFromAxisAngle(X, -clamp(pitch, -0.7, 0.7) * this.carry));
+      this.neck.parent!.getWorldQuaternion(this.counter).invert();
+      this.figure.getWorldQuaternion(this.turn);
+      this.counter.multiply(this.turn).multiply(this.tilt).multiply(this.turn.copy(this.head.quaternion).invert());
+      this.neck.quaternion.slerp(this.counter, look);
+    }
+  }
+
+  // Figure-space targets keep the hip-to-shoulder line near 45 degrees.
+  // Twist around the inclined spine so side aim cannot pull the chest upright.
+  private reclineSlide(weight: number) {
+    const turn = this.slideTurn * this.carry;
+    const parent = this.counter.copy(this.hips.quaternion);
+    const previous = this.carryFrame.copy(parent).multiply(this.spine.quaternion)
+      .multiply(this.chest.quaternion).multiply(this.upperChest.quaternion);
+    const bend = (joint: THREE.Object3D, pitch: number, yaw: number) => {
+      const target = this.turn.setFromAxisAngle(X, pitch).multiply(this.bendYaw.setFromAxisAngle(Y, yaw));
+      joint.quaternion.slerp(target.premultiply(this.parentInverse.copy(parent).invert()), weight);
+      parent.multiply(joint.quaternion);
+    };
+    bend(this.spine, -0.84, -0.15 * turn);
+    bend(this.chest, -0.89 - 0.08 * (1 - this.carry), -0.50 * turn);
+    bend(this.upperChest, -0.79 - 0.1 * (1 - this.carry), -0.82 * turn);
+    // Preserve the arm orientations from the carry or balancing pose.
+    const correction = parent.invert().multiply(previous);
+    for (const shoulder of this.arms) shoulder.quaternion.premultiply(correction);
   }
 
   private get strideYaw() {
-    return this.carry * (1 - this.crouch) * this.moveYaw * (1 - this.surf.weight);
+    return this.carry * (1 - this.crouch) * (1 - this.slideRecovery) * this.moveYaw * (1 - this.surf.weight);
   }
 
   /** Called alongside the camera snap. */
@@ -401,18 +466,20 @@ export class PlayerAvatar {
     const shuffle = move * stance;
     this.neck.quaternion.premultiply(this.turn.setFromAxisAngle(X, -0.36 * stance * (1 - this.carry)));
     if (jump < 0.001 && lift < 0.001 && landing < 0.001 && this.crouch < 0.001) return;
-    const drop = 0.085 * landing + 0.17 * slide + 0.012 * shuffle * Math.sin(step * 2);
+    // Extend the heels before settling the pelvis to avoid pushing the knees through the hem.
+    const drop = 0.085 * landing + 0.244 * slide ** 3 + 0.012 * shuffle * Math.sin(step * 2);
     const hip = this.figure.worldToLocal(this.hips.getWorldPosition(new THREE.Vector3()));
     hip.y += 0.045 * stance - drop;
-    hip.z += 0.075 * stance;
+    hip.z += 0.075 * low;
     hip.x -= 0.034 * shuffle * Math.cos(step);
     this.hips.position.copy(this.hips.parent!.worldToLocal(this.figure.localToWorld(hip)));
     this.drape[0] += ((0.17 + 0.33 * this.tuck) * jump + 0.18 * landing) * (1 - this.drape[0]);
     this.drape[1] += 0.32 * slide + 0.28 * jump * this.tuck;
     this.drape[4] = slide;
+    this.hips.quaternion.premultiply(this.turn.setFromAxisAngle(X, -0.56 * slide));
     const curl = jump * (0.13 * this.rise + 0.19 * this.plunge - 0.04);
     this.spine.quaternion.premultiply(this.turn.setFromAxisAngle(X,
-      free * (curl - 0.1 * low - 0.31 * slide) + 0.09 * landing));
+      free * (curl - 0.1 * low - 0.86 * slide) + 0.09 * landing));
     for (const [i, leg] of this.surf.legs.entries()) {
       const side = leg.side;
       const arm = this.arms[i];
@@ -420,11 +487,12 @@ export class PlayerAvatar {
       const sweep = 0.22 + 0.73 * this.rise - 0.8 * this.plunge;
       const spread = 0.72 - 0.44 * this.rise + (0.58 + side * 0.1) * this.plunge;
       // Rotate about the shoulder socket in chest space, leaving the clavicle anchored.
-      const swing = this.turn.setFromAxisAngle(Z, side * lift * spread)
-        .multiply(this.tilt.setFromAxisAngle(X, -lift * (sweep + side * 0.12) - 0.19 * stance * (1 - this.carry)));
+      // Sweep the free arm back for balance, keeping the carry pose intact.
+      const brace = slide * (1 - this.carry) * (side > 0 ? 1 : 0.28);
+      const swing = this.turn.setFromAxisAngle(Z, side * (lift * spread + 0.22 * brace))
+        .multiply(this.tilt.setFromAxisAngle(X, 1.95 * brace - lift * (sweep + side * 0.12) - 0.19 * stance * (1 - this.carry)));
       this.counter.copy(arm.quaternion).invert().multiply(swing).multiply(arm.quaternion);
       this.upperArms[i].quaternion.premultiply(this.counter);
-      arm.quaternion.premultiply(this.turn.setFromAxisAngle(Z, side * 0.2 * slide * (1 - this.carry)));
       const bend = 0.26 + 0.25 * this.rise + (0.42 - side * 0.12) * this.plunge;
       const relax = (0.24 + side * (0.18 + 0.14 * move * Math.sin(step))) * stance * (1 - this.carry);
       this.elbows[i].quaternion.multiply(this.turn.setFromAxisAngle(Z, side * (relax - lift * bend)));
@@ -432,13 +500,15 @@ export class PlayerAvatar {
         const stride = side * Math.sin(step) * shuffle;
         const rise = Math.max(0, side * Math.cos(step)) * 0.046 * shuffle;
         const leading = side === 1;
+        // Lead heel skims the floor. Keep the trailing knee bent and open.
         const goal = new THREE.Vector3(
-          side * (0.094 + 0.04 * stance) + 0.074 * stride * this.lateral, 0.097 + rise,
+          side * (0.094 + 0.04 * stance + (leading ? 0.012 : 0.033) * slide) + 0.074 * stride * this.lateral,
+          0.097 + rise + (leading ? 0 : 0.01) * slide,
           -0.13 + (0.046 + side * 0.042) * stance + 0.093 * stride * this.longitudinal
-            + (leading ? 0.718 : 0.684) * slide);
-        const knee = (0.11 - 0.045 * stance) * side - 0.14 * stride * this.lateral;
+            + (leading ? 0.810 : 0.694) * slide);
+        const knee = (0.11 - 0.045 * stance + (leading ? 0 : 0.025) * slide) * side - 0.14 * stride * this.lateral;
         leg.plant(this.figure, goal, new THREE.Vector3(knee, 0.95, 1),
-          this.turn.setFromAxisAngle(X, -slide * (leading ? 0.88 : 0.67)), low);
+          this.turn.setFromAxisAngle(X, -slide * (leading ? 0.88 : 0.34)), low);
       } else {
         // Let the leading knee come through high. As descent accelerates, reach
         // down with the lead leg while keeping the other knee slightly bent.
@@ -454,7 +524,7 @@ export class PlayerAvatar {
       // Crouch blends and landing compression can sweep the ankles below
       // the ground. Keep each step's horizontal placement.
       const settling = this.crouch > 0.001 || jump > 0.001 || landing > 0;
-      if (player.state === 'ground' && settling && low < 1 && slide < 0.001) {
+      if (player.state === 'ground' && settling && low < 1) {
         const foot = this.figure.worldToLocal(leg.foot.getWorldPosition(new THREE.Vector3()));
         if (foot.y < 0.097) {
           leg.plant(this.figure, foot.setY(0.097), new THREE.Vector3(side * 0.11, 0, 1),
@@ -479,7 +549,16 @@ export class PlayerAvatar {
     const delta = target - this.speed;
     this.speed = this.first ? target : this.speed + clamp(delta, -17 * dt, 24 * dt);
     this.lean = smooth(this.lean, clamp(delta * 0.028, -0.10, 0.13), 10);
-    this.crouch = smooth(this.crouch, player.crouched ? 1 - surfing : 0, 17);
+    // Fold the legs back under the hips before leaving the low pose.
+    // The controller decides when the slide ends, including on downhill runs.
+    const sliding = player.sliding && player.state === 'ground';
+    this.slidePhase = this.first ? Number(sliding)
+      : clamp(this.slidePhase + dt * (sliding ? 6 : -5), 0, 1);
+    this.slide = smoothstep(this.slidePhase, 0, 1) * (1 - surfing);
+    // Let the feet return under the body before resuming the full strafe twist.
+    this.slideRecovery = Math.max(this.slidePhase, smooth(this.slideRecovery, 0, 7));
+    const stayLow = player.crouched || (player.state === 'ground' && this.slidePhase > 0.35);
+    this.crouch = smooth(this.crouch, stayLow ? 1 - surfing : 0, 17);
     this.carry = smooth(this.carry, equipped ? 1 : 0, 16);
     const airborne = (player.state === 'air' || player.state === 'surf') && !stopped && !onRamp;
     if (airborne) {
@@ -506,11 +585,20 @@ export class PlayerAvatar {
     this.landTime += dt;
     this.airReach = clamp(this.airReach + dt * (airborne ? 6.5 : -4.5), 0, 1);
     this.jump = smooth(this.jump, airborne ? 1 : 0, airborne ? 12 : 18);
-    this.slide = smooth(this.slide, player.sliding ? 1 : 0, 14);
     const move = smoothstep(this.speed, 0.04, 2.9) * (1 - surfing) * (1 - 0.8 * this.jump);
     const run = smoothstep(this.speed, 3.35, 9.2);
     // Choose a direction relative to the camera, so portal yaw changes also turn the model immediately.
     const { x, z } = player.velocity;
+    // Track momentum before the walk cycle folds backwards motion into
+    // a reversed gait. Unwrap across ±pi so steering never spins the rig.
+    if (sliding && speed > 0.12) {
+      const heading = Math.atan2(-x, -z) - yaw;
+      const deltaYaw = heading - this.slideHeading;
+      this.slideHeading += Math.atan2(Math.sin(deltaYaw), Math.cos(deltaYaw));
+    } else if (!this.slidePhase) {
+      this.slideHeading = 0;
+    }
+    this.slideTurn = this.slide * this.slideHeading;
     let angle = 0;
     if (speed > 0.12) {
       const relative = Math.atan2(-x, -z) - yaw;
@@ -523,10 +611,11 @@ export class PlayerAvatar {
     if (backwards) angle -= Math.sign(angle) * Math.PI;
     this.moveYaw = smooth(this.moveYaw, clamp(angle, -1.24, 1.24), 14);
     this.surfFacing = smooth(this.surfFacing, player.surfMode ? 1 : 0, 14);
-    this.figure.rotation.y = yaw + Math.PI + this.moveYaw * (1 - this.carry) * (1 - surfing) * (1 - this.surfFacing) * (1 - this.crouch);
+    const walkTurn = this.moveYaw * (1 - this.carry) * (1 - surfing) * (1 - this.surfFacing) * (1 - this.crouch);
+    this.figure.rotation.y = yaw + Math.PI + walkTurn * (1 - this.slide) + this.slideTurn;
     this.breath = (this.breath + dt / 3) % 1;
     // Cap cadence at arcade speeds. Retain the takeoff pose instead of pedalling in midair.
-    if (player.state === 'ground') {
+    if (player.state === 'ground' && !sliding) {
       const stride = THREE.MathUtils.lerp(1.09, 1.982, run);
       const cycles = Math.min(this.speed / stride, 1.48 + 0.68 * run);
       this.phase = euclideanModulo(this.phase + dt * cycles * (backwards ? -1 : 1), 1);
@@ -534,7 +623,7 @@ export class PlayerAvatar {
     // The covered layer responds immediately. The visible fabric follows
     // more slowly, with a small minimum opening during the first frames.
     const ease = Math.sin(Math.abs(this.strideYaw) * 1.26);
-    this.inset[0] = Math.max(Math.sqrt(ease), smooth(this.inset[0], ease, 10));
+    this.inset[0] = Math.max(this.slide * this.carry, Math.sqrt(ease), smooth(this.inset[0], ease, 10));
     this.hipEase = Math.max(ease * 0.55, smooth(this.hipEase, ease, 10));
     this.pose(move, run, pitch, player);
     this.alignTuck(player, airborne);
