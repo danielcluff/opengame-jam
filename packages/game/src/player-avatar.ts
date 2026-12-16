@@ -202,6 +202,8 @@ export class PlayerAvatar {
   private crouch = 0;
   private carry = 0;
   private moveYaw = 0;
+  /** Eased 0..1: in surf mode, where the unarmed body doesn't turn toward the strafe direction, even in the air. */
+  private surfFacing = 0;
   private hipEase = 0;
   private inset!: number[];
   private first = true;
@@ -520,7 +522,8 @@ export class PlayerAvatar {
     this.longitudinal = smooth(this.longitudinal, Math.abs(Math.cos(angle)), 16);
     if (backwards) angle -= Math.sign(angle) * Math.PI;
     this.moveYaw = smooth(this.moveYaw, clamp(angle, -1.24, 1.24), 14);
-    this.figure.rotation.y = yaw + Math.PI + this.moveYaw * (1 - this.carry) * (1 - surfing) * (1 - this.crouch);
+    this.surfFacing = smooth(this.surfFacing, player.surfMode ? 1 : 0, 14);
+    this.figure.rotation.y = yaw + Math.PI + this.moveYaw * (1 - this.carry) * (1 - surfing) * (1 - this.surfFacing) * (1 - this.crouch);
     this.breath = (this.breath + dt / 3) % 1;
     // Cap cadence at arcade speeds. Retain the takeoff pose instead of pedalling in midair.
     if (player.state === 'ground') {

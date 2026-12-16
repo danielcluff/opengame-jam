@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' file:;">
+<title>Auburn Motion · Take review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101317;color:#f4f5f6;font:15px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color-scheme:dark;--mint:#87e8ca;--rule:#30343a}
+main{max-width:1520px;margin:auto;padding:2.4vw 3vw}header,.bar,.controls,button{display:flex;align-items:center;gap:12px}
+header,.bar{justify-content:space-between}header{padding-bottom:20px;border-bottom:1px solid var(--rule);margin-bottom:24px}
+strong{font-size:18px;font-weight:600;letter-spacing:-.3px}header strong:before{content:'';background:var(--mint);width:7px;height:16px;display:inline-block;vertical-align:-1px;border-radius:3px;margin-right:10px}
+small,.num,time,output{color:#adb4bd;font:12px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+section{display:grid;grid-template-columns:minmax(230px,22%) 1fr;gap:30px}nav{display:grid;gap:3px;align-content:start}
+button,select{background:#20252c;cursor:pointer;border:1px solid var(--rule);padding:9px 12px;font:inherit;color:inherit;border-radius:8px}
+nav button{background:none;border-color:transparent;min-height:39px;text-align:left;font-size:14px}
+button:hover,select:hover{background:#2b3139}nav button[aria-pressed="true"]{background:#18322e;border-color:#315c51;color:var(--mint)}time{margin-left:auto}
+h1{font-size:24px;letter-spacing:-.65px;margin:0;font-weight:600}a{font-size:13px;color:var(--mint);text-underline-offset:4px}
+figure{background:black;position:relative;aspect-ratio:16/9;margin:17px 0;overflow:hidden;border-radius:10px}
+video,canvas{position:absolute;width:100%;height:100%;inset:0;display:block}canvas{pointer-events:none}
+.controls{flex-wrap:wrap;font-size:13px}label{display:flex;align-items:center;gap:6px}input{accent-color:var(--mint)}output{margin-left:auto}
+footer{margin-top:20px;border-top:1px solid var(--rule);color:#b9c0c9;padding-top:16px;font-size:13px;line-height:1.6}
+@media(max-width:800px){section{grid-template-columns:1fr}nav{order:2;grid-template-columns:repeat(auto-fit,minmax(215px,1fr))}header{margin-top:10px}small{font-size:10px}output{margin:0}}
+</style>
+<main><header><strong>Auburn Motion</strong><small id="summary"></small></header>
+<section><nav aria-label="Takes"></nav><article>
+<div class="bar"><h1></h1><a id="open">Open clip ↗</a></div>
+<figure><video controls playsinline loop preload="metadata"></video><canvas width="1920" height="1080"></canvas></figure>
+<div class="controls">
+<button id="back" aria-label="Previous sample">− Frame</button><button id="next" aria-label="Next sample">+ Frame</button>
+<select id="rate" aria-label="Speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+<label><input type="checkbox" id="show" checked> Body joints</label>
+<output></output></div>
+<footer>Use Space to play or pause and the arrow keys to step through samples. The dots show estimated joints. Check them against the footage when a limb turns away or moves out of frame.</footer>
+</article></section></main>
+<script>
+const takes=/*TAKES*/[];
+const $=s=>document.querySelector(s), video=$("video"), canvas=$("canvas"), ctx=canvas.getContext("2d");
+const chains=["crown head chest spine hips","leftWrist leftElbow leftShoulder chest rightShoulder rightElbow rightWrist","leftAnkle leftKnee leftHip hips rightHip rightKnee rightAnkle"].map(s=>s.split(" "));
+let active, last=-1;
+const num=n=>String(n).padStart(2,'0');
+$("#summary").textContent=takes.length+" TAKES   /   LOCAL PLAYBACK";
+function select(i){
+  video.pause(); active=takes[i];last=-1;
+  $("h1").textContent=active.name;
+  [...$("nav").children].forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));
+  $("#open").href=video.src=active.file;
+  video.playbackRate=Number($("#rate").value);
+  draw(0);
+}
+takes.forEach((take,i)=>{
+ const b=document.createElement("button");
+ b.innerHTML='<span class="num">'+num(i+1)+'</span><span></span><time>'+(take.end-take.start).toFixed(1)+'s</time>';
+ b.children[1].textContent=take.name;
+ b.onclick=()=>select(i);$("nav").appendChild(b);
+});
+function draw(t){
+ if(!active)return;
+ const f=active.frames;
+ let low=0,high=f.length-1;
+ while(low<high){const mid=(low+high)>>1;if(f[mid][0]<t)low=mid+1;else high=mid}
+ if(low>0&&Math.abs(f[low-1][0]-t)<Math.abs(f[low][0]-t)) low--;
+ if(last===low)return;
+ last=low;
+ ctx.clearRect(0,0,1920,1080);
+ const pts=f[low][1], p=k=>[1920*pts[k][0],1080*(1-pts[k][1])];
+ $("output").textContent=(low+1)+" / "+f.length+"   ·   "+(pts.hips?f[low][0].toFixed(2)+" s":"No pose");
+ if(!$("#show").checked)return;
+ ctx.lineCap="round";
+ for(const line of chains)for(let j=1;j<line.length;j++){
+  const a=line[j-1],b=line[j]; if(!pts[a]||!pts[b])continue;
+  ctx.beginPath();ctx.moveTo(...p(a));ctx.lineTo(...p(b));
+  ctx.strokeStyle="#071720a6";ctx.lineWidth=9;ctx.stroke();
+  ctx.strokeStyle="#75f4d5";ctx.lineWidth=4;ctx.stroke();
+ }
+ for(const k of Object.keys(pts)){
+  ctx.beginPath();ctx.arc(...p(k),7,0,Math.PI*2);
+  ctx.fillStyle="#fff5db";ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#0b3739";ctx.stroke()
+ }
+}
+function step(delta){
+ video.pause();
+ const f=active.frames,i=Math.max(0,Math.min(f.length-1,last+delta));
+ video.currentTime=f[i][0]+.001; draw(f[i][0]);
+}
+$("#back").onclick=()=>step(-1);$("#next").onclick=()=>step(1);
+$("#show").onchange=()=>{last=-1;draw(video.currentTime)};
+$("#rate").onchange=e=>video.playbackRate=Number(e.target.value);
+document.addEventListener("keydown",e=>{
+ if(e.target.matches("video,select,input")||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();step(e.key==="ArrowRight"?1:-1)}
+ if(e.code==="Space"){e.preventDefault();video.paused?video.play():video.pause()}
+});
+video.onseeked=()=>draw(video.currentTime);
+select(0);
+function update(){if(!video.paused)draw(video.currentTime);requestAnimationFrame(update)}
+update();
+</script></html>

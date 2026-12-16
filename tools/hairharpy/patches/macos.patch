@@ -1,0 +1,29 @@
+diff --git a/src/io/MeshImport.cpp b/src/io/MeshImport.cpp
+index ffd76ef..1b3f6c4 100644
+--- a/src/io/MeshImport.cpp
++++ b/src/io/MeshImport.cpp
+@@ -14,6 +14,8 @@
+ #include <ufbx.h>
+ #include <unordered_map>
+ 
++#include <xlocale.h>
++#include <cstdlib>
+ namespace hm {
+ 
+ namespace {
+@@ -21,9 +23,12 @@ namespace {
+ inline const char* skipWs(const char* p, const char* e) { while (p < e && (*p == ' ' || *p == '\t')) p++; return p; }
+ inline const char* parseDouble(const char* p, const char* e, double& out) {
+   p = skipWs(p, e);
+-  auto r = std::from_chars(p, e, out);
+-  if (r.ec != std::errc()) { out = 0; while (p < e && *p != ' ' && *p != '\t' && *p != '\r' && *p != '\n') p++; return p; }
+-  return r.ptr;
++  // (macOS before 26 has no std::from_chars for double: strtod_l in the C locale, on a bounded copy)
++  static locale_t cloc = newlocale(LC_ALL_MASK, "C", nullptr);
++  char buf[64]; size_t n = 0; while (p + n < e && n < sizeof buf - 1 && p[n] != ' ' && p[n] != '\t' && p[n] != '\r' && p[n] != '\n' && p[n] != '/') { buf[n] = p[n]; n++; }
++  buf[n] = 0; char* end = buf; out = strtod_l(buf, &end, cloc);
++  if (end == buf) { out = 0; while (p < e && *p != ' ' && *p != '\t' && *p != '\r' && *p != '\n') p++; return p; }
++  return p + (end - buf);
+ }
+ double f32(double x) { return double(float(x)); }                 // (the HTML version kept positions as Float32)
+ 

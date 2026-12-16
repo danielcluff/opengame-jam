@@ -1,0 +1,5 @@
+.upstream/
+build/
+build-gui/
+build-gui.log
+__pycache__/

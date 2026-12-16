@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>Auburn Motion</string>
+<key>CFBundleExecutable</key><string>AuburnMotion</string>
+<key>CFBundleIdentifier</key><string>local.opengame.auburn.motion</string>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>NSCameraUsageDescription</key><string>Preview and record your body movements on this Mac for character animation.</string>
+<key>NSMicrophoneUsageDescription</key><string>Record spoken move names with your video so the session can be split into takes locally.</string>
+</dict></plist>
