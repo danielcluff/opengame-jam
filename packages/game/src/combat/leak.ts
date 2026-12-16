@@ -186,8 +186,9 @@ function mulberry32(seed: number) {
 }
 
 /**
- * The dimension behind the tear: a 2:1 equirectangular deep-space map (neon nebula clouds in violet, magenta and
- * cyan plus a dense starfield with a few flared bright suns). Seamless in longitude so it can be sampled by direction.
+ * The dimension behind the tear: a 2:1 equirectangular digital void — dark indigo space with faint violet/magenta/teal
+ * haze, sparse pixel specks, and a sparse neon cyber grid (12 × 6 cells of cyan lines with magenta-white nodes at the
+ * intersections). Periodic in both axes so it can be sampled by view direction and zoomed without seams.
  */
 function buildVoidTexture() {
   const rgb = new Float32Array(VOID_W * VOID_H * 3);
@@ -195,81 +196,86 @@ function buildVoidTexture() {
     const v = (y + 0.5) / VOID_H;
     for (let x = 0; x < VOID_W; x++) {
       const u = (x + 0.5) / VOID_W;
-      // Swirling nebula bands, periodic in u
+      // Swirling haze, periodic in u: a dark digital void with faint violet/magenta/teal clouds
       const swirl = Math.sin(u * TAU * 2 + Math.sin(v * 5.5) * 1.4 + 0.7) * 0.035;
       const n1 = fbmVoid(u + swirl, v, 11);
       const n2 = fbmVoid(u * 1.5 + 0.23, v + Math.sin(u * TAU) * 0.08, 53);
       const n3 = fbmVoid(u * 0.75 + 0.61, v * 1.2 + 0.17, 97);
-      // A luminous violet/magenta river running around the sky, brightest at the horizon band (v ~ 0.58)
-      const band = Math.exp(-((v - 0.58 - 0.05 * Math.sin(u * TAU * 2 + 1.0)) ** 2) / 0.014);
-      // Nebula clouds in violet, magenta and cyan over deep indigo space
-      const cloudA = Math.max(0, n1 * 1.85 - 0.72);
-      const cloudB = Math.max(0, n2 * 1.95 - 0.82);
-      const cloudC = Math.max(0, n3 * 1.95 - 0.85);
-      const wisps = Math.max(0, n1 * 1.65 - 0.42);
+      const band = Math.exp(-((v - 0.58 - 0.05 * Math.sin(u * TAU * 2 + 1.0)) ** 2) / 0.02);
+      const cloudA = Math.max(0, n1 * 1.9 - 0.95);
+      const cloudB = Math.max(0, n2 * 2.0 - 1.05);
+      const cloudC = Math.max(0, n3 * 2.0 - 1.1);
+      const wisps = Math.max(0, n1 * 1.7 - 0.6);
       const i = (y * VOID_W + x) * 3;
-      let r = 0.012 + 0.025 * n1;
-      let g = 0.008 + 0.015 * n1;
-      let b = 0.035 + 0.07 * n1;
-      // Magenta / violet clouds
-      r += cloudA * 0.5 + cloudB * 0.32 + band * wisps * 0.15;
-      g += cloudA * 0.07 + cloudB * 0.05 + band * wisps * 0.05;
-      b += cloudA * 0.38 + cloudB * 0.5 + band * wisps * 0.3;
-      // Cyan / teal wisps
-      r += cloudC * 0.03 + band * wisps * 0.015;
-      g += cloudC * 0.23 + band * wisps * 0.13;
-      b += cloudC * 0.34 + band * wisps * 0.2;
+      let r = 0.006 + 0.012 * n1;
+      let g = 0.007 + 0.014 * n1;
+      let b = 0.03 + 0.05 * n1;
+      // Faint magenta / violet haze
+      r += cloudA * 0.2 + cloudB * 0.13 + band * wisps * 0.05;
+      g += cloudA * 0.022 + cloudB * 0.02 + band * wisps * 0.022;
+      b += cloudA * 0.19 + cloudB * 0.25 + band * wisps * 0.13;
+      // Faint teal wisps
+      r += cloudC * 0.012 + band * wisps * 0.004;
+      g += cloudC * 0.1 + band * wisps * 0.05;
+      b += cloudC * 0.16 + band * wisps * 0.09;
       rgb[i] = r;
       rgb[i + 1] = g;
       rgb[i + 2] = b;
     }
   }
-  // Starfield (deterministic). Each star is a small gaussian dot; the brightest get a four-point flare.
+  // Sparse digital specks instead of a dense starfield: mostly cool cyan/blue, a few magenta/white
   const rng = mulberry32(0x51a7f1e1);
   const palette: [number, number, number][] = [
-    [1.0, 0.97, 1.0], [0.65, 0.92, 1.0], [1.0, 0.72, 0.94], [1.0, 0.88, 0.62], [0.78, 0.68, 1.0],
+    [0.55, 0.85, 1.0], [0.35, 0.95, 1.0], [0.62, 0.55, 1.0], [1.0, 0.45, 0.85], [1.0, 0.92, 1.0],
   ];
-  const addStar = (sx: number, sy: number, radius: number, intensity: number, col: [number, number, number], flare: number) => {
-    const rx = Math.ceil(radius * 3 + flare * 9);
-    const ry = Math.ceil(radius * 3 + flare * 9);
-    for (let dy = -ry; dy <= ry; dy++) {
+  for (let s = 0; s < 150; s++) {
+    const px = Math.floor(rng() * VOID_W);
+    const py = Math.floor(rng() * VOID_H);
+    const col = palette[Math.floor(rng() * palette.length)]!;
+    const k = (0.25 + rng() * rng() * 0.75) * 0.55;
+    const j = (py * VOID_W + px) * 3;
+    rgb[j] += col[0] * k;
+    rgb[j + 1] += col[1] * k;
+    rgb[j + 2] += col[2] * k;
+  }
+  // A handful of tiny soft glints
+  for (let s = 0; s < 5; s++) {
+    const sx = rng() * VOID_W;
+    const sy = (0.45 + rng() * 0.3) * VOID_H;
+    const col = palette[Math.floor(rng() * 3)]!;
+    for (let dy = -4; dy <= 4; dy++) {
       const yy = Math.round(sy + dy);
       if (yy < 0 || yy >= VOID_H) continue;
-      for (let dx = -rx; dx <= rx; dx++) {
-        const xx = Math.round(sx + dx);
-        const px = ((xx % VOID_W) + VOID_W) % VOID_W;
-        const d2 = dx * dx + dy * dy;
-        let k = Math.exp(-d2 / (2 * radius * radius));
-        if (flare > 0) {
-          // Thin cross flare (and faint diagonal sparkle) for the largest stars
-          k += flare * Math.exp(-(Math.abs(dx) * 1.9 + Math.abs(dy) * 0.35)) * (Math.abs(dx) <= 10 ? 1 : 0);
-          k += flare * Math.exp(-(Math.abs(dy) * 1.9 + Math.abs(dx) * 0.35)) * (Math.abs(dy) <= 10 ? 1 : 0);
-          k += flare * 0.4 * Math.exp(-(Math.abs(dx + dy) * 1.4 + Math.abs(dx - dy) * 0.5)) * (Math.abs(dx) <= 5 ? 1 : 0);
-        }
-        k = Math.min(k, 1.4) * intensity;
-        if (k <= 0.002) continue;
+      for (let dx = -4; dx <= 4; dx++) {
+        const px = ((Math.round(sx + dx) % VOID_W) + VOID_W) % VOID_W;
+        const k = Math.exp(-(dx * dx + dy * dy) / 2.2) * 0.45;
         const j = (yy * VOID_W + px) * 3;
         rgb[j] += col[0] * k;
         rgb[j + 1] += col[1] * k;
         rgb[j + 2] += col[2] * k;
       }
     }
-  };
-  for (let s = 0; s < 560; s++) {
-    const sx = rng() * VOID_W;
-    // Cluster stars loosely toward the horizon band where the floor reflections look
-    const sy = (rng() < 0.6 ? 0.5 + (rng() - 0.5) * 0.5 : rng()) * VOID_H;
-    const bright = rng();
-    const radius = 0.45 + bright * bright * 1.1;
-    const intensity = 0.35 + bright * bright * bright * 1.25;
-    const col = palette[Math.floor(rng() * palette.length)]!;
-    addStar(sx, sy, radius, intensity, col, 0);
   }
-  for (let s = 0; s < 24; s++) {
-    const sx = rng() * VOID_W;
-    const sy = (0.5 + (rng() - 0.5) * 0.55) * VOID_H;
-    const col = palette[Math.floor(rng() * palette.length)]!;
-    addStar(sx, sy, 1.3 + rng() * 1.0, 0.9 + rng() * 0.6, col, 0.25 + rng() * 0.3);
+  // Sparse neon cyber grid (12 × 6 cells = square 30° cells): cyan lines with magenta-white intersection nodes.
+  // The shader zooms the map ×5, so the tear shows roughly two cells across — a computer-space lattice, not a dense mesh.
+  const COLS = 12;
+  const ROWS = 6;
+  for (let y = 0; y < VOID_H; y++) {
+    const gy = ((y + 0.5) / VOID_H) * ROWS;
+    const dypix = Math.abs(gy - Math.round(gy)) * (VOID_H / ROWS);
+    for (let x = 0; x < VOID_W; x++) {
+      const gx = ((x + 0.5) / VOID_W) * COLS;
+      const dxpix = Math.abs(gx - Math.round(gx)) * (VOID_W / COLS);
+      // Glowing line profile: crisp core + soft halo
+      const lx = 0.78 * Math.exp(-((dxpix / 0.95) ** 2)) + 0.22 * Math.exp(-((dxpix / 2.8) ** 2));
+      const ly = 0.78 * Math.exp(-((dypix / 0.95) ** 2)) + 0.22 * Math.exp(-((dypix / 2.8) ** 2));
+      const line = Math.max(lx, ly);
+      const node = Math.exp(-(dxpix * dxpix + dypix * dypix) / (2.2 * 2.2));
+      const j = (y * VOID_W + x) * 3;
+      rgb[j] += line * 0.11 + node * 0.6;
+      rgb[j + 1] += line * 0.55 + node * 0.14;
+      rgb[j + 2] += line * 0.72 + node * 0.5;
+    }
   }
   // Convert linear-ish accumulations to sRGB bytes
   const data = new Uint8Array(VOID_W * VOID_H * 4);
@@ -282,7 +288,7 @@ function buildVoidTexture() {
   }
   const tex = new THREE.DataTexture(data, VOID_W, VOID_H, THREE.RGBAFormat);
   tex.colorSpace = THREE.SRGBColorSpace;
-  // Periodic in both axes: the shader zooms into the map (×4) so the tear shows a real window of nebula and stars
+  // Periodic in both axes so the zoomed view into the void map wraps cleanly
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
