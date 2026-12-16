@@ -3,11 +3,10 @@
 // In dev builds it connects to the MCP server (packages/mcp-server) so agents can inspect and edit it live.
 
 import * as THREE from 'three/webgpu';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, outlineMesh, parseZone, postTuning, toonLight, toonMaterial, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
+import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, parseZone, postTuning, toonLight, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, capsule, crouchCapsule, tuning, type Input, type WeaponId } from '@game/game';
+import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
 import type { Editor } from '@game/editor';
 import { og } from '@opengamehq/sdk';
@@ -259,9 +258,9 @@ async function main() {
     const profile = bossProfiles?.[kind];
     if (profile) bosses.setProfile(kind, profile);
   }
+  let firing = false;
   /** Right mouse held: aim. The character turns with the camera while standing still (no free look). */
   let aiming = false;
-  let firing = false;
   /** Loaded and warmed up: the pause menu can open. */
   let gameReady = false;
   /** In a game started from the menu: the mouse must be captured, else the game pauses (pause menu). */
@@ -271,29 +270,11 @@ async function main() {
   /** Melee button went down since the last tick (consumed by the next tick). */
   let meleePress = false;
 
-  // Placeholder body: a toon-shaded cylinder (flat ends, like the player's footing and hit tests: pmove.ts) with an
-  // outline. The outline hull uses smoothed normals so its rims close (a cylinder's split rim normals would crack it).
-  const cylinderGeo = (c: typeof capsule) => new THREE.CylinderGeometry(c.radius, c.radius, c.c2.y + c.radius, 24);
-  const smoothHull = (g: THREE.BufferGeometry) => {
-    const h = g.clone();
-    h.deleteAttribute('normal');
-    h.deleteAttribute('uv');
-    const m = mergeVertices(h);
-    m.computeVertexNormals();
-    return m;
-  };
-  const standGeo = cylinderGeo(capsule);
-  const crouchGeo = cylinderGeo(crouchCapsule);
-  const standHull = smoothHull(standGeo);
-  const crouchHull = smoothHull(crouchGeo);
-  const playerMaterial = toonMaterial({ color: 0x1f7f9a, shade: 0x101433, rim: 0xff4fe0, rimStrength: 0.7 });
-  playerMaterial.side = THREE.DoubleSide; // seen from inside when the camera is backed into it (faded: see render())
-  const playerMesh = new THREE.Mesh(standGeo, playerMaterial);
-  const playerOutline = outlineMesh(standHull, 0.03);
-  playerMesh.add(playerOutline);
+  const avatar = new PlayerAvatar();
+  const playerMesh = avatar.root;
   scene.add(playerMesh);
   // Sense-of-speed overlays (speedfx.ts): picked in the dev overlay's "speed fx" drawer (/editor), saved locally
-  const speedFx = new SpeedFx(standGeo);
+  const speedFx = new SpeedFx(avatar.trail);
   scene.add(speedFx.group);
   speedFx.load();
   if (editorRoute) speedFx.drawer();
@@ -336,13 +317,10 @@ async function main() {
     if (import.meta.env.DEV && e.code === 'KeyH' && !e.repeat) enemies.hitboxes = !enemies.hitboxes; // debug: outline enemy hitboxes
     const slot = /^Digit([1-9])$/.exec(e.code);
     if (slot) combat.selectSlot(Number(slot[1]));
-    if (e.button === 2) aiming = true;
   });
   addEventListener('keyup', (e) => {
     if (e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault();
-    if (e.button === 2) aiming = false;
     keys.delete(e.code);
-  addEventListener('blur', () => (aiming = false));
   });
   addEventListener('blur', () => keys.clear());
   const canvas = renderer.domElement;
@@ -358,10 +336,13 @@ async function main() {
       if (combat.stowed) combat.setStowed(false); // first click draws the weapon
       else firing = true;
     }
+    if (e.button === 2) aiming = true;
   });
   addEventListener('mouseup', (e) => {
     if (e.button === 0) firing = false;
+    if (e.button === 2) aiming = false;
   });
+  addEventListener('blur', () => (aiming = false));
   // Weapon scroll: the first wheel event after a pause steps immediately (mice with smooth/small deltas
   // send only ~10-15 px per notch). Within a continuous stream (trackpad swipe, momentum) accumulate to a
   // notch-sized delta, step once, then ignore the wheel for a moment.
@@ -495,19 +476,19 @@ async function main() {
       z: player.prevPosition.z + (player.position.z - player.prevPosition.z) * a,
     };
     const cap = player.capsule;
-    playerMesh.geometry = player.crouched ? crouchGeo : standGeo;
-    playerOutline.geometry = player.crouched ? crouchHull : standHull;
     playerMesh.position.set(ip.x, ip.y + (cap.c2.y + cap.radius) / 2, ip.z);
     // Free look (camera.ts turnBody): the body follows the camera only while a move key is held, aiming or attacking
     const engaged = !!scripted || firing || aiming || meleePress || BODY_KEYS.some((k) => keys.has(k));
     rig.turnBody(lastFrameDt, engaged);
     // The gun aims where the body faces: the camera's aim once turned, where she last faced during free look
     aimDir.set(0, 0, -1).applyEuler(aimEuler.set(rig.bodyPitch, rig.bodyYaw, 0));
-    heldGun.update(combat.stowed ? null : combat.current, aimDir);
+    const equipped = combat.stowed ? null : combat.current;
+    avatar.update(lastFrameDt, player, rig.bodyYaw, rig.bodyPitch, heldGun.hasModel(equipped), !!dialogue.active || !!traveling);
+    heldGun.update(equipped, aimDir, avatar.hand);
 
     portals.refresh();
     rig.update(ip, player.horizontalSpeed);
-    speedFx.update(lastFrameDt, camera, rig, player.velocity, player.horizontalSpeed, playerMesh);
+    speedFx.update(lastFrameDt, camera, rig, player.velocity, player.horizontalSpeed, avatar.figure);
     // The zone the camera is looking from: across a portal while the arm reaches through one
     const viewZone = (rig.through ? world.zones.get(rig.through.exitZone) : null) ?? world.current;
     applyAmbient(viewZone);
@@ -523,13 +504,11 @@ async function main() {
     // While the camera arm reaches through a portal, the companion (in the player's frame) judges the view from the
     // camera carried back to the player's side
     companion.update(lastFrameDt, ip, rig.yaw, rig.through ? throughCamera(camera, rig.through) : camera, player.velocity);
-    // Camera inside the player (backed into a wall): the player at 25% (dithered), its inside showing, no outline
-    // (from inside, the outline's hull would fill the whole view)
+    // Dither the player when the camera is backed into a wall.
     const camInside = !rig.through && playerCylinderDistance(camera.position, ip, cap) < 0.12;
     const playerFade = camInside ? 0.75 : 0;
     if (playerMesh.userData.fade !== playerFade) {
       playerMesh.traverse((o) => (o.userData.fade = playerFade));
-      playerOutline.visible = !camInside;
     }
     combat.sfx.setListener({ x: ip.x, y: ip.y + cap.c2.y, z: ip.z }, camera.getWorldDirection(sfxForward)); // positional sound: heard at the player's head
     combat.render(lastFrameDt, camera);
@@ -562,7 +541,7 @@ async function main() {
     const skyOfZone = (id: string) => resolveSky(lookOf(world.zones.get(id)).sky);
     // Things standing in a portal: each view sees them on its side of it
     const sameSide = (a: string, b: string) => a === b || joined(a).has(b);
-    const bodies: PortalBody[] = [objectBody(playerMesh, (cap.c2.y - cap.c1.y) / 2 + cap.radius), companion.portalBody()];
+    const bodies: PortalBody[] = [objectBody(playerMesh, heldGun.object.visible ? 1.25 : 1.0), companion.portalBody()];
     combat.portalBodies(bodies);
     enemies.portalBodies(bodies);
     doorways.collect(portals, bodies);
@@ -873,7 +852,7 @@ async function main() {
             progress.save();
             return `Saved to slot ${progress.slot}`;
           },
-          quit: () => quitToMenu(),
+          quit: quitToMenu,
         },
         settings,
       )
@@ -887,6 +866,7 @@ async function main() {
   const zoneAssets = new ZoneAssets(world, assets, [enemies.assetProvider, bosses.assetProvider, bowlFractureProvider]);
   loadingStep('loading models');
   await Promise.all([
+    avatar.load(),
     menuScene?.load().catch((err) => console.error('[menu] character failed to load', err)),
     companion.load().catch((err) => console.error('[companion] model failed to load', err)),
     heldGun.load().catch((err) => console.error('[held gun] model failed to load', err)),
@@ -1289,14 +1269,14 @@ async function main() {
         return combatState();
       })
       .on('play.run_script', runScript)
-      .on('tuning.get', () => ({ speedFx: speedFx.state(), movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, enemySkinColors: { ...enemySkinColors }, conversation: { ...convCameraTuning }, sfx: { ...sfxTuning }, ...lookState() }))
-      .on('tuning.set', ({ movement, camera: cam, post: postSet, look, companion: comp, enemySkinColors: skins, conversation, sfx, speedFx: speedSet }) => {
+      .on('tuning.get', () => ({ speedFx: speedFx.state(), movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, enemySkinColors: { ...enemySkinColors }, conversation: { ...convCameraTuning }, sfx: { ...sfxTuning }, skirt: { ...skirtTuning }, ...lookState() }))
+      .on('tuning.set', ({ movement, camera: cam, post: postSet, look, companion: comp, enemySkinColors: skins, conversation, sfx, skirt, speedFx: speedSet }) => {
         for (const [kind, color] of Object.entries(skins ?? {})) {
           if (!Object.hasOwn(enemySkinColors, kind) || typeof color !== 'number' || !Number.isInteger(color) || color < 0 || color > 0xffffff)
             throw new Error(`Invalid sentinel skin color for "${kind}"`);
           enemySkinColors.sentinel = color;
         }
-        for (const [group, values] of [[companionTuning, comp], [convCameraTuning, conversation], [sfxTuning, sfx]] as const)
+        for (const [group, values] of [[companionTuning, comp], [convCameraTuning, conversation], [sfxTuning, sfx], [skirtTuning, skirt]] as const)
           for (const [k, v] of Object.entries(values ?? {})) {
             if (!(k in group)) throw new Error(`Unknown tuning "${k}"`);
             (group as Record<string, number>)[k] = Number(v);
@@ -1325,7 +1305,7 @@ async function main() {
           (cameraTuning as Record<string, number | boolean>)[k] = typeof cameraTuning[k as keyof typeof cameraTuning] === 'boolean' ? Boolean(v) : Number(v);
         }
         if (movement?.gravity !== undefined) physics.setGravity({ x: 0, y: -tuning.gravity, z: 0 });
-        return { speedFx: speedFx.state(), movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, enemySkinColors: { ...enemySkinColors }, conversation: { ...convCameraTuning }, sfx: { ...sfxTuning }, ...lookState() };
+        return { speedFx: speedFx.state(), movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, enemySkinColors: { ...enemySkinColors }, conversation: { ...convCameraTuning }, sfx: { ...sfxTuning }, skirt: { ...skirtTuning }, ...lookState() };
       })
       .on('screenshot', ({ maxWidth, quality }) => screenshot(maxWidth, quality))
       .on('editor.state', () => editor!.state())
@@ -1345,6 +1325,7 @@ async function main() {
       physics,
       particles,
       player,
+      avatar,
       camera,
       rig,
       tuning,
@@ -1366,6 +1347,8 @@ async function main() {
       dialogue,
       companion,
       companionTuning,
+      skirtTuning,
+      skirt: () => avatar.skirt.state(),
       enemySkinColors,
       progress,
       tutorial,

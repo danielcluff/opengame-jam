@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "id": "garbage-collection",
+  "name": "Garbage Collection",
+  "neighbours": [],
+  "grid": false,
+  "ambient": {
+    "sky": "#c2b3dd",
+    "ground": "#6f5579"
+  },
+  "sky": {
+    "zenith": "#180f29",
+    "horizon": "#49305f",
+    "ground": "#20122f",
+    "horizonGlow": 0.06,
+    "zenithHeight": 0.68,
+    "fogNear": 440,
+    "fogFar": 1700
+  },
+  "backdrop": {
+    "zone": "gc-backdrop",
+    "origin": [-2000, 0, 0],
+    "anchor": [-4400, 0, 2],
+    "scale": 16,
+    "fogScale": 1
+  },
+  "entities": [
+    {
+      "id": "spawn",
+      "type": "spawn",
+      "position": [-4400, 0.06, 0.7]
+    },
+    {
+      "id": "inspection-deck",
+      "group": "inspection-platform",
+      "type": "box",
+      "position": [-4406.1, -0.55, 2.5],
+      "rotation": [0, 14, 0],
+      "size": [15, 1.1, 9],
+      "color": "#4f4059"
+    },
+    {
+      "id": "deck-panel-1",
+      "group": "inspection-platform",
+      "type": "box",
+      "position": [-4411.4958, 0.013, 1.52644],
+      "rotation": [0, 14, 0],
+      "size": [4.985, 0.026, 4.485],
+      "color": "#463d58",
+      "solid": false
+    },
+    {
+      "id": "deck-panel-2",
+      "group": "inspection-platform",
+      "type": "box",
+      "position": [-4410.40715, 0.013, 5.89277],
+      "rotation": [0, 14, 0],
+      "size": [4.985, 0.026, 4.485],
+      "color": "#463d58",
+      "solid": false
+    },
+    {
+      "id": "deck-panel-3",
+      "group": "inspection-platform",
+      "type": "box",
+      "position": [-4406.64432, 0.013, 0.31683],
+      "rotation": [0, 14, 0],
+      "size": [4.985, 0.026, 4.485],
+      "color": "#463d58",
+      "solid": false
+    },
+    {
+      "id": "deck-panel-4",
+      "group": "inspection-platform",
+      "type": "box",
+      "position": [-4405.55568, 0.013, 4.68317],
+      "rotation": [0, 14, 0],
+      "size": [4.985, 0.026, 4.485],
+      "color": "#463d58",
+      "solid": false
+    },
+    {
+      "id": "deck-panel-5",
+      "group": "inspection-platform",
+      "type": "box",
+      "position": [-4401.79285, 0.013, -0.89277],
+      "rotation": [0, 14, 0],
+      "size": [4.985, 0.026, 4.485],
+      "color": "#463d58",
+      "solid": false
+    },
+    {
+      "id": "deck-panel-6",
+      "group": "inspection-platform",
+      "type": "box",
+      "position": [-4400.7042, 0.013, 3.47356],
+      "rotation": [0, 14, 0],
+      "size": [4.985, 0.026, 4.485],
+      "color": "#463d58",
+      "solid": false
+    },
+    {
+      "id": "apron-front",
+      "group": "inspection-platform",
+      "type": "box",
+      "position": [-4407.19107, -0.17, -1.87603],
+      "rotation": [0, 14, 0],
+      "size": [14.95, 0.055, 0.023],
+      "color": "#ff972f",
+      "glow": 2.4,
+      "solid": false
+    },
+    {
+      "id": "apron-east",
+      "group": "inspection-platform",
+      "type": "box",
+      "position": [-4398.81308, -0.17, 0.68317],
+      "rotation": [0, 14, 0],
+      "size": [0.023, 0.055, 8.95],
+      "color": "#ff972f",
+      "glow": 2.4,
+      "solid": false
+    },
+    {
+      "id": "return-to-deck",
+      "type": "killPlane",
+      "position": [-4404, -10, 2.5],
+      "size": [260, 260]
+    },
+    {
+      "id": "deck-edge-front",
+      "group": "inspection-platform",
+      "type": "box",
+      "position": [-4407.16929, 0.027, -1.78871],
+      "rotation": [0, 14, 0],
+      "size": [14.89, 0.006, 0.052],
+      "color": "#ff8224",
+      "glow": 1.8,
+      "solid": false
+    },
+    {
+      "id": "deck-edge-east",
+      "group": "inspection-platform",
+      "type": "box",
+      "position": [-4398.881, 0.027, 0.7001],
+      "rotation": [0, 14, 0],
+      "size": [0.052, 0.006, 8.84],
+      "color": "#ff8224",
+      "glow": 1.8,
+      "solid": false
+    },
+    {
+      "id": "boss-arena-transit",
+      "name": "Transit to Garbage Collector Arena",
+      "type": "teleporter",
+      "position": [-4410.5, 0, 3.6],
+      "rotation": [0, 90, 0],
+      "size": 3,
+      "target": "garbage-collector-arena/inspection-deck-transit",
+      "color": "#8e7bac"
+    }
+  ]
+}

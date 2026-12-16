@@ -31,6 +31,8 @@ import {
   sharedHologramSurface,
   sharedNeonSurface,
   sharedWaterMaterial,
+  sharedFogVolumeMaterial,
+  setFogVolume,
   toonMaterial,
   terrainLines,
 } from '@game/engine';
@@ -106,15 +108,17 @@ export function buildWarmup(s: WarmupSystems): () => void {
   geo(curve.render);
   add(new THREE.Mesh(curve.render, sharedNeonSurface()));
   add(new THREE.Mesh(curve.render, sharedNeonSurface({ skate: true })));
+  for (const skate of [false, true]) add(setTint(new THREE.Mesh(curve.render, sharedNeonSurface({ skate, edgeGlow: true })), 0xffffff));
   // Surf ramps: glass (transparent, samples a copy of the frame drawn so far) and their glowing rails
   geo(curve.rails);
-  for (const skate of [false, true]) add(setTint(new THREE.Mesh(curve.render, sharedNeonSurface({ skate, edgeGlow: true })), 0xffffff));
   for (const texture of GLASS_TEXTURES) {
     for (const skate of [false, true]) add(setTint(new THREE.Mesh(curve.render, sharedGlassSurface({ skate, texture })), 0xffffff));
   }
   add(setGlow(new THREE.Mesh(curve.rails, sharedGlowSurface()), 0xffffff, 2));
   add(new THREE.Mesh(box, sharedFractureCore())); // cut faces of fractured pieces (enemy deaths, the GC bowl)
   // Ramp boost strips (additive, own vertex layout: position + boostEdge)
+  const fogDef = parseEntity({ id: 'wf', type: 'fogVolume', position: [0, 0, 0] });
+  if (fogDef.type !== 'fogVolume') throw new Error('fogVolume');
   const boostRamp = parseEntity({ id: 'w', type: 'surfRamp', position: [0, 0, 0], points: [{ p: [0, 0, 0] }, { p: [0, 0, -4] }] });
   const boostDef = parseEntity({ id: 'wb', type: 'rampBoost', ramp: 'w', from: 0, to: 4 });
   if (boostRamp.type === 'surfRamp' && boostDef.type === 'rampBoost') {
@@ -142,6 +146,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
   add(setSun(new THREE.Mesh(box, sunMaterial()), { top: 0xffffff, bottom: 0xffffff, glow: 1, stripes: 4 })); // zone `sun` discs
   add(setGlow(new THREE.Mesh(box, sharedHologramSurface()), 0xffffff, 1));
   add(new THREE.Mesh(triGeo, sharedWaterMaterial()));
+  add(setFogVolume(new THREE.Mesh(box, sharedFogVolumeMaterial()), fogDef)); // fog volumes
 
   // Translucent double-sided volumes (accel zones) with plain edge lines
   const vol = add(new THREE.Mesh(box, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));

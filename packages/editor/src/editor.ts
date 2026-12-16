@@ -57,8 +57,11 @@ const SESSION_KEY = 'game-editor';
 const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'box', label: 'Box' },
   { type: 'cylinder', label: 'Cylinder' },
+  { type: 'prism', label: 'Prism' },
+  { type: 'bowlShell', label: 'Glass bowl' },
   { type: 'surfRamp', label: 'Surf ramp' },
   { type: 'terrain', label: 'Terrain' },
+  { type: 'crusher', label: 'Skybox crusher' },
   { type: 'jumpPad', label: 'Jump pad' },
   { type: 'accelZone', label: 'Accel zone' },
   { type: 'rampBoost', label: 'Ramp boost' },
@@ -75,6 +78,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'waypoint', label: 'Waypoint' },
   { type: 'patrolVolume', label: 'Patrol volume' },
   { type: 'water', label: 'Water' },
+  { type: 'fogVolume', label: 'Fog volume' },
   { type: 'dialogueTrigger', label: 'Dialogue' },
   { type: 'teleporter', label: 'Teleporter' },
   { type: 'portal', label: 'Portal' },
@@ -826,6 +830,9 @@ export class Editor {
       case 'box':
         def = { size: [4, 1, 4], position: at(0.5) };
         break;
+      case 'prism':
+        def = { position: at(0.5), rotation: [0, yawDeg, 0] };
+        break;
       case 'cylinder':
         // innerRadius > 0 makes a ring wall, arc < 360 a section of one (centered on its facing)
         def = { radius: 4, height: 1, position: at(0.5), rotation: [0, yawDeg, 0] };
@@ -841,6 +848,12 @@ export class Editor {
             { p: [30, 12, -70], in: [-12, -2, 4] },
           ],
         };
+        break;
+      case 'bowlShell':
+        def = { position: at(), profile: [[3, 0], [4.5, 1.5], [5, 3], [4.5, 4.5], [3.8, 5.5]] };
+        break;
+      case 'crusher':
+        def = { position: at(), rotation: [0, yawDeg, 0] };
         break;
       case 'terrain':
         // A whole conduit level: 240 x 600 m, the valley at the click point, running along the view
@@ -921,6 +934,10 @@ export class Editor {
         // The source point: the surface sits at its height. Place it inside a basin, below the rim.
         def = { position: at(1) };
         break;
+      case 'fogVolume':
+        // A fog bank just below where you're looking; set shape, color, glow, density in the inspector
+        def = { position: at(1), rotation: [0, yawDeg, 0] };
+        break;
       case 'flagTrigger':
         // Sets `flag` when the player walks in; entities with that flag in `when` appear (or go, with !flag)
         def = { position: at(2), rotation: [0, yawDeg, 0], flag: 'flag' };
@@ -968,7 +985,7 @@ export class Editor {
         return;
       }
       case 'portal':
-        // Standing on the floor, facing the view. Set `target` ("zone/id") to its partner, and the partner's to this.
+        // Standing on the floor, facing the view. Link it in the inspector (target dropdown: any portal, both ends).
         def = { position: at(3), rotation: [0, yawDeg, 0], size: [4, 6] };
         break;
       case 'sun':
@@ -1116,8 +1133,110 @@ export class Editor {
     }
     const def = this.selected && this.host.zone().entities.get(this.selected)?.def;
     if (!def) return;
-    this.history.apply([{ kind: 'set', id: def.id, before: def, after: null }]);
+    const partner = def.type === 'portal' ? this.portalPartner(this.host.zone().id, def) : null;
+    const remove: Change = { kind: 'set', id: def.id, before: def, after: null };
+    if (partner) this.setPortalTargets([{ zone: partner.zone, id: partner.id, target: '' }], [remove]); // no dangling link
+    else this.history.apply([remove]);
     this.select(null);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Portal links (two-way: setting one end sets the other)
+
+  /** A portal's definition by "zone/id", in any known zone (loaded: live; else its data). */
+  private portalDef(key: string) {
+    const [zone, id] = splitKey(key);
+    const loaded = this.allZones().find((z) => z.id === zone);
+    const def = loaded ? loaded.entities.get(id)?.def : this.host.world?.zoneData(zone)?.entities.find((e) => e.id === id);
+    return def?.type === 'portal' ? def : undefined;
+  }
+
+  /** Every portal in the game, loaded zones and the rest of the catalog. */
+  private allPortals() {
+    const out: { key: string; zone: string; id: string; target: string }[] = [];
+    const loaded = new Map(this.allZones().map((z) => [z.id, z]));
+    const ids = new Set([...(this.host.world?.knownZones() ?? []), ...loaded.keys()]);
+    for (const zone of [...ids].sort()) {
+      const lz = loaded.get(zone);
+      const defs = lz ? [...lz.entities.values()].map((e) => e.def) : (this.host.world?.zoneData(zone)?.entities ?? []);
+      for (const def of defs) {
+        if (def.type !== 'portal') continue;
+        out.push({ key: `${zone}/${def.id}`, zone, id: def.id, target: def.target ? fullKey(zone, def.target) : '' });
+      }
+    }
+    return out;
+  }
+
+  /** The portal `def` (in `zone`) links to, if that one links back. */
+  private portalPartner(zone: string, def: { id: string; target: string }) {
+    if (!def.target) return null;
+    const key = fullKey(zone, def.target);
+    const other = this.portalDef(key);
+    if (!other || fullKey(splitKey(key)[0], other.target) !== `${zone}/${def.id}`) return null;
+    const [z, id] = splitKey(key);
+    return { zone: z, id };
+  }
+
+  /**
+   * Link portal `id` of the edited zone to `key` ("zone/id"), both ways: the chosen portal targets this one, and
+   * the old partners of both (if they pointed back) are unlinked. null unlinks this one (and its partner).
+   */
+  linkPortal(id: string, key: string | null) {
+    const here = this.host.zone().id;
+    const self = `${here}/${id}`;
+    const def = this.host.zone().entities.get(id)?.def;
+    if (def?.type !== 'portal') throw new Error(`"${id}" is not a portal`);
+    if (key === self) throw new Error("A portal can't lead to itself");
+    const edits: { zone: string; id: string; target: string }[] = [{ zone: here, id, target: key ?? '' }];
+    const old = this.portalPartner(here, def);
+    if (old && `${old.zone}/${old.id}` !== key) edits.push({ ...old, target: '' });
+    if (key) {
+      const other = this.portalDef(key);
+      if (!other) throw new Error(`No portal "${key}"`);
+      const [zone, otherId] = splitKey(key);
+      const theirs = this.portalPartner(zone, other);
+      if (theirs && `${theirs.zone}/${theirs.id}` !== self) edits.push({ ...theirs, target: '' });
+      edits.push({ zone, id: otherId, target: self });
+    }
+    this.setPortalTargets(edits);
+    const unlinked = edits.filter((e) => !e.target).map((e) => `${e.zone}/${e.id}`).filter((k) => k !== self);
+    this.toast(key ? `Linked ${self} ↔ ${key}${unlinked.length ? ` (unlinked ${unlinked.join(', ')})` : ''}` : `Unlinked ${self}`);
+  }
+
+  /**
+   * Set portal targets ("zone/id", stored as a bare id within the same zone; '' = none), all as one undo step
+   * (other zones, loaded or not, are changed too and marked unsaved; undo while editing this zone reverts them).
+   */
+  private setPortalTargets(edits: { zone: string; id: string; target: string }[], first: Change[] = []) {
+    const here = this.host.zone();
+    const changes: Change[] = [...first];
+    for (const e of edits) {
+      const target = e.target ? relKey(e.zone, e.target) : undefined;
+      if (e.zone === here.id) {
+        const before = here.entities.get(e.id)?.def;
+        if (before) changes.push({ kind: 'set', id: e.id, before, after: parseEntity({ ...before, target }) });
+        continue;
+      }
+      const before = this.portalDef(`${e.zone}/${e.id}`)?.target;
+      if (before === undefined) continue;
+      const set = (value: string | undefined) => {
+        const loaded = this.allZones().find((z) => z.id === e.zone);
+        if (loaded) loaded.update(e.id, { target: value });
+        else {
+          const data = this.host.world?.zoneData(e.zone);
+          if (!data) return;
+          this.reloadZone({ ...data, entities: data.entities.map((x) => (x.id === e.id ? parseEntity({ ...x, target: value }) : x)) });
+        }
+        this.fetchBase(e.zone);
+        this.dirtyZones.add(e.zone);
+        this.scheduleDrafts();
+      };
+      changes.push({ kind: 'call', run: (reverse) => set(reverse ? before || undefined : target) });
+    }
+    this.history.apply(changes);
+    this.scheduleDrafts();
+    this.updateToolbar();
+    this.queueRefresh();
   }
 
   undo() {
@@ -2038,8 +2157,12 @@ export class Editor {
       rename: (from, to) => {
         if (!to) throw new Error('id cannot be empty');
         if (this.host.zone().entities.has(to)) throw new Error(`"${to}" already exists`);
+        const zone = this.host.zone().id;
+        const partner = def?.type === 'portal' ? this.portalPartner(zone, def) : null;
         const rename: Change = { kind: 'rename', from, to };
-        if (def?.type === 'surfRamp') {
+        // Its partner follows the new name (same undo step)
+        if (partner) this.setPortalTargets([{ zone: partner.zone, id: partner.id, target: `${zone}/${to}` }], [rename]);
+        else if (def?.type === 'surfRamp') {
           // Its boosts follow the new name (same undo step)
           const boosts = this.host.zone().toJSON().entities.filter((e) => e.type === 'rampBoost' && e.ramp === from);
           this.history.apply([rename, ...boosts.map((b): Change => ({ kind: 'set', id: b.id, before: b, after: parseEntity({ ...b, ramp: to }) }))]);
@@ -2060,6 +2183,9 @@ export class Editor {
         for (const target of moverTargetIds(m, zone)) zone.setOffset(target, x, y, z);
         this.reattach(); // the gizmo / selection box follow
       },
+      zone: this.host.zone().id,
+      portals: () => this.allPortals(),
+      linkPortal: (id, key) => this.linkPortal(id, key),
       pick: (id, key) => {
         this.picking = { id, key };
         document.body.classList.add('ed-picking');
@@ -2442,4 +2568,19 @@ function ago(t: number) {
   if (s < 5400) return `${Math.round(s / 60)} min ago`;
   if (s < 129600) return `${Math.round(s / 3600)} h ago`;
   return `${Math.round(s / 86400)} days ago`;
+}
+
+/** "zone/id" of a reference written in `zone` (a bare id means that zone). */
+function fullKey(zone: string, ref: string) {
+  return ref.includes('/') ? ref : `${zone}/${ref}`;
+}
+
+/** How `zone` writes a reference to "zone/id": bare id within the same zone. */
+function relKey(zone: string, key: string) {
+  return key.startsWith(`${zone}/`) ? key.slice(zone.length + 1) : key;
+}
+
+function splitKey(key: string): [string, string] {
+  const i = key.indexOf('/');
+  return [key.slice(0, i), key.slice(i + 1)];
 }

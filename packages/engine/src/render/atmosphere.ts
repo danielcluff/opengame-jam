@@ -6,7 +6,7 @@
 // Everything is uniforms: zones switch skies (zone.json `sky`) by blending values, never by recompiling shaders.
 
 import * as THREE from 'three/webgpu';
-import { Fn, abs, acos, screenUV, texture, cameraPosition, clamp, dot, exp, float, fract, max, mix, normalWorldGeometry, output, positionWorld, smoothstep, step, uniform, vec3, vec4 } from 'three/tsl';
+import { Fn, abs, acos, screenUV, texture, cameraPosition, clamp, dot, exp, float, fract, fwidth, max, min, mix, normalWorldGeometry, output, positionWorld, smoothstep, step, uniform, vec3, vec4 } from 'three/tsl';
 import { rangeFogFactor } from 'three/tsl';
 import { colorNumber, type ZoneSky } from '../zone/schema';
 
@@ -35,6 +35,7 @@ export interface SkySettings {
   sunGlow: number;
   /** Horizontal gaps cut into the lower half of the sun (0 = a plain disc). */
   sunStripes: number;
+  voidGrid: number;
   fogNear: number;
   fogFar: number;
   /** How opaque the fog gets at `fogFar` (0..1). */
@@ -60,6 +61,7 @@ export const DEFAULT_SKY: SkySettings = {
   sunBrightness: 1.5,
   sunGlow: 0,
   sunStripes: 0,
+  voidGrid: 0,
   fogNear: 60,
   fogFar: 220,
   fogStrength: 1,
@@ -121,7 +123,22 @@ const skyColor = (dir: N): N => {
   // Stripes: gaps that thicken toward the bottom, only below the middle
   const bands: N = fract(v.mul(n.sunStripes).mul(0.5));
   const gap: N = step(bands, v.negate().mul(0.45)).mul(step(v, 0)).mul(step(0.5, n.sunStripes));
-  return mix(skyBase(dir), sun, disc.mul(float(1).sub(gap)));
+  // Center the 1,950 m gap on the hub's vertical midpoint (y=75).
+  const height: N = mix(cameraPosition.y.add(900), float(1050).sub(cameraPosition.y), step(0, dir.y));
+  const t: N = height.div(max(abs(dir.y), 0.0001));
+  const plane: N = cameraPosition.xz.add(dir.xz.mul(t));
+  const cells: N = plane.div(900);
+  // Evaluate the Gaussian blur directly on the projected lines in pixel space.
+  // A wider, dimmer Gaussian keeps the halo independent of scene bloom.
+  const width: N = fwidth(cells);
+  const pixels: N = abs(fract(cells.add(0.5)).sub(0.5)).div(max(width, 0.00001));
+  const nearest: N = min(pixels.x, pixels.y);
+  const gaussian = (sigma: number) => exp(nearest.mul(nearest).mul(-0.5 / (sigma * sigma)));
+  const lines: N = gaussian(1.1).mul(0.72).add(gaussian(3.8).mul(0.15));
+  // Interpolate the fade in projected distance (1/t) to split the visual gap.
+  const fade: N = smoothstep(1 / 7520, 1 / 2085, float(1).div(max(t, 1)));
+  return mix(skyBase(dir), sun, disc.mul(float(1).sub(gap)))
+    .add(vec3(0.002, 0.077, 0.088).mul(lines).mul(fade).mul(n.voidGrid));
 };
 
 let installed = false;

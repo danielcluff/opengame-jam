@@ -135,7 +135,16 @@ export class CreatureBoss {
     const delta = new THREE.Vector3(player.x - this.pos.x, 0, player.z - this.pos.z);
     const distance = delta.length();
     if (distance > 0.01) this.face(delta);
-    if (distance > 9) this.pos.addScaledVector(delta.normalize(), Math.min(this.sys.profile(this.def.boss).speed * dt, distance - 9));
+    if (distance > 9) {
+      this.pos.addScaledVector(delta.normalize(), Math.min(this.sys.profile(this.def.boss).speed * dt, distance - 9));
+      const limit = this.def.arenaRadius;
+      if (limit !== undefined) {
+        const [x, , z] = this.def.position;
+        delta.set(this.pos.x - x, 0, this.pos.z - z).clampLength(0, limit);
+        this.pos.x = x + delta.x;
+        this.pos.z = z + delta.z;
+      }
+    }
     this.sync();
     this.cooldown -= dt;
     this.attacking -= dt;

@@ -58,7 +58,7 @@ Hacking-term names. Definitions and tuning live in `packages/game/src/combat/wea
 
 | Slot | Name | Role | Notes |
 |---|---|---|---|
-| 1 | **Disintegrator** | Machine gun (start weapon) | Hitscan, 7 dmg / 0.1 s, **unlimited ammo**: you always have a ranged option |
+| 1 | **Disintegrator** | Machine gun (start weapon) | Hitscan, 10 dmg / 0.143 s (70 dmg/s), **unlimited ammo**: you always have a ranged option |
 | 2 | **Brute Force** | Nailgun (replaces shotgun; Q3 Team Arena / UT flak style) | 15 nails × 15 dmg |
 | 3 | **Memory Leak** | Flamethrower (replaces grenade launcher) | Growing flames, burning floor patches for area denial, good vs swarms |
 | 4 | **Packet Burst** | Rocket launcher | 100 direct + 100 splash (3.75 m). Looking down past -60° fires straight down for clean rocket jumps |

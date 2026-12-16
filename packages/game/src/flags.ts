@@ -28,6 +28,8 @@ export class Flags {
   suspended = false;
   private inside = new Set<string>();
   onChange?: () => void;
+  /** Called for a live flag change before conditional geometry is rebuilt. */
+  onSet?: (flag: string, value: boolean) => void;
 
   constructor(
     private world: World,
@@ -52,6 +54,7 @@ export class Flags {
     if (this.custom.has(flag) === value) return;
     if (value) this.custom.add(flag);
     else this.custom.delete(flag);
+    this.onSet?.(flag, value);
     this.changed();
   }
 

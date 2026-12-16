@@ -88,7 +88,9 @@ export class BarkEvents {
     this.surfing = surf;
     for (const b of this.bosses.bosses.values()) {
       const was = this.bossPhases.get(b.id);
-      if (was === 'dormant' && b.phase !== 'dormant') d.bark('boss_wake');
+      if (was === 'dormant' && b.phase !== 'dormant') {
+        d.bark(b.def.boss === 'garbageCollector' ? 'boss_wake' : 'creature_wake');
+      }
       this.bossPhases.set(b.id, b.phase);
     }
   }

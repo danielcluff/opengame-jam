@@ -19,6 +19,10 @@ Companion: {There you go. Ride the data.|{~Keep it smooth.|Hold the line.|Nice a
 Companion: {That's the Garbage Collector. Strip its plates, then hit the core.|It's awake again. You know the drill.}
 -> DONE
 
+=== bark_creature_wake ===
+Companion: It's awake. Keep moving.
+-> DONE
+
 === bark_respawn ===
 Companion: {~Rebuilding you. Try not to make a habit of it.|Back online. Again.|Restored from backup.}
 -> DONE

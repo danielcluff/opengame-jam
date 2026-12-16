@@ -1,11 +1,10 @@
-// The gun the player holds: the Amber Prism (Disintegrator) model at the right shoulder, aimed where the camera
-// looks. Only weapons with a model show one (GUN_MODELS); the others fire from the shoulder as before.
+// The equipped model follows the right palm in the animated player frame.
 //
 // The pose is one function of (body center, aim direction), used both for drawing (main.ts, in the player mesh's
 // frame so it goes through portals with the body) and for firing (Combat.gunMuzzle: bolts leave the barrel tip).
 //
 // Models (barrel along -X in their files, glTF +Y up):
-// - Disintegrator: art/weapons/amber-prism-game.glb, exported from "Amber Prism/Amber Prism - Faceted.blend" by
+// - Disintegrator: art/weapons/amber-prism-game.glb, exported from "Amber Prism/Amber Prism - Compact.blend" by
 //   art/weapons/export-amber-prism.py.
 // - Brute Force, Memory Leak, Packet Burst, Kill Process, Buffer Overflow: art/weapons/<name>-game.glb, exported by
 //   art/weapons/export-generated-guns.py from Tripo H3.5 generations (art/weapons/generated/) of the concept sheets in
@@ -23,7 +22,7 @@ import killProcessUrl from '../../../../art/weapons/kill-process-game.glb?url';
 import bufferOverflowUrl from '../../../../art/weapons/buffer-overflow-game.glb?url';
 
 export const heldGunTuning = {
-  /** Gun length in meters (stock to tip). */
+  /** Original length used as a scale reference so the compact model keeps the same hand fit. */
   length: 1.05,
   /** Hand position from the body center: right, up, forward (m, in the facing frame). */
   offset: [0.42, 0.3, 0.12] as [number, number, number],
@@ -62,6 +61,7 @@ export class HeldGun {
   /** Add to the player mesh (its position = body center, no rotation). */
   readonly object = new THREE.Group();
   private models = new Map<WeaponId, { root: THREE.Object3D; tip: THREE.Vector3 }>();
+  private readonly animatedHand = new THREE.Vector3();
 
   constructor() {
     this.object.name = 'held-gun';
@@ -97,14 +97,19 @@ export class HeldGun {
     );
   }
 
-  /** Hand position and orientation for a body at `center` aiming along `dir` (world space). */
+  hasModel(id: WeaponId | null) {
+    return id !== null && this.models.has(id);
+  }
+
+  /** Use the latest animated offset in the same centered frame as the portal body. */
   private pose(center: THREE.Vector3, dir: THREE.Vector3, outPos: THREE.Vector3, outQuat: THREE.Quaternion) {
     const f = new THREE.Vector3(dir.x, 0, dir.z);
     if (f.lengthSq() < 1e-6) f.set(0, 0, -1);
     f.normalize();
     const right = new THREE.Vector3(-f.z, 0, f.x);
     const [r, u, fw] = heldGunTuning.offset;
-    outPos.copy(center).addScaledVector(right, r).addScaledVector(UP, u).addScaledVector(f, fw);
+    if (this.animatedHand.lengthSq()) outPos.copy(center).add(this.animatedHand);
+    else outPos.copy(center).addScaledVector(right, r).addScaledVector(UP, u).addScaledVector(f, fw);
     // +Z along the aim (Matrix4.lookAt points +Z from target to eye)
     outQuat.setFromRotationMatrix(m4.lookAt(dir, ORIGIN, UP));
   }
@@ -120,7 +125,8 @@ export class HeldGun {
   }
 
   /** Per frame: show `weapon`'s model (null = none), held by a body at the player mesh's origin aiming along `dir`. */
-  update(weapon: WeaponId | null, dir: THREE.Vector3) {
+  update(weapon: WeaponId | null, dir: THREE.Vector3, hand: THREE.Vector3) {
+    this.animatedHand.copy(hand);
     let any = false;
     for (const [id, m] of this.models) {
       m.root.visible = id === weapon;

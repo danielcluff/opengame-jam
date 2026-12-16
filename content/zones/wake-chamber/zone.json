@@ -736,8 +736,8 @@
       "id": "floor-strip-1",
       "group": "floor-lights",
       "type": "box",
-      "position": [500, -63.48, 113.2],
-      "size": [0.22, 0.04, 11.5],
+      "position": [500, -63.48, 114.075],
+      "size": [0.22, 0.04, 13.25],
       "color": "#ff0a06",
       "glow": 3,
       "solid": false
@@ -768,9 +768,9 @@
       "id": "floor-strip-4",
       "group": "floor-lights",
       "type": "box",
-      "position": [500, -63.48, 130.8],
+      "position": [500, -63.48, 129.925],
       "rotation": [0, -180, 0],
-      "size": [0.22, 0.04, 11.5],
+      "size": [0.22, 0.04, 13.25],
       "color": "#ff0a06",
       "glow": 3,
       "solid": false
@@ -802,7 +802,7 @@
       "group": "floor-lights",
       "type": "box",
       "position": [500, -63.48, 122],
-      "size": [1.6, 0.04, 6.4],
+      "size": [1.2, 0.04, 3],
       "color": "#ff0a06",
       "glow": 3,
       "solid": false
@@ -811,8 +811,8 @@
       "id": "bed-slab",
       "group": "bed",
       "type": "box",
-      "position": [500, -62.353, 122],
-      "size": [2.6, 0.3, 7.6],
+      "position": [500, -62.428, 122],
+      "size": [1.5, 0.2, 4],
       "color": "#6b6b6b"
     },
     {
@@ -820,15 +820,15 @@
       "group": "bed",
       "type": "box",
       "position": [500, -62.603, 122],
-      "size": [1.8, 0.2, 6.8],
+      "size": [1.2, 0.15, 3],
       "color": "#6a6a78"
     },
     {
       "id": "bed-edge-light-w",
       "group": "bed",
       "type": "box",
-      "position": [499.08, -62.68, 122],
-      "size": [0.05, 0.05, 6.8],
+      "position": [499.375, -62.653, 122],
+      "size": [0.05, 0.05, 3],
       "color": "#ff0a06",
       "glow": 3,
       "solid": false
@@ -837,8 +837,8 @@
       "id": "bed-edge-light-e",
       "group": "bed",
       "type": "box",
-      "position": [500.92, -62.68, 122],
-      "size": [0.05, 0.05, 6.8],
+      "position": [500.628, -62.653, 122],
+      "size": [0.05, 0.05, 3],
       "color": "#ff0a06",
       "glow": 3,
       "solid": false
@@ -861,8 +861,8 @@
       "id": "door-jamb-light-w",
       "group": "door",
       "type": "box",
-      "position": [497.32, -61.424, 105.5],
-      "size": [0.04, 4.151, 0.06],
+      "position": [497.318, -61.424, 105.5],
+      "size": [0.04, 4.151, 0.08],
       "color": "#ff0a06",
       "glow": 3,
       "solid": false
@@ -881,7 +881,7 @@
       "group": "door",
       "type": "box",
       "position": [502.68, -61.424, 105.5],
-      "size": [0.04, 4.151, 0.06],
+      "size": [0.04, 4.151, 0.08],
       "color": "#ff0a06",
       "glow": 3,
       "solid": false
@@ -900,7 +900,7 @@
       "group": "door",
       "type": "box",
       "position": [500, -58.521, 105.5],
-      "size": [3.702, 0.04, 0.06],
+      "size": [3.702, 0.04, 0.08],
       "color": "#ff0a06",
       "glow": 3,
       "solid": false
@@ -912,7 +912,7 @@
       "position": [500, -63.48, 105.5],
       "size": [5.4, 0.04, 0.08],
       "color": "#ff0a06",
-      "glow": 2.4,
+      "glow": 3,
       "solid": false
     },
     {
@@ -931,7 +931,7 @@
       "type": "box",
       "position": [497.739, -58.938, 105.5],
       "rotation": [0, 0, 45],
-      "size": [1.2, 0.04, 0.06],
+      "size": [1.2, 0.04, 0.08],
       "color": "#ff0a06",
       "glow": 3,
       "solid": false
@@ -952,7 +952,7 @@
       "type": "box",
       "position": [502.262, -58.938, 105.5],
       "rotation": [0, 0, -45],
-      "size": [1.2, 0.04, 0.06],
+      "size": [1.2, 0.04, 0.08],
       "color": "#ff0a06",
       "glow": 3,
       "solid": false
@@ -973,35 +973,42 @@
         "door-chamfer-light-w",
         "door-chamfer-light-e",
         "door-threshold-light"
-      ],
-      "openLightColor": "#9c9c9c"
+      ]
     },
     {
       "id": "door-switch",
       "name": "Door switch (room side)",
       "group": "door",
       "type": "switch",
-      "position": [503, -62.2, 106.54],
+      "position": [503, -62.2, 106.544],
       "rotation": [0, 180, 0],
       "target": "door",
       "color": "#6a0a0a"
     },
     {
-      "id": "door-switch-corridor",
-      "name": "Door switch (corridor side)",
+      "id": "door-recess-ceiling",
       "group": "door",
-      "type": "switch",
-      "position": [502.66, -62.2, 103.6],
-      "rotation": [0, 90, 0],
-      "target": "door",
-      "color": "#6a0a0a"
+      "type": "box",
+      "position": [500, -58, 105.625],
+      "size": [7.4, 1, 1.75],
+      "color": "#6a0a0a",
+      "union": "door-frame"
     },
     {
       "id": "corridor-ceiling",
       "group": "corridor",
       "type": "box",
-      "position": [500, -58, 102.25],
-      "size": [7.4, 1, 8.5],
+      "position": [500, -58, 101.375],
+      "size": [7.4, 1, 6.75],
+      "color": "#1b2630",
+      "union": "corridor"
+    },
+    {
+      "id": "door-recess-wall-w",
+      "group": "door",
+      "type": "box",
+      "position": [496.8, -61, 105.625],
+      "size": [1, 5, 1.75],
       "color": "#6a0a0a",
       "union": "door-frame"
     },
@@ -1009,8 +1016,17 @@
       "id": "corridor-wall-w",
       "group": "corridor",
       "type": "box",
-      "position": [496.8, -61, 102.25],
-      "size": [1, 5, 8.5],
+      "position": [496.8, -61, 101.375],
+      "size": [1, 5, 6.75],
+      "color": "#1b2630",
+      "union": "corridor"
+    },
+    {
+      "id": "door-recess-wall-e",
+      "group": "door",
+      "type": "box",
+      "position": [503.2, -61, 105.625],
+      "size": [1, 5, 1.75],
       "color": "#6a0a0a",
       "union": "door-frame"
     },
@@ -1018,10 +1034,10 @@
       "id": "corridor-wall-e",
       "group": "corridor",
       "type": "box",
-      "position": [503.2, -61, 102.25],
-      "size": [1, 5, 8.5],
-      "color": "#6a0a0a",
-      "union": "door-frame"
+      "position": [503.2, -61, 101.375],
+      "size": [1, 5, 6.75],
+      "color": "#1b2630",
+      "union": "corridor"
     },
     {
       "id": "kill",
@@ -1073,71 +1089,9 @@
       "id": "hall-landing",
       "group": "hall",
       "type": "box",
-      "position": [500, -64, 95.5],
-      "size": [9, 1, 5],
+      "position": [500, -64, 85.25],
+      "size": [24.5, 1, 25.5],
       "color": "#1b2630"
-    },
-    {
-      "id": "hall-window-w0",
-      "group": "hall-lights",
-      "type": "box",
-      "position": [488.03, -58, 86],
-      "size": [0.08, 5, 9.5],
-      "color": "#00e5ff",
-      "glow": 1,
-      "hologram": true,
-      "solid": false
-    },
-    {
-      "id": "hall-mark-w0",
-      "group": "hall-lights",
-      "type": "box",
-      "position": [488.03, -54.7, 80],
-      "size": [0.08, 1.2, 0.3],
-      "color": "#ff0a06",
-      "glow": 2.4,
-      "solid": false
-    },
-    {
-      "id": "hall-mark-low-w0",
-      "group": "hall-lights",
-      "type": "box",
-      "position": [488.03, -61.3, 80],
-      "size": [0.08, 1.2, 0.3],
-      "color": "#ff0a06",
-      "glow": 2.4,
-      "solid": false
-    },
-    {
-      "id": "hall-window-e0",
-      "group": "hall-lights",
-      "type": "box",
-      "position": [511.97, -58, 86],
-      "size": [0.08, 5, 9.5],
-      "color": "#00e5ff",
-      "glow": 1,
-      "hologram": true,
-      "solid": false
-    },
-    {
-      "id": "hall-mark-e0",
-      "group": "hall-lights",
-      "type": "box",
-      "position": [511.97, -54.7, 80],
-      "size": [0.08, 1.2, 0.3],
-      "color": "#ff0a06",
-      "glow": 2.4,
-      "solid": false
-    },
-    {
-      "id": "hall-mark-low-e0",
-      "group": "hall-lights",
-      "type": "box",
-      "position": [511.97, -61.3, 80],
-      "size": [0.08, 1.2, 0.3],
-      "color": "#ff0a06",
-      "glow": 2.4,
-      "solid": false
     },
     {
       "id": "hall-window-w1",
@@ -1523,61 +1477,10 @@
       "solid": false
     },
     {
-      "id": "hall-mark-w7",
-      "group": "hall-lights",
-      "type": "box",
-      "position": [488.03, -54.7, -4],
-      "size": [0.08, 1.2, 0.3],
-      "color": "#ff0a06",
-      "glow": 2.4,
-      "solid": false
-    },
-    {
-      "id": "hall-mark-low-w7",
-      "group": "hall-lights",
-      "type": "box",
-      "position": [488.03, -61.3, -4],
-      "size": [0.08, 1.2, 0.3],
-      "color": "#ff0a06",
-      "glow": 2.4,
-      "solid": false
-    },
-    {
       "id": "hall-window-e7",
       "group": "hall-lights",
       "type": "box",
       "position": [511.97, -58, 2],
-      "size": [0.08, 5, 9.5],
-      "color": "#00e5ff",
-      "glow": 1,
-      "hologram": true,
-      "solid": false
-    },
-    {
-      "id": "hall-mark-e7",
-      "group": "hall-lights",
-      "type": "box",
-      "position": [511.97, -54.7, -4],
-      "size": [0.08, 1.2, 0.3],
-      "color": "#ff0a06",
-      "glow": 2.4,
-      "solid": false
-    },
-    {
-      "id": "hall-mark-low-e7",
-      "group": "hall-lights",
-      "type": "box",
-      "position": [511.97, -61.3, -4],
-      "size": [0.08, 1.2, 0.3],
-      "color": "#ff0a06",
-      "glow": 2.4,
-      "solid": false
-    },
-    {
-      "id": "hall-window-w8",
-      "group": "hall-lights",
-      "type": "box",
-      "position": [488.03, -58, -10],
       "size": [0.08, 5, 9.5],
       "color": "#00e5ff",
       "glow": 1,
@@ -1602,17 +1505,6 @@
       "size": [0.08, 1.2, 0.3],
       "color": "#ff0a06",
       "glow": 2.4,
-      "solid": false
-    },
-    {
-      "id": "hall-window-e8",
-      "group": "hall-lights",
-      "type": "box",
-      "position": [511.97, -58, -10],
-      "size": [0.08, 5, 9.5],
-      "color": "#00e5ff",
-      "glow": 1,
-      "hologram": true,
       "solid": false
     },
     {
@@ -1901,7 +1793,7 @@
       "type": "box",
       "position": [488.2, -51.8, 42],
       "size": [0.3, 0.25, 112],
-      "color": "#ff0a06",
+      "color": "#cccccc",
       "glow": 3,
       "solid": false
     },
@@ -1911,7 +1803,7 @@
       "type": "box",
       "position": [511.8, -51.8, 42],
       "size": [0.3, 0.25, 112],
-      "color": "#ff0a06",
+      "color": "#cccccc",
       "glow": 3,
       "solid": false
     },
@@ -1949,7 +1841,7 @@
       "id": "hall-p1",
       "group": "hall-platform-1",
       "type": "box",
-      "position": [500, -64, 85],
+      "position": [506.25, -64, 65],
       "size": [10, 1, 8],
       "color": "#1b2630"
     },
@@ -1957,7 +1849,7 @@
       "id": "hall-p1-edge0",
       "group": "hall-platform-1",
       "type": "box",
-      "position": [500, -63.65, 89.01],
+      "position": [506.25, -63.65, 69.01],
       "size": [10, 0.12, 0.06],
       "color": "#00e5ff",
       "glow": 3,
@@ -1967,7 +1859,7 @@
       "id": "hall-p1-edge1",
       "group": "hall-platform-1",
       "type": "box",
-      "position": [500, -63.65, 80.99],
+      "position": [506.25, -63.65, 60.99],
       "size": [10, 0.12, 0.06],
       "color": "#00e5ff",
       "glow": 3,
@@ -1977,7 +1869,7 @@
       "id": "hall-p1-edge2",
       "group": "hall-platform-1",
       "type": "box",
-      "position": [505.01, -63.65, 85],
+      "position": [511.26, -63.65, 65],
       "size": [0.06, 0.12, 8],
       "color": "#00e5ff",
       "glow": 3,
@@ -1987,7 +1879,7 @@
       "id": "hall-p1-edge3",
       "group": "hall-platform-1",
       "type": "box",
-      "position": [494.99, -63.65, 85],
+      "position": [501.24, -63.65, 65],
       "size": [0.06, 0.12, 8],
       "color": "#00e5ff",
       "glow": 3,
@@ -1997,7 +1889,7 @@
       "id": "hall-p2",
       "group": "hall-platform-2",
       "type": "box",
-      "position": [496, -63.5, 71],
+      "position": [501.75, -63, 53.5],
       "size": [10, 1, 8],
       "color": "#1b2630"
     },
@@ -2005,7 +1897,7 @@
       "id": "hall-p2-edge0",
       "group": "hall-platform-2",
       "type": "box",
-      "position": [496, -63.15, 75.01],
+      "position": [501.75, -62.65, 57.51],
       "size": [10, 0.12, 0.06],
       "color": "#00e5ff",
       "glow": 3,
@@ -2015,7 +1907,7 @@
       "id": "hall-p2-edge1",
       "group": "hall-platform-2",
       "type": "box",
-      "position": [496, -63.15, 66.99],
+      "position": [501.75, -62.65, 49.49],
       "size": [10, 0.12, 0.06],
       "color": "#00e5ff",
       "glow": 3,
@@ -2025,7 +1917,7 @@
       "id": "hall-p2-edge2",
       "group": "hall-platform-2",
       "type": "box",
-      "position": [501.01, -63.15, 71],
+      "position": [506.76, -62.65, 53.5],
       "size": [0.06, 0.12, 8],
       "color": "#00e5ff",
       "glow": 3,
@@ -2035,55 +1927,7 @@
       "id": "hall-p2-edge3",
       "group": "hall-platform-2",
       "type": "box",
-      "position": [490.99, -63.15, 71],
-      "size": [0.06, 0.12, 8],
-      "color": "#00e5ff",
-      "glow": 3,
-      "solid": false
-    },
-    {
-      "id": "hall-p3",
-      "group": "hall-platform-3",
-      "type": "box",
-      "position": [503, -63, 57],
-      "size": [10, 1, 8],
-      "color": "#1b2630"
-    },
-    {
-      "id": "hall-p3-edge0",
-      "group": "hall-platform-3",
-      "type": "box",
-      "position": [503, -62.65, 61.01],
-      "size": [10, 0.12, 0.06],
-      "color": "#00e5ff",
-      "glow": 3,
-      "solid": false
-    },
-    {
-      "id": "hall-p3-edge1",
-      "group": "hall-platform-3",
-      "type": "box",
-      "position": [503, -62.65, 52.99],
-      "size": [10, 0.12, 0.06],
-      "color": "#00e5ff",
-      "glow": 3,
-      "solid": false
-    },
-    {
-      "id": "hall-p3-edge2",
-      "group": "hall-platform-3",
-      "type": "box",
-      "position": [508.01, -62.65, 57],
-      "size": [0.06, 0.12, 8],
-      "color": "#00e5ff",
-      "glow": 3,
-      "solid": false
-    },
-    {
-      "id": "hall-p3-edge3",
-      "group": "hall-platform-3",
-      "type": "box",
-      "position": [497.99, -62.65, 57],
+      "position": [496.74, -62.65, 53.5],
       "size": [0.06, 0.12, 8],
       "color": "#00e5ff",
       "glow": 3,
@@ -2093,7 +1937,7 @@
       "id": "hall-p4",
       "group": "hall-platform-4",
       "type": "box",
-      "position": [498, -64, 42],
+      "position": [493.75, -61, 32],
       "size": [9, 1, 7],
       "color": "#1b2630"
     },
@@ -2101,7 +1945,7 @@
       "id": "hall-p4-edge0",
       "group": "hall-platform-4",
       "type": "box",
-      "position": [498, -63.65, 45.51],
+      "position": [493.75, -60.65, 35.51],
       "size": [9, 0.12, 0.06],
       "color": "#00e5ff",
       "glow": 3,
@@ -2111,7 +1955,7 @@
       "id": "hall-p4-edge1",
       "group": "hall-platform-4",
       "type": "box",
-      "position": [498, -63.65, 38.49],
+      "position": [493.75, -60.65, 28.49],
       "size": [9, 0.12, 0.06],
       "color": "#00e5ff",
       "glow": 3,
@@ -2121,7 +1965,7 @@
       "id": "hall-p4-edge2",
       "group": "hall-platform-4",
       "type": "box",
-      "position": [502.51, -63.65, 42],
+      "position": [498.26, -60.65, 32],
       "size": [0.06, 0.12, 7],
       "color": "#00e5ff",
       "glow": 3,
@@ -2131,7 +1975,7 @@
       "id": "hall-p4-edge3",
       "group": "hall-platform-4",
       "type": "box",
-      "position": [493.49, -63.65, 42],
+      "position": [489.24, -60.65, 32],
       "size": [0.06, 0.12, 7],
       "color": "#00e5ff",
       "glow": 3,
@@ -2141,7 +1985,7 @@
       "id": "hall-p5",
       "group": "hall-platform-5",
       "type": "box",
-      "position": [504, -62.5, 27],
+      "position": [500, -69, 15.75],
       "size": [9, 1, 7],
       "color": "#1b2630"
     },
@@ -2149,7 +1993,7 @@
       "id": "hall-p5-edge0",
       "group": "hall-platform-5",
       "type": "box",
-      "position": [504, -62.15, 30.51],
+      "position": [500, -68.65, 19.26],
       "size": [9, 0.12, 0.06],
       "color": "#00e5ff",
       "glow": 3,
@@ -2159,7 +2003,7 @@
       "id": "hall-p5-edge1",
       "group": "hall-platform-5",
       "type": "box",
-      "position": [504, -62.15, 23.49],
+      "position": [500, -68.65, 12.24],
       "size": [9, 0.12, 0.06],
       "color": "#00e5ff",
       "glow": 3,
@@ -2169,7 +2013,7 @@
       "id": "hall-p5-edge2",
       "group": "hall-platform-5",
       "type": "box",
-      "position": [508.51, -62.15, 27],
+      "position": [504.51, -68.65, 15.75],
       "size": [0.06, 0.12, 7],
       "color": "#00e5ff",
       "glow": 3,
@@ -2179,7 +2023,7 @@
       "id": "hall-p5-edge3",
       "group": "hall-platform-5",
       "type": "box",
-      "position": [499.49, -62.15, 27],
+      "position": [495.49, -68.65, 15.75],
       "size": [0.06, 0.12, 7],
       "color": "#00e5ff",
       "glow": 3,
@@ -2189,7 +2033,7 @@
       "id": "hall-p6",
       "group": "hall-platform-6",
       "type": "box",
-      "position": [496, -63, 12],
+      "position": [500, -70, 2.75],
       "size": [10, 1, 7],
       "color": "#1b2630"
     },
@@ -2197,7 +2041,7 @@
       "id": "hall-p6-edge0",
       "group": "hall-platform-6",
       "type": "box",
-      "position": [496, -62.65, 15.51],
+      "position": [500, -69.65, 6.26],
       "size": [10, 0.12, 0.06],
       "color": "#00e5ff",
       "glow": 3,
@@ -2207,7 +2051,7 @@
       "id": "hall-p6-edge1",
       "group": "hall-platform-6",
       "type": "box",
-      "position": [496, -62.65, 8.49],
+      "position": [500, -69.65, -0.76],
       "size": [10, 0.12, 0.06],
       "color": "#00e5ff",
       "glow": 3,
@@ -2217,7 +2061,7 @@
       "id": "hall-p6-edge2",
       "group": "hall-platform-6",
       "type": "box",
-      "position": [501.01, -62.65, 12],
+      "position": [505.01, -69.65, 2.75],
       "size": [0.06, 0.12, 7],
       "color": "#00e5ff",
       "glow": 3,
@@ -2227,7 +2071,7 @@
       "id": "hall-p6-edge3",
       "group": "hall-platform-6",
       "type": "box",
-      "position": [490.99, -62.65, 12],
+      "position": [494.99, -69.65, 2.75],
       "size": [0.06, 0.12, 7],
       "color": "#00e5ff",
       "glow": 3,
@@ -2237,7 +2081,7 @@
       "id": "hall-p7",
       "group": "hall-platform-7",
       "type": "box",
-      "position": [500, -64, -4],
+      "position": [500, -63.982, -11.25],
       "size": [14, 1, 12],
       "color": "#1b2630"
     },
@@ -2245,7 +2089,7 @@
       "id": "hall-p7-edge0",
       "group": "hall-platform-7",
       "type": "box",
-      "position": [500, -63.65, 2.01],
+      "position": [500, -63.632, -5.24],
       "size": [14, 0.12, 0.06],
       "color": "#00e5ff",
       "glow": 3,
@@ -2255,7 +2099,7 @@
       "id": "hall-p7-edge1",
       "group": "hall-platform-7",
       "type": "box",
-      "position": [500, -63.65, -10.01],
+      "position": [500, -63.632, -17.26],
       "size": [14, 0.12, 0.06],
       "color": "#00e5ff",
       "glow": 3,
@@ -2265,7 +2109,7 @@
       "id": "hall-p7-edge2",
       "group": "hall-platform-7",
       "type": "box",
-      "position": [507.01, -63.65, -4],
+      "position": [507.01, -63.632, -11.25],
       "size": [0.06, 0.12, 12],
       "color": "#00e5ff",
       "glow": 3,
@@ -2275,56 +2119,8 @@
       "id": "hall-p7-edge3",
       "group": "hall-platform-7",
       "type": "box",
-      "position": [492.99, -63.65, -4],
+      "position": [492.99, -63.632, -11.25],
       "size": [0.06, 0.12, 12],
-      "color": "#00e5ff",
-      "glow": 3,
-      "solid": false
-    },
-    {
-      "id": "hall-ring-3",
-      "group": "hall-lights",
-      "type": "cylinder",
-      "position": [503, -62.48, 57],
-      "radius": 2.2,
-      "innerRadius": 1.85,
-      "height": 0.04,
-      "color": "#00e5ff",
-      "glow": 3,
-      "solid": false
-    },
-    {
-      "id": "hall-ring-3-b",
-      "group": "hall-lights",
-      "type": "cylinder",
-      "position": [503, -62.48, 57],
-      "radius": 1,
-      "innerRadius": 0.7,
-      "height": 0.04,
-      "color": "#00e5ff",
-      "glow": 3,
-      "solid": false
-    },
-    {
-      "id": "hall-ring-7",
-      "group": "hall-lights",
-      "type": "cylinder",
-      "position": [500, -63.48, -4],
-      "radius": 2.2,
-      "innerRadius": 1.85,
-      "height": 0.04,
-      "color": "#00e5ff",
-      "glow": 3,
-      "solid": false
-    },
-    {
-      "id": "hall-ring-7-b",
-      "group": "hall-lights",
-      "type": "cylinder",
-      "position": [500, -63.48, -4],
-      "radius": 1,
-      "innerRadius": 0.7,
-      "height": 0.04,
       "color": "#00e5ff",
       "glow": 3,
       "solid": false
@@ -2332,16 +2128,42 @@
     {
       "id": "hall-kill",
       "type": "killPlane",
-      "position": [500, -93.5, 42],
+      "position": [500, -84, 42],
       "size": [60, 130]
+    },
+    {
+      "id": "hall-pit-fog",
+      "name": "Pit fog",
+      "group": "hall",
+      "type": "fogVolume",
+      "position": [500, -83.25, 40.5],
+      "size": [28, 29.75, 112],
+      "softness": 5,
+      "color": "#1c1c1c",
+      "glow": 0.8,
+      "deepColor": "#7a0018",
+      "gradient": 20,
+      "density": 0.22,
+      "noise": 3,
+      "noiseScale": 12,
+      "drift": 0.35
+    },
+    {
+      "id": "door-recess-floor",
+      "group": "door",
+      "type": "box",
+      "position": [500, -64, 105.625],
+      "size": [7.4, 1, 1.75],
+      "color": "#6a0a0a"
     },
     {
       "id": "corridor-floor",
       "group": "hall",
       "type": "box",
-      "position": [500, -64, 102.25],
-      "size": [7.4, 1, 8.5],
-      "color": "#6a0a0a"
+      "position": [500, -64, 101.375],
+      "size": [7.4, 1, 6.75],
+      "color": "#1b2630",
+      "union": "corridor"
     },
     {
       "id": "hall-wall-w",
@@ -2358,6 +2180,301 @@
       "position": [500, -67.5, -14.5],
       "size": [26, 34, 1],
       "color": "#1b2630"
+    },
+    {
+      "id": "box",
+      "type": "box",
+      "position": [498.69, -61.414, 96.657],
+      "rotation": [0, 0, 11.08],
+      "size": [11.5, 2, 2],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "box-2",
+      "type": "box",
+      "position": [503.11, -62.5, 96.627],
+      "rotation": [0, -8.49, 0],
+      "size": [1.5, 1.5, 1.5],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "checkpoint",
+      "group": "cp1",
+      "type": "checkpoint",
+      "position": [499.974, -57.541, 75.723],
+      "spawn": "checkpoint-spawn",
+      "size": [24.078, 12.5, 2.5]
+    },
+    {
+      "id": "checkpoint-spawn",
+      "group": "cp1",
+      "type": "checkpointSpawn",
+      "position": [499.695, -63.5, 75.535]
+    },
+    {
+      "id": "box-3",
+      "group": "jump",
+      "type": "box",
+      "position": [500.043, -61.51, 82.895],
+      "rotation": [0.04, -1.13, -2.33],
+      "size": [24.095, 3, 3],
+      "color": "#575757"
+    },
+    {
+      "id": "box-4",
+      "group": "jump",
+      "type": "box",
+      "position": [489.167, -62.75, 82.349],
+      "rotation": [0, -44.32, 0],
+      "size": [1.5, 1.5, 1.5],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "box-5",
+      "group": "jump",
+      "type": "box",
+      "position": [493.023, -62.75, 80.313],
+      "rotation": [0, -19.88, 0],
+      "size": [1.5, 1.5, 1.5],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "box-6",
+      "group": "jump",
+      "type": "box",
+      "position": [491.035, -62.75, 80.437],
+      "rotation": [0, -91.22, 0],
+      "size": [1.5, 1.5, 1.5],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "box-7",
+      "group": "jump",
+      "type": "box",
+      "position": [490.342, -62.75, 78.989],
+      "rotation": [0, -19.88, 0],
+      "size": [1.5, 1.5, 1.5],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "box-8",
+      "group": "jump",
+      "type": "box",
+      "position": [492.753, -62.75, 78.211],
+      "rotation": [0, -7.85, 0],
+      "size": [1.5, 1.5, 1.5],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "box-9",
+      "group": "jump",
+      "type": "box",
+      "position": [489.748, -61.25, 79.27],
+      "rotation": [0, -19.88, 0],
+      "size": [1.5, 1.5, 1.5],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "box-10",
+      "group": "jump",
+      "type": "box",
+      "position": [492.06, -61.25, 79.481],
+      "rotation": [0, 11.71, 0],
+      "size": [1.5, 1.5, 1.5],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "box-11",
+      "group": "jump",
+      "type": "box",
+      "position": [490.958, -59.75, 79.496],
+      "rotation": [0, -4.33, 0],
+      "size": [1.5, 1.5, 1.5],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "box-12",
+      "group": "jump",
+      "type": "box",
+      "position": [502.133, -62.875, 85.215],
+      "rotation": [0, -6.98, 0],
+      "size": [1.25, 1.25, 1.25],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "box-13",
+      "group": "jump",
+      "type": "box",
+      "position": [503.717, -62.875, 85.159],
+      "rotation": [0, -2.34, 0],
+      "size": [1.25, 1.25, 1.25],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "box-14",
+      "group": "jump",
+      "type": "box",
+      "position": [503.722, -61.625, 85.159],
+      "rotation": [0, -2.34, 0],
+      "size": [1.25, 1.25, 1.25],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "box-15",
+      "group": "jump",
+      "type": "box",
+      "position": [503.534, -62.875, 86.715],
+      "rotation": [0, 16.23, 0],
+      "size": [1.25, 1.25, 1.25],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "box-16",
+      "group": "jump",
+      "type": "box",
+      "position": [509.936, -62.875, 86.111],
+      "rotation": [0, -25.97, 0],
+      "size": [1.25, 1.25, 1.25],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "box-17",
+      "type": "box",
+      "position": [511.005, -62.485, 96.948],
+      "rotation": [-28.4, 29.43, 87.89],
+      "size": [1.25, 1.25, 1.25],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "box-18",
+      "group": "jump",
+      "type": "box",
+      "position": [488.811, -62.875, 84.97],
+      "rotation": [0, 15, 0],
+      "size": [1.25, 1.25, 1.25],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "box-19",
+      "type": "box",
+      "position": [490.32, -62.875, 96.139],
+      "rotation": [0, 18.95, 0],
+      "size": [1.25, 1.25, 1.25],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "box-20",
+      "group": "jump",
+      "type": "box",
+      "position": [492, -62.875, 85.179],
+      "rotation": [0, 10, 0],
+      "size": [1.25, 1.25, 1.25],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "box-21",
+      "group": "jump",
+      "type": "box",
+      "position": [490.426, -62.875, 84.887],
+      "rotation": [0, -95, 0],
+      "size": [1.25, 1.25, 1.25],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "box-22",
+      "type": "box",
+      "position": [489.75, -62.875, 91.5],
+      "rotation": [0, -20.26, 0],
+      "size": [1.25, 1.25, 1.25],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "box-23",
+      "group": "jump",
+      "type": "box",
+      "position": [489.426, -62.75, 76.951],
+      "rotation": [0, 11.05, 0],
+      "size": [1.5, 1.5, 1.5],
+      "color": "#8c00ff"
+    },
+    {
+      "id": "tut-crouch",
+      "name": "Tutorial: crouch (fallen column ahead)",
+      "type": "dialogueTrigger",
+      "position": [500, -61.5, 101.5],
+      "knot": "tut_crouch",
+      "mode": "bark",
+      "size": [5.4, 4, 5]
+    },
+    {
+      "id": "tut-jump",
+      "name": "Tutorial: jump (wall ahead)",
+      "group": "jump",
+      "type": "dialogueTrigger",
+      "position": [500, -61.5, 89.5],
+      "knot": "tut_jump",
+      "mode": "bark",
+      "size": [24, 4, 2]
+    },
+    {
+      "id": "hall-p2-copy",
+      "group": "hall-platform-3",
+      "type": "box",
+      "position": [497.5, -62, 42.25],
+      "size": [10, 1, 8],
+      "color": "#1b2630"
+    },
+    {
+      "id": "hall-p2-edge0-copy",
+      "group": "hall-platform-3",
+      "type": "box",
+      "position": [497.5, -61.65, 46.26],
+      "size": [10, 0.12, 0.06],
+      "color": "#00e5ff",
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "hall-p2-edge1-copy",
+      "group": "hall-platform-3",
+      "type": "box",
+      "position": [497.5, -61.65, 38.24],
+      "size": [10, 0.12, 0.06],
+      "color": "#00e5ff",
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "hall-p2-edge2-copy",
+      "group": "hall-platform-3",
+      "type": "box",
+      "position": [502.51, -61.65, 42.25],
+      "size": [0.06, 0.12, 8],
+      "color": "#00e5ff",
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "hall-p2-edge3-copy",
+      "group": "hall-platform-3",
+      "type": "box",
+      "position": [492.49, -61.65, 42.25],
+      "size": [0.06, 0.12, 8],
+      "color": "#00e5ff",
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "hall-p6-mover",
+      "type": "mover",
+      "position": [500, -70, 4.25],
+      "groups": [
+        "hall-platform-6"
+      ],
+      "path": [
+        [0, 10, 0]
+      ],
+      "wait": 0.25
     }
   ]
 }

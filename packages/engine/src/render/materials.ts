@@ -71,7 +71,7 @@ export function setTint(object: THREE.Object3D, hex: number) {
 type N = any;
 
 /** Anti-aliased grid lines ~`px` pixels wide in 2D coordinates `c` (in cells). Fades out where cells get too small to read. */
-function gridLines(c: N, px: number): N {
+export function gridLines(c: N, px: number): N {
   const fw: N = fwidth(c);
   const g: N = abs(fract(c.sub(0.5)).sub(0.5)).div(fw);
   const line: N = float(1).sub(min(min(g.x, g.y).div(px), 1));

@@ -13,7 +13,7 @@
       "id": "ground",
       "type": "box",
       "position": [0, -0.5, 0],
-      "size": [400, 1, 400],
+      "size": [420, 1, 420],
       "color": "#07070c"
     },
     {
@@ -328,34 +328,48 @@
       "position": [56, 0, 20]
     },
     {
-      "id": "dummy-cluster-1",
+      "id": "display-crawler",
+      "name": "Display crawler",
       "group": "range",
-      "type": "dummy",
-      "position": [47, 0, 40]
+      "type": "enemy",
+      "position": [40, 0, 30],
+      "rotation": [0, 90, 0]
     },
     {
-      "id": "dummy-cluster-2",
+      "id": "display-drone",
+      "name": "Display drone",
       "group": "range",
-      "type": "dummy",
-      "position": [49, 0, 40]
+      "type": "enemy",
+      "position": [45.5, 3.5, 33],
+      "rotation": [0, -10, 0],
+      "enemy": "drone"
     },
     {
-      "id": "dummy-cluster-3",
+      "id": "display-crimson",
+      "name": "Display crimson",
       "group": "range",
-      "type": "dummy",
-      "position": [48, 0, 41.5]
+      "type": "enemy",
+      "position": [51.25, 3.75, 34],
+      "rotation": [0, 35, 0],
+      "enemy": "crimson"
     },
     {
-      "id": "dummy-cluster-4",
+      "id": "display-spider",
+      "name": "Display spider",
       "group": "range",
-      "type": "dummy",
-      "position": [46.5, 0, 38.8]
+      "type": "enemy",
+      "position": [49, 0, 33.25],
+      "rotation": [0, 45, 0],
+      "enemy": "spider"
     },
     {
-      "id": "dummy-cluster-5",
+      "id": "display-tripod",
+      "name": "Display tripod",
       "group": "range",
-      "type": "dummy",
-      "position": [49.5, 0, 38.8]
+      "type": "enemy",
+      "position": [56, 0, 30],
+      "rotation": [0, 90, 0],
+      "enemy": "tripod"
     },
     {
       "id": "pickup-health",
@@ -472,7 +486,7 @@
     {
       "id": "spawn-crawlers",
       "name": "Crawler wave",
-      "group": "enemies",
+      "group": "group-2",
       "type": "enemySpawn",
       "position": [13.5, 0, 104.75],
       "count": 12,
@@ -481,18 +495,11 @@
     {
       "id": "spawn-drones",
       "name": "Drone wave",
-      "group": "enemies",
+      "group": "group",
       "type": "enemySpawn",
-      "position": [48.75, 0, 104.5],
+      "position": [81.75, 0, 49.75],
       "enemy": "drone",
       "count": 3
-    },
-    {
-      "id": "boss-gc",
-      "name": "Garbage Collector",
-      "type": "boss",
-      "position": [-120, 0, -120],
-      "activation": 80
     },
     {
       "id": "accel-zone",
@@ -544,32 +551,18 @@
     },
     {
       "id": "box",
+      "group": "group",
       "type": "box",
-      "position": [48.5, -0.45, 104],
+      "position": [81.5, -0.45, 49.25],
       "size": [13.5, 1, 14.5],
       "color": "#ffd500"
     },
     {
       "id": "ground-spawn",
+      "group": "group-2",
       "type": "box",
       "position": [13.5, 0.05, 104.75],
       "size": [20, 0.1, 20]
-    },
-    {
-      "id": "boss",
-      "type": "boss",
-      "position": [160.17, 0.02, 209.1],
-      "rotation": [0, 737.11, 0],
-      "boss": "neonThornburst",
-      "ai": "idle"
-    },
-    {
-      "id": "boss-2",
-      "type": "boss",
-      "position": [62, 0, 188.25],
-      "rotation": [0, -52.16, 0],
-      "boss": "celestialManta",
-      "ai": "idle"
     },
     {
       "id": "boss-3",

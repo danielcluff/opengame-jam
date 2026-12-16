@@ -1,4 +1,6 @@
 export * from './pmove';
+export * from './player-avatar';
+export * from './skirt';
 export * from './pads';
 export * from './doors';
 export * from './movers';

@@ -50,11 +50,12 @@
     {
       "id": "hub",
       "type": "portal",
-      "position": [-3200.25, 100, 1595.25],
-      "size": [10, 8],
-      "target": "hub/hub-canyon",
+      "position": [-3200.25, 129, 1061.75],
+      "size": [6, 6],
+      "target": "synth-sun-hall/exit",
       "viewAngle": 45,
-      "fade": "clear"
+      "fade": "clear",
+      "oneWay": true
     },
     {
       "id": "spawn",
@@ -68,44 +69,6 @@
       "size": [380, 3640]
     },
     {
-      "id": "surf-ramp",
-      "type": "surfRamp",
-      "position": [-3200.5, 20.25, 1599.25],
-      "points": [
-        { "p": [0, 70, 0], "in": [0, 20.333, 3], "out": [0, -20.333, -3] },
-        { "p": [9.75, -8.75, -29], "in": [-10.25, 10.25, 16], "out": [10.25, -10.25, -16] },
-        { "p": [70.25, -5.25, -145], "in": [-2.5, -0.583, 47.5], "out": [2.5, 0.583, -47.5] },
-        { "p": [23, 4.5, -215.5], "in": [21.75, -3.25, 10.25], "out": [-21.75, 3.25, -10.25] }
-      ],
-      "texture": "clear",
-      "color": "#90a6fe"
-    },
-    {
-      "id": "surf-ramp-2",
-      "group": "group",
-      "type": "surfRamp",
-      "position": [-3240.76, -3.25, 1363.984],
-      "rotation": [0, 25, 0],
-      "points": [
-        { "p": [0, 14, 0], "in": [8.875, 4.25, 34.092], "out": [-8.875, -4.25, -34.092] },
-        { "p": [21.515, 13.5, -72.151], "in": [-16.956, -4.25, 13.884], "out": [16.956, 4.25, -13.884] },
-        { "p": [118.317, 34.25, -102.869], "in": [-28.058, -1.75, 12.846], "out": [28.058, 1.75, -12.846] }
-      ],
-      "profile": "oneSided",
-      "side": "right",
-      "texture": "clear",
-      "color": "#d9d9d9"
-    },
-    {
-      "id": "accel-zone",
-      "group": "group",
-      "type": "accelZone",
-      "position": [-3240.89, 15.092, 1357.404],
-      "rotation": [-7.49, 39.15, -59.85],
-      "size": [12, 4, 10],
-      "speed": 40
-    },
-    {
       "id": "sun",
       "type": "sun",
       "position": [-3200, 70, -1130],
@@ -117,419 +80,432 @@
       "type": "portal",
       "position": [-3200, 70, -1129.7],
       "rotation": [0, 180, 0],
-      "size": [10, 8],
+      "size": [20, 20],
       "target": "portal-test/door",
       "viewDistance": 150,
       "viewAngle": 40,
       "fade": "clear"
     },
     {
-      "id": "route-start-pad",
-      "group": "surf-route",
-      "type": "box",
-      "position": [-3200, 120, 1077],
-      "size": [40, 2, 24],
-      "color": "#1a1030"
-    },
-    {
       "id": "route-cp0-spawn",
-      "group": "surf-route",
       "type": "checkpointSpawn",
       "position": [-3195, 121.05, 1071]
     },
     {
-      "id": "route-cp0",
-      "group": "surf-route",
-      "type": "checkpoint",
-      "position": [-3200, 123, 1077],
-      "spawn": "route-cp0-spawn",
-      "size": [40, 4, 24]
-    },
-    {
-      "id": "route-cp0-launch",
-      "name": "Start launch",
-      "group": "surf-route",
-      "type": "accelZone",
-      "position": [-3195, 120, 1062.5],
-      "size": [12, 6, 5],
-      "speed": 18,
-      "duration": 0.3
-    },
-    {
       "id": "route-1",
       "name": "Route ramp 1 (desc)",
-      "group": "surf-route",
       "type": "surfRamp",
       "position": [-3200, 102.641, 1068],
       "points": [
         { "p": [0, 0, 0] },
-        { "p": [0, -6, -250] }
+        { "p": [0, -22.141, -138.5] }
       ],
-      "halfWidth": 12,
+      "halfWidth": 15,
       "angle": 52,
-      "shader": "neon",
-      "color": "#ff2bd6"
-    },
-    {
-      "id": "route-1-boost",
-      "name": "Ramp 1 pace boost",
-      "group": "surf-route",
-      "type": "accelZone",
-      "position": [-3194, 110.36, 1028],
-      "size": [16, 14, 12],
-      "speed": 18,
-      "duration": 0.4
-    },
-    {
-      "id": "route-2",
-      "name": "Route ramp 2 (rise)",
-      "group": "surf-route",
-      "type": "surfRamp",
-      "position": [-3200, 87.641, 810],
-      "points": [
-        { "p": [0, 0, 0] },
-        { "p": [0, 12, -250] }
-      ],
-      "halfWidth": 12,
-      "angle": 52,
-      "shader": "neon",
-      "color": "#28e7ff"
-    },
-    {
-      "id": "route-2-boost",
-      "name": "Ramp 2 climb boost",
-      "group": "surf-route",
-      "type": "accelZone",
-      "position": [-3194, 98.24, 770],
-      "size": [16, 14, 12],
-      "speed": 19,
-      "duration": 0.4
-    },
-    {
-      "id": "route-3",
-      "name": "Route ramp 3 (desc)",
-      "group": "surf-route",
-      "type": "surfRamp",
-      "position": [-3200, 90.641, 552],
-      "points": [
-        { "p": [0, 0, 0] },
-        { "p": [0, -6, -250] }
-      ],
-      "halfWidth": 12,
-      "angle": 52,
-      "shader": "neon",
-      "color": "#ffb020"
-    },
-    {
-      "id": "route-3-boost",
-      "name": "Ramp 3 pace boost",
-      "group": "surf-route",
-      "type": "accelZone",
-      "position": [-3194, 98.36, 512],
-      "size": [16, 14, 12],
-      "speed": 18,
-      "duration": 0.4
-    },
-    {
-      "id": "route-4",
-      "name": "Route ramp 4 (rise)",
-      "group": "surf-route",
-      "type": "surfRamp",
-      "position": [-3200, 75.641, 294],
-      "points": [
-        { "p": [0, 0, 0] },
-        { "p": [0, 12, -250] }
-      ],
-      "halfWidth": 12,
-      "angle": 52,
-      "shader": "neon",
-      "color": "#7cff4f"
-    },
-    {
-      "id": "route-4-boost",
-      "name": "Ramp 4 climb boost",
-      "group": "surf-route",
-      "type": "accelZone",
-      "position": [-3194, 86.24, 254],
-      "size": [16, 14, 12],
-      "speed": 19,
-      "duration": 0.4
-    },
-    {
-      "id": "route-5",
-      "name": "Route ramp 5 (desc)",
-      "group": "surf-route",
-      "type": "surfRamp",
-      "position": [-3200, 78.641, 36],
-      "points": [
-        { "p": [0, 0, 0] },
-        { "p": [0, -6, -250] }
-      ],
-      "halfWidth": 12,
-      "angle": 52,
-      "shader": "neon",
-      "color": "#a070ff"
-    },
-    {
-      "id": "route-5-boost",
-      "name": "Ramp 5 pace boost",
-      "group": "surf-route",
-      "type": "accelZone",
-      "position": [-3194, 86.36, -4],
-      "size": [16, 14, 12],
-      "speed": 18,
-      "duration": 0.4
-    },
-    {
-      "id": "route-6",
-      "name": "Route ramp 6 (rise)",
-      "group": "surf-route",
-      "type": "surfRamp",
-      "position": [-3200, 63.641, -222],
-      "points": [
-        { "p": [0, 0, 0] },
-        { "p": [0, 12, -250] }
-      ],
-      "halfWidth": 12,
-      "angle": 52,
-      "shader": "neon",
-      "color": "#ff5a5a"
-    },
-    {
-      "id": "route-6-boost",
-      "name": "Ramp 6 climb boost",
-      "group": "surf-route",
-      "type": "accelZone",
-      "position": [-3194, 74.24, -262],
-      "size": [16, 14, 12],
-      "speed": 19,
-      "duration": 0.4
-    },
-    {
-      "id": "route-7",
-      "name": "Route ramp 7 (desc)",
-      "group": "surf-route",
-      "type": "surfRamp",
-      "position": [-3200, 66.641, -480],
-      "points": [
-        { "p": [0, 0, 0] },
-        { "p": [0, -6, -250] }
-      ],
-      "halfWidth": 12,
-      "angle": 52,
-      "shader": "neon",
-      "color": "#5affc8"
-    },
-    {
-      "id": "route-7-boost",
-      "name": "Ramp 7 pace boost",
-      "group": "surf-route",
-      "type": "accelZone",
-      "position": [-3194, 74.36, -520],
-      "size": [16, 14, 12],
-      "speed": 18,
-      "duration": 0.4
-    },
-    {
-      "id": "route-8",
-      "name": "Route ramp 8 (rise)",
-      "group": "surf-route",
-      "type": "surfRamp",
-      "position": [-3200, 51.641, -738],
-      "points": [
-        { "p": [0, 0, 0] },
-        { "p": [0, 12, -250] }
-      ],
-      "halfWidth": 12,
-      "angle": 52,
-      "shader": "neon",
-      "color": "#ffe14d"
-    },
-    {
-      "id": "route-8-boost",
-      "name": "Ramp 8 climb boost",
-      "group": "surf-route",
-      "type": "accelZone",
-      "position": [-3194, 62.24, -778],
-      "size": [16, 14, 12],
-      "speed": 19,
-      "duration": 0.4
-    },
-    {
-      "id": "route-cp1-pad",
-      "name": "Checkpoint 1 side platform",
-      "group": "surf-route",
-      "type": "box",
-      "position": [-3176, 108, 546],
-      "size": [20, 2, 20],
-      "color": "#1a1030"
-    },
-    {
-      "id": "route-cp1-spawn",
-      "group": "surf-route",
-      "type": "checkpointSpawn",
-      "position": [-3176.609, 109.05, 546],
-      "rotation": [0, 40, 0]
-    },
-    {
-      "id": "route-cp1-launch",
-      "name": "Checkpoint 1 launch",
-      "group": "surf-route",
-      "type": "accelZone",
-      "position": [-3187.517, 108, 533],
-      "rotation": [0, 40, 0],
-      "size": [10, 6, 5],
-      "speed": 20,
-      "duration": 0.3
-    },
-    {
-      "id": "route-cp1",
-      "group": "surf-route",
-      "type": "checkpoint",
-      "position": [-3190, 106, 556],
-      "spawn": "route-cp1-spawn",
-      "size": [60, 30, 14]
-    },
-    {
-      "id": "route-cp2-pad",
-      "name": "Checkpoint 2 side platform",
-      "group": "surf-route",
-      "type": "box",
-      "position": [-3176, 96, 30],
-      "size": [20, 2, 20],
-      "color": "#1a1030"
-    },
-    {
-      "id": "route-cp2-spawn",
-      "group": "surf-route",
-      "type": "checkpointSpawn",
-      "position": [-3176.609, 97.05, 30],
-      "rotation": [0, 40, 0]
-    },
-    {
-      "id": "route-cp2-launch",
-      "name": "Checkpoint 2 launch",
-      "group": "surf-route",
-      "type": "accelZone",
-      "position": [-3187.517, 96, 17],
-      "rotation": [0, 40, 0],
-      "size": [10, 6, 5],
-      "speed": 20,
-      "duration": 0.3
-    },
-    {
-      "id": "route-cp2",
-      "group": "surf-route",
-      "type": "checkpoint",
-      "position": [-3190, 94, 40],
-      "spawn": "route-cp2-spawn",
-      "size": [60, 30, 14]
-    },
-    {
-      "id": "route-cp3-pad",
-      "name": "Checkpoint 3 side platform",
-      "group": "surf-route",
-      "type": "box",
-      "position": [-3176, 84, -486],
-      "size": [20, 2, 20],
-      "color": "#1a1030"
-    },
-    {
-      "id": "route-cp3-spawn",
-      "group": "surf-route",
-      "type": "checkpointSpawn",
-      "position": [-3176.609, 85.05, -486],
-      "rotation": [0, 40, 0]
-    },
-    {
-      "id": "route-cp3-launch",
-      "name": "Checkpoint 3 launch",
-      "group": "surf-route",
-      "type": "accelZone",
-      "position": [-3187.517, 84, -499],
-      "rotation": [0, 40, 0],
-      "size": [10, 6, 5],
-      "speed": 20,
-      "duration": 0.3
-    },
-    {
-      "id": "route-cp3",
-      "group": "surf-route",
-      "type": "checkpoint",
-      "position": [-3190, 82, -476],
-      "spawn": "route-cp3-spawn",
-      "size": [60, 30, 14]
-    },
-    {
-      "id": "route-finish-pad",
-      "name": "Finish slide into the sun gate",
-      "group": "surf-route",
-      "type": "box",
-      "position": [-3200, 65, -1060.55],
-      "size": [40, 2, 137.1],
-      "color": "#1a1030",
-      "surface": "skate"
-    },
-    {
-      "id": "route-finish",
-      "group": "surf-route",
-      "type": "checkpoint",
-      "position": [-3200, 70, -1060.55],
-      "spawn": "route-finish-spawn",
-      "size": [40, 8, 137.1]
-    },
-    {
-      "id": "route-finish-spawn",
-      "group": "surf-route",
-      "type": "checkpointSpawn",
-      "position": [-3200, 66.05, -1049.1]
-    },
-    {
-      "id": "route-gate-wall-l",
-      "group": "surf-route",
-      "type": "box",
-      "position": [-3212.75, 73, -1128.5],
-      "size": [15.5, 14, 1],
-      "color": "#ff2d7a",
-      "glow": 1.5
-    },
-    {
-      "id": "route-funnel-l",
-      "group": "surf-route",
-      "type": "box",
-      "position": [-3211.75, 68, -1105.6],
-      "rotation": [0, -20.136, 0],
-      "size": [1, 4, 47.93],
-      "color": "#ff2d7a",
-      "glow": 1.2
-    },
-    {
-      "id": "route-gate-wall-r",
-      "group": "surf-route",
-      "type": "box",
-      "position": [-3187.25, 73, -1128.5],
-      "size": [15.5, 14, 1],
-      "color": "#ff2d7a",
-      "glow": 1.5
+      "neonTexture": "edge",
+      "texture": "clear",
+      "color": "#f2f3a5"
     },
     {
       "id": "route-funnel-r",
-      "group": "surf-route",
       "type": "box",
-      "position": [-3188.25, 68, -1105.6],
-      "rotation": [0, 20.136, 0],
-      "size": [1, 4, 47.93],
+      "position": [-3184, 70, -1121.75],
+      "rotation": [0, 35, 0],
+      "size": [1, 20, 20],
       "color": "#ff2d7a",
       "glow": 1.2
     },
     {
-      "id": "route-gate-lintel",
-      "group": "surf-route",
+      "id": "route-9",
+      "name": "Route ramp 1 (desc)",
+      "type": "surfRamp",
+      "position": [-3200, 66, 916.25],
+      "points": [
+        { "p": [0, 0, 0] },
+        { "p": [0, -22.141, -138.5] }
+      ],
+      "halfWidth": 15,
+      "angle": 52,
+      "texture": "lines",
+      "color": "#ebec9c"
+    },
+    {
+      "id": "route-10",
+      "name": "Route ramp 1 (desc)",
+      "type": "surfRamp",
+      "position": [-3200.25, 33, 761.25],
+      "points": [
+        { "p": [0, -2.25, 3], "in": [0, 16.75, 46.167], "out": [0, -16.75, -46.167] },
+        { "p": [0, -22.141, -138.5], "in": [0, -13.641, 46.167], "out": [0, 13.641, -46.167] }
+      ],
+      "halfWidth": 15,
+      "angle": 52,
+      "texture": "waves",
+      "color": "#f6f7ba"
+    },
+    {
+      "id": "route-11",
+      "name": "Route ramp 1 (desc)",
+      "type": "surfRamp",
+      "position": [-3227.5, 8.75, 575],
+      "points": [
+        { "p": [0, 0, 0] },
+        { "p": [-14, 0, -140] }
+      ],
+      "profile": "oneSided",
+      "side": "right",
+      "halfWidth": 20,
+      "angle": 52,
+      "texture": "clear",
+      "color": "#0dd9e7"
+    },
+    {
+      "id": "route-12",
+      "name": "Route ramp 1 (desc)",
+      "type": "surfRamp",
+      "position": [-3172.75, 10, 575],
+      "points": [
+        { "p": [0, 0, 0] },
+        { "p": [10, 0, -140] }
+      ],
+      "profile": "oneSided",
+      "halfWidth": 18,
+      "angle": 52,
+      "texture": "clear",
+      "color": "#e0550b"
+    },
+    {
+      "id": "route-13",
+      "name": "Route ramp 1 (desc)",
+      "type": "surfRamp",
+      "position": [-3253.75, 8.75, 420],
+      "points": [
+        { "p": [0, 0, 0] },
+        { "p": [-14, 0, -140] }
+      ],
+      "profile": "oneSided",
+      "side": "right",
+      "halfWidth": 20,
+      "angle": 52,
+      "texture": "crisscross",
+      "color": "#3ad9e4"
+    },
+    {
+      "id": "route-14",
+      "name": "Route ramp 1 (desc)",
+      "type": "surfRamp",
+      "position": [-3151.75, 10, 420],
+      "points": [
+        { "p": [0, 0, 0] },
+        { "p": [10, 0, -140] }
+      ],
+      "profile": "oneSided",
+      "halfWidth": 16,
+      "angle": 52,
+      "texture": "crisscross",
+      "color": "#e17337"
+    },
+    {
+      "id": "route-15",
+      "name": "Route ramp 1 (desc)",
+      "type": "surfRamp",
+      "position": [-3132.5, 10, 260],
+      "points": [
+        { "p": [0, 0, 0] },
+        { "p": [10, 0, -140] }
+      ],
+      "profile": "oneSided",
+      "halfWidth": 14,
+      "angle": 52,
+      "texture": "clear",
+      "color": "#e19b75"
+    },
+    {
+      "id": "route-16",
+      "name": "Route ramp 1 (desc)",
+      "type": "surfRamp",
+      "position": [-3277, 8.75, 260],
+      "points": [
+        { "p": [0, 0, 0] },
+        { "p": [-6, 0, -140] }
+      ],
+      "profile": "oneSided",
+      "side": "right",
+      "halfWidth": 20,
+      "angle": 52,
+      "texture": "clear",
+      "color": "#6dd7df"
+    },
+    {
+      "id": "route-17",
+      "name": "Route ramp 1 (desc)",
+      "type": "surfRamp",
+      "position": [-3247.75, 10, 106.75],
+      "points": [
+        { "p": [0, 0, 0], "in": [-16.167, -10.25, 80.917], "out": [16.167, 10.25, -80.917] },
+        { "p": [48.5, 49.25, -242.75], "in": [-16.167, -30.25, 80.917], "out": [16.167, 30.25, -80.917] }
+      ],
+      "profile": "oneSided",
+      "halfWidth": 20,
+      "angle": 52,
+      "texture": "clear",
+      "color": "#a4d7db"
+    },
+    {
+      "id": "route-18",
+      "name": "Route ramp 1 (desc)",
+      "type": "surfRamp",
+      "position": [-3157.75, 8.75, 100],
+      "points": [
+        { "p": [0, 0, 0], "in": [-23.75, -2.75, 120.75], "out": [23.75, 2.75, -120.75] },
+        { "p": [-36, 11, -276.25], "in": [36.5, -7, 85.5], "out": [-36.5, 7, -85.5] }
+      ],
+      "profile": "oneSided",
+      "side": "right",
+      "halfWidth": 14,
+      "angle": 52,
+      "texture": "lines",
+      "color": "#d9b4a0"
+    },
+    {
+      "id": "box",
       "type": "box",
-      "position": [-3200, 77, -1128.5],
-      "size": [10, 6, 1],
-      "color": "#ff2d7a",
-      "glow": 1.5
+      "position": [-3043.5, -62.98, -9.62],
+      "rotation": [0, 0, -30],
+      "size": [4, 12, 8]
+    },
+    {
+      "id": "ramp-boost",
+      "type": "rampBoost",
+      "position": [-3251.633, 26.858, 68.302],
+      "ramp": "route-17",
+      "from": 23,
+      "to": 55.1,
+      "speed": 45,
+      "color": "#24bbc6"
+    },
+    {
+      "id": "ramp-boost-2",
+      "type": "rampBoost",
+      "position": [-3123.542, 28.379, -2.555],
+      "ramp": "route-18",
+      "from": 94.25,
+      "to": 119.25,
+      "speed": 50,
+      "color": "#d16429"
+    },
+    {
+      "id": "checkpoint1",
+      "type": "checkpoint",
+      "position": [-3258.265, 62.5, 96.5],
+      "spawn": "checkpoint1-spawn",
+      "size": [41.25, 112, 1]
+    },
+    {
+      "id": "checkpoint1-spawn",
+      "group": "cp1 start",
+      "type": "checkpointSpawn",
+      "position": [-3309.51, 112.54, 444.625],
+      "rotation": [0, 5.58, 0]
+    },
+    {
+      "id": "box-2",
+      "group": "cp1 start",
+      "type": "box",
+      "position": [-3309.5, 112.03, 444.625],
+      "size": [5, 0.2, 5],
+      "color": "#42d0ff",
+      "hologram": true
+    },
+    {
+      "id": "surf-ramp",
+      "type": "surfRamp",
+      "position": [-3309.25, 84, 448.25],
+      "rotation": [0, -36.88, 0],
+      "points": [
+        { "p": [0, 14, 0], "in": [17.509, 18.25, 51.247], "out": [-17.509, -18.25, -51.247] },
+        { "p": [-71.076, -40.75, -146.387], "in": [29.533, 12.25, 43.945], "out": [-29.533, -12.25, -43.945] }
+      ],
+      "halfWidth": 8,
+      "angle": 55,
+      "texture": "clear",
+      "color": "#525252"
+    },
+    {
+      "id": "medium-exit-ramp",
+      "type": "surfRamp",
+      "position": [-3283.25, 43, -270.75],
+      "rotation": [0, 16.58, 0],
+      "points": [
+        { "p": [0, 14, 0], "in": [12.24, 13, 82.42], "out": [-12.24, -13, -82.42] },
+        { "p": [60.31, -11.5, -177.156], "in": [-71.159, 6.5, 49.764], "out": [71.159, -6.5, -49.764] },
+        { "p": [217.62, -23.25, -275.35], "in": [-63.793, 5.25, 45.174], "out": [63.793, -5.25, -45.174] },
+        { "p": [224.722, -28.25, -429.742], "in": [28.6, 6.25, 50.251], "out": [-28.6, -6.25, -50.251] },
+        { "p": [183.474, -35.5, -562.795], "in": [-2.211, -5.583, 53.859], "out": [2.211, 5.583, -53.859] },
+        { "p": [228.892, 10.25, -669.783], "in": [-18.074, -15.25, 25.66], "out": [18.074, 15.25, -25.66] }
+      ],
+      "profile": "oneSided",
+      "side": "right",
+      "halfWidth": 12,
+      "texture": "waves",
+      "color": "#e17337"
+    },
+    {
+      "id": "ramp-boost-3",
+      "type": "rampBoost",
+      "position": [-3248.858, 15.793, -826.547],
+      "ramp": "medium-exit-ramp",
+      "from": 647.57,
+      "to": 682.5,
+      "speed": 45,
+      "color": "#e17337"
+    },
+    {
+      "id": "surf-ramp-3",
+      "type": "surfRamp",
+      "position": [-3122.75, 64.75, -914],
+      "rotation": [0, 35, 0],
+      "points": [
+        { "p": [0, 14, 0], "in": [-8.5, 1.333, 25], "out": [8.5, -1.333, -25] },
+        { "p": [25.5, 10, -75], "in": [-8.5, 1.333, 25], "out": [8.5, -1.333, -25] }
+      ],
+      "halfWidth": 20,
+      "angle": 55,
+      "neonTexture": "edge",
+      "texture": "crisscross",
+      "color": "#f2f3a5"
+    },
+    {
+      "id": "surf-ramp-2",
+      "type": "surfRamp",
+      "position": [-3096.75, 86.75, -745.25],
+      "rotation": [0, 25, 0],
+      "points": [
+        { "p": [0, 14, 0], "in": [-8.5, 1.333, 25], "out": [8.5, -1.333, -25] },
+        { "p": [25.5, 10, -75], "in": [-8.5, 1.333, 25], "out": [8.5, -1.333, -25] }
+      ],
+      "halfWidth": 20,
+      "angle": 55,
+      "neonTexture": "edge",
+      "texture": "lines",
+      "color": "#f2f3a5"
+    },
+    {
+      "id": "surf-ramp-4",
+      "type": "surfRamp",
+      "position": [-3105.75, 76, -830.5],
+      "rotation": [0, 30, 0],
+      "points": [
+        { "p": [0, 14, 0], "in": [-8.5, 1.333, 25], "out": [8.5, -1.333, -25] },
+        { "p": [25.5, 10, -75], "in": [-8.5, 1.333, 25], "out": [8.5, -1.333, -25] }
+      ],
+      "halfWidth": 20,
+      "angle": 55,
+      "neonTexture": "edge",
+      "texture": "waves",
+      "color": "#f2f3a5"
+    },
+    {
+      "id": "surf-ramp-5",
+      "type": "surfRamp",
+      "position": [-3147, 53, -997],
+      "rotation": [0, 40, 0],
+      "points": [
+        { "p": [0, 14, 0], "in": [-8.5, 1.333, 25], "out": [8.5, -1.333, -25] },
+        { "p": [25.5, 10, -75], "in": [-8.5, 1.333, 25], "out": [8.5, -1.333, -25] }
+      ],
+      "halfWidth": 20,
+      "angle": 55,
+      "neonTexture": "edge",
+      "texture": "triangles",
+      "color": "#f2f3a5"
+    },
+    {
+      "id": "surf-ramp-6",
+      "type": "surfRamp",
+      "position": [-3095, 97.75, -659.25],
+      "rotation": [0, 20, 0],
+      "points": [
+        { "p": [0, 14, 0], "in": [-8.5, 1.333, 25], "out": [8.5, -1.333, -25] },
+        { "p": [25.5, 10, -75], "in": [-8.5, 1.333, 25], "out": [8.5, -1.333, -25] }
+      ],
+      "halfWidth": 20,
+      "angle": 55,
+      "neonTexture": "edge",
+      "texture": "dots",
+      "color": "#f2f3a5"
+    },
+    {
+      "id": "surf-ramp-7",
+      "type": "surfRamp",
+      "position": [-3169.5, 48.5, -278],
+      "rotation": [0, -10, 0],
+      "points": [
+        { "p": [-8.388, 14, 21.534], "in": [-7.529, -12.5, 91.193], "out": [7.529, 12.5, -91.193] },
+        { "p": [11.507, 86.5, -267.309], "in": [-7.529, 1, 91.193], "out": [7.529, -1, -91.193] }
+      ],
+      "halfWidth": 20,
+      "angle": 55,
+      "texture": "clear",
+      "color": "#5adee7"
+    },
+    {
+      "id": "box-3",
+      "group": "cp2",
+      "type": "box",
+      "position": [-3100, 215.25, -586.5],
+      "size": [5, 0.2, 5],
+      "hologram": true
+    },
+    {
+      "id": "surf-ramp-8",
+      "type": "surfRamp",
+      "position": [-3100.75, 108.25, -573.25],
+      "rotation": [0, 15, 0],
+      "points": [
+        { "p": [0, 14, 0], "in": [-8.5, 1.333, 25], "out": [8.5, -1.333, -25] },
+        { "p": [25.5, 10, -75], "in": [-8.5, 1.333, 25], "out": [8.5, -1.333, -25] }
+      ],
+      "halfWidth": 20,
+      "angle": 55,
+      "neonTexture": "edge",
+      "texture": "clear",
+      "color": "#f2f3a5"
+    },
+    {
+      "id": "ramp-boost-4",
+      "type": "rampBoost",
+      "position": [-3162.645, 72.471, -316.73],
+      "ramp": "surf-ramp-7",
+      "from": 14.5,
+      "to": 52.27,
+      "speed": 40,
+      "color": "#1fddea"
+    },
+    {
+      "id": "checkpoint",
+      "type": "checkpoint",
+      "position": [-3097.875, 172.375, -580.25],
+      "spawn": "checkpoint-spawn",
+      "size": [74.75, 117.25, 1]
+    },
+    {
+      "id": "checkpoint-spawn",
+      "group": "cp2",
+      "type": "checkpointSpawn",
+      "position": [-3100, 215.35, -586.5]
+    },
+    {
+      "id": "surf-ramp-9",
+      "type": "surfRamp",
+      "position": [-3100.25, 192, -585],
+      "rotation": [0, -0.1, 0],
+      "points": [
+        { "p": [0, 14, 0], "in": [-0.138, 5.333, 16.417], "out": [0.138, -5.333, -16.417] },
+        { "p": [0.414, -2, -49.251], "in": [-0.138, 5.333, 16.417], "out": [0.138, -5.333, -16.417] }
+      ],
+      "texture": "clear",
+      "color": "#454545"
     }
   ]
 }

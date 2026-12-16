@@ -10,7 +10,8 @@
 // EntityInstance.key ("<zone>/<id>"), since ids are only unique within a zone.
 
 import * as THREE from 'three/webgpu';
-import type { Physics } from '@game/box3d-wasm';
+import type { MoverPlane, Physics } from '@game/box3d-wasm';
+import { isShield, shieldObserver, shieldPulse } from './render/hubShell';
 import { ZoneRuntime, estimateZoneBounds, type EntityInstance, type SurfaceInfo, type ZoneChange } from './zone/runtime';
 import type { Entity, Zone, ZoneBackdrop } from './zone/schema';
 
@@ -262,6 +263,27 @@ export class World implements ZoneSet {
     return [...out];
   }
 
+  private shieldTime = 0;
+
+  /** A hard airborne strike lights the shield around the player for 300 ms. Sliding along
+   * the wall has almost no incoming normal velocity and cannot retrigger it. */
+  tickShield(dt: number, incoming: Point | null, contacts: MoverPlane[]) {
+    this.shieldTime = Math.max(0, this.shieldTime - dt);
+    if (this.current?.id !== 'hub') this.shieldTime = 0;
+    else if (incoming && !this.shieldTime) {
+      for (const { shape, normal } of contacts) {
+        const impactSpeed = -(incoming.x * normal.x + incoming.z * normal.z);
+        if (Math.abs(normal.y) > 0.2 || impactSpeed < 15) continue;
+        const id = this.current.entityOfShape(shape);
+        const def = id && this.current.entities.get(id)?.def;
+        if (!def || !isShield(def)) continue;
+        this.shieldTime = 0.3;
+        break;
+      }
+    }
+    shieldPulse.value = THREE.MathUtils.smoothstep(this.shieldTime, 0, 0.22);
+  }
+
   /** A zone's backdrop (3D skybox): its own, or its `skyFrom` zone's. */
   backdropOf(id: string): ZoneBackdrop | undefined {
     const z = this.zones.get(id) ?? this.zoneData(id);
@@ -288,6 +310,8 @@ export class World implements ZoneSet {
    */
   update(player: Point) {
     const p = new THREE.Vector3(player.x, player.y, player.z);
+
+    shieldObserver.value.set(player.x, player.y + 1.1, player.z);
 
     // Building zones the player is already inside get finished now
     this.finishContaining(p);
@@ -328,6 +352,7 @@ export class World implements ZoneSet {
    */
   updateEditor(camera: Point, radius: number, keep: string[] = []) {
     const p = new THREE.Vector3(camera.x, camera.y, camera.z);
+    shieldObserver.value.copy(p);
     const q = new THREE.Vector3();
     const needed = new Set<string>([...keep, ...(this.current ? [this.current.id] : [])]);
     for (const id of this.knownZones()) {
@@ -354,6 +379,7 @@ export class World implements ZoneSet {
     for (const z of this.zones.values()) {
       z.refreshWater();
       z.refreshUnions();
+      z.refreshRails();
     }
     const now = performance.now();
     const deadline = now + this.budgetMs;
@@ -457,8 +483,8 @@ export class World implements ZoneSet {
     return (this.checkpoint ?? this.current)?.spawnPoint() ?? { position: new THREE.Vector3(0, 1, 0), yaw: 0 };
   }
 
-  syncDynamics() {
-    for (const z of this.zones.values()) z.syncDynamics();
+  syncDynamics(seconds = 0) {
+    for (const z of this.zones.values()) z.syncDynamics(seconds);
   }
 
   get editorView() {

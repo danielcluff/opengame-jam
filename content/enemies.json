@@ -54,15 +54,15 @@
       "patrolSpeed": 2
     },
     "emberclawLeviathan": {
-      "hp": 10000,
-      "armor": 10000,
-      "scale": 10,
+      "hp": 2000,
+      "armor": 2000,
+      "scale": 5,
       "radius": 3,
       "cooldown": [
         3,
         3
       ],
-      "speed": 2,
+      "speed": 1,
       "patrolSpeed": 2
     }
   }

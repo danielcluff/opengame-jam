@@ -3,7 +3,8 @@ import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   abs, cameraPosition, clamp, distance, dot, exp, float, floor, fract, fwidth, max, min, mix, mx_noise_float,
-  normalWorld, normalWorldGeometry, positionLocal, positionWorld, sin, smoothstep, texture3D, time, uniform, vec2, vec3,
+  normalWorld, normalWorldGeometry, positionLocal, positionWorld, sin, smoothstep, step, texture3D, time, uniform, vec2,
+  vec3,
 } from 'three/tsl';
 import type { Entity } from '../zone/schema';
 
@@ -16,13 +17,16 @@ const railZ = 0.36;
 export const shieldObserver = uniform(new THREE.Vector3());
 export const shieldPulse = uniform(0);
 
+/** Shell walls (hub, union "shell", over 100 m tall): drawn as the fence, or invisible walls with a separate `fence`. */
 export function isShield(def: Entity): boolean {
   return def.type === 'box' && def.union === 'shell' && def.size[1] > 100;
 }
 
 function concrete() {
   const m = new THREE.MeshBasicNodeMaterial();
-  const p: N = positionWorld.xz;
+  // Tiles run in the plane of each face (floors xz, walls xy or zy), so walls and steps don't streak.
+  const n: N = abs(normalWorldGeometry);
+  const p: N = mix(mix(positionWorld.xy, positionWorld.zy, step(n.z, n.x)), positionWorld.xz, step(max(n.x, n.z), n.y));
   const tile: N = p.div(tileWidth);
   const cell: N = floor(tile);
   const variation: N = fract(sin(cell.x.mul(73.7).add(cell.y.mul(17.3))).mul(651.7));
@@ -175,16 +179,36 @@ function field() {
 }
 
 let slab: THREE.MeshBasicNodeMaterial | undefined;
+/** Door groups whose doorway is now a gate building (no fence posts). */
+const gateDoors = new Set(['door-s']);
 let shield: THREE.MeshBasicNodeMaterial | undefined;
 const metal = new THREE.MeshBasicMaterial({ vertexColors: true });
 metal.userData.shared = true;
 
+/** A `fence` box: the fence drawn at the box's bottom (no collider of its own). */
+export function fenceBox(def: Box) {
+  return fence(def);
+}
+
+/** Curtain height of a `fence` box (fixed, like the rail's profile: only the box's length, local X, changes the fence). */
+const FENCE_CURTAIN = 3.088;
+
+/**
+ * The fence along a box's +Z face: a rail (one mesh, `userData.fenceRail`, merged per zone in the game, see
+ * ZoneRuntime.refreshRails) and its curtain. Always the same profile: the box's depth and (for `fence` boxes) height
+ * don't change it. Shell walls (tall colliders) carry the curtain up to their top.
+ */
 function fence(def: Box) {
-  const [width, height, depth] = def.size;
+  const [width, height, boxDepth] = def.size;
   const header = def.id.endsWith('-top');
-  const bottom = header ? -height / 2 : -def.position[1];
+  // Shell walls reach down to the hub floor (y 0) unless their box starts higher; `fence` boxes start at their bottom.
+  const bottom = header || def.fence ? -height / 2 : Math.max(-height / 2, -def.position[1]);
+  // Everything is laid out from the box's inner (+Z) face, so a thin wall keeps the fence where a thick one had it.
+  const depth = 2; // the rail's profile was designed on a 2 m deep box
+  const shift = boxDepth / 2 - depth / 2;
   const parts: THREE.BoxGeometry[] = [];
   const piece = (x: number, y: number, z: number, w: number, h: number, d: number, hex: number, power = 1, taper = 0) => {
+    z += shift;
     const geo = new THREE.BoxGeometry(w, h, d).translate(x, bottom + y, z);
     if (taper) {
       const panel = geo.getAttribute('position');
@@ -227,24 +251,41 @@ function fence(def: Box) {
     }
   }
   piece(0, railHeight, railZ, width, 0.024, 0.045, 0x48edff, 1.6);
-  if (def.id.startsWith('door-') && !header) {
+  // Door posts end the fence at an open doorway; at a gate building (gate-* group) it meets the wall instead.
+  if (def.id.startsWith('door-') && !header && !def.fence && !gateDoors.has(def.group ?? '')) {
     const sign = def.id.endsWith('-l') ? 1 : -1;
     const h = def.group === 'door-s' ? 12 : 8;
     piece(sign * (width / 2 - 0.44), h / 2, 0, 0.88, h, depth, 0x384a5b);
   }
-  const mesh = new THREE.Mesh(mergeGeometries(parts), metal);
-  const rise = height / 2 - bottom - railHeight;
+  const rail = new THREE.Mesh(mergeGeometries(parts), metal);
+  rail.userData.fenceRail = true;
+  for (const g of parts) g.dispose();
+  const rise = def.fence ? FENCE_CURTAIN : height / 2 - bottom - railHeight;
   const plane = new THREE.PlaneGeometry(width, rise).translate(0, rise / 2, 0);
   const curtain = new THREE.Mesh(plane, shield ??= field());
-  curtain.position.set(0, bottom + railHeight, railZ);
-  mesh.add(curtain);
-  return mesh;
+  curtain.position.set(0, bottom + railHeight, railZ + shift);
+  const group = new THREE.Group();
+  group.userData.fenceRail = rail;
+  group.add(rail, curtain);
+  return group;
+}
+
+/** Gate building cylinders and prisms (platforms, steps) in the hub concrete, faceted. */
+export function hubCylinder(def: Extract<Entity, { type: 'cylinder' | 'prism' }>, geo: THREE.BufferGeometry) {
+  if (!def.group?.startsWith('gate-') || def.glow > 0 || ('glass' in def && def.glass)) return undefined;
+  if (!geo.index) return new THREE.Mesh(geo, slab ??= concrete());
+  const flat = geo.toNonIndexed();
+  geo.dispose();
+  flat.computeVertexNormals();
+  return new THREE.Mesh(flat, slab ??= concrete());
 }
 
 export function hubShell(def: Box, geo: THREE.BoxGeometry) {
   if (def.group === 'ceiling') return new THREE.Group();
   if (isShield(def)) return fence(def);
   if (def.group === 'floor') return new THREE.Mesh(deck(def), slab ??= concrete());
+  // Gate buildings: platform, stairs, building (not their light strips).
+  if (def.group?.startsWith('gate-') && def.glow === 0 && !def.facade) return new THREE.Mesh(geo, slab ??= concrete());
   if (def.group === 'entry' || def.id.endsWith('-sill') || /^door-\w+-(floor|wall-l|wall-r|roof|end)$/.test(def.id)) {
     return new THREE.Mesh(geo, slab ??= concrete());
   }

@@ -137,6 +137,7 @@ export class PadSystem {
         if (!this.touching.has(key)) {
           const v = jumpPadLaunch(def, new THREE.Vector3(feet.x, feet.y, feet.z), this.gravity());
           player.velocity = { x: v.x, y: v.y, z: v.z };
+          player.guidedJump = def.mode === 'target' && def.guided;
         }
       } else {
         // Capsule vs oriented box: test the capsule's segment ends (and middle) against the box
@@ -186,6 +187,7 @@ export class PadSystem {
  * velocity turns with it, movement state carries over. Returns the yaw change.
  */
 export function portalMove(player: Player, link: PortalLink, lift: number) {
+  player.guidedJump = false;
   const p = player.position;
   const c = new THREE.Vector3(p.x, p.y + lift, p.z).applyMatrix4(link.xf);
   const v = new THREE.Vector3(player.velocity.x, player.velocity.y, player.velocity.z).applyQuaternion(link.turn);
@@ -225,6 +227,7 @@ function capsuleInBox(player: Player, position: [number, number, number], qInv: 
  * the rotation between the two. Movement state (surfing, crouch) carries over. Returns the yaw change.
  */
 export function teleport(player: Player, a: TeleporterDef, b: TeleporterDef) {
+  player.guidedJump = false;
   const qa = eulerQuat(a.rotation);
   const qb = eulerQuat(b.rotation);
   const turn = qb.clone().multiply(qa.clone().invert());

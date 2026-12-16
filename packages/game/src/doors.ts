@@ -38,6 +38,7 @@ const lightTmp = { open: new THREE.Color(), c: new THREE.Color() };
 
 export class DoorSystem {
   private doors = new Map<string, DoorState>();
+  flags?: { has(flag: string): boolean; set(flag: string): void };
   /** The switch the player can use right now (its key), or null. */
   focus: string | null = null;
   private prompt?: { el: HTMLDivElement; label: HTMLSpanElement; text: string };
@@ -51,6 +52,12 @@ export class DoorSystem {
     if (!this.focus) return false;
     const sw = this.world.get(this.focus);
     if (!sw || sw.def.type !== 'switch') return false;
+    if (sw.def.flag) {
+      if (!this.flags || this.flags.has(sw.def.flag)) return false;
+      this.flags.set(sw.def.flag);
+      this.focus = null;
+      return true;
+    }
     const doorKey = keyOfTarget(this.focus, sw.def.target);
     const door = this.world.get(doorKey);
     if (door?.def.type === 'mover') return this.movers?.toggle(doorKey) ?? false;
@@ -92,12 +99,13 @@ export class DoorSystem {
     let bestD = doorTuning.reach;
     for (const { key, def, object } of this.world.entities()) {
       if (def.type !== 'switch') continue;
-      const open = this.isOpen(keyOfTarget(key, def.target));
+      const open = def.flag ? !!this.flags?.has(def.flag) : this.isOpen(keyOfTarget(key, def.target));
       if (object.userData.lit !== open) {
         object.userData.lit = open;
         const button = object.getObjectByName('button');
         if (button) setGlow(button, this.buttonColor(key, def, open), 3);
       }
+      if (def.flag && (!this.flags || open)) continue;
       const p = new THREE.Vector3(...def.position);
       const d = p.distanceTo(chest);
       if (d > bestD) continue;
@@ -118,9 +126,9 @@ export class DoorSystem {
     if (!hidden && this.focus) {
       const sw = this.world.get(this.focus);
       if (sw?.def.type === 'switch') {
-        const target = keyOfTarget(this.focus, sw.def.target);
-        const on = this.isOpen(target);
-        text = this.world.get(target)?.def.type === 'mover' ? (on ? 'Switch off' : 'Switch on') : on ? 'Close door' : 'Open door';
+        text = sw.def.flag ? sw.def.name ?? 'Activate switch' :
+          this.world.get(keyOfTarget(this.focus, sw.def.target))?.def.type === 'mover' ? (this.isOpen(keyOfTarget(this.focus, sw.def.target)) ? 'Switch off' : 'Switch on') :
+          this.isOpen(keyOfTarget(this.focus, sw.def.target)) ? 'Close door' : 'Open door';
       }
     }
     if (!this.prompt) {
@@ -156,6 +164,7 @@ export class DoorSystem {
   private buttonColor(switchKey: string, def: Extract<Entity, { type: 'switch' }>, open: boolean): number {
     const set = open ? def.openColor : def.closedColor;
     if (set !== undefined) return colorNumber(set);
+    if (def.flag) return open ? 0x54ff8c : 0xffa548;
     const doorEntry = this.world.get(keyOfTarget(switchKey, def.target));
     const door = doorEntry?.def.type === 'door' ? doorEntry.def : null;
     if (open) return colorNumber(door?.openLightColor ?? 0xffffff);

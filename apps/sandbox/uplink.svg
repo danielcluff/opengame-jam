@@ -1,4 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="10" fill="#040912"/>
-  <path fill="#e6f0fa" transform="translate(9 8)" d="M0 0H49L39 10H13V20H40L30 30H13V48H0Z"/>
+  <title>Forced Uplink</title>
+  <rect width="64" height="64" rx="14" fill="#007db9"/>
+  <path fill="#00050c" d="
+    M6 21.5 C9 10 19 3 32 3 S55 10 58 21.5 L59 34
+    Q59 44 62 51 Q57 50 53 46 Q55 57 43 62 Q49 54 45 42
+    C42 49 34 54 32 54 S22 49 19 42 Q15 54 21 62 Q9 57 11 46
+    Q7 50 2 51 Q5 44 5 34 Z"/>
+  <path fill="#fff" d="
+    M6 21.5 Q32 13.5 58 21.5 L58.68 30 L52.68 32.5 H42
+    C39 32.5 35 30 32 30 S25 32.5 22 32.5 H11.32 L5.32 30 Z"/>
 </svg>

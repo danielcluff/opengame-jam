@@ -51,10 +51,22 @@ export const BoxEntity = v.object({
   flow: v.optional(v.picklist(['forward', 'reverse']), 'forward'),
   /** Solid light (floor strips, light panels): brightness of a flat glow in `color`. 0 = the usual neon surface. */
   glow: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(20)), 0),
+  /** Layered cyan glass cladding with a six-meter floor pitch. */
+  facade: v.optional(v.boolean()),
+  /** One-based rows from the bottom of this box that expose the building core. */
+  glasslessRows: v.optional(v.array(v.pipe(v.number(), v.integer(), v.minValue(1)))),
   /** true: a hologram window (data cubes and pipes behind dark glass) in `color`. The pane is thin along local X; usually `solid: false`. */
   hologram: v.optional(v.boolean(), false),
   /** false: no collider (decoration you can walk through, e.g. light strips set into the floor). */
-  solid: v.optional(v.boolean(), true),  /**
+  solid: v.optional(v.boolean(), true),
+  /** true: not drawn in the game (the editor shows its outline): an invisible collider, e.g. a ramp under fake steps. */
+  invisible: v.optional(v.boolean(), false),
+  /**
+   * true: drawn as the hub's shield fence instead of a box: an armored rail along local X at the box's bottom, the
+   * energy curtain rising from it, facing local +Z. Usually `solid: false`, with an `invisible` wall for collision.
+   */
+  fence: v.optional(v.boolean(), false),
+  /**
    * Shape union: boxes and cylinders with the same name draw their edge lines as one solid (no lines inside
    * other members or across their faces). The editor's Union button sets it for a selection.
    */
@@ -73,13 +85,19 @@ export const CylinderEntity = v.object({
   /** 0 = solid disc; otherwise a ring (tube) with this hole. */
   innerRadius: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
   height: v.optional(v.pipe(v.number(), v.gtValue(0)), 1),
+  /** Radius at the top (unset = `radius`): a taper (frustum); with few `segments`, sloped faces like a pyramid. */
+  topRadius: v.optional(v.pipe(v.number(), v.gtValue(0))),
   /** Degrees of the circle that exist, centered on local -Z. */
   arc: v.optional(v.pipe(v.number(), v.gtValue(0), v.maxValue(360)), 360),
   /** Segments for a full circle (fewer for a faceted look). */
   segments: v.optional(v.pipe(v.number(), v.integer(), v.minValue(3), v.maxValue(256)), 64),
   color: v.optional(Color, 0x4060ff),
+  /** Clear refractive glass tinted by color. Takes precedence over glow. */
+  glass: v.optional(v.boolean(), false),
   glow: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(20)), 0),
   solid: v.optional(v.boolean(), true),
+  /** true: not drawn in the game (the editor shows it): an invisible collider. */
+  invisible: v.optional(v.boolean(), false),
   /**
    * Shape union: boxes and cylinders with the same name draw their edge lines as one solid (no lines inside
    * other members or across their faces). The editor's Union button sets it for a selection.
@@ -104,11 +122,33 @@ export const JumpPadEntity = v.object({
   target: v.optional(Vec3, () => [0, 0, 0]),
   /** target mode: arc height above the higher end (m). */
   apex: v.optional(v.pipe(v.number(), v.gtValue(0)), 4),
+  /** Target mode: hold the launch heading in flight and cap horizontal speed on landing. */
+  guided: v.optional(v.boolean(), false),
   /** angled / vertical: launch speed (m/s). */
   speed: v.optional(v.pipe(v.number(), v.gtValue(0), v.maxValue(200)), 20),
   /** angled: degrees above horizontal. */
   pitch: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(90)), 45),
   color: v.optional(Color, 0xffff00),
+});
+
+/** An open glass vessel. The meridian runs from the foot to the rim. */
+export const BowlShellEntity = v.object({
+  ...base,
+  type: v.literal('bowlShell'),
+  /** Pairs of outer radius and local height, in meters. */
+  profile: v.pipe(v.array(v.tuple([v.pipe(v.number(), v.gtValue(0)), v.number()])), v.minLength(2), v.maxLength(64),
+    v.check((points) => points.every((point, i) => i === 0 || point[1] > points[i - 1][1]), 'Bowl profile heights must increase')),
+  thickness: v.optional(v.pipe(v.number(), v.gtValue(0)), 0.5),
+  /** Maximum height variation along the fractured rim. */
+  jagged: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
+  /** Height of an opaque liquid insert, sampled from the interior profile. */
+  liquidLevel: v.optional(v.number()),
+  color: v.optional(Color, '#a48af4'),
+  shatterOn: v.optional(v.object({
+    flag: v.pipe(v.string(), v.regex(FLAG_PATTERN)),
+    /** Local point that the liquid collapses toward when the shell breaks. */
+    drainTo: v.optional(Vec3),
+  })),
 });
 
 /**
@@ -329,6 +369,8 @@ export const SurfRampEntity = v.object({
   closed: v.optional(v.boolean(), false),
   /** glass: see-through, refracts the world behind it, glowing edge rails. neon: opaque dark surface with a grid. */
   shader: v.optional(v.picklist(['glass', 'neon']), 'glass'),
+  /** Neon only: grid = glowing grid lines. edge = no grid, a glow fading in from the ramp's edges. */
+  neonTexture: v.optional(v.picklist(['grid', 'edge']), 'grid'),
   /**
    * Glass only: what's on the glass. hex: hex seams painted on one smoothly warped sheet. hexLens: every hex tile
    * bends the view on its own (a lens per tile). lines: thin stripes along the ramp. crisscross: diagonal lattice.
@@ -361,6 +403,15 @@ export const SpawnEntity = v.object({
   type: v.literal('spawn'),
 });
 
+/** Decorative skybox press, positioned at the centre of the anvil's contact plane. */
+export const CrusherEntity = v.object({
+  ...base,
+  type: v.literal('crusher'),
+  width: v.optional(v.pipe(v.number(), v.gtValue(0)), 12),
+  /** Offset in cycles, for staggering neighbouring presses. */
+  phase: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(1)), 0),
+});
+
 /**
  * Checkpoint: an invisible box (centered on position, `size` = full extents, rotated). When the player walks in,
  * it becomes the active checkpoint: from then on dying respawns them at its `spawn` (the id of a
@@ -370,8 +421,6 @@ export const SpawnEntity = v.object({
  */
 export const CheckpointEntity = v.object({
   ...base,
-  /** Neon only: grid = glowing grid lines. edge = no grid, a glow fading in from the ramp's edges. */
-  neonTexture: v.optional(v.picklist(['grid', 'edge']), 'grid'),
   type: v.literal('checkpoint'),
   spawn: v.optional(v.string(), ''),
   size: v.optional(v.tuple([v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0))]), () => [6, 4, 6]),
@@ -570,6 +619,8 @@ export const BossEntity = v.object({
   patrol: v.optional(v.string(), ''),
   aggro: v.optional(v.pipe(v.number(), v.gtValue(0)), 25),
   activation: v.optional(v.pipe(v.number(), v.gtValue(0)), 45),
+  /** Optional horizontal limit for mobile creature bosses, centered on their authored position. */
+  arenaRadius: v.optional(v.pipe(v.number(), v.gtValue(0))),
 });
 
 /**
@@ -589,6 +640,24 @@ export const DynamicBoxEntity = v.object({
  * it in every direction until it meets geometry (walls, the rim of a basin), filling down to the floor.
  * If it reaches `maxRadius` or spills over an edge with no floor below, the basin leaks (drawn red).
  */
+/**
+ * Prism: a convex outline (`points`, local [x, z]) extruded `height` tall (centered on position like a box). `topPoints`
+ * (same count, edges parallel to the bottom's) gives the top its own outline: sloped sides (a stair's walk surface, a
+ * tapered plinth). `glow`, `solid` and `invisible` work like the box's.
+ */
+const XZ = v.tuple([v.number(), v.number()]);
+export const PrismEntity = v.object({
+  ...base,
+  type: v.literal('prism'),
+  points: v.optional(v.pipe(v.array(XZ), v.minLength(3)), () => [[-2, -2], [2, -2], [2, 2], [-2, 2]] as [number, number][]),
+  topPoints: v.optional(v.pipe(v.array(XZ), v.minLength(3))),
+  height: v.optional(v.pipe(v.number(), v.gtValue(0)), 1),
+  color: v.optional(Color, 0x4060ff),
+  glow: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(20)), 0),
+  solid: v.optional(v.boolean(), true),
+  invisible: v.optional(v.boolean(), false),
+});
+
 export const WaterEntity = v.object({
   ...base,
   type: v.literal('water'),
@@ -597,6 +666,37 @@ export const WaterEntity = v.object({
   /** Fill grid cell size (m). Smaller follows curved shores more closely but costs more. */
   cell: v.optional(v.pipe(v.number(), v.minValue(0.25), v.maxValue(4)), 1),
   color: v.optional(Color, 0x1a6cff),
+});
+
+/**
+ * Volumetric fog (render/fogVolume.ts): a glowing cloud filling an SDF shape that fits in `size` (full extents,
+ * centered on position, rotated). Raymarched against a small baked, tiling 3D noise texture that drifts slowly so
+ * it never looks static. No collider. For close-up fog banks (pits, vents); distance fog is the zone's `sky`.
+ */
+export const FogVolumeEntity = v.object({
+  ...base,
+  type: v.literal('fogVolume'),
+  size: v.optional(Vec3, () => [10, 4, 10]),
+  /** SDF shape inside the box: rounded box, ellipsoid, or upright cylinder. */
+  shape: v.optional(v.picklist(['box', 'ellipsoid', 'cylinder']), 'box'),
+  /** Corner rounding of the box / cylinder (m). */
+  rounding: v.optional(v.pipe(v.number(), v.minValue(0)), 1),
+  /** Distance over which the fog fades in from the shape's surface (m). */
+  softness: v.optional(v.pipe(v.number(), v.gtValue(0)), 2),
+  /** Fog color; `glow` = emissive brightness (> 1 blooms). */
+  color: v.optional(Color, 0x8a2be2),
+  glow: v.optional(v.pipe(v.number(), v.minValue(0)), 1),
+  /** Color deep inside (unset = `color` throughout): `color` at the surface blends to it over `gradient` m inward. */
+  deepColor: v.optional(Color),
+  gradient: v.optional(v.pipe(v.number(), v.gtValue(0)), 6),
+  /** Thickness: opacity per meter at full density. */
+  density: v.optional(v.pipe(v.number(), v.minValue(0)), 0.25),
+  /** How far the noise pushes the surface in and out (m): billows. */
+  noise: v.optional(v.pipe(v.number(), v.minValue(0)), 1.5),
+  /** Size of one noise tile (m). */
+  noiseScale: v.optional(v.pipe(v.number(), v.gtValue(0)), 8),
+  /** Drift speed of the noise (m/s): the slow churn. 0 = still. */
+  drift: v.optional(v.pipe(v.number(), v.minValue(0)), 0.4),
 });
 
 /**
@@ -678,6 +778,8 @@ export const SwitchEntity = v.object({
   ...base,
   type: v.literal('switch'),
   target: v.optional(v.string(), ''),
+  /** Set this flag once on interaction instead of toggling a door. */
+  flag: v.optional(v.pipe(v.string(), v.regex(FLAG_PATTERN))),
   color: v.optional(Color, 0x4060ff),
   /** Button color while the door is closed / open. Unset = match the door (its frame light color / `openLightColor`). */
   closedColor: v.optional(Color),
@@ -722,9 +824,12 @@ export const MoverEntity = v.object({
 export const Entity = v.variant('type', [
   BoxEntity,
   CylinderEntity,
+  PrismEntity,
   SurfRampEntity,
   TerrainEntity,
+  CrusherEntity,
   JumpPadEntity,
+  BowlShellEntity,
   AccelZoneEntity,
   RampBoostEntity,
   SpawnEntity,
@@ -741,6 +846,7 @@ export const Entity = v.variant('type', [
   BossEntity,
   DynamicBoxEntity,
   WaterEntity,
+  FogVolumeEntity,
   DialogueTriggerEntity,
   TeleporterEntity,
   PortalEntity,
@@ -779,6 +885,7 @@ export const ZoneSky = v.object({
   /** Horizontal gaps in the lower half of the sun (0 = a plain disc). */
   sunStripes: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(40))),
   /** Distance fog (fades to the sky color in that direction): start, full, max opacity (0..1). */
+  voidGrid: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(1))),
   fogNear: v.optional(v.pipe(v.number(), v.minValue(0))),
   fogFar: v.optional(v.pipe(v.number(), v.gtValue(0))),
   fogStrength: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(1))),
@@ -903,7 +1010,7 @@ export function serializeZone(zone: Zone): string {
       let v = rec[k];
       if (v === undefined) continue;
       if (k in defaults && JSON.stringify(defaults[k]) === JSON.stringify(v)) continue;
-      if (k === 'points' && Array.isArray(v)) v = v.map(compactPoint);
+      if (k === 'points' && e.type === 'surfRamp' && Array.isArray(v)) v = v.map(compactPoint);
       out[k] = v;
     }
     return out;

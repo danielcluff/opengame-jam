@@ -1,0 +1,277 @@
+// Volumetric fog (`fogVolume` entity): a glowing cloud filling an SDF shape (rounded box, ellipsoid or upright
+// cylinder) inside the entity's box. Emissive only: it adds its own light and hides what's behind it, like the
+// distance fog's edge, but up close.
+//
+// How: the box is drawn by its back faces (so it works with the camera inside it), with no depth test. Each pixel
+// marches the camera ray through the box in the object's frame from where it enters (or the camera) to where it
+// leaves, cut short at the scene depth behind (the shared viewport depth texture; reversed depth handled by
+// perspectiveDepthToViewZ), so geometry in or in front of the fog hides it correctly. Each step: the shape's SDF,
+// pushed in and out by noise (billows), gives the density; emission and absorption add up front to back.
+//
+// Noise: one small baked 3D texture (32³, R8, 32 KB) of periodic fbm that tiles in every direction, sampled twice
+// per step drifting in different directions (the slow churn); built once on the CPU, never per frame.
+//
+// One shared material (one pipeline): every per-entity value is a uniform read from `userData.fogVolume` and the
+// color × glow from `userData.tint` (setFogVolume). Steps are a live uniform (fogVolumeLook.steps); a per-pixel
+// screen-space offset of the start (interleaved gradient noise) turns step banding into fine grain.
+
+import * as THREE from 'three/webgpu';
+import {
+  Break,
+  Fn,
+  If,
+  Loop,
+  abs,
+  cameraFar,
+  cameraNear,
+  cameraPosition,
+  clamp,
+  exp,
+  float,
+  int,
+  interleavedGradientNoise,
+  length,
+  max,
+  min,
+  mix,
+  modelWorldMatrixInverse,
+  perspectiveDepthToViewZ,
+  positionLocal,
+  positionView,
+  screenCoordinate,
+  screenUV,
+  select,
+  smoothstep,
+  texture3D,
+  time,
+  uniform,
+  vec2,
+  vec3,
+  vec4,
+  viewportDepthTexture,
+} from 'three/tsl';
+import { fogAmount } from './atmosphere';
+import { objectTint } from './materials';
+import { colorNumber, type Entity } from '../zone/schema';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type N = any;
+
+export type FogShape = 'box' | 'ellipsoid' | 'cylinder';
+const SHAPE_INDEX: Record<FogShape, number> = { box: 0, ellipsoid: 1, cylinder: 2 };
+
+/** Per-entity values (userData.fogVolume), read by the shared material's uniforms each draw. */
+export interface FogVolumeParams {
+  halfSize: THREE.Vector3;
+  shape: number;
+  rounding: number;
+  softness: number;
+  density: number;
+  noise: number;
+  noiseScale: number;
+  drift: number;
+  gradient: number;
+}
+
+/** Global look (live: edit the uniforms' `.value`). */
+export const fogVolumeLook = {
+  /** March steps per pixel (cost scales with it; the jitter hides banding). */
+  steps: uniform(24) as N,
+  /** How much brighter the denser parts glow (0 = flat color). */
+  contrast: uniform(0.9),
+};
+
+const NOISE_SIZE = 32;
+let noiseTex: THREE.Data3DTexture | null = null;
+
+/** Periodic 3D value noise fbm baked into a tiling 32³ texture (once). */
+function fogNoiseTexture() {
+  if (noiseTex) return noiseTex;
+  const n = NOISE_SIZE;
+  // Seeded lattice hash so the bake is the same every load
+  const hash = (x: number, y: number, z: number, p: number, seed: number) => {
+    x = ((x % p) + p) % p;
+    y = ((y % p) + p) % p;
+    z = ((z % p) + p) % p;
+    let h = (x * 374761393 + y * 668265263 + z * 2147483647 + seed * 144269504) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  };
+  const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
+  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+  // Value noise with lattice period p cells over the whole texture (so every octave tiles)
+  const octave = (x: number, y: number, z: number, p: number, seed: number) => {
+    const fx = (x / n) * p,
+      fy = (y / n) * p,
+      fz = (z / n) * p;
+    const ix = Math.floor(fx),
+      iy = Math.floor(fy),
+      iz = Math.floor(fz);
+    const tx = fade(fx - ix),
+      ty = fade(fy - iy),
+      tz = fade(fz - iz);
+    const c = (dx: number, dy: number, dz: number) => hash(ix + dx, iy + dy, iz + dz, p, seed);
+    return lerp(
+      lerp(lerp(c(0, 0, 0), c(1, 0, 0), tx), lerp(c(0, 1, 0), c(1, 1, 0), tx), ty),
+      lerp(lerp(c(0, 0, 1), c(1, 0, 1), tx), lerp(c(0, 1, 1), c(1, 1, 1), tx), ty),
+      tz,
+    );
+  };
+  const data = new Uint8Array(n * n * n);
+  const raw = new Float32Array(n * n * n);
+  let lo = Infinity,
+    hi = -Infinity;
+  for (let z = 0; z < n; z++)
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        // Billowy: 1 - |2v - 1| on the base octave rounds the lumps, finer octaves add wisps
+        const base = 1 - Math.abs(octave(x, y, z, 4, 1) * 2 - 1);
+        const v = base * 0.55 + octave(x, y, z, 8, 2) * 0.27 + octave(x, y, z, 16, 3) * 0.13 + octave(x, y, z, 32, 4) * 0.05;
+        const i = x + y * n + z * n * n;
+        raw[i] = v;
+        lo = Math.min(lo, v);
+        hi = Math.max(hi, v);
+      }
+  for (let i = 0; i < raw.length; i++) data[i] = Math.round(((raw[i] - lo) / (hi - lo)) * 255);
+  const tex = new THREE.Data3DTexture(data, n, n, n);
+  tex.format = THREE.RedFormat;
+  tex.type = THREE.UnsignedByteType;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping;
+  tex.unpackAlignment = 1;
+  tex.needsUpdate = true;
+  noiseTex = tex;
+  return tex;
+}
+
+const WHITE = new THREE.Color(1, 1, 1);
+const DEFAULTS: FogVolumeParams = { halfSize: new THREE.Vector3(5, 2, 5), shape: 0, rounding: 1, softness: 2, density: 0.25, noise: 1.5, noiseScale: 8, drift: 0.4, gradient: 6 };
+
+function param<K extends keyof FogVolumeParams>(key: K): N {
+  const init = DEFAULTS[key];
+  const u: N = uniform(init as N);
+  return u.onObjectUpdate(({ object }: { object?: THREE.Object3D }) => ((object?.userData.fogVolume as FogVolumeParams | undefined) ?? DEFAULTS)[key]);
+}
+
+let shared: THREE.MeshBasicNodeMaterial | null = null;
+
+/** The one fog volume material. Per mesh: setFogVolume(mesh, def). Geometry: a box of the entity's size. */
+export function sharedFogVolumeMaterial() {
+  if (shared) return shared;
+  const m = new THREE.MeshBasicNodeMaterial();
+  m.transparent = true;
+  m.side = THREE.BackSide;
+  m.depthTest = false; // occlusion comes from the scene depth inside the march
+  m.depthWrite = false;
+  m.fog = false; // fogs itself (below)
+
+  const half: N = param('halfSize');
+  const shape: N = param('shape');
+  const rounding: N = param('rounding');
+  const softness: N = param('softness');
+  const density: N = param('density');
+  const erode: N = param('noise');
+  const noiseScale: N = param('noiseScale');
+  const drift: N = param('drift');
+  const tint: N = objectTint();
+  const deepTint: N = (uniform(new THREE.Color(1, 1, 1)) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.fogDeep as THREE.Color | undefined) ?? WHITE);
+  const gradient: N = param('gradient');
+  const noise = fogNoiseTexture();
+
+  /** Signed distance (m, < 0 inside) to the shape, local frame. */
+  const sdf = (p: N): N => {
+    const r: N = min(rounding, min(half.x, min(half.y, half.z)));
+    // Rounded box
+    const q: N = abs(p).sub(half.sub(r));
+    const dBox: N = length(max(q, vec3(0))).add(min(max(q.x, max(q.y, q.z)), 0)).sub(r);
+    // Ellipsoid (approximate distance)
+    const k0: N = length(p.div(half));
+    const k1: N = max(length(p.div(half.mul(half))), 1e-4);
+    const dEll: N = k0.mul(k0.sub(1)).div(k1);
+    // Upright rounded cylinder (radius = the smaller horizontal half extent)
+    const rad: N = min(half.x, half.z);
+    const rc: N = min(r, min(rad, half.y));
+    const d2: N = vec2(length(vec2(p.x, p.z)).sub(rad.sub(rc)), abs(p.y).sub(half.y.sub(rc)));
+    const dCyl: N = min(max(d2.x, d2.y), 0).add(length(max(d2, vec2(0)))).sub(rc);
+    return select(shape.lessThan(0.5), dBox, select(shape.lessThan(1.5), dEll, dCyl));
+  };
+
+  const march = Fn(() => {
+    const camL: N = modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz;
+    const dir: N = positionLocal.sub(camL).normalize();
+    // Ray vs the box (slab test), in meters along the ray (the object isn't scaled)
+    const inv: N = vec3(1).div(dir);
+    const ta: N = half.negate().sub(camL).mul(inv);
+    const tb: N = half.sub(camL).mul(inv);
+    const tmin: N = min(ta, tb);
+    const tmax: N = max(ta, tb);
+    const tEnter: N = max(max(tmin.x, max(tmin.y, tmin.z)), 0);
+    const tExit: N = min(tmax.x, min(tmax.y, tmax.z));
+    // Scene depth behind this pixel, as distance along the ray
+    const sceneZ: N = perspectiveDepthToViewZ(viewportDepthTexture(screenUV).x, cameraNear, cameraFar);
+    const viewDir: N = positionView.normalize();
+    const tScene: N = sceneZ.div(min(viewDir.z, -1e-4));
+    const t1: N = min(tExit, tScene);
+    const span: N = max(t1.sub(tEnter), 0);
+
+    const steps: N = fogVolumeLook.steps;
+    const dt: N = span.div(float(steps));
+    const t: N = tEnter.add(dt.mul(interleavedGradientNoise(screenCoordinate.xy))).toVar();
+    const trans: N = float(1).toVar();
+    const light: N = vec3(0).toVar();
+    const flow: N = time.mul(drift);
+    const invScale: N = float(1).div(noiseScale);
+
+    If(span.greaterThan(0), () => {
+      (Loop as N)({ start: int(0), end: int(steps), type: 'int', condition: '<' }, () => {
+        const p: N = camL.add(dir.mul(t));
+        // Two drifting taps of the tiling noise: their sum morphs instead of just sliding
+        const n1: N = texture3D(noise, p.mul(invScale).add(vec3(flow.mul(0.11), flow.mul(0.05), flow.mul(0.07)))).x;
+        const n2: N = texture3D(noise, p.mul(invScale.mul(1.9)).sub(vec3(flow.mul(0.06), flow.mul(-0.09), flow.mul(0.13))).add(0.37)).x;
+        const nv: N = n1.mul(0.65).add(n2.mul(0.35));
+        const d: N = sdf(p).sub(nv.sub(0.5).mul(2).mul(erode));
+        const cover: N = smoothstep(0, softness, d.negate());
+        const rho: N = cover.mul(density).mul(nv.mul(0.8).add(0.6));
+        const a: N = float(1).sub(exp(rho.mul(dt).negate()));
+        // Surface color blends to the deep color by how far inside the (billowing) surface this sample is
+        const emit: N = mix(tint, deepTint, smoothstep(0, gradient, d.negate())).mul(float(1).add(nv.sub(0.5).mul(2).mul(fogVolumeLook.contrast)).max(0.1));
+        light.addAssign(emit.mul(a).mul(trans));
+        trans.mulAssign(float(1).sub(a));
+        t.addAssign(dt);
+        If(trans.lessThan(0.01), () => {
+          Break();
+        });
+      });
+    });
+    // Fades out with the zone's own fog at the volume (like other self-fogging materials)
+    const keep: N = float(1).sub(fogAmount);
+    const alpha: N = float(1).sub(trans).mul(keep);
+    return vec4(light.mul(keep).div(max(alpha, 1e-4)), clamp(alpha, 0, 1));
+  });
+
+  const out: N = march();
+  m.colorNode = out.xyz;
+  m.opacityNode = out.w;
+  m.userData.shared = true;
+  shared = m;
+  return m;
+}
+
+/** Point a fog volume mesh at its entity's values (shape, density, noise...) and color × glow. */
+export function setFogVolume(mesh: THREE.Object3D, def: Extract<Entity, { type: 'fogVolume' }>) {
+  mesh.userData.fogVolume = {
+    halfSize: new THREE.Vector3(def.size[0] / 2, def.size[1] / 2, def.size[2] / 2),
+    shape: SHAPE_INDEX[def.shape],
+    rounding: def.rounding,
+    softness: def.softness,
+    density: def.density,
+    noise: def.noise,
+    noiseScale: def.noiseScale,
+    drift: def.drift,
+    gradient: def.gradient,
+  } satisfies FogVolumeParams;
+  mesh.userData.tint = new THREE.Color(colorNumber(def.color)).multiplyScalar(def.glow);
+  mesh.userData.fogDeep = new THREE.Color(colorNumber(def.deepColor ?? def.color)).multiplyScalar(def.glow);
+  return mesh;
+}

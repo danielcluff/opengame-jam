@@ -34,6 +34,7 @@ export function sizeSpec(def: Entity): SizeSpec | null {
     case 'dynamicBox':
     case 'accelZone':
     case 'patrolVolume':
+    case 'fogVolume':
     case 'checkpoint':
     case 'flagTrigger':
     case 'dialogueTrigger': {
@@ -41,7 +42,7 @@ export function sizeSpec(def: Entity): SizeSpec | null {
       return {
         min: v(-w / 2, -h / 2, -l / 2),
         max: v(w / 2, h / 2, l / 2),
-        axes: [0, 1, 2],
+        axes: def.type === 'box' && def.fence ? [0] : [0, 1, 2], // a fence's profile is fixed: only its length
         minSize: 0.25,
         fields: (a, b) => ({ size: [r3(b.x - a.x), r3(b.y - a.y), r3(b.z - a.z)] }),
         origin: center,

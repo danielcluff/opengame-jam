@@ -5,13 +5,19 @@ import { BodyType, type Physics } from '@game/box3d-wasm';
 import { buildSurfRamp } from './curve';
 import { buildRampBoost, sharedBoostSurface, type RampBoostVolume } from './rampBoost';
 import { buildTerrain } from './terrain';
+import { Crusher } from './crusher';
 import { MoverPath } from './mover';
+import { buildBowl } from './bowl';
 import { FLAG_PATTERN } from './conditions';
 import { LineSegments2 } from 'three/addons/lines/webgpu/LineSegments2.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { hazeSurface } from '../render/atmosphere';
 import { setSun, sunMaterial } from '../render/sun';
+import { fenceBox, hubCylinder, hubShell } from '../render/hubShell';
+import { facadeMesh } from '../render/facade';
 import { RAIL_GLOW, sharedGlassSurface } from '../render/glass';
+import { setFogVolume, sharedFogVolumeMaterial } from '../render/fogVolume';
 import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, sharedNeonSurface, toonMaterial } from '../render/materials';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
 import { colorNumber, parseEntity, parseZone, parseZoneBackdrop, parseZoneSky, type Entity, type Zone, type ZoneSky } from './schema';
@@ -58,9 +64,51 @@ export function eulerQuat(rot: [number, number, number]) {
  * Cylinder / ring / arc (see CylinderEntity), centered on the origin, axis Y. Render geometry has hard edges
  * between the caps and walls (smooth around the walls); the collider is the same surface with welded vertices.
  */
-export function cylinderGeometry(radius: number, innerRadius: number, height: number, arcDeg: number, segments: number) {
+/**
+ * Prism from a convex outline (local x, z) at the bottom and one at the top (same count), `height` tall, centered.
+ * Flat-shaded render geometry and a welded collider mesh.
+ */
+export function prismGeometry(points: [number, number][], topPoints: [number, number][] | undefined, height: number) {
+  const top = topPoints && topPoints.length === points.length ? topPoints : points;
+  const y0 = -height / 2, y1 = height / 2;
+  const n = points.length;
+  const cx = points.reduce((a, p) => a + p[0], 0) / n, cz = points.reduce((a, p) => a + p[1], 0) / n;
+  const pos: number[] = [];
+  const tri = (a: number[], b: number[], c: number[], out: number[]) => {
+    // wind so the face points along `out`
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const nx = u[1] * w[2] - u[2] * w[1], ny = u[2] * w[0] - u[0] * w[2], nz = u[0] * w[1] - u[1] * w[0];
+    if (nx * out[0] + ny * out[1] + nz * out[2] >= 0) pos.push(...a, ...b, ...c);
+    else pos.push(...a, ...c, ...b);
+  };
+  const B = points.map(([x, z]) => [x, y0, z]), T = top.map(([x, z]) => [x, y1, z]);
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const out = [(B[i][0] + B[j][0]) / 2 - cx, 0, (B[i][2] + B[j][2]) / 2 - cz];
+    tri(B[i], B[j], T[j], out);
+    tri(B[i], T[j], T[i], out);
+    if (i > 0 && i < n - 1) {
+      tri(T[0], T[i], T[i + 1], [0, 1, 0]);
+      tri(B[0], B[i], B[i + 1], [0, -1, 0]);
+    }
+  }
+  const render = new THREE.BufferGeometry();
+  render.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  render.computeVertexNormals();
+  const verts = [...B, ...T];
+  const key = (p: number[]) => verts.findIndex((v) => v[0] === p[0] && v[1] === p[1] && v[2] === p[2]);
+  const indices: number[] = [];
+  for (let i = 0; i < pos.length; i += 3) indices.push(key([pos[i], pos[i + 1], pos[i + 2]]));
+  return { render, vertices: new Float32Array(verts.flat()), indices: new Int32Array(indices) };
+}
+
+export function cylinderGeometry(radius: number, innerRadius: number, height: number, arcDeg: number, segments: number, glass = false, topRadius = radius) {
   const ro = radius;
   const ri = Math.min(innerRadius, radius * 0.999);
+  // Taper: the top ring is scaled by k (inner radius too)
+  const k = topRadius / radius;
+  const ry = (r: number, y: number) => (y > 0 ? r * k : r);
+  const tilt = (ro * (1 - k)) / height; // outward wall normals lean up by this (per unit out)
   const full = arcDeg >= 360;
   const arc = deg(Math.min(arcDeg, 360));
   const n = Math.max(1, Math.ceil((segments * Math.min(arcDeg, 360)) / 360));
@@ -101,8 +149,9 @@ export function cylinderGeometry(radius: number, innerRadius: number, height: nu
     const hi: number[] = [];
     for (let j = 0; j < steps; j++) {
       const [dx, dz] = dir(j);
-      lo.push(vert(dx * r, y0, dz * r, dx * sign, 0, dz * sign));
-      hi.push(vert(dx * r, y1, dz * r, dx * sign, 0, dz * sign));
+      const ny = sign * tilt * (r / ro);
+      lo.push(vert(dx * r, y0, dz * r, dx * sign, ny, dz * sign));
+      hi.push(vert(dx * r * k, y1, dz * r * k, dx * sign, ny, dz * sign));
     }
     for (let j = 0; j < n; j++) {
       const [dx, dz] = dir(j + 0.5);
@@ -115,8 +164,8 @@ export function cylinderGeometry(radius: number, innerRadius: number, height: nu
     const inner: number[] = [];
     for (let j = 0; j < steps; j++) {
       const [dx, dz] = dir(j);
-      outer.push(vert(dx * ro, y, dz * ro, 0, ny, 0));
-      if (ri > 0) inner.push(vert(dx * ri, y, dz * ri, 0, ny, 0));
+      outer.push(vert(dx * ry(ro, y), y, dz * ry(ro, y), 0, ny, 0));
+      if (ri > 0) inner.push(vert(dx * ry(ri, y), y, dz * ry(ri, y), 0, ny, 0));
     }
     const c = ri > 0 ? -1 : vert(0, y, 0, 0, ny, 0);
     for (let j = 0; j < n; j++) {
@@ -133,8 +182,8 @@ export function cylinderGeometry(radius: number, innerRadius: number, height: nu
       const nz = dx * s;
       const a = vert(dx * ri, y0, dz * ri, nx, 0, nz);
       const b = vert(dx * ro, y0, dz * ro, nx, 0, nz);
-      const c = vert(dx * ro, y1, dz * ro, nx, 0, nz);
-      const d = vert(dx * ri, y1, dz * ri, nx, 0, nz);
+      const c = vert(dx * ro * k, y1, dz * ro * k, nx, 0, nz);
+      const d = vert(dx * ri * k, y1, dz * ri * k, nx, 0, nz);
       quad(a, b, c, d, [nx, 0, nz]);
     }
   }
@@ -143,6 +192,14 @@ export function cylinderGeometry(radius: number, innerRadius: number, height: nu
   render.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   render.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
   render.setIndex(idx);
+  if (glass) {
+    const uv = [];
+    for (let i = 0; i < pos.length; i += 3) {
+      const [x, y, z] = [pos[i], pos[i + 1], pos[i + 2]];
+      uv.push(...(nrm[i + 1] === 0 ? [Math.atan2(x, -z) * ro, y] : [x, z]));
+    }
+    render.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  }
 
   // Collider: weld the per-face vertices
   const key = new Map<string, number>();
@@ -332,6 +389,7 @@ export class ZoneRuntime {
   private shapeOwners = new Map<number, string>();
   private reader?: ReturnType<Physics['createTransformReader']>;
   private dynamicIds: string[] = [];
+  private crushers = new Set<Crusher>();
   private listeners = new Set<(c: ZoneChange) => void>();
   private shown?: (def: Entity) => boolean;
   private _editorView = false;
@@ -342,6 +400,9 @@ export class ZoneRuntime {
   private waterDirty = true;
   /** Shape unions whose members changed since their edge lines were last trimmed. */
   private unionsDirty = new Set<string>();
+  private railsDirty = false;
+  /** Every fence rail in the zone as one mesh (game view; the editor shows each entity's own). */
+  private rails?: THREE.Mesh;
   /** Editor-only lines: waypoint → next, enemy spawner → its patrol. */
   private patrolLinks?: THREE.LineSegments;
   /** Ids drawn in patrolLinks (a change to one of them redraws it). */
@@ -508,7 +569,22 @@ export class ZoneRuntime {
   set editorView(on: boolean) {
     this._editorView = on;
     for (const { object, hidden } of this.entities.values()) if (!hidden) object.traverse((o) => o.userData.editorOnly && (o.visible = on));
+    this.showRails();
     if (this.patrolLinks) this.patrolLinks.visible = on;
+  }
+
+  /** `invisible` shapes: colliders drawn only in the editor. */
+  /** How `invisible` shapes look in the editor: their edges only, so a tall invisible wall doesn't hide the view. */
+  private invisibleOutline(geo: THREE.BufferGeometry, color: number) {
+    const lines = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), cachedMat(`invisible:${color}`, () => new THREE.LineBasicMaterial({ color, toneMapped: false })));
+    geo.dispose();
+    return lines as unknown as THREE.Mesh;
+  }
+
+  private hideInGame(mesh: THREE.Object3D, invisible: boolean) {
+    if (!invisible) return;
+    mesh.userData.editorOnly = true;
+    mesh.visible = this._editorView;
   }
 
   /** Subscribe to entity changes (editor outliner, etc.). Returns an unsubscribe function. */
@@ -657,6 +733,50 @@ export class ZoneRuntime {
 
   private markUnion(inst: Omit<EntityInstance, 'key'>) {
     if ((inst.def.type === 'box' || inst.def.type === 'cylinder') && inst.def.union) this.unionsDirty.add(inst.def.union);
+    if (inst.object.userData.fenceRail) this.railsDirty = true;
+  }
+
+  /**
+   * Merge every fence rail (hub fences, `fence` boxes) into one mesh: one draw instead of one per fence. Call once per
+   * frame, like refreshUnions; it rebuilds after fences are added, edited, removed or hidden. A fence moved by a
+   * `mover` (setOffset) isn't followed.
+   */
+  refreshRails() {
+    if (!this.railsDirty || !this.ready) return;
+    this.railsDirty = false;
+    const old = this.rails;
+    if (old) {
+      old.removeFromParent();
+      setTimeout(() => old.geometry.dispose(), 250); // a frame in flight may still draw it
+      this.rails = undefined;
+    }
+    this.root.updateMatrixWorld(true);
+    const toRoot = this.root.matrixWorld.clone().invert();
+    const parts: THREE.BufferGeometry[] = [];
+    let material: THREE.Material | undefined;
+    for (const inst of this.entities.values()) {
+      const rail = inst.object.userData.fenceRail as THREE.Mesh | undefined;
+      if (!rail || inst.hidden || inst.disabled) continue;
+      parts.push(rail.geometry.clone().applyMatrix4(toRoot.clone().multiply(rail.matrixWorld)));
+      material = rail.material as THREE.Material;
+    }
+    if (parts.length && material) {
+      this.rails = new THREE.Mesh(mergeGeometries(parts), material);
+      this.rails.name = 'fence-rails';
+      this.rails.raycast = () => {}; // the editor picks each fence's own rail
+      this.root.add(this.rails);
+    }
+    for (const g of parts) g.dispose();
+    this.showRails();
+  }
+
+  private showRails() {
+    const merged = !!this.rails && !this._editorView;
+    if (this.rails) this.rails.visible = merged;
+    for (const inst of this.entities.values()) {
+      const rail = inst.object.userData.fenceRail as THREE.Mesh | undefined;
+      if (rail) rail.visible = !merged;
+    }
   }
 
   /**
@@ -667,7 +787,7 @@ export class ZoneRuntime {
     if (!this.waterDirty || !this.ready) return;
     this.waterDirty = false;
     for (const inst of this.entities.values()) {
-      if (inst.def.type !== 'water') continue;
+      if (inst.def.type !== 'water' || inst.hidden || inst.disabled) continue;
       const fill = fillWater(this.physics, inst.def);
       inst.water = fill;
       const old = inst.object.getObjectByName('surface') as THREE.Mesh | undefined;
@@ -750,6 +870,8 @@ export class ZoneRuntime {
     inst.body = undefined;
     inst.shapes = [];
     inst.rampBoost = undefined;
+    inst.water = undefined;
+    this.waterDirty = true;
     inst[why] = true;
     inst.object.visible = false;
     this.markUnion(inst);
@@ -823,6 +945,7 @@ export class ZoneRuntime {
   }
 
   private destroyInstance(inst: EntityInstance) {
+    if (inst.object instanceof Crusher) this.crushers.delete(inst.object);
     this.markUnion(inst);
     if (inst.body !== undefined) this.physics.destroyBody(inst.body);
     for (const s of inst.shapes) {
@@ -858,8 +981,9 @@ export class ZoneRuntime {
     }
   }
 
-  /** Copy dynamic body transforms to their meshes. Call once per rendered frame. */
-  syncDynamics() {
+  /** Pose scenery on the simulation clock and copy dynamic bodies to their meshes before drawing. */
+  syncDynamics(seconds = 0) {
+    for (const crusher of this.crushers) crusher.pose(seconds);
     if (!this.reader) return;
     const xf = this.reader.read();
     this.dynamicIds.forEach((id, i) => {
@@ -873,6 +997,8 @@ export class ZoneRuntime {
     // Unloading isn't an edit: listeners (editor dirty tracking) must not see the removals
     this.listeners.clear();
     for (const id of [...this.entities.keys()]) this.remove(id);
+    this.rails?.geometry.dispose();
+    this.rails = undefined;
     this.reader?.dispose();
     this.root.removeFromParent();
   }
@@ -945,16 +1071,26 @@ export class ZoneRuntime {
     };
 
     switch (def.type) {
+      case 'crusher': {
+        const crusher = new Crusher(def.width, def.phase);
+        this.crushers.add(crusher);
+        return { def, object: place(crusher), shapes: [] };
+      }
       case 'box': {
         const color = colorNumber(def.color);
         const geo = new THREE.BoxGeometry(...def.size);
         const skate = def.surface === 'skate' && def.glow === 0;
         if (skate) boxFlow(geo, def.size, def.flow === 'reverse');
-        const mesh = def.hologram
+        const shell = def.invisible ? this.invisibleOutline(geo, color) : def.fence ? fenceBox(def)
+          : this.id === 'hub' ? hubShell(def, geo) : undefined;
+        const mesh = shell ?? (def.facade
+          ? facadeMesh(geo, color, def.id, def.glasslessRows)
+          : def.hologram
           ? (setGlow(new THREE.Mesh(geo, sharedHologramSurface()), color, def.glow || 1) as THREE.Mesh)
           : def.glow > 0
           ? (setGlow(new THREE.Mesh(geo, sharedGlowSurface()), color, def.glow) as THREE.Mesh)
-          : this.withEdges(new THREE.Mesh(geo, this.material(color, skate)), color);
+          : this.withEdges(new THREE.Mesh(geo, this.material(color, skate)), color));
+        this.hideInGame(mesh, def.invisible);
         if (!def.solid) return { def, object: place(mesh), shapes: [] };
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addBox(
@@ -965,12 +1101,37 @@ export class ZoneRuntime {
         this.surfaces.set(shape, { entityId: def.id, surface: def.surface });
         return { def, object: place(mesh), body, shapes: [shape] };
       }
+      case 'bowlShell': {
+        const { group, vertices, indices } = buildBowl(def);
+        const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
+        const shape = this.physics.addMesh(body, vertices, indices, { friction: 0.6 });
+        if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: 'default' });
+        return { def, object: place(group), body, shapes: shape >= 0 ? [shape] : [] };
+      }
       case 'cylinder': {
         const color = colorNumber(def.color);
-        const g = cylinderGeometry(def.radius, def.innerRadius, def.height, def.arc, def.segments);
-        const mesh = def.glow > 0
+        const g = cylinderGeometry(def.radius, def.innerRadius, def.height, def.arc, def.segments, def.glass, def.topRadius);
+        const shell = def.invisible ? this.invisibleOutline(g.render, color) : this.id === 'hub' ? hubCylinder(def, g.render) : undefined;
+        const mesh = shell ?? (def.glass
+          ? this.withEdges(new THREE.Mesh(g.render, sharedGlassSurface({ texture: 'clear' })), color)
+          : def.glow > 0
           ? (setGlow(new THREE.Mesh(g.render, sharedGlowSurface()), color, def.glow) as THREE.Mesh)
-          : this.withEdges(new THREE.Mesh(g.render, this.material(color)), color);
+          : this.withEdges(new THREE.Mesh(g.render, this.material(color)), color));
+        this.hideInGame(mesh, def.invisible);
+        if (!def.solid) return { def, object: place(mesh), shapes: [] };
+        const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
+        const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0.6 });
+        if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: 'default' });
+        return { def, object: place(mesh), body, shapes: shape >= 0 ? [shape] : [] };
+      }
+      case 'prism': {
+        const color = colorNumber(def.color);
+        const g = prismGeometry(def.points, def.topPoints, def.height);
+        const shell = def.invisible ? this.invisibleOutline(g.render, color) : this.id === 'hub' ? hubCylinder(def, g.render) : undefined;
+        const mesh = shell ?? (def.glow > 0
+          ? (setGlow(new THREE.Mesh(g.render, sharedGlowSurface()), color, def.glow) as THREE.Mesh)
+          : this.withEdges(new THREE.Mesh(g.render, this.material(color)), color));
+        this.hideInGame(mesh, def.invisible);
         if (!def.solid) return { def, object: place(mesh), shapes: [] };
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0.6 });
@@ -1315,6 +1476,22 @@ export class ZoneRuntime {
         group.add(volume);
         group.userData.editorOnly = true;
         group.visible = this._editorView;
+        return { def, object: place(group), shapes: [] };
+      }
+      case 'fogVolume': {
+        // Raymarched glowing cloud (render/fogVolume.ts) in a box drawn by its back faces; no collider. Not pickable
+        // by its volume (it would swallow clicks on what's inside it): the editor-only outline selects it.
+        const box = new THREE.BoxGeometry(...def.size);
+        const group = new THREE.Group();
+        const fog = setFogVolume(new THREE.Mesh(box, sharedFogVolumeMaterial()), def) as THREE.Mesh;
+        fog.raycast = () => {};
+        fog.frustumCulled = true;
+        group.add(fog);
+        const color = colorNumber(def.color);
+        const outline = new THREE.LineSegments(new THREE.EdgesGeometry(box), cachedMat(`fogLine:${color}`, () => new THREE.LineBasicMaterial({ color, toneMapped: false })));
+        outline.userData.editorOnly = true;
+        outline.visible = this._editorView;
+        group.add(outline);
         return { def, object: place(group), shapes: [] };
       }
       case 'dialogueTrigger': {

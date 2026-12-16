@@ -11,6 +11,12 @@ export interface InspectorCallbacks {
   rename(from: string, to: string): void;
   /** Start picking a world point in the viewport for a Vec3 field. */
   pick(id: string, key: string): void;
+  /** Id of the zone being edited (portal targets in it are bare ids). */
+  zone?: string;
+  /** Every portal in the game (any zone, loaded or not), for the portal `target` dropdown. */
+  portals?(): PortalOption[];
+  /** Link portal `id` (in the edited zone) to `key` ("zone/id"), both ways; null unlinks. Throw to show an error. */
+  linkPortal?(id: string, key: string | null): void;
   /** Ids of the surf ramps in the edited zone (ramp boost `ramp` dropdown). */
   ramps?(): string[];
   /** Profile of a surf ramp in the edited zone (undefined if there's none by that id). */
@@ -21,6 +27,14 @@ export interface InspectorCallbacks {
   previewMover?(id: string, t: number): void;
 }
 
+export interface PortalOption {
+  /** "zone/id". */
+  key: string;
+  zone: string;
+  id: string;
+  /** "zone/id" it links to now ('' = none). */
+  target: string;
+}
 
 const LABELS: Record<string, string> = {
   when: 'when (flags)',
@@ -69,6 +83,8 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
   for (const [key, prop] of Object.entries(schema.properties ?? {})) {
     if (key === 'type' || (key === 'skinColor' && def.type === 'enemy' && !supportsEnemySkin(def.enemy))) continue;
     if ((key === 'texture' || key === 'drift') && def.type === 'surfRamp' && def.shader !== 'glass') continue; // glass only
+    if (key === 'neonTexture' && def.type === 'surfRamp' && def.shader !== 'neon') continue; // neon only
+    if (key === 'glow' && def.type === 'cylinder' && def.glass) continue;
     if (UNUSED[def.type]?.includes(key)) continue;
     if (key === 'faces' && def.type === 'rampBoost' && cb.rampProfile?.(def.ramp) !== 'surf') continue; // two-sided ramps only
     const stringList = prop.type === 'array' && prop.items?.type === 'string';
@@ -79,11 +95,12 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
     const field = div('ed-field', '');
     row.append(field);
 
-    if (key === 'ramp' && def.type === 'rampBoost' && cb.ramps) {
+    if (key === 'target' && def.type === 'portal' && cb.portals && cb.linkPortal) {
+      field.append(portalSelect(def.id, String(value ?? ''), cb, commit));
+    } else if (key === 'ramp' && def.type === 'rampBoost' && cb.ramps) {
       const sel = document.createElement('select');
       const ids = cb.ramps();
       if (!ids.includes(def.ramp)) sel.append(new Option(`${def.ramp} (missing)`, def.ramp, false, true));
-    if (key === 'neonTexture' && def.type === 'surfRamp' && def.shader !== 'neon') continue; // neon only
       for (const id of ids) sel.append(new Option(id, id, false, id === def.ramp));
       sel.title = 'The surf ramp it lies on (start and end stay at the same distances along it)';
       sel.onchange = () => commit(() => cb.patch(def.id, { ramp: sel.value }));
@@ -172,6 +189,32 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
   styleButtons(el, def, schema, cb, commit);
   if (def.type === 'rampBoost') el.append(div('ed-hint ok', 'Drag the sphere (start), cone (end) or cube (slide) on the ramp in the viewport.'));
   if (def.type === 'mover') moverPath(el, def, cb, commit);
+  if (def.type === 'bowlShell') {
+    const [baseRadius, foot] = def.profile[0];
+    const height = def.profile[def.profile.length - 1][1] - foot;
+    const dimension = (label: string, value: number, patch: (ratio: number) => Record<string, unknown>) => {
+      const row = div('ed-row', '');
+      const field = div('ed-field', '');
+      const input = numberInput(value, { exclusiveMinimum: 0 });
+      input.setAttribute('aria-label', label);
+      input.onchange = () => commit(() => {
+        const next = input.valueAsNumber;
+        if (!Number.isFinite(next) || next <= 0) throw new Error(`${label} must be greater than zero`);
+        cb.patch(def.id, patch(next / value));
+      });
+      field.append(input);
+      row.append(div('ed-label', label), field);
+      el.append(row);
+    };
+    dimension('base radius (m)', baseRadius, (ratio) => ({
+      profile: def.profile.map(([radius, y]) => [radius * ratio, y]),
+    }));
+    dimension('height (m)', height, (ratio) => ({
+      profile: def.profile.map(([radius, y]) => [radius, foot + (y - foot) * ratio]),
+      jagged: def.jagged * ratio,
+      liquidLevel: def.liquidLevel === undefined ? undefined : foot + (def.liquidLevel - foot) * ratio,
+    }));
+  }
 
   // Derived hints
   if (def.type === 'surfRamp' && (def.profile === 'surf' || def.profile === 'oneSided')) {
@@ -186,6 +229,38 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
     );
   }
   el.append(err);
+}
+
+/**
+ * Portal `target`: pick any portal in the game, grouped by zone. Picking links both ends (the old partners of
+ * either end are unlinked); "(none)" unlinks.
+ */
+function portalSelect(id: string, value: string, cb: InspectorCallbacks, commit: (fn: () => void) => void) {
+  const all = cb.portals!();
+  const here = cb.zone ?? '';
+  const full = value ? (value.includes('/') ? value : `${here}/${value}`) : '';
+  const sel = document.createElement('select');
+  sel.append(new Option('(none)', '', false, !full));
+  const byZone = new Map<string, PortalOption[]>();
+  for (const p of all) {
+    if (p.zone === here && p.id === id) continue; // not itself
+    (byZone.get(p.zone) ?? byZone.set(p.zone, []).get(p.zone)!).push(p);
+  }
+  // This zone first, then the rest by name
+  const zones = [...byZone.keys()].sort((a, b) => (a === here ? -1 : b === here ? 1 : a.localeCompare(b)));
+  for (const zone of zones) {
+    const group = document.createElement('optgroup');
+    group.label = zone === here ? `${zone} (this zone)` : zone;
+    for (const p of byZone.get(zone)!) {
+      const busy = p.target && p.target !== `${here}/${id}` ? `  (linked to ${p.target})` : '';
+      group.append(new Option(p.id + busy, p.key, false, p.key === full));
+    }
+    sel.append(group);
+  }
+  if (full && !all.some((p) => p.key === full)) sel.append(new Option(`${full} (missing)`, full, false, true));
+  sel.title = 'Links both ends: the chosen portal is set to target this one (its old partner, and this one\'s, are unlinked)';
+  sel.onchange = () => commit(() => cb.linkPortal!(id, sel.value || null));
+  return sel;
 }
 
 /**

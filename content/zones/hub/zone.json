@@ -16,9 +16,9 @@
       "id": "wall-se",
       "group": "shell",
       "type": "box",
-      "position": [570.15, 74.5, 58.6],
+      "position": [569.371, 74.5, 59.05],
       "rotation": [0, -60, 0],
-      "size": [163.61, 151, 2],
+      "size": [163.61, 151, 0.2],
       "color": "#2a6a9a",
       "union": "shell"
     },
@@ -26,9 +26,9 @@
       "id": "wall-n",
       "group": "shell",
       "type": "box",
-      "position": [500, 74.5, 180.1],
+      "position": [500, 74.5, 179.2],
       "rotation": [0, -180, 0],
-      "size": [163.61, 151, 2],
+      "size": [163.61, 151, 0.2],
       "color": "#2a6a9a",
       "union": "shell"
     },
@@ -36,74 +36,403 @@
       "id": "wall-sw",
       "group": "shell",
       "type": "box",
-      "position": [429.85, 74.5, 58.6],
+      "position": [430.629, 74.5, 59.05],
       "rotation": [0, 60, 0],
-      "size": [163.61, 151, 2],
+      "size": [163.61, 151, 0.2],
       "color": "#2a6a9a",
       "union": "shell"
     },
     {
       "id": "door-s-l",
+      "name": "Invisible wall",
       "group": "door-s",
       "type": "box",
-      "position": [482.55, 74.5, -11.9],
-      "size": [24.89, 151, 2],
+      "position": [473.344, 75.2, -15.711],
+      "rotation": [0, 60.001, 0],
+      "size": [9.84, 149.6, 0.2],
       "color": "#2a6a9a",
+      "invisible": true,
       "union": "shell"
+    },
+    {
+      "id": "door-s-l-fence",
+      "group": "door-s",
+      "type": "box",
+      "position": [470.794, 2.4, -13.093],
+      "rotation": [0, 60.01, 0],
+      "size": [2.755, 4, 2],
+      "color": "#2a6a9a",
+      "solid": false,
+      "fence": true
+    },
+    {
+      "id": "door-s-l-step-3-fence",
+      "group": "door-s",
+      "type": "box",
+      "position": [472.073, 2.8, -15.308],
+      "rotation": [0, 59.993, 0],
+      "size": [2.362, 4, 2],
+      "color": "#2a6a9a",
+      "solid": false,
+      "fence": true
+    },
+    {
+      "id": "door-s-l-step-2-fence",
+      "group": "door-s",
+      "type": "box",
+      "position": [473.254, 3.2, -17.353],
+      "rotation": [0, 59.993, 0],
+      "size": [2.362, 4, 2],
+      "color": "#2a6a9a",
+      "solid": false,
+      "fence": true
+    },
+    {
+      "id": "door-s-l-step-1-fence",
+      "group": "door-s",
+      "type": "box",
+      "position": [474.435, 3.6, -19.399],
+      "rotation": [0, 60.005, 0],
+      "size": [2.362, 4, 2],
+      "color": "#2a6a9a",
+      "solid": false,
+      "fence": true
+    },
+    {
+      "id": "door-s-l-back",
+      "name": "Invisible wall",
+      "group": "door-s",
+      "type": "box",
+      "position": [484.653, 76, -21.037],
+      "rotation": [0, 9.009, 0],
+      "size": [19.212, 148, 0.2],
+      "color": "#2a6a9a",
+      "invisible": true,
+      "union": "shell"
+    },
+    {
+      "id": "door-s-l-back-fence",
+      "group": "door-s",
+      "type": "box",
+      "position": [484.512, 4, -21.926],
+      "rotation": [0, 9.009, 0],
+      "size": [19.212, 4, 2],
+      "color": "#2a6a9a",
+      "solid": false,
+      "fence": true
     },
     {
       "id": "door-s-r",
+      "name": "Invisible wall",
       "group": "door-s",
       "type": "box",
-      "position": [517.45, 74.5, -11.9],
-      "size": [24.89, 151, 2],
+      "position": [526.657, 75.2, -15.711],
+      "rotation": [0, -60.001, 0],
+      "size": [9.84, 149.6, 0.2],
       "color": "#2a6a9a",
+      "invisible": true,
       "union": "shell"
+    },
+    {
+      "id": "door-s-r-fence",
+      "group": "door-s",
+      "type": "box",
+      "position": [529.207, 2.4, -13.093],
+      "rotation": [0, 299.99, 0],
+      "size": [2.755, 4, 2],
+      "color": "#2a6a9a",
+      "solid": false,
+      "fence": true
+    },
+    {
+      "id": "door-s-r-step-3-fence",
+      "group": "door-s",
+      "type": "box",
+      "position": [527.928, 2.8, -15.308],
+      "rotation": [0, 300.007, 0],
+      "size": [2.362, 4, 2],
+      "color": "#2a6a9a",
+      "solid": false,
+      "fence": true
+    },
+    {
+      "id": "door-s-r-step-2-fence",
+      "group": "door-s",
+      "type": "box",
+      "position": [526.747, 3.2, -17.353],
+      "rotation": [0, 300.007, 0],
+      "size": [2.362, 4, 2],
+      "color": "#2a6a9a",
+      "solid": false,
+      "fence": true
+    },
+    {
+      "id": "door-s-r-step-1-fence",
+      "group": "door-s",
+      "type": "box",
+      "position": [525.566, 3.6, -19.399],
+      "rotation": [0, 299.995, 0],
+      "size": [2.362, 4, 2],
+      "color": "#2a6a9a",
+      "solid": false,
+      "fence": true
+    },
+    {
+      "id": "door-s-r-back",
+      "name": "Invisible wall",
+      "group": "door-s",
+      "type": "box",
+      "position": [515.347, 76, -21.037],
+      "rotation": [0, 350.991, 0],
+      "size": [19.212, 148, 0.2],
+      "color": "#2a6a9a",
+      "invisible": true,
+      "union": "shell"
+    },
+    {
+      "id": "door-s-r-back-fence",
+      "group": "door-s",
+      "type": "box",
+      "position": [515.488, 4, -21.926],
+      "rotation": [0, 350.991, 0],
+      "size": [19.212, 4, 2],
+      "color": "#2a6a9a",
+      "solid": false,
+      "fence": true
     },
     {
       "id": "door-s-top",
+      "name": "Invisible wall",
       "group": "door-s",
       "type": "box",
-      "position": [500, 81, -11.9],
-      "size": [10, 138, 2],
+      "position": [500, 80.4, -22.53],
+      "size": [12, 139.2, 0.2],
       "color": "#2a6a9a",
+      "invisible": true,
       "union": "shell"
     },
     {
-      "id": "door-s-sill",
-      "group": "door-s",
-      "type": "box",
-      "position": [500, 1.5, -11.9],
-      "size": [10, 5, 2],
+      "id": "gate-s-platform",
+      "group": "gate-s",
+      "type": "prism",
+      "position": [500, 1, -11.9],
+      "points": [
+        [-24.975, -8.522],
+        [-8.409, 5.63],
+        [8.409, 5.63],
+        [24.975, -8.522],
+        [9.5, -22.6],
+        [-9.5, -22.6]
+      ],
+      "height": 2,
       "color": "#2a6a9a",
-      "union": "shell"
+      "solid": false
     },
     {
-      "id": "door-s-glow-l",
-      "group": "door-s",
+      "id": "gate-s-step-1",
+      "group": "gate-s-stairs",
+      "type": "prism",
+      "position": [500, 0.8, -11.9],
+      "points": [
+        [-26.156, -6.476],
+        [-8.932, 8.238],
+        [8.932, 8.238],
+        [26.156, -6.476],
+        [24.975, -8.522],
+        [-24.975, -8.522]
+      ],
+      "height": 1.6,
+      "color": "#2a6a9a",
+      "solid": false
+    },
+    {
+      "id": "gate-s-step-2",
+      "group": "gate-s-stairs",
+      "type": "prism",
+      "position": [500, 0.6, -11.9],
+      "points": [
+        [-27.337, -4.431],
+        [-9.454, 10.845],
+        [9.455, 10.845],
+        [27.337, -4.431],
+        [24.975, -8.522],
+        [-24.975, -8.522]
+      ],
+      "height": 1.2,
+      "color": "#2a6a9a",
+      "solid": false
+    },
+    {
+      "id": "gate-s-step-3",
+      "group": "gate-s-stairs",
+      "type": "prism",
+      "position": [500, 0.4, -11.9],
+      "points": [
+        [-28.518, -2.386],
+        [-9.977, 13.453],
+        [9.977, 13.453],
+        [28.518, -2.386],
+        [24.975, -8.522],
+        [-24.975, -8.522]
+      ],
+      "height": 0.8,
+      "color": "#2a6a9a",
+      "solid": false
+    },
+    {
+      "id": "gate-s-step-4",
+      "group": "gate-s-stairs",
+      "type": "prism",
+      "position": [500, 0.2, -11.9],
+      "points": [
+        [-29.698, -0.34],
+        [-10.5, 16.06],
+        [10.5, 16.06],
+        [29.698, -0.34],
+        [24.975, -8.522],
+        [-24.975, -8.522]
+      ],
+      "height": 0.4,
+      "color": "#2a6a9a",
+      "solid": false
+    },
+    {
+      "id": "gate-s-walk",
+      "name": "Stairs walk surface (invisible)",
+      "group": "gate-s-stairs",
+      "type": "prism",
+      "position": [500, 1, -11.9],
+      "points": [
+        [-30.289, 0.682],
+        [-10.761, 17.364],
+        [10.761, 17.364],
+        [30.289, 0.682],
+        [9.5, -22.6],
+        [-9.5, -22.6]
+      ],
+      "topPoints": [
+        [-24.385, -9.544],
+        [-8.148, 4.326],
+        [8.148, 4.326],
+        [24.385, -9.544],
+        [9.5, -22.6],
+        [-9.5, -22.6]
+      ],
+      "height": 2,
+      "color": "#2a6a9a",
+      "invisible": true
+    },
+    {
+      "id": "gate-s-rim-l",
+      "group": "gate-s",
       "type": "box",
-      "position": [494.7, 8, -10.75],
-      "size": [0.4, 8, 0.2],
+      "position": [483.289, 1.8, -13.323],
+      "rotation": [0, -40.507, 0],
+      "size": [21.788, 0.12, 0.08],
+      "color": "#20e0ff",
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "gate-s-rim-f",
+      "group": "gate-s",
+      "type": "box",
+      "position": [500, 1.8, -6.24],
+      "size": [16.818, 0.12, 0.08],
+      "color": "#20e0ff",
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "gate-s-rim-r",
+      "group": "gate-s",
+      "type": "box",
+      "position": [516.711, 1.8, -13.323],
+      "rotation": [0, 40.507, 0],
+      "size": [21.788, 0.12, 0.08],
+      "color": "#20e0ff",
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "gate-s-support",
+      "group": "gate-s",
+      "type": "cylinder",
+      "position": [500, -6, -28.015],
+      "rotation": [0, 90, 0],
+      "radius": 6,
+      "height": 12,
+      "topRadius": 12,
+      "segments": 6,
+      "color": "#2a6a9a",
+      "solid": false
+    },
+    {
+      "id": "gate-s-body",
+      "group": "gate-s",
+      "type": "box",
+      "position": [500, 6, -27.015],
+      "size": [12, 8, 11.17],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "gate-s-roof",
+      "group": "gate-s",
+      "type": "box",
+      "position": [500, 10.4, -27.515],
+      "size": [10.5, 0.8, 8.17],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "gate-s-frame-l",
+      "group": "gate-s",
+      "type": "box",
+      "position": [493.8, 6.5, -20.43],
+      "size": [1.6, 9, 2],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "gate-s-frame-r",
+      "group": "gate-s",
+      "type": "box",
+      "position": [506.2, 6.5, -20.43],
+      "size": [1.6, 9, 2],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "gate-s-frame-top",
+      "group": "gate-s",
+      "type": "box",
+      "position": [500, 9.5, -20.43],
+      "size": [10.8, 3, 2],
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "gate-s-glow-l",
+      "group": "gate-s",
+      "type": "box",
+      "position": [494.4, 5.2, -19.38],
+      "size": [0.3, 6.4, 0.1],
       "color": "#ff8c1a",
       "glow": 4,
       "solid": false
     },
     {
-      "id": "door-s-glow-r",
-      "group": "door-s",
+      "id": "gate-s-glow-r",
+      "group": "gate-s",
       "type": "box",
-      "position": [505.3, 8, -10.75],
-      "size": [0.4, 8, 0.2],
+      "position": [505.6, 5.2, -19.38],
+      "size": [0.3, 6.4, 0.1],
       "color": "#ff8c1a",
       "glow": 4,
       "solid": false
     },
     {
-      "id": "door-s-glow-top",
-      "group": "door-s",
+      "id": "gate-s-glow-top",
+      "group": "gate-s",
       "type": "box",
-      "position": [500, 12.3, -10.75],
-      "size": [11, 0.4, 0.2],
+      "position": [500, 8.2, -19.38],
+      "size": [11.5, 0.3, 0.1],
       "color": "#ff8c1a",
       "glow": 4,
       "solid": false
@@ -112,9 +441,9 @@
       "id": "door-ne-l",
       "group": "door-ne",
       "type": "box",
-      "position": [604.85, 74.5, 139.49],
+      "position": [604.071, 74.5, 139.04],
       "rotation": [0, -120, 0],
-      "size": [24.89, 151, 2],
+      "size": [24.89, 151, 0.2],
       "color": "#2a6a9a",
       "union": "shell"
     },
@@ -122,9 +451,9 @@
       "id": "door-ne-r",
       "group": "door-ne",
       "type": "box",
-      "position": [587.41, 74.5, 169.71],
+      "position": [586.631, 74.5, 169.26],
       "rotation": [0, -120, 0],
-      "size": [24.89, 151, 2],
+      "size": [24.89, 151, 0.2],
       "color": "#2a6a9a",
       "union": "shell"
     },
@@ -132,9 +461,9 @@
       "id": "door-ne-top",
       "group": "door-ne",
       "type": "box",
-      "position": [596.13, 79, 154.6],
+      "position": [595.351, 79, 154.15],
       "rotation": [0, -120, 0],
-      "size": [10, 142, 2],
+      "size": [10, 142, 0.2],
       "color": "#2a6a9a",
       "union": "shell"
     },
@@ -231,9 +560,9 @@
       "id": "door-nw-l",
       "group": "door-nw",
       "type": "box",
-      "position": [412.59, 74.5, 169.71],
+      "position": [413.369, 74.5, 169.26],
       "rotation": [0, 120, 0],
-      "size": [24.89, 151, 2],
+      "size": [24.89, 151, 0.2],
       "color": "#2a6a9a",
       "union": "shell"
     },
@@ -241,9 +570,9 @@
       "id": "door-nw-r",
       "group": "door-nw",
       "type": "box",
-      "position": [395.15, 74.5, 139.49],
+      "position": [395.929, 74.5, 139.04],
       "rotation": [0, 120, 0],
-      "size": [24.89, 151, 2],
+      "size": [24.89, 151, 0.2],
       "color": "#2a6a9a",
       "union": "shell"
     },
@@ -251,9 +580,9 @@
       "id": "door-nw-top",
       "group": "door-nw",
       "type": "box",
-      "position": [403.87, 79, 154.6],
+      "position": [404.649, 79, 154.15],
       "rotation": [0, 120, 0],
-      "size": [10, 142, 2],
+      "size": [10, 142, 0.2],
       "color": "#2a6a9a",
       "union": "shell"
     },
@@ -480,23 +809,6 @@
       "type": "box",
       "position": [500, 150.5, 168.27],
       "size": [193.6, 1, 25.67],
-      "color": "#2a6a9a"
-    },
-    {
-      "id": "entry-landing",
-      "group": "entry",
-      "type": "box",
-      "position": [500, 3.5, -6.9],
-      "size": [10, 1, 8],
-      "color": "#2a6a9a"
-    },
-    {
-      "id": "entry-ramp",
-      "group": "entry",
-      "type": "box",
-      "position": [500, 1.52, 3.96],
-      "rotation": [15.95, 0, 0],
-      "size": [10, 1, 14.56],
       "color": "#2a6a9a"
     },
     {
@@ -1217,15 +1529,6 @@
       "color": "#3a90c0"
     },
     {
-      "id": "cover-24",
-      "group": "cover",
-      "type": "box",
-      "position": [502.27, 0.75, 0.78],
-      "rotation": [0, 45, 0],
-      "size": [3, 1.5, 3],
-      "color": "#3a90c0"
-    },
-    {
       "id": "cover-25",
       "group": "cover",
       "type": "box",
@@ -1468,10 +1771,11 @@
     },
     {
       "id": "hub-canyon",
+      "name": "Synth Sun gate",
       "type": "portal",
-      "position": [500, 8, -11.06],
-      "size": [10, 8],
-      "target": "synth-sun/hub"
+      "position": [500, 5, -20.43],
+      "size": [10.8, 6],
+      "target": "synth-sun-hall/entry"
     }
   ]
 }

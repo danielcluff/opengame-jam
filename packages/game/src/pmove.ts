@@ -155,6 +155,8 @@ export class Player {
   prevPosition: Vec3 = { ...this.position };
   crouched = false;
   sliding = false;
+  /** A target jump pad can hold the launch heading until landing or a teleport. */
+  guidedJump = false;
   /** Coyote time left (s): set while on the ground, runs out in the air, 0 after a jump. */
   private coyote = 0;
   /** Where the mover rests relative to a flat face it stands on (m, feet - face); ledges hold this same height. */
@@ -208,6 +210,7 @@ export class Player {
     this.prevPosition = { ...p };
     this.velocity = { ...v };
     this.sliding = false;
+    this.guidedJump = false;
     this.coyote = 0;
     this.lastSurfaceNormal = null;
   }
@@ -239,11 +242,20 @@ export class Player {
     const surface = this.waterLevel?.(this.position) ?? null;
     this.waterDepth = surface === null ? 0 : Math.max(0, surface - this.position.y);
     if (this.waterDepth >= t.swimDepth) {
+      this.guidedJump = false;
       this.swimMove(input, dt);
       return;
     }
     this.categorize();
     this.coyote = this.state === 'ground' ? t.coyoteTime : Math.max(0, this.coyote - dt);
+    if (this.guidedJump && this.state !== 'air') {
+      this.guidedJump = false;
+      if (this.state === 'ground' && this.horizontalSpeed > t.maxSpeed) {
+        const retain = t.maxSpeed / this.horizontalSpeed;
+        v.x *= retain;
+        v.z *= retain;
+      }
+    }
     this.updateCrouch(!!input.crouch);
     this.updateSurfMode(dt);
 
@@ -255,7 +267,7 @@ export class Player {
 
     let jumped = false;
     // Coyote time: just walked off an edge (falling, not launched by a pad or rocket) still counts as the ground
-    const coyote = this.state === 'air' && this.coyote > 0 && v.y <= 0;
+    const coyote = this.state === 'air' && this.coyote > 0 && v.y <= 0 && !this.guidedJump;
     if ((this.state === 'ground' || coyote) && input.jump) {
       this.coyote = 0;
       if (this.sliding) {
@@ -290,9 +302,11 @@ export class Player {
       if (this.sliding && this.horizontalSpeed <= crouchSpeed * 1.05) this.sliding = false;
       if (input.walk && t.walkEdgeGuard && !this.sliding) this.holdEdge(dt);
     } else {
-      const auto = this.forwardSurfWish(input);
-      if (auto) accelerate(v, auto.x, 0, auto.z, Math.min(wishSpeed, auto.cap), wishSpeed, this.airAccelNow, dt);
-      else accelerate(v, wx, 0, wz, Math.min(wishSpeed, t.airWishCap), wishSpeed, this.airAccelNow, dt);
+      if (!this.guidedJump) {
+        const auto = this.forwardSurfWish(input);
+        if (auto) accelerate(v, auto.x, 0, auto.z, Math.min(wishSpeed, auto.cap), wishSpeed, this.airAccelNow, dt);
+        else accelerate(v, wx, 0, wz, Math.min(wishSpeed, t.airWishCap), wishSpeed, this.airAccelNow, dt);
+      }
       v.y -= t.gravity * dt;
     }
 
@@ -301,6 +315,7 @@ export class Player {
     this.position = r.position;
     this.velocity = r.velocity;
     this.touches = r.planes;
+    if (this.guidedJump && r.planes.some((plane) => plane.normal.y < t.walkableNormalY)) this.guidedJump = false;
     // Skate surfaces: curved meshes are flat facets, and the mover clips a little speed at every
     // concave seam. Give small losses back so halfpipes don't bleed speed; big losses (hitting a
     // wall) stay.
@@ -426,6 +441,37 @@ export class Player {
   /** Seconds since the last surf ramp contact (Infinity if never). */
   get timeSinceSurf() {
     return this.sinceSurf;
+  }
+
+  /** Visual contact only. A fast traverse can skip collision ticks on a curved ramp.
+   * Probe towards the last face from the lower sphere, independent of the longer
+   * surf air-control timer. A launch away from the face releases immediately. */
+  get rampContact(): Readonly<Vec3> | null {
+    const n = this.surfNormal;
+    if (!n || this.sinceSurf === Infinity) return null;
+    const riding = this.state === 'surf';
+    if (!riding && (this.state !== 'air' || this.guidedJump || this.sinceSurf > tuning.surfTimeout)) return null;
+    // Even on contact, prefer the triangle face over the capsule's edge normal.
+    // A diagonal between coplanar triangles can momentarily tilt that normal.
+    const centre = { ...this.position, y: this.position.y + this.capsule.c1.y };
+    const d = this.capsule.radius + 0.18;
+    const hit = this.physics.raycast(centre, { x: -n.x * d, y: -n.y * d, z: -n.z * d }, this.mask);
+    if (hit && hit.normal.y > 0.05 && hit.normal.y < tuning.walkableNormalY && dot(n, hit.normal) > 0.7) {
+      return riding || dot(this.velocity, hit.normal) <= 2 ? hit.normal : null;
+    }
+    return riding || (this.sinceSurf < 0.09 && dot(n, this.velocity) <= 2) ? n : null;
+  }
+
+  /** Look one landing pose ahead so the boots can clear the uphill edge before impact. */
+  get approachingRamp() {
+    const v = this.velocity;
+    if (this.state !== 'air' || v.y > 0) return null;
+    const t = 0.18;
+    const hit = this.physics.shapeCast(this.position, this.capsule, {
+      x: v.x * t, y: (v.y - 0.5 * tuning.gravity * t) * t, z: v.z * t,
+    }, this.mask);
+    return hit && hit.normal.y > 0.05 && hit.normal.y < tuning.walkableNormalY &&
+      dot(v, hit.normal) < -0.5 ? hit : null;
   }
 
   /**
