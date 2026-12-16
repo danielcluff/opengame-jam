@@ -21,7 +21,8 @@ const SLOTS = 36;
 const GROW = 0.28;
 /** Seconds the decal spends fading out at the end of its life (never shrinks). */
 const FADE = 2.6;
-const SIZE = 256;
+/** Decal texture resolution: 512 keeps grid lines, cracks and glitch pixels crisp at range. */
+const SIZE = 512;
 const FORWARD = new THREE.Vector3(0, 0, 1);
 const WHITE = new THREE.Color(1, 1, 1);
 const TAU = Math.PI * 2;
@@ -236,17 +237,17 @@ function buildLeakTextures() {
         gg += cg * k;
         gb += cb * k;
       };
-      add(255, 46, 204, grid * 0.55);
-      add(110, 52, 255, grid * 0.18);
-      add(255, 46, 202, crackEdge * 0.62);
-      add(255, 196, 246, crackEdge * crackEdge * 0.16);
-      add(255, 44, 196, veinHalo * 0.34);
-      add(255, 110, 230, veinHalo * veinHalo * 0.14);
-      add(255, 172, 240, veinCore * 0.68);
-      add(255, 228, 252, veinCore * veinCore * 0.22);
-      add(255, 46, 212, rimGlow * 0.36);
-      add(255, 186, 244, rimHot * 0.26);
-      if (pixA > 0) add(pixR, pixG, pixB, pixA * 0.62);
+      add(255, 46, 204, grid * 0.64);
+      add(110, 52, 255, grid * 0.2);
+      add(255, 46, 202, crackEdge * 0.74);
+      add(255, 196, 246, crackEdge * crackEdge * 0.2);
+      add(255, 44, 196, veinHalo * 0.4);
+      add(255, 110, 230, veinHalo * veinHalo * 0.16);
+      add(255, 172, 240, veinCore * 0.84);
+      add(255, 228, 252, veinCore * veinCore * 0.26);
+      add(255, 46, 212, rimGlow * 0.44);
+      add(255, 186, 244, rimHot * 0.3);
+      if (pixA > 0) add(pixR, pixG, pixB, pixA * 0.68);
 
       const i = (py * SIZE + px) * 4;
       mark[i] = Math.round(clamp01(mr / 255) * 255);
@@ -266,6 +267,8 @@ function buildLeakTextures() {
     tex.magFilter = THREE.LinearFilter;
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.generateMipmaps = true;
+    // Ground decals are seen at grazing angles: anisotropic filtering keeps the grid and crack detail sharp at range.
+    tex.anisotropy = 16;
     tex.needsUpdate = true;
     return tex;
   };
@@ -428,7 +431,7 @@ export class LeakFx {
       // Slow breathing + fast digital flicker; fresh patches burn a little hotter
       const pulse = 0.8 + 0.16 * Math.sin(time * 5.2 + d.handle.slot * 1.9) + 0.08 * Math.sin(time * 19 + d.handle.slot * 4.3);
       const fresh = 0.55 + 0.45 * grow + 0.45 * Math.exp(-d.age * 2.2);
-      const hdr = pulse * fresh * 1.55;
+      const hdr = pulse * fresh * 1.8;
       this.tint.setRGB(hdr, hdr, hdr);
       this.glowMesh.setColorAt(d.handle.slot, this.tint);
     }

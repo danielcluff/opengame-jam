@@ -133,6 +133,8 @@ interface Corruption {
 export const LEAK_STREAM = 'memory-leak-stream';
 export const LEAK_SPLAT = 'memory-leak-splat';
 export const LEAK_CORRUPT = 'memory-leak-corrupt';
+/** The decal's outer grid reaches a little past the damaging radius so the whole mark reads clearly at range. */
+const LEAK_DECAL_SCALE = 1.2;
 
 const PICKUP_RESPAWN: Record<PickupDef['item'], number> = {
   health: 35, healthSmall: 35, megaHealth: 35, armorShard: 25, armor: 25, heavyArmor: 25, weapon: 5, ammo: 40,
@@ -1120,7 +1122,7 @@ export class Combat {
       return;
     }
     if (this.patches.length >= w.patch.max) this.leak.remove(this.patches.shift()!.decal);
-    const decal = this.leak.add(point, normal, w.patch.radius, decalLife);
+    const decal = this.leak.add(point, normal, w.patch.radius * LEAK_DECAL_SCALE, decalLife);
     this.patches.push({ pos: point.clone(), life: w.patch.duration, decal });
     if (this.particles) {
       const q = new THREE.Quaternion().setFromUnitVectors(UP, normal);

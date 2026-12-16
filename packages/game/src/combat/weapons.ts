@@ -139,9 +139,9 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   memoryLeak: {
     id: 'memoryLeak', slot: 3, name: 'Memory Leak', blurb: 'Corruption stream. Corrodes enemies and the ground it hits.',
     kind: 'flame', cooldown: 0.05, ammo: { start: 100, max: 300, pickup: 50 }, color: 0xff3ec8,
-    // Twice the old range (was 18 m/s × 0.55 s): fired level from standing height it falls to the ground ~20 m away
-    // (gravity 8.5, speed 36), while a longer life still lets an upward shot reach ~30 m.
-    speed: 36, life: 0.8, gravity: 8.5, radius: [0.25, 1.6], damage: 3,
+    // 75% of the 36 m/s range (27 m/s): fired level from standing height it falls to the ground ~15 m away
+    // (gravity 8.5), and speed × life caps any shot at ~21.6 m.
+    speed: 27, life: 0.8, gravity: 8.5, radius: [0.25, 1.6], damage: 3,
     corrupt: { dps: 24, duration: 3 },
     // Patches linger for 10 s (was 4 s); the decal stays at full size and fades out over its last moments.
     patch: { radius: 1.8, dps: 25, duration: 10, max: 28 },
