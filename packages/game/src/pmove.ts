@@ -187,6 +187,13 @@ export class Player {
   private rampShape = -1;
   /** This surf mode started on a surf ramp (not a steep box edge or wall): see surfEffect. */
   private rampSurf = false;
+  /** Total speed and downward speed just before the last airborne tick (for landings). */
+  private airSpeed = 0;
+  private airFall = 0;
+  /** Pre-impact speed and descent of the last landing from the air, and a counter the avatar watches. */
+  landSpeed = 0;
+  landDescent = 0;
+  landEvents = 0;
   forwardInput = 0;
   sideInput = 0;
 
@@ -229,6 +236,7 @@ export class Player {
     this.position = { ...p };
     this.prevPosition = { ...p };
     this.velocity = { ...v };
+    this.airSpeed = this.airFall = 0;
     this.sliding = false;
     this.guidedJump = false;
     this.coyote = 0;
@@ -333,6 +341,10 @@ export class Player {
     }
 
     const speedBefore = Math.hypot(v.x, v.y, v.z);
+    if (this.state === 'air') {
+      this.airSpeed = speedBefore;
+      this.airFall = Math.max(0, -v.y);
+    }
     const r = this.physics.moveCapsule(this.position, this.capsule, v, dt, this.mask);
     this.position = r.position;
     this.velocity = r.velocity;
@@ -577,10 +589,17 @@ export class Player {
     return { normal: hit.normal, distance: hit.fraction * (depth + lift) - lift };
   }
 
+  private recordLanding() {
+    this.landSpeed = this.airSpeed;
+    this.landDescent = this.airFall;
+    this.landEvents++;
+  }
+
   /** Ground / air / surf, from a short downward capsule cast. */
   private categorize() {
     const t = tuning;
     const wasGrounded = this.state === 'ground';
+    const wasAirborne = this.state === 'air';
     // Contact planes with the capsule nudged down by the probe distance. Walls (normal.y ≈ 0) and
     // ceilings are ignored; the most upward-facing plane decides ground vs surf.
     const probe = { x: this.position.x, y: this.position.y - t.groundProbe, z: this.position.z };
@@ -633,10 +652,14 @@ export class Player {
       this.groundNormal = best;
       // Landing: drop the part of the velocity going into the ground (no speed added). While
       // already grounded, velocity follows the plane (downhill vy is fine and must be kept).
-      if (!wasGrounded) clipInto(this.velocity, best);
+      if (!wasGrounded) {
+        if (wasAirborne) this.recordLanding();
+        clipInto(this.velocity, best);
+      }
     } else {
       this.state = 'surf';
       this.rampShape = contactShape;
+      if (wasAirborne && this.isRamp(contactShape)) this.recordLanding();
       // A ramp starts (or keeps) the surf visuals; other steep contacts only start surf mode without them
       if (this.isRamp(contactShape)) this.rampSurf = true;
       else if (this.surfBlend <= 0) this.rampSurf = false;

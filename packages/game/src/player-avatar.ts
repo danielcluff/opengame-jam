@@ -149,13 +149,15 @@ function playerMaterial(src: THREE.MeshStandardMaterial, intensity: ReturnType<t
     // The white piping shares a texture with the collar. Mask it in bind space.
     const strip = step(positionGeometry.y, 0.2);
     const pulse = sin(positionGeometry.z.mul(42).sub(intensity.clock.mul(13))).mul(0.25).add(1);
-    const glow = vec3(0.48, 0.54, 0.59).add(vec3(1.95, 2, 2.05).mul(pulse).mul(intensity.surf));
+    const glow = vec3(0.48, 0.54, 0.59)
+      .add(vec3(1.95, 2, 2.05).mul(pulse).mul(intensity.surf))
+      .add(vec3(2.4, 2.5, 2.6).mul(intensity.impact));
     material.emissiveNode = (material.emissiveNode as THREE.Node<'vec3'>).add(glow.mul(strip).mul(diffuseColor.rgb));
   }
   return material;
 }
 
-const bootLight = () => ({ surf: uniform(0), clock: uniform(0) });
+const bootLight = () => ({ surf: uniform(0), impact: uniform(0), clock: uniform(0) });
 
 /** A single player, rendered in the mover's frame. +Z is the character's local forward. */
 export class PlayerAvatar {
@@ -195,6 +197,7 @@ export class PlayerAvatar {
   private plunge = 0;
   private airTime = 0;
   private descent = 0;
+  private landEventSeen = -1;
   private slidePhase = 0;
   private slideRecovery = 0;
   private slideHeading = 0;
@@ -559,8 +562,13 @@ export class PlayerAvatar {
     const speed = stopped ? 0 : player.horizontalSpeed;
     const smooth = (from: number, to: number, rate: number) => this.first ? to : damp(from, to, rate, dt);
     const onRamp = this.surf.update(player, dt, stopped, this.glassUnder);
+    if (this.landEventSeen >= 0 && player.landEvents !== this.landEventSeen) {
+      this.surf.impact(player.landSpeed, player.landDescent);
+    }
+    this.landEventSeen = player.landEvents;
     const surfing = this.surf.weight;
     this.light.surf.value = this.surf.glow;
+    this.light.impact.value = this.surf.pulse;
     this.light.clock.value = (this.light.clock.value + dt) % (2 * Math.PI);
     // The controller gets to full speed almost instantly. Let the stride gather
     // over ~0.4 s and shorten over two more steps on release, without input lag.

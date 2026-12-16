@@ -8,6 +8,16 @@ const Q = THREE.Quaternion;
 const up = new V(0, 1, 0);
 const { clamp, damp } = THREE.MathUtils;
 
+// Foot aura ellipse (half extents along the board's local X and Y; matches the plane geometry below).
+const AURA_HALF_ACROSS = 0.115;
+const AURA_HALF_ALONG = 0.215;
+// Hard landing: a brief bright pulse of the boot glow after slamming into the ground.
+const IMPACT_MIN_SPEED = 25;
+const IMPACT_MIN_DESCENT = 12;
+const IMPACT_PULSE_TIME = 0.3;
+const IMPACT_AURA_BOOST = 1.6;
+const IMPACT_WAKE_BOOST = 2.5;
+
 function hoverLight(ring: boolean) {
   const mat = new THREE.MeshBasicNodeMaterial({
     blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -46,7 +56,8 @@ class Leg {
   private readonly ik: TwoBoneIK;
   private readonly wake = hoverLight(false);
   private readonly aura = hoverLight(true);
-  private readonly board = new THREE.Mesh(new THREE.PlaneGeometry(0.23, 0.43, 12, 16), this.aura.mat);
+  private readonly board = new THREE.Mesh(
+    new THREE.PlaneGeometry(AURA_HALF_ACROSS * 2, AURA_HALF_ALONG * 2, 12, 16), this.aura.mat);
   private readonly streak = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.wake.mat);
   // The same glow again, drawn after a glass ramp (see the constructor)
   private readonly wakeOver = hoverLight(false);
@@ -69,7 +80,7 @@ class Leg {
     // A shallow dish keeps the glow visible edge-on, just below the boot piping.
     const p = this.board.geometry.attributes.position;
     for (let i = 0; i < p.count; i++) {
-      const r = Math.hypot(p.getX(i) / 0.115, p.getY(i) / 0.215);
+      const r = Math.hypot(p.getX(i) / AURA_HALF_ACROSS, p.getY(i) / AURA_HALF_ALONG);
       p.setZ(i, -0.036 * Math.min(1, r * r * 1.8));
     }
     this.streak.name = name + ' boot wake';
@@ -102,8 +113,8 @@ class Leg {
       - 0.062 * along - 0.006 * this.side * across + 0.018;
   }
 
-  trail(figure: THREE.Group, flow: THREE.Vector3, speed: number, w: number, overGlass: boolean) {
-    this.place(figure, flow, speed, w);
+  trail(figure: THREE.Group, flow: THREE.Vector3, speed: number, w: number, overGlass: boolean, pulse: number) {
+    this.place(figure, flow, speed, w, pulse);
     this.boardOver.visible = overGlass && this.board.visible;
     this.streakOver.visible = overGlass && this.streak.visible;
     this.boardOver.position.copy(this.board.position);
@@ -115,9 +126,9 @@ class Leg {
     this.wakeOver.strength.value = this.wake.strength.value;
   }
 
-  private place(figure: THREE.Group, flow: THREE.Vector3, speed: number, w: number) {
-    this.board.visible = w > 0.02;
-    this.streak.visible = this.board.visible && speed > 0.2;
+  private place(figure: THREE.Group, flow: THREE.Vector3, speed: number, w: number, pulse: number) {
+    this.board.visible = w > 0.02 || pulse > 0.02;
+    this.streak.visible = w > 0.02 && speed > 0.2;
     if (!this.board.visible) return;
     // Follow the actual blended ankle during a landing, including its yaw.
     const q = figure.getWorldQuaternion(new Q()).invert()
@@ -125,16 +136,21 @@ class Leg {
     const ankle = figure.worldToLocal(this.foot.getWorldPosition(new V()));
     this.board.position.copy(ankle).add(new V(0.006 * this.side, -0.062, 0.062).applyQuaternion(q));
     this.board.quaternion.copy(q).multiply(new Q().setFromAxisAngle(new V(1, 0, 0), -Math.PI / 2));
-    this.aura.strength.value = w * w;
+    this.aura.strength.value = w * w + pulse * IMPACT_AURA_BOOST;
     if (!this.streak.visible) return;
     const across = new V().crossVectors(flow, up).normalize();
-    const width = 0.15 + 0.165 * Math.abs(across.dot(this.toe));
+    // Project the foot aura ellipse onto the trail's cross direction: the trail spans the outermost edge of the
+    // aura whatever way the foot points relative to movement.
+    const boardX = new V(1, 0, 0).applyQuaternion(this.board.quaternion);
+    const boardY = new V(0, 1, 0).applyQuaternion(this.board.quaternion);
+    const halfWidth = Math.hypot(AURA_HALF_ACROSS * boardX.dot(across), AURA_HALF_ALONG * boardY.dot(across));
+    const width = halfWidth * 2;
     const length = clamp(0.22 + speed * 0.049, 0.24, 1.45);
     this.streak.position.copy(this.board.position).addScaledVector(flow, 0.06 - length / 2);
     this.streak.position.y -= 0.016;
     this.streak.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, flow, new V().crossVectors(across, flow)));
     this.streak.scale.set(width, length, 1);
-    this.wake.strength.value = w * w * clamp(speed / 3, 0, 1);
+    this.wake.strength.value = w * w * clamp(speed / 3, 0, 1) * (1 + pulse * IMPACT_WAKE_BOOST);
   }
 }
 
@@ -144,6 +160,8 @@ export class SurfPose {
   readonly legs: Leg[];
   weight = 0;
   glow = 0;
+  /** Brief bright foot-aura flash after a hard landing (1 at impact, fades to 0). */
+  pulse = 0;
   /** Touching a glass surf ramp (held briefly: contacts flicker): the glow also draws over it. */
   private overGlass = false;
   private glassHold = 0;
@@ -152,7 +170,13 @@ export class SurfPose {
     this.legs = [new Leg(figure, 1), new Leg(figure, -1)];
   }
 
+  /** Hard landing (fast enough and falling): flash the foot aura and boot glow. */
+  impact(speed: number, descent: number) {
+    if (speed >= IMPACT_MIN_SPEED && descent >= IMPACT_MIN_DESCENT) this.pulse = 1;
+  }
+
   update(player: Player, dt: number, stopped: boolean, glassUnder: (shape: number) => boolean = () => false) {
+    this.pulse = Math.max(0, this.pulse - dt / IMPACT_PULSE_TIME);
     const contact = stopped ? null : player.rampContact;
     this.glassHold = contact && glassUnder(player.surfShape) ? 0.15 : Math.max(0, this.glassHold - dt);
     this.overGlass = !stopped && this.glassHold > 0;
@@ -200,7 +224,7 @@ export class SurfPose {
 
   /** The boots' glow ring and wake, after the legs are posed: on whenever the light is, in the surf stance or not. */
   trails() {
-    if (this.glow < 0.02) {
+    if (this.glow < 0.02 && this.pulse < 0.02) {
       for (const leg of this.legs) leg.clearTrail();
       return;
     }
@@ -208,6 +232,6 @@ export class SurfPose {
     const speed = flow.length();
     if (speed < 0.001) flow.set(0, 0, 1);
     else flow.normalize();
-    for (const leg of this.legs) leg.trail(this.figure, flow, speed, this.glow, this.overGlass);
+    for (const leg of this.legs) leg.trail(this.figure, flow, speed, this.glow, this.overGlass, this.pulse);
   }
 }
