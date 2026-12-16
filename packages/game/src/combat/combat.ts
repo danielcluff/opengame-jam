@@ -22,6 +22,7 @@ import {
   ROCKET_DOWN_AIM,
   START_LOADOUT,
   WEAPON_ORDER,
+  DISABLED_WEAPONS,
   WEAPONS,
   type BeamDef,
   type BfgDef,
@@ -193,7 +194,7 @@ export class Combat {
 
   /** New game: the starting loadout (unarmed), then a fresh life. */
   resetLoadout(weapons: readonly WeaponId[] = []) {
-    this.owned = new Set([...START_LOADOUT, ...weapons.filter((id) => id in WEAPONS)]);
+    this.owned = new Set([...START_LOADOUT, ...weapons.filter((id) => id in WEAPONS && !DISABLED_WEAPONS.has(id))]);
     this.ammo = {};
     this.current = WEAPON_ORDER.find((id) => this.owned.has(id)) ?? this.current;
     this.respawn();
@@ -228,6 +229,7 @@ export class Combat {
   }
 
   giveWeapon(id: WeaponId) {
+    if (DISABLED_WEAPONS.has(id)) return false;
     const isNew = !this.owned.has(id);
     const first = !this.armed;
     this.owned.add(id);
@@ -713,8 +715,17 @@ export class Combat {
       if (target) this.damage(target, w.damage);
       else this.vfx.burst(end, 0.25, w.color, 0.15);
     }
-    for (const [a, b] of path.segs) this.vfx.line(a, b, w.color, w.pierce ? 0.7 : 0.06, w.pierce ? 1 : 0.6);
-    this.sfx.play(w.pierce ? 'heavy' : 'shoot');
+    if (w.pierce) this.railShot(path.segs, w.color);
+    else {
+      for (const [a, b] of path.segs) this.vfx.line(a, b, w.color, 0.06, 0.6);
+      this.sfx.play('shoot');
+    }
+  }
+
+  /** How a railgun shot looks and sounds: the player's Kill Process and the spider's rail, each in its own color. */
+  railShot(segs: [THREE.Vector3, THREE.Vector3][], color: number, at?: THREE.Vector3) {
+    for (const [a, b] of segs) this.vfx.line(a, b, color, 0.7, 1);
+    this.sfx.play('heavy', at);
   }
 
   private launchProjectiles(w: ProjectileDef) {
@@ -1021,7 +1032,7 @@ export class Combat {
       case 'armor': return h.addArmor(50) ? '+50 armor' : null;
       case 'heavyArmor': return h.addArmor(100) ? '+100 armor' : null;
       case 'weapon': {
-        if (!def.weapon) return null;
+        if (!def.weapon || DISABLED_WEAPONS.has(def.weapon)) return null;
         const w = WEAPONS[def.weapon];
         const had = this.owned.has(def.weapon);
         if (had && w.ammo && (this.ammo[def.weapon] ?? 0) >= w.ammo.max) return null;
@@ -1030,7 +1041,7 @@ export class Combat {
         return w.name;
       }
       case 'ammo': {
-        if (!def.weapon || !WEAPONS[def.weapon].ammo) return null;
+        if (!def.weapon || DISABLED_WEAPONS.has(def.weapon) || !WEAPONS[def.weapon].ammo) return null;
         return this.addAmmo(def.weapon, WEAPONS[def.weapon].ammo!.pickup) ? `${WEAPONS[def.weapon].name} ammo` : null;
       }
     }
@@ -1054,7 +1065,7 @@ export class Combat {
         const ready = (this.pickupReady.get(key) ?? 0) <= this.time;
         const item = object.getObjectByName('item');
         if (item) {
-          item.visible = ready;
+          item.visible = ready && !(def.weapon && DISABLED_WEAPONS.has(def.weapon));
           item.rotation.y += dt * 2;
           item.position.y = 0.8 + Math.sin(this.time * 3) * 0.1;
         }

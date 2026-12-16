@@ -80,6 +80,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
   // Enemies (instanced meshes are only drawn with at least one instance) and the boss
   for (const kind of ALL_KINDS) s.enemies.spawn(kind, at, 1); // (rigged ground kinds draw through their own skinned pipeline)
   s.enemies.render(0); // pose the instances and rigs so they are drawn
+  s.enemies.warmTelegraph(at); // spider rail laser and charge orbs
   const removeBoss = s.bosses.warmup(at.clone().addScaledVector(fwd, 30));
 
   // Props (prop surface + edges) via the real spawner

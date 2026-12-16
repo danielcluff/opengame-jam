@@ -301,10 +301,18 @@ async function main() {
   /** Keys that make the character face the camera's way (free look while none is held): move, jump, crouch, walk. */
   const BODY_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'AltLeft', 'AltRight'];
   let scripted: Partial<Input> | null = null;
+  // Alt/Option = walk. While it's held the browser must not act on it or on the keys pressed with it (Alt focuses
+  // the menu bar, Alt+D the address bar, Alt+F opens the menu, Alt+arrows go back), or the game loses focus.
+  // Capture phase, so it holds whatever handles the key later; Cmd combos stay the browser's (dev tools).
+  const blockAlt = (e: KeyboardEvent) => {
+    if (editor?.active || e.metaKey) return;
+    if ((e.target as Element | null)?.closest?.('input, textarea, [contenteditable]')) return;
+    if (e.altKey || e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault();
+  };
+  addEventListener('keydown', blockAlt, true);
+  addEventListener('keyup', blockAlt, true);
   addEventListener('keydown', (e) => {
     if (editor?.active || dialogue.active) return; // conversations own the keyboard (DialogueUI)
-    // Alt/Option = walk. Stop the browser from treating Alt as a menu shortcut (Windows).
-    if (e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault();
     keys.add(e.code);
     if (e.code === 'KeyR') {
       respawn();
@@ -321,7 +329,6 @@ async function main() {
     if (slot) combat.selectSlot(Number(slot[1]));
   });
   addEventListener('keyup', (e) => {
-    if (e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault();
     keys.delete(e.code);
   });
   addEventListener('blur', () => keys.clear());

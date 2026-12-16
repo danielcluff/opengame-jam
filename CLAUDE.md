@@ -98,10 +98,11 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `shatterOn` into 120 shards when its zone loads; the flag throws them out and pulls them into the abyss
   (`bowlShatterTuning`). `__sandbox.fracture.state()`.
 - Speed effects (`packages/game/src/speedfx.ts` + engine `render/speedFx.ts`): ten sense-of-speed effects, each on its
-  own switch, all scaled by one eased amount (`speedFxTuning.minSpeed`..`maxSpeed` horizontal m/s). Screen (one post
+  own switch, all scaled by one eased amount, linear over `speedFxTuning.minSpeed`..`maxSpeed` (0..100 horizontal m/s). Screen (one post
   node, weight uniforms, no variants): lines, blur (zoom toward the heading), chroma, vignette, glow, scan. World/camera:
-  motes (air streaks), ghosts (afterimages), shake, dolly (`rig.dolly`). All off unless chosen in the dev overlay's
-  "speed fx" drawer (/editor while playing; Alt+1..0; `preview` forces the amount), saved in localStorage `ogj-speedfx-v1`;
+  motes (air streaks), ghosts (afterimages), shake, dolly (`rig.dolly`). On by default: vignette, blur (`blurMax` 0.2),
+  dolly (`dollyMax` 0.7 m), motes (a few, only from `moteMinSpeed` 75 m/s); change them in the dev overlay's
+  "speed fx" drawer (/editor while playing; Alt+1..0; `preview` forces the amount), saved in localStorage `ogj-speedfx-v3`;
   MCP `tuning_set { speedFx: { lines: true, strength: 1, force: 1 } }`; `__sandbox.speedFx`.
 - `packages/game`: player movement (`pmove.ts`; the mover is Box3D's capsule, but footing works like a flat-bottomed
   cylinder: `footRing` rays hold you on a ledge's edge; `coyoteTime` 0.15 s to jump after walking off one; holding walk
@@ -110,7 +111,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   move/jump/crouch/walk key held, not aiming (right mouse held) and not attacking, the mouse orbits the camera around the character; pressing one turns
   the body to the camera's facing and it follows while held, `rig.bodyYaw` / `turnBody`, `cameraTuning.bodyTurnRate`;
   the held gun aims along `bodyYaw`/`bodyPitch`, so in free look it keeps pointing where she last faced), combat (`combat/`: Q3-style health/armor,
-  9 weapons in `weapons.ts`, projectiles/splash/knockback, pickups, training dummies, placeholder VFX/HUD/SFX).
+  weapons in `weapons.ts` (Live Wire and Zero Day are off for now: `DISABLED_WEAPONS`), projectiles/splash/knockback, pickups, training dummies, placeholder VFX/HUD/SFX).
   Combat runs in the fixed tick; MCP `play_run_script` accepts `fire` and per-step `weapon`.
   The game starts unarmed (`START_LOADOUT` empty): stowed camera, no melee, and no vitals/weapon HUD (`body.unarmed`)
   until the first weapon pickup (`combat.onWeaponGained`, `armed`). Weapons stay through deaths and are saved
@@ -125,7 +126,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   from the Tripo generations in `art/weapons/generated/`; prints each tip and length; glow map = the texture's texels
   of the gun's accent hue, cutoffs per gun in `GUNS`). Live Wire and Zero Day have no model yet. Concept sheets: `art/weapons/concepts/` (branch `art/weapon-concepts`). The Disintegrator fires fast projectile bolts (`look: 'bolt'`, 120 m/s)
   with particle `trail`/`impact` effects (`amber-bolt-trail`, `amber-bolt-impact`; projectile defs name them).
-  Enemies (`enemies/`): Bit Crawlers and Glitch Drones, kinematic spheres on collision category `ENEMY_CATEGORY`
+  Enemies (`enemies/`): Bit Crawlers, Glitch Drones and Sentinels (they use the player's weapons: crimson = Buffer Overflow,
+  spider = a red Kill Process rail, Walker = Packet Burst; ground gunners in `GUNS`; a spider takes turns with the others: 1 s eye laser, aim locks, 1 s of orbs into the eye,
+  shot at the locked point, `enemies/rail-telegraph.ts`), kinematic spheres on collision category `ENEMY_CATEGORY`
   (player mover/camera use `NO_ENEMIES`). Combat hits anything registered via `combat.addTargets(provider)`.
   Spawner waves start unaware: they patrol (`enemySpawn.patrol` = a `waypoint` id, chained by `next`, or a `patrolVolume`)
   or idle, until one notices the player (`aggro` m + line of sight, or hurt) and alerts its wave. Aware drones hold a point
@@ -204,6 +207,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   selects a range; a viewport click on a grouped entity selects its group first, a second click (into the selected
   group) the entity, Alt-click the entity directly; the group inspector's position (X/Y/Z of its bounds center) moves every member; the gizmo moves them together (Alt/Option-drag drops a copy instead: `gizmo.cloneDrag`; Duplicate /
   ⌘D copies next to the selection), Group (⌘G) puts them in a `group` (⇧⌘G ungroups a selected group).
+  Outliner rows drag (`outliner-drag.ts`): reorder (= the zone file's entity order), into a group by dropping on its header
+  or between its members, out of it by dropping between top-level rows, whole groups by their header; one undo step.
   Color fields have a hex box (paste or copy a hex); Copy style / Paste style (inspector) carry every color field plus
   shader, texture, drift and glow from one entity to another (the fields the target has; one undo step).
   Unsaved zone edits are backed up to localStorage (`drafts.ts`, `ogj-editor-draft-v1:<zone>`) with a hash of the zone
@@ -221,7 +226,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   dialogue trigger, kill plane and teleporter (always a cube): drag a face, the opposite face stays; Alt = both sides. End (or Snap ↓) drops the selection onto
   the surface below. Water (`water` entity, `zone/water.ts`): flood fill from its position at the surface height. Teleporters (`teleporter`,
   logic in `packages/game/src/pads.ts`): a cube (`size` = one edge, so it stays a cube) linked by `target` id; the
-  palette adds a linked pair. Speed and facing carry over relative to the two teleporters' rotations. Geometry/colliders come from `packages/engine/src/zone/curve.ts`.
+  palette adds a linked pair; `oneWay` on the exit = exit only, not drawn in the game. Speed and facing carry over relative to the two teleporters' rotations. Geometry/colliders come from `packages/engine/src/zone/curve.ts`.
 - `apps/sandbox`: dev entry point. `pnpm dev` → http://localhost:5173: `/` = the game as players get it (main menu, then
   the wake chamber; no dev overlay), `/editor` = the world editor (with the stats/controls overlay; opens on load, no menu, starts on movement-test; `/editor/` redirects
   there so relative URLs work; dev only, the editor isn't in builds). `?zone=<id>` = start in that zone, no menu. `window.__sandbox` exposes internals (`world`, `zone` = edited zone).

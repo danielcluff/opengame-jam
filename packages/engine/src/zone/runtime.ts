@@ -670,6 +670,19 @@ export class ZoneRuntime {
     this.emit({ kind: 'update', id });
   }
 
+  /** Put the entities in this order (the order they're listed and saved in). Ids not named keep theirs, at the end. */
+  reorder(ids: string[]) {
+    const rest = new Map(this.entities);
+    this.entities.clear();
+    for (const id of ids) {
+      const inst = rest.get(id);
+      if (!inst) continue;
+      this.entities.set(id, inst);
+      rest.delete(id);
+    }
+    for (const [id, inst] of rest) this.entities.set(id, inst);
+  }
+
   rename(from: string, to: string): Entity {
     const inst = this.entities.get(from);
     if (!inst) throw new Error(`No entity "${from}"`);
@@ -1580,6 +1593,7 @@ export class ZoneRuntime {
         const arrow = [new THREE.Vector3(-s * 0.2, y, -s * 0.05), new THREE.Vector3(0, y, -s * 0.3), new THREE.Vector3(s * 0.2, y, -s * 0.05)];
         group.add(volume, plate, new THREE.Line(new THREE.BufferGeometry().setFromPoints(arrow), lineMat));
         group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, y, s * 0.3), new THREE.Vector3(0, y, -s * 0.3)]), lineMat));
+        this.hideInGame(group, def.oneWay); // a one-way exit shows only in the editor
         return { def, object: place(group), shapes: [] };
       }
       case 'water': {

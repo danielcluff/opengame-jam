@@ -22,6 +22,9 @@ export const css = `
 .ed-item.sel { background: #0b3a48; color: #fff; }
 .ed-item .t { color: #6aa; flex: none; width: 64px; overflow: hidden; text-overflow: ellipsis; }
 .ed-item.ed-child { padding-left: 20px; }
+.ed-item.ed-drop-before { box-shadow: inset 0 2px 0 #0ff; }
+.ed-item.ed-drop-after { box-shadow: inset 0 -2px 0 #0ff; }
+.ed-item.ed-drop-into { background: #0b3a48; outline: 1px solid #0ff; outline-offset: -1px; }
 .ed-item.ed-group { color: #ff9; }
 .ed-item.ed-group .caret { flex: none; width: 14px; color: #0ff; cursor: pointer; text-align: center; }
 .ed-item.ed-group .n { flex: 1; overflow: hidden; text-overflow: ellipsis; }

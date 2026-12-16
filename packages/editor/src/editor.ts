@@ -17,6 +17,7 @@ import { Gizmo } from './gizmo';
 import { ResizeHandles } from './resize';
 import { RampBoostHandles, boostCenter, rampDistanceUnderRay } from './ramp-boost-tool';
 import { SLOPE_LEGEND, SlopeView } from './slope-view';
+import { dragRow, dropChanges, type Dragged, type Drop } from './outliner-drag';
 import { groupBounds, groupMembers, transformDef, uniqueGroupName, uniqueIdAgainst } from './groups';
 import { History, type Change } from './history';
 import { button, renderInspector } from './inspector';
@@ -177,6 +178,8 @@ export class Editor {
   private groupBox = new THREE.Box3Helper(new THREE.Box3(), 0x00ffff);
   private groupDrag: { pivot: THREE.Vector3; members: { id: string; def: Entity; pos: THREE.Vector3; quat: THREE.Quaternion }[] } | null = null;
   private expandedGroups = new Set<string>();
+  /** What an outliner drag is carrying. */
+  private rowDrag: { what: Dragged | null } = { what: null };
   /** Editor-only: entities drawn as an outline only, clicks go through (H, eye in the outliner). */
   private ghosts = new Ghosts();
   private selBox = new THREE.BoxHelper(new THREE.Object3D(), 0x00ffff);
@@ -1970,6 +1973,15 @@ export class Editor {
     outliner.append(filter);
     const list = document.createElement('div');
     list.className = 'ed-list';
+    // Dropped on the empty space under the rows: to the end, out of any group
+    list.ondragover = (e) => this.rowDrag.what && e.preventDefault();
+    list.ondrop = (e) => {
+      const what = this.rowDrag.what;
+      if (!what) return;
+      e.preventDefault();
+      this.rowDrag.what = null;
+      this.dropRows(what, { at: 'end' });
+    };
     outliner.append(list);
     if (this.host.enemies) {
       this.enemyDrawer = createEnemyDrawer(drawer('Enemies', false), this.host.enemies, defaultsChanged);
@@ -2041,6 +2053,18 @@ export class Editor {
     this.persist();
   }
 
+  /** An outliner row was dropped: reorder, and move entities into or out of groups (one undo step). */
+  private dropRows(what: Dragged, drop: Drop) {
+    const defs = [...this.host.zone().entities.values()].map((e) => e.def);
+    const changes = dropChanges(defs, what, drop);
+    if (!changes.length) return;
+    if ('group' in drop && drop.at === 'into') this.expandedGroups.add(drop.group);
+    this.history.apply(changes);
+    this.refreshList();
+    this.refreshInspector();
+    this.persist();
+  }
+
   private refreshList() {
     if (!this.active) return;
     const q = this.ui.filter.value.toLowerCase();
@@ -2070,6 +2094,11 @@ export class Editor {
         this.select(def.id);
         this.focusSelected();
       };
+      // (not while filtering: the hidden rows would make the drop position a guess)
+      if (!q) dragRow(row, this.rowDrag, () => {
+        const sel = this.selectedIds();
+        return { ids: !this.zoneSelected && sel.includes(def.id) ? sel : [def.id] };
+      }, (f) => ({ at: f < 0.5 ? 'before' : 'after', id: def.id }), (w, d) => this.dropRows(w, d));
       order.push(def.id);
       return row;
     };
@@ -2126,6 +2155,12 @@ export class Editor {
         this.selectGroup(name);
         this.focusSelected();
       };
+      if (!q) dragRow(head, this.rowDrag, () => ({ group: name }), (f, what) => {
+        if ('group' in what) return { at: f < 0.5 ? 'before' : 'after', group: name };
+        if (f < 0.25) return { at: 'before', group: name };
+        if (f > 0.75 && !open) return { at: 'after', group: name };
+        return { at: 'into', group: name };
+      }, (w, d) => this.dropRows(w, d));
       frag.append(head);
       if (open) for (const m of shown) frag.append(entityRow(m, true));
       else order.push(...shown.map((m) => m.id)); // collapsed: still part of Shift-click ranges

@@ -363,13 +363,13 @@
       "enemy": "spider"
     },
     {
-      "id": "display-tripod",
-      "name": "Display tripod",
+      "id": "display-walker",
+      "name": "Display Walker",
       "group": "range",
       "type": "enemy",
       "position": [56, 0, 30],
       "rotation": [0, 90, 0],
-      "enemy": "tripod"
+      "enemy": "walker"
     },
     {
       "id": "pickup-health",

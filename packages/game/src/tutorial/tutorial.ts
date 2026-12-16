@@ -96,7 +96,7 @@ export const PROMPTS: Record<string, PromptDef> = {
   },
   weapons: {
     id: 'weapons',
-    keys: '1-8 / Wheel',
+    keys: '1-6 / Wheel',
     label: 'Switch weapons',
     ready: (f) => f.combat.owned.size > 1,
     done: (f) => f.weaponChanged,

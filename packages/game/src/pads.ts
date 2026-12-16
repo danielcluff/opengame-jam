@@ -103,6 +103,7 @@ export class PadSystem {
         continue;
       }
       if (def.type === 'teleporter') {
+        if (def.oneWay) continue; // exit only
         if (!capsuleInBox(player, def.position, eulerQuat(def.rotation).invert(), def.size, def.size, def.size, def.size / 2)) continue;
         now.add(key);
         if (this.touching.has(key) || key === arrived || !def.target) continue; // fires on entering only

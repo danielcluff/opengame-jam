@@ -122,17 +122,17 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     pellets: 1, spread: 0, speed: 28, damage: 100, splashDamage: 100, splashRadius: 3.75, life: 8, size: 0.15, straightDown: true, push: 3,
   },
   liveWire: {
-    id: 'liveWire', slot: 5, name: 'Live Wire', blurb: 'Beam that chains between nearby targets.',
+    id: 'liveWire', slot: 7, name: 'Live Wire', blurb: 'Beam that chains between nearby targets.',
     kind: 'beam', cooldown: 0.05, ammo: { start: 100, max: 200, pickup: 60 }, color: 0x66ccff,
     range: 24, damage: 8, chain: { jumps: 3, range: 6, falloff: 0.6 },
   },
   killProcess: {
-    id: 'killProcess', slot: 6, name: 'Kill Process', blurb: 'Railgun. Pierces everything in line.',
+    id: 'killProcess', slot: 5, name: 'Kill Process', blurb: 'Railgun. Pierces everything in line.',
     kind: 'hitscan', cooldown: 1.5, ammo: { start: 10, max: 50, pickup: 5 }, color: 0x33ff99,
     damage: 100, range: 500, spread: 0, pierce: true, push: 15,
   },
   bufferOverflow: {
-    id: 'bufferOverflow', slot: 7, name: 'Buffer Overflow', blurb: 'Plasma bolts with a little splash.',
+    id: 'bufferOverflow', slot: 6, name: 'Buffer Overflow', blurb: 'Plasma bolts with a little splash.',
     kind: 'projectile', cooldown: 0.1, ammo: { start: 50, max: 200, pickup: 30 }, color: 0x8866ff,
     pellets: 1, spread: 0, speed: 60, damage: 20, splashDamage: 15, splashRadius: 0.8, life: 4, size: 0.12, straightDown: false, push: 0.6,
   },
@@ -144,7 +144,14 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   },
 };
 
-export const WEAPON_ORDER = (Object.values(WEAPONS) as WeaponDef[]).sort((a, b) => a.slot - b.slot).map((w) => w.id);
+/** Not in the game for now: no slot, no HUD entry, can't be picked up or given. Take one out of here to bring it back. */
+export const DISABLED_WEAPONS: ReadonlySet<WeaponId> = new Set<WeaponId>(['liveWire', 'zeroDay']);
+
+export const WEAPON_ORDER = (Object.values(WEAPONS) as WeaponDef[])
+  .filter((w) => !DISABLED_WEAPONS.has(w.id))
+  .sort((a, b) => a.slot - b.slot)
+  .map((w) => w.id);
+
 
 /** What you respawn with. */
 /** A new game starts unarmed: weapons come from pickups (and stay through deaths; saved with the progress). */

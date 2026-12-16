@@ -54,7 +54,7 @@ const UNUSED: Record<string, string[]> = {
 
 /** Per entity type overrides (same key, different meaning). */
 const TYPE_LABELS: Record<string, Record<string, string>> = {
-  teleporter: { size: 'size (cube edge, m)', target: 'target (id or zone/id)', requires: 'requires (zone ids)', requiresCount: 'requires N arenas' },
+  teleporter: { oneWay: 'one way (exit only, hidden in game)', size: 'size (cube edge, m)', target: 'target (id or zone/id)', requires: 'requires (zone ids)', requiresCount: 'requires N arenas' },
   checkpoint: { spawn: 'spawn (checkpointSpawn id)' },
   gate: { requires: 'requires (zone ids)', requiresCount: 'requires N arenas' },
   dialogueTrigger: { requires: 'requires (zone ids)', requiresCount: 'requires N arenas' },

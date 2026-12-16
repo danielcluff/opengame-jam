@@ -485,13 +485,13 @@ export const PickupEntity = v.object({
  * Enemy spawner: when the player comes within `activation` meters, spawns `count` enemies within
  * `radius`. Once the wave is cleared it can trigger again after `respawn` seconds (0 = once).
  */
-/** Enemy kinds: crawler (ground charger), drone (flyer), and the crimson Sentinels: crimson (flyer), spider and tripod (ground). */
-export const EnemyKind = v.picklist(['crawler', 'drone', 'crimson', 'spider', 'tripod']);
+/** Enemy kinds: crawler (ground charger), drone (flyer), and the crimson Sentinels: crimson (flyer), spider and walker (ground). */
+export const EnemyKind = v.picklist(['crawler', 'drone', 'crimson', 'spider', 'walker']);
 export type EnemyKind = v.InferOutput<typeof EnemyKind>;
 
 /** Opt-in capabilities. Future organic kinds have no skin picker by default. */
-export const supportsEnemySkin = (kind: EnemyKind): kind is 'drone' | 'crimson' | 'spider' | 'tripod' =>
-  kind === 'drone' || kind === 'crimson' || kind === 'spider' || kind === 'tripod';
+export const supportsEnemySkin = (kind: EnemyKind): kind is 'drone' | 'crimson' | 'spider' | 'walker' =>
+  kind === 'drone' || kind === 'crimson' || kind === 'spider' || kind === 'walker';
 
 export const SENTINEL_GUNMETAL = 0x483f42;
 const skinRGB = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(0xffffff));
@@ -728,6 +728,8 @@ export const TeleporterEntity = v.object({
   type: v.literal('teleporter'),
   size: v.optional(v.pipe(v.number(), v.minValue(1.5), v.maxValue(50)), 3),
   target: v.optional(v.string(), ''),
+  /** Exit only: you come out of it, but walking in does nothing and it isn't drawn in the game (editor only). */
+  oneWay: v.optional(v.boolean(), false),
   ...requirement,
   color: v.optional(Color, 0x9f5cff),
 });

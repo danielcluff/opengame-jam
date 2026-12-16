@@ -20,10 +20,11 @@ import spiderModelUrl from '../../../../art/characters/crimson-sentinel-spider-g
 import tripodModelUrl from '../../../../art/characters/crimson-tripod-sentinel-game.glb?url';
 import type { Entity, EnemyKind, PortalIndex, ZoneSet } from '@game/engine';
 import { yawOf } from '../pads';
+import { RailTelegraph } from './rail-telegraph';
 import { instanceBody, objectBody, type PortalBody } from '../doorways';
 import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
 import { playerCylinderDistance, type Player } from '../pmove';
-import { KNOCKBACK_PER_DAMAGE, WEAPONS, type ProjectileDef } from '../combat/weapons';
+import { KNOCKBACK_PER_DAMAGE, WEAPONS, type HitscanDef, type ProjectileDef } from '../combat/weapons';
 import { fractureTuning, mergedRestGeometry, overkillFor, prefractureReady, readySet, type FractureSet, type FractureSystem } from '../fracture/fracture';
 
 /** Collision category bit for enemies (exclude it from the player mover / camera masks). */
@@ -77,7 +78,7 @@ export type { EnemyKind };
 
 /** The AI each kind runs (ground chasers / fliers); kinds sharing one differ in model, size and speed. */
 type Base = 'crawler' | 'drone';
-const BASE: Record<EnemyKind, Base> = { crawler: 'crawler', drone: 'drone', crimson: 'drone', spider: 'crawler', tripod: 'crawler' };
+const BASE: Record<EnemyKind, Base> = { crawler: 'crawler', drone: 'drone', crimson: 'drone', spider: 'crawler', walker: 'crawler' };
 export const ALL_KINDS = Object.keys(BASE) as EnemyKind[];
 const flies = (k: EnemyKind) => BASE[k] === 'drone';
 
@@ -174,11 +175,27 @@ export const enemyTuning = {
   senseInterval: 0.25,
 };
 
-/** Ground kinds: the crawler's tuning with a bigger hit sphere (and a slower walk for the tripod). */
+/**
+ * Ground sentinels that shoot instead of charging, each with one of the player's weapons. They walk into `range` (m)
+ * with line of sight, stop, telegraph for `charge` s and fire. `lock` = seconds before the shot that the aim locks:
+ * until then an `eye` gun shows a laser on the player, after it the charge orbs. `turns` = one of the kind at a time.
+ */
+const GUNS = {
+  spider: { weapon: 'killProcess', damage: 25, color: 0xff2233, range: 24, charge: 2, lock: 1, cooldown: [10, 10], turns: true,
+    /** The eye, in the enemy's frame (m, at scale 1). */
+    eye: [0, 0.2, -0.9] },
+  walker: { weapon: 'packetBurst', damage: 50, range: 28, charge: 0.6, lock: 0, cooldown: null, turns: false, eye: null },
+} as const;
+/** Pause (s) between one spider's shot and the next one starting to aim. */
+const TURN_GAP = 0.75;
+type Gun = (typeof GUNS)[keyof typeof GUNS];
+const gunOf = (k: EnemyKind): Gun | undefined => GUNS[k as keyof typeof GUNS];
+
+/** Ground kinds: the crawler's tuning with a bigger hit sphere (and a slower walk for the Walker). */
 const GROUND_TUNING = {
   crawler: enemyTuning.crawler,
   spider: { ...enemyTuning.crawler, radius: 0.7 },
-  tripod: { ...enemyTuning.crawler, radius: 0.95, speed: enemyTuning.crawler.speed * 0.55, patrolSpeed: enemyTuning.crawler.patrolSpeed * 0.55 },
+  walker: { ...enemyTuning.crawler, radius: 0.95, speed: enemyTuning.crawler.speed * 0.55, patrolSpeed: enemyTuning.crawler.patrolSpeed * 0.55 },
 };
 const groundTune = (k: EnemyKind) => GROUND_TUNING[k as keyof typeof GROUND_TUNING] ?? GROUND_TUNING.crawler;
 const authored: Partial<Record<EnemyKind, EnemyProfile>> = {};
@@ -198,7 +215,7 @@ const MODELS: Record<EnemyKind, { url?: string; width?: number; scale?: number; 
   drone: { url: droneModelUrl, width: DRONE_MODEL_WIDTH, yaw: Math.PI, emissive: DRONE_EMISSIVE_BOOST },
   crimson: { url: crimsonModelUrl, width: DRONE_MODEL_WIDTH, yaw: Math.PI, emissive: DRONE_EMISSIVE_BOOST },
   spider: { url: spiderModelUrl, scale: 1.25, yaw: Math.PI, emissive: DRONE_EMISSIVE_BOOST },
-  tripod: { url: tripodModelUrl, scale: 1.15, yaw: Math.PI, emissive: DRONE_EMISSIVE_BOOST },
+  walker: { url: tripodModelUrl, scale: 1.15, yaw: Math.PI, emissive: DRONE_EMISSIVE_BOOST },
 };
 
 type SpawnDef = Extract<Entity, { type: 'enemySpawn' | 'enemy' }>;
@@ -281,6 +298,8 @@ interface Enemy {
   shotT: number;
   /** Drone: where it slides to after a burst (null = staying put). */
   relocate: THREE.Vector3 | null;
+  /** Rail: the point it locked onto, while the charge runs out. */
+  aim: THREE.Vector3 | null;
 }
 
 interface Bolt {
@@ -293,6 +312,8 @@ interface Bolt {
   /** Splash where it hits the world (0 = none). */
   splashDamage: number;
   splashRadius: number;
+  /** Death message (default: a glitch drone's). */
+  by?: string;
   pos: THREE.Vector3;
   vel: THREE.Vector3;
   life: number;
@@ -349,6 +370,7 @@ export class EnemySystem {
   private byShape = new Map<number, string>();
   private spawners = new Map<string, SpawnerState>();
   private bolts: Bolt[] = [];
+  private telegraph: RailTelegraph;
   private time = 0;
   private nextId = 1;
   private rng = mulberry32(7);
@@ -394,6 +416,7 @@ export class EnemySystem {
       meshes[k] = make(geo, tuningOf(k).color);
     }
     this.meshes = meshes;
+    this.telegraph = new RailTelegraph(scene);
     combat.addTargets(this.provider());
     for (const k of ALL_KINDS) if (!MODELS[k].url) this.prefractureKind(k); // the rest fracture once their models load
   }
@@ -621,6 +644,14 @@ export class EnemySystem {
   // ---------------------------------------------------------------------------------------------
   // Spawning
 
+  /** Draw one of each telegraph visual (shader warm-up; reset() clears them). */
+  warmTelegraph(at: THREE.Vector3) {
+    this.telegraph.begin();
+    this.telegraph.laser(at, at.clone().setY(at.y + 1));
+    this.telegraph.charge(at, 0.8, 1);
+    this.telegraph.end();
+  }
+
   /** Remove every enemy and bolt, and reset spawners (player death, zone reload, editor). */
   reset() {
     for (const id of [...this.enemies.keys()]) this.remove(id);
@@ -628,6 +659,9 @@ export class EnemySystem {
     this.bolts = [];
     this.spawners.clear();
     this.placed.clear();
+    this.turnFreeAt.clear();
+    this.telegraph.begin();
+    this.telegraph.end();
   }
 
   /** Spawn `count` enemies around a point (spawners and tools). Returns their ids. */
@@ -651,7 +685,7 @@ export class EnemySystem {
       const e: Enemy = {
         id, kind, skinColor: opts.skinColor, hp: authored[kind]?.hp ?? t.hp, armor: authored[kind]?.armor ?? 0, pos: p, vel: new THREE.Vector3(), body, shape, wing, frozen: opts.frozen ?? false, spawner,
         fireT: this.between(cooldownOf(kind)), hover: this.between(enemyTuning.drone.hover),
-        range: this.between(enemyTuning.drone.range), flash: 0, grounded: false, fuse: -1, charging: -1, shots: 0, shotT: 0, relocate: null,
+        range: this.between(enemyTuning.drone.range), flash: 0, grounded: false, fuse: -1, charging: -1, shots: 0, shotT: 0, relocate: null, aim: null,
         aware: opts.aware ?? spawner === null, aggro: opts.aggro ?? 25, senseT: this.rng() * enemyTuning.senseInterval,
         home: p.clone(), patrol: opts.patrol ?? null,
         offset: new THREE.Vector3((this.rng() * 2 - 1) * spread, flies(kind) ? (this.rng() * 2 - 1) * 1 : 0, (this.rng() * 2 - 1) * spread),
@@ -1024,6 +1058,11 @@ export class EnemySystem {
       this.crawlerMove(e, desired, dt);
       return;
     }
+    const gun = gunOf(e.kind);
+    if (gun) {
+      this.gunner(e, gun, target, dt);
+      return;
+    }
     if (e.fuse >= 0) {
       // Armed: skid to a stop while the fuse burns, then go off wherever the player is now
       e.fuse -= dt;
@@ -1040,6 +1079,110 @@ export class EnemySystem {
 
     // Seek the player on the ground plane
     this.crawlerMove(e, new THREE.Vector3(to.x, 0, to.z).normalize().multiplyScalar(speedOf(e.kind)), dt);
+  }
+
+  /** An aware ground sentinel: close in until it has a shot, then stand, telegraph and fire. */
+  private gunner(e: Enemy, gun: Gun, target: THREE.Vector3, dt: number) {
+    const to = target.clone().sub(e.pos);
+    const seen = this.canSee(e, target);
+    e.blind = seen ? 0 : e.blind + dt;
+    const hold = e.charging >= 0 || (seen && to.length() < gun.range);
+    this.crawlerMove(e, hold ? new THREE.Vector3() : new THREE.Vector3(to.x, 0, to.z).normalize().multiplyScalar(speedOf(e.kind)), dt);
+    if (hold) {
+      const face = e.aim ? e.aim.clone().sub(e.pos) : to;
+      this.turnToward(e, face.x, face.z, dt);
+    }
+    e.fireT -= dt;
+    if (e.charging < 0) {
+      if (e.fireT > 0 || !seen || to.length() > gun.range) return;
+      if (gun.turns && !this.hasTurn(e, target)) return;
+      e.charging = gun.charge;
+      e.aim = null;
+      this.combat.sfx.play('zap', e.pos);
+      return;
+    }
+    const before = e.charging;
+    e.charging -= dt;
+    if (gun.lock > 0 && !e.aim && e.charging <= gun.lock) e.aim = target.clone(); // where the laser was pointing
+    if (gun.lock > 0 && before > gun.lock && e.charging <= gun.lock) this.combat.sfx.play('zap', e.pos);
+    if (e.charging > 0) return;
+    e.charging = -1;
+    e.fireT = this.between(gun.cooldown ? [...gun.cooldown] : cooldownOf(e.kind));
+    if (gun.weapon === 'killProcess') {
+      this.fireRail(e, gun.damage, gun.color, target);
+      this.turnFreeAt.set(e.kind, this.time + TURN_GAP);
+    } else this.fireRocket(e, gun.damage, target);
+    e.aim = null;
+  }
+
+  /** When each taking-turns kind may start its next shot. */
+  private turnFreeAt = new Map<EnemyKind, number>();
+
+  /** Nobody of its kind is mid-shot, and nobody ready to shoot has been waiting longer. */
+  private hasTurn(e: Enemy, target: THREE.Vector3) {
+    if (this.time < (this.turnFreeAt.get(e.kind) ?? 0)) return false;
+    for (const o of this.enemies.values()) {
+      if (o === e || o.kind !== e.kind || o.frozen || !o.aware) continue;
+      if (o.charging >= 0) return false;
+      if (o.fireT < e.fireT && o.blind === 0 && o.pos.distanceTo(target) < gunOf(o.kind)!.range) return false;
+    }
+    return true;
+  }
+
+  private muzzleOf(e: Enemy, target: THREE.Vector3) {
+    const r = radiusOf(e.kind);
+    const eye = gunOf(e.kind)?.eye;
+    let muzzle: THREE.Vector3;
+    if (eye) {
+      const size = authored[e.kind]?.scale ?? 1;
+      muzzle = new THREE.Vector3(eye[0] * size, (eye[1] + r) * size - r, eye[2] * size).applyAxisAngle(new THREE.Vector3(0, 1, 0), e.yaw).add(e.pos);
+    } else {
+      const flat = new THREE.Vector3(target.x - e.pos.x, 0, target.z - e.pos.z);
+      if (flat.lengthSq() > 1e-6) flat.setLength(r);
+      muzzle = e.pos.clone().add(flat);
+      muzzle.y += r * 0.5;
+    }
+    // Against a wall: from the body instead, or the shot would start on the far side
+    const out = muzzle.clone().sub(e.pos);
+    return this.physics.raycast(e.pos, out, NO_ENEMIES) ? e.pos.clone() : muzzle;
+  }
+
+  /** The player's railgun shot, fired at the player: instant, stopped by the level. */
+  private fireRail(e: Enemy, damage: number, color: number, target: THREE.Vector3) {
+    const w = WEAPONS.killProcess as HitscanDef;
+    const from = this.muzzleOf(e, target);
+    const dir = (e.aim ?? target).clone().sub(from).normalize();
+    const hit = this.physics.raycast(from, dir.clone().multiplyScalar(w.range), NO_ENEMIES);
+    const end = hit ? new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z) : from.clone().addScaledVector(dir, w.range);
+    this.combat.railShot([[from, end]], color, from);
+    if (hit) this.combat.vfx.burst(end, 0.4, color, 0.2);
+    const p = this.player.position,
+      cap = this.player.capsule;
+    const onRay = new THREE.Vector3(),
+      onPlayer = new THREE.Vector3();
+    closestSegmentSegment(from, end, new THREE.Vector3(p.x, p.y, p.z), new THREE.Vector3(p.x, p.y + cap.c2.y + cap.radius, p.z), onRay, onPlayer);
+    if (playerCylinderDistance(onRay, p, cap) > 0.08) return;
+    this.stats.boltHits++;
+    this.stats.damageToPlayer += damage;
+    this.combat.damagePlayer(damage, false, 'railed by a spider', from);
+  }
+
+  /** A Packet Burst rocket at the player (leading them a little), with its damage scaled to `damage` on a direct hit. */
+  private fireRocket(e: Enemy, damage: number, target: THREE.Vector3) {
+    const w = WEAPONS.packetBurst as ProjectileDef;
+    const from = this.muzzleOf(e, target);
+    const pv = this.player.velocity;
+    const lead = (target.distanceTo(from) / w.speed) * 0.5;
+    const aim = target.clone().add(new THREE.Vector3(pv.x, 0, pv.z).multiplyScalar(lead)).sub(from).normalize();
+    this.bolts.push({
+      origin: from.clone(), pos: from.clone(), vel: aim.multiplyScalar(w.speed), life: w.life,
+      mesh: this.combat.vfx.projectile(w.size, w.color),
+      damage, radius: w.size, color: w.color,
+      splashDamage: w.splashDamage * (damage / w.damage), splashRadius: w.splashRadius,
+      by: 'blasted by a Walker',
+    });
+    this.stats.boltsFired++;
+    this.combat.sfx.play('heavy', e.pos);
   }
 
   /** Steer toward a horizontal velocity: keep apart from other crawlers, slide along walls, follow the ground. */
@@ -1358,7 +1501,7 @@ export class EnemySystem {
       if (playerCylinderDistance(onBolt, p, cap) < b.radius) {
         this.stats.boltHits++;
         this.stats.damageToPlayer += b.damage;
-        this.combat.damagePlayer(b.damage, false, 'shot down by a glitch drone', b.origin);
+        this.combat.damagePlayer(b.damage, false, b.by ?? 'shot down by a glitch drone', b.origin);
         this.combat.vfx.burst(onBolt, 0.5, b.color, 0.15);
         this.removeBolt(i);
         continue;
@@ -1396,7 +1539,7 @@ export class EnemySystem {
     v.y += dir.y * pts * KNOCKBACK_PER_DAMAGE;
     v.z += dir.z * pts * KNOCKBACK_PER_DAMAGE;
     this.stats.damageToPlayer += pts;
-    this.combat.damagePlayer(pts, false, 'shot down by a glitch drone', b.origin);
+    this.combat.damagePlayer(pts, false, b.by ?? 'shot down by a glitch drone', b.origin);
   }
 
   private removeBolt(i: number) {
@@ -1477,7 +1620,19 @@ export class EnemySystem {
     this.updateSkinColors();
     const counts = Object.fromEntries(ALL_KINDS.map((k) => [k, 0])) as Record<EnemyKind, number>;
     this.slotOf.clear();
+    this.telegraph.begin();
+    const chest = new THREE.Vector3(this.player.position.x, this.player.position.y + 0.9, this.player.position.z);
     for (const e of this.enemies.values()) {
+      const gun = gunOf(e.kind);
+      if (gun?.eye && e.charging >= 0) {
+        const eye = this.muzzleOf(e, chest);
+        if (e.aim) this.telegraph.charge(eye, 1 - e.charging / gun.lock, e.phase);
+        else {
+          const to = chest.clone().sub(eye);
+          const hit = this.physics.raycast(eye, to, NO_ENEMIES);
+          this.telegraph.laser(eye, hit ? new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z) : chest);
+        }
+      }
       const fl = flies(e.kind);
       const base = tuningOf(e.kind);
       // Telegraphs: an armed ground enemy swells and strobes; a charging flier pulses white
@@ -1489,8 +1644,8 @@ export class EnemySystem {
         scale = 1 + k * 0.6;
         blink = Math.floor(this.time * 20) % 2 === 0;
         firing = true;
-      } else if (e.charging >= 0) {
-        scale = 1 + (1 - e.charging / enemyTuning.drone.charge) * 0.35;
+      } else if (e.charging >= 0 && !(gunOf(e.kind)?.lock && !e.aim)) {
+        scale = 1 + (1 - e.charging / (gunOf(e.kind)?.charge ?? enemyTuning.drone.charge)) * (fl ? 0.35 : 0.12);
         blink = Math.floor(this.time * 14) % 2 === 0;
         firing = true;
       }
@@ -1549,6 +1704,7 @@ export class EnemySystem {
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
     }
+    this.telegraph.end();
     this.drawHitboxes();
   }
 
