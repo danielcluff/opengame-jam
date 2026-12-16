@@ -169,6 +169,8 @@ export class PlayerAvatar {
   private chest!: THREE.Object3D;
   private spine!: THREE.Object3D;
   private surf!: SurfPose;
+  /** Is this collision shape a glass surf ramp? (The surf glow draws over it as well as in its reflection.) */
+  glassUnder: (shape: number) => boolean = () => false;
   /** Cloth physics on the skirt bones (skirt.ts). */
   skirt!: SkirtSim;
   private readonly light = bootLight();
@@ -465,7 +467,7 @@ export class PlayerAvatar {
     this.figure.position.y = -half;
     const speed = stopped ? 0 : player.horizontalSpeed;
     const smooth = (from: number, to: number, rate: number) => this.first ? to : damp(from, to, rate, dt);
-    const onRamp = this.surf.update(player, dt, stopped);
+    const onRamp = this.surf.update(player, dt, stopped, this.glassUnder);
     const surfing = this.surf.weight;
     this.light.surf.value = this.surf.glow;
     this.light.clock.value = (this.light.clock.value + dt) % (2 * Math.PI);

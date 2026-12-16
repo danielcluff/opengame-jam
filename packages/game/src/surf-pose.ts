@@ -62,6 +62,11 @@ class Leg {
   private readonly aura = hoverLight(true);
   private readonly board = new THREE.Mesh(new THREE.PlaneGeometry(0.23, 0.43, 12, 16), this.aura.mat);
   private readonly streak = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.wake.mat);
+  // The same glow again, drawn after a glass ramp (see the constructor)
+  private readonly wakeOver = hoverLight(false);
+  private readonly auraOver = hoverLight(true);
+  private readonly boardOver = new THREE.Mesh(this.board.geometry, this.auraOver.mat);
+  private readonly streakOver = new THREE.Mesh(this.streak.geometry, this.wakeOver.mat);
   readonly yaw: THREE.Quaternion;
   readonly toe: THREE.Vector3;
 
@@ -84,11 +89,15 @@ class Leg {
       p.setZ(i, -0.036 * Math.min(1, r * r * 1.8));
     }
     this.streak.name = name + ' boot wake';
-    // After the glass ramp under the feet (transparent, samples the frame drawn so far): drawn before it, the glow
-    // only showed refracted in the glass and the glass covered the real one
-    this.board.renderOrder = this.streak.renderOrder = 2;
+    // A glass ramp (transparent, renderOrder 0) copies the frame drawn so far and replaces the pixels under it with
+    // that copy, refracted. The glow is drawn before it (so it shows in the glass) and, while on a glass ramp, again
+    // after it (the ramp covers the feet otherwise). Off glass only the first draws: no double brightness.
+    this.board.renderOrder = this.streak.renderOrder = -1;
+    this.boardOver.renderOrder = this.streakOver.renderOrder = 2;
+    this.boardOver.name = this.board.name + ' (over glass)';
+    this.streakOver.name = this.streak.name + ' (over glass)';
     this.clearTrail();
-    figure.add(this.board, this.streak);
+    figure.add(this.board, this.streak, this.boardOver, this.streakOver);
   }
 
   // Two-link IK. The hint controls the knee plane, never the lengths of the bones.
@@ -108,7 +117,7 @@ class Leg {
   }
 
   clearTrail() {
-    this.board.visible = this.streak.visible = false;
+    this.board.visible = this.streak.visible = this.boardOver.visible = this.streakOver.visible = false;
   }
 
   // The boot extends 52 mm behind the ankle and 176 mm ahead. Support its rounded
@@ -120,7 +129,20 @@ class Leg {
       - 0.062 * along - 0.006 * this.side * across + 0.018;
   }
 
-  trail(figure: THREE.Group, flow: THREE.Vector3, speed: number, w: number) {
+  trail(figure: THREE.Group, flow: THREE.Vector3, speed: number, w: number, overGlass: boolean) {
+    this.place(figure, flow, speed, w);
+    this.boardOver.visible = overGlass && this.board.visible;
+    this.streakOver.visible = overGlass && this.streak.visible;
+    this.boardOver.position.copy(this.board.position);
+    this.boardOver.quaternion.copy(this.board.quaternion);
+    this.streakOver.position.copy(this.streak.position);
+    this.streakOver.quaternion.copy(this.streak.quaternion);
+    this.streakOver.scale.copy(this.streak.scale);
+    this.auraOver.strength.value = this.aura.strength.value;
+    this.wakeOver.strength.value = this.wake.strength.value;
+  }
+
+  private place(figure: THREE.Group, flow: THREE.Vector3, speed: number, w: number) {
     this.board.visible = w > 0.02;
     this.streak.visible = this.board.visible && speed > 0.2;
     if (!this.board.visible) return;
@@ -149,13 +171,18 @@ export class SurfPose {
   readonly legs: Leg[];
   weight = 0;
   glow = 0;
+  /** Touching a glass surf ramp (held briefly: contacts flicker): the glow also draws over it. */
+  private overGlass = false;
+  private glassHold = 0;
 
   constructor(private readonly figure: THREE.Group) {
     this.legs = [new Leg(figure, 1), new Leg(figure, -1)];
   }
 
-  update(player: Player, dt: number, stopped: boolean) {
+  update(player: Player, dt: number, stopped: boolean, glassUnder: (shape: number) => boolean = () => false) {
     const contact = stopped ? null : player.rampContact;
+    this.glassHold = contact && glassUnder(player.surfShape) ? 0.15 : Math.max(0, this.glassHold - dt);
+    this.overGlass = !stopped && this.glassHold > 0;
     const approach = !stopped && !contact ? player.approachingRamp : null;
     const surface = contact ?? approach?.normal;
     if (surface) {
@@ -208,6 +235,6 @@ export class SurfPose {
     const speed = flow.length();
     if (speed < 0.001) flow.set(0, 0, 1);
     else flow.normalize();
-    for (const leg of this.legs) leg.trail(this.figure, flow, speed, this.glow);
+    for (const leg of this.legs) leg.trail(this.figure, flow, speed, this.glow, this.overGlass);
   }
 }

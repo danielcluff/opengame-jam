@@ -190,6 +190,11 @@ export class Player {
   forwardInput = 0;
   sideInput = 0;
 
+  /** Collision shape of the surf ramp last touched (-1: none). */
+  get surfShape() {
+    return this.rampShape;
+  }
+
   /** In surf mode (high air control). */
   get surfMode() {
     return this.surfBlend > 0;

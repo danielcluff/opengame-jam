@@ -272,6 +272,7 @@ async function main() {
   let meleePress = false;
 
   const avatar = new PlayerAvatar(renderer);
+  avatar.glassUnder = (shape) => world.surfaceOf(shape)?.glass === true; // surf glow over glass ramps (surf-pose.ts)
   const playerMesh = avatar.root;
   scene.add(playerMesh);
   // Sense-of-speed overlays (speedfx.ts): picked in the dev overlay's "speed fx" drawer (/editor), saved locally
