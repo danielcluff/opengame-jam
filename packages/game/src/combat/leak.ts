@@ -1,18 +1,36 @@
-// Memory Leak area denial: the corrupted patch of ground left where the stream hits.
+// Memory Leak area denial: the corrupted patch of surface left where the stream hits.
 //
-// The look is the concept sheet's leak decal: a black jagged tear in the floor with glowing magenta cracks and veins
-// running out across a bent neon grid, throwing little glitch pixels (magenta, violet, a few cyan/white). Two
-// instanced layers share one pool of slots (two draw calls, like the rail's burn marks):
-//   mark: alpha blended: the full decal art — black tear and crack strokes, magenta grid, pink crack edges, veins, pixels;
+// The look is the concept sheet's leak decal: a black jagged tear with a spidering network of dark cracks and glowing
+// pink edges/veins, throwing little glitch pixels (magenta, violet, a few cyan/white). Inside the black portions the
+// surface is gone, and we see through into another dimension: a procedural equirectangular nebula + starfield sampled
+// by the camera's reflected view direction (so it shifts like a window/reflection as the camera moves and turns, the
+// Twilight-like "portal behind the tear" effect). Two instanced layers share one pool of slots (two draw calls):
+//   mark: alpha blended: the full decal art (tear, cracks, pink edges/veins, pixels) with the void composited into the
+//         black areas from the view-dependent sky texture and a mask texture;
 //   glow: additive: a subtle neon highlight (white-hot cores, bright pixels) that fades with the mark.
-// The shape comes from procedural DataTextures built in code from one shared field, so the glow sits exactly on the
-// scar. The mark layer carries the full saturated artwork (dark tear, cracks, grid, veins, pixels) so the decal keeps
-// its colour on bright floors and through mip reduction at range; the additive glow layer is only a neon accent.
+// Procedural DataTextures are built in code from one shared field, so the void mask sits exactly on the tear/cracks.
 // The patch grows (spreads) when it lands, pulses while it is active, and fades out in place at the end of its
 // life (a per-instance `aFade` attribute drives both layers' opacity, so the scar lingers at full size while fading).
 
 import * as THREE from 'three/webgpu';
-import { attribute, materialOpacity } from 'three/tsl';
+import {
+  attribute,
+  atan,
+  cameraPosition,
+  float,
+  fract,
+  length as tslLength,
+  materialOpacity,
+  mix as tslMix,
+  normalWorld,
+  positionWorld,
+  reflect as tslReflect,
+  sin,
+  texture as tslTexture,
+  time,
+  uv as tslUv,
+  vec2 as tslVec2,
+} from 'three/tsl';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -23,8 +41,11 @@ const SLOTS = 36;
 const GROW = 0.28;
 /** Seconds the decal spends fading out at the end of its life (never shrinks). */
 const FADE = 2.6;
-/** Decal texture resolution: 512 keeps grid lines, cracks and glitch pixels crisp at range. */
+/** Decal texture resolution: 512 keeps cracks and glitch pixels crisp at range. */
 const SIZE = 512;
+/** Equirectangular void texture size (2:1 sky map). */
+const VOID_W = 512;
+const VOID_H = 256;
 const FORWARD = new THREE.Vector3(0, 0, 1);
 const WHITE = new THREE.Color(1, 1, 1);
 const TAU = Math.PI * 2;
@@ -123,10 +144,159 @@ const CRACKS: CrackSeg[] = (() => {
 
 const PIXEL_CELLS = 76;
 
+/** Smooth periodic 2D value noise (period `px` in x, `py` in y), used by the void nebula. */
+function periodicNoise(x: number, y: number, px: number, py: number, seed: number) {
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const xf = x - xi;
+  const yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf);
+  const v = yf * yf * (3 - 2 * yf);
+  const wx = (ix: number) => ((ix % px) + px) % px;
+  const wy = (iy: number) => ((iy % py) + py) % py;
+  const a = hash2(wx(xi), wy(yi), seed);
+  const b = hash2(wx(xi + 1), wy(yi), seed);
+  const c = hash2(wx(xi), wy(yi + 1), seed);
+  const d = hash2(wx(xi + 1), wy(yi + 1), seed);
+  return (a + (b - a) * u) + ((c + (d - c) * u) - (a + (b - a) * u)) * v;
+}
+
+/** Seamless-in-longitude fbm over (u 0..1, v 0..1). */
+function fbmVoid(u: number, v: number, seed: number, octaves = 5) {
+  let sum = 0;
+  let amp = 0.5;
+  let norm = 0;
+  for (let i = 0; i < octaves; i++) {
+    const freq = 4 << i;
+    sum += amp * periodicNoise(u * freq, v * freq * 0.5, freq, Math.max(1, Math.round(freq * 0.5)), seed + i * 37);
+    norm += amp;
+    amp *= 0.5;
+  }
+  return sum / norm;
+}
+
+function mulberry32(seed: number) {
+  return () => {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * The dimension behind the tear: a 2:1 equirectangular deep-space map (neon nebula clouds in violet, magenta and
+ * cyan plus a dense starfield with a few flared bright suns). Seamless in longitude so it can be sampled by direction.
+ */
+function buildVoidTexture() {
+  const rgb = new Float32Array(VOID_W * VOID_H * 3);
+  for (let y = 0; y < VOID_H; y++) {
+    const v = (y + 0.5) / VOID_H;
+    for (let x = 0; x < VOID_W; x++) {
+      const u = (x + 0.5) / VOID_W;
+      // Swirling nebula bands, periodic in u
+      const swirl = Math.sin(u * TAU * 2 + Math.sin(v * 5.5) * 1.4 + 0.7) * 0.035;
+      const n1 = fbmVoid(u + swirl, v, 11);
+      const n2 = fbmVoid(u * 1.5 + 0.23, v + Math.sin(u * TAU) * 0.08, 53);
+      const n3 = fbmVoid(u * 0.75 + 0.61, v * 1.2 + 0.17, 97);
+      // A luminous violet/magenta river running around the sky, brightest at the horizon band (v ~ 0.58)
+      const band = Math.exp(-((v - 0.58 - 0.05 * Math.sin(u * TAU * 2 + 1.0)) ** 2) / 0.014);
+      // Nebula clouds in violet, magenta and cyan over deep indigo space
+      const cloudA = Math.max(0, n1 * 1.85 - 0.72);
+      const cloudB = Math.max(0, n2 * 1.95 - 0.82);
+      const cloudC = Math.max(0, n3 * 1.95 - 0.85);
+      const wisps = Math.max(0, n1 * 1.65 - 0.42);
+      const i = (y * VOID_W + x) * 3;
+      let r = 0.012 + 0.025 * n1;
+      let g = 0.008 + 0.015 * n1;
+      let b = 0.035 + 0.07 * n1;
+      // Magenta / violet clouds
+      r += cloudA * 0.5 + cloudB * 0.32 + band * wisps * 0.15;
+      g += cloudA * 0.07 + cloudB * 0.05 + band * wisps * 0.05;
+      b += cloudA * 0.38 + cloudB * 0.5 + band * wisps * 0.3;
+      // Cyan / teal wisps
+      r += cloudC * 0.03 + band * wisps * 0.015;
+      g += cloudC * 0.23 + band * wisps * 0.13;
+      b += cloudC * 0.34 + band * wisps * 0.2;
+      rgb[i] = r;
+      rgb[i + 1] = g;
+      rgb[i + 2] = b;
+    }
+  }
+  // Starfield (deterministic). Each star is a small gaussian dot; the brightest get a four-point flare.
+  const rng = mulberry32(0x51a7f1e1);
+  const palette: [number, number, number][] = [
+    [1.0, 0.97, 1.0], [0.65, 0.92, 1.0], [1.0, 0.72, 0.94], [1.0, 0.88, 0.62], [0.78, 0.68, 1.0],
+  ];
+  const addStar = (sx: number, sy: number, radius: number, intensity: number, col: [number, number, number], flare: number) => {
+    const rx = Math.ceil(radius * 3 + flare * 9);
+    const ry = Math.ceil(radius * 3 + flare * 9);
+    for (let dy = -ry; dy <= ry; dy++) {
+      const yy = Math.round(sy + dy);
+      if (yy < 0 || yy >= VOID_H) continue;
+      for (let dx = -rx; dx <= rx; dx++) {
+        const xx = Math.round(sx + dx);
+        const px = ((xx % VOID_W) + VOID_W) % VOID_W;
+        const d2 = dx * dx + dy * dy;
+        let k = Math.exp(-d2 / (2 * radius * radius));
+        if (flare > 0) {
+          // Thin cross flare (and faint diagonal sparkle) for the largest stars
+          k += flare * Math.exp(-(Math.abs(dx) * 1.9 + Math.abs(dy) * 0.35)) * (Math.abs(dx) <= 10 ? 1 : 0);
+          k += flare * Math.exp(-(Math.abs(dy) * 1.9 + Math.abs(dx) * 0.35)) * (Math.abs(dy) <= 10 ? 1 : 0);
+          k += flare * 0.4 * Math.exp(-(Math.abs(dx + dy) * 1.4 + Math.abs(dx - dy) * 0.5)) * (Math.abs(dx) <= 5 ? 1 : 0);
+        }
+        k = Math.min(k, 1.4) * intensity;
+        if (k <= 0.002) continue;
+        const j = (yy * VOID_W + px) * 3;
+        rgb[j] += col[0] * k;
+        rgb[j + 1] += col[1] * k;
+        rgb[j + 2] += col[2] * k;
+      }
+    }
+  };
+  for (let s = 0; s < 560; s++) {
+    const sx = rng() * VOID_W;
+    // Cluster stars loosely toward the horizon band where the floor reflections look
+    const sy = (rng() < 0.6 ? 0.5 + (rng() - 0.5) * 0.5 : rng()) * VOID_H;
+    const bright = rng();
+    const radius = 0.45 + bright * bright * 1.1;
+    const intensity = 0.35 + bright * bright * bright * 1.25;
+    const col = palette[Math.floor(rng() * palette.length)]!;
+    addStar(sx, sy, radius, intensity, col, 0);
+  }
+  for (let s = 0; s < 24; s++) {
+    const sx = rng() * VOID_W;
+    const sy = (0.5 + (rng() - 0.5) * 0.55) * VOID_H;
+    const col = palette[Math.floor(rng() * palette.length)]!;
+    addStar(sx, sy, 1.3 + rng() * 1.0, 0.9 + rng() * 0.6, col, 0.25 + rng() * 0.3);
+  }
+  // Convert linear-ish accumulations to sRGB bytes
+  const data = new Uint8Array(VOID_W * VOID_H * 4);
+  const toSrgb = (c: number) => Math.round(Math.pow(Math.min(1, Math.max(0, c)), 1 / 2.2) * 255);
+  for (let i = 0, j = 0; i < VOID_W * VOID_H; i++, j += 4) {
+    data[j] = toSrgb(rgb[i * 3]!);
+    data[j + 1] = toSrgb(rgb[i * 3 + 1]!);
+    data[j + 2] = toSrgb(rgb[i * 3 + 2]!);
+    data[j + 3] = 255;
+  }
+  const tex = new THREE.DataTexture(data, VOID_W, VOID_H, THREE.RGBAFormat);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  // Periodic in both axes: the shader zooms into the map (×4) so the tear shows a real window of nebula and stars
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 function buildLeakTextures() {
   const mark = new Uint8Array(SIZE * SIZE * 4);
   const glow = new Uint8Array(SIZE * SIZE * 4);
-  const gridSpace = 0.27;
+  // Mask channels: R = tear (hole), G = dark crack strokes. Sample-driven void compositing uses them.
+  const mask = new Uint8Array(SIZE * SIZE * 4);
   for (let py = 0; py < SIZE; py++) {
     for (let px = 0; px < SIZE; px++) {
       const x = ((px + 0.5) / SIZE) * 2 - 1;
@@ -175,19 +345,6 @@ function buildLeakTextures() {
       veinCore *= edgeFade;
       veinHalo *= edgeFade;
 
-      // Bent grid aligned with the floor
-      const wx = x + 0.028 * Math.sin(y * 3.4 + 0.5);
-      const wy = y + 0.028 * Math.sin(x * 3.1 - 0.3);
-      const lx = Math.abs(wx / gridSpace - Math.round(wx / gridSpace)) * gridSpace;
-      const ly = Math.abs(wy / gridSpace - Math.round(wy / gridSpace)) * gridSpace;
-      const lineX = smoothstep(0.016, 0.005, lx);
-      const lineY = smoothstep(0.016, 0.005, ly);
-      const gridMask = Math.max(lineX, lineY);
-      const gridFade = smoothstep(1.0, 0.86, r) * (0.62 + 0.38 * smoothstep(0.95, 0.3, r));
-      // Some grid segments drop out (glitched): hash the grid cell along the line
-      const segHash = hash2(Math.round(wx / gridSpace), Math.round(wy / gridSpace), 5);
-      const grid = gridMask * gridFade * (0.55 + 0.45 * segHash) * (1 - hole * 0.97);
-
       // Glitch pixel blocks, clustered outside the tear
       const cx = Math.floor(((x + 1) * 0.5) * PIXEL_CELLS);
       const cy = Math.floor(((y + 1) * 0.5) * PIXEL_CELLS);
@@ -225,7 +382,6 @@ function buildLeakTextures() {
       };
       // The mark layer carries the full saturated artwork (so it stays readable on bright floors and through mip
       // reduction); the additive glow layer only adds neon highlights on top and never turns into a pink haze.
-      over(228, 46, 196, grid * 0.88);
       if (pixA > 0) over(pixR, pixG, pixB, pixA * 0.95);
       if (pixDark > 0) over(4, 1, 8, 0.94);
       // Bright veins and crack edges around the dark strokes
@@ -235,7 +391,7 @@ function buildLeakTextures() {
       over(255, 62 + 134 * edgeHot, 212 + 36 * edgeHot, crackEdge * 0.92);
       over(255, 66, 216, rimGlow * 0.76);
       over(255, 198, 246, rimHot * 0.72);
-      // Dark tear and crack strokes sit on top, so the hole stays black and the cracks read as dark cuts with pink edges
+      // Dark tear and crack strokes sit on top, so the cracks read as dark cuts with pink edges
       const tearR = 4 + sheen * 7;
       const tearG = 1 + sheen * 2;
       const tearB = 8 + sheen * 12;
@@ -249,8 +405,6 @@ function buildLeakTextures() {
         gg += cg * k;
         gb += cb * k;
       };
-      add(255, 46, 204, grid * 0.42);
-      add(110, 52, 255, grid * 0.13);
       add(255, 46, 202, crackEdge * 0.48);
       add(255, 196, 246, crackEdge * crackEdge * 0.13);
       add(255, 44, 196, veinHalo * 0.26);
@@ -270,24 +424,29 @@ function buildLeakTextures() {
       glow[i + 1] = Math.round(clamp01(gg / 255) * 255);
       glow[i + 2] = Math.round(clamp01(gb / 255) * 255);
       glow[i + 3] = 255;
+      // Void mask: tear (R), dark crack strokes (G), deleted glitch pixels (B)
+      mask[i] = Math.round(clamp01(hole) * 255);
+      mask[i + 1] = Math.round(clamp01(crackDark) * 255);
+      mask[i + 2] = Math.round(clamp01(pixDark) * 255);
+      mask[i + 3] = 255;
     }
   }
-  const make = (pixels: Uint8Array) => {
+  const make = (pixels: Uint8Array, srgb = true) => {
     const tex = new THREE.DataTexture(pixels, SIZE, SIZE, THREE.RGBAFormat);
-    tex.colorSpace = THREE.SRGBColorSpace;
+    if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
     tex.magFilter = THREE.LinearFilter;
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.generateMipmaps = true;
-    // Ground decals are seen at grazing angles: anisotropic filtering keeps the grid and crack detail sharp at range.
+    // Surface decals are seen at grazing angles: anisotropic filtering keeps the crack detail sharp at range.
     tex.anisotropy = 16;
     tex.needsUpdate = true;
     return tex;
   };
-  return { mark: make(mark), glow: make(glow) };
+  return { mark: make(mark), glow: make(glow), mask: make(mask, false), void: buildVoidTexture() };
 }
 
-let textures: { mark: THREE.DataTexture; glow: THREE.DataTexture } | null = null;
+let textures: { mark: THREE.DataTexture; glow: THREE.DataTexture; mask: THREE.DataTexture; void: THREE.DataTexture } | null = null;
 
 export interface LeakHandle {
   readonly slot: number;
@@ -331,13 +490,33 @@ export class LeakFx {
     markGeo.setAttribute('aFade', this.markFade);
     glowGeo.setAttribute('aFade', this.glowFade);
     const markMaterial = new THREE.MeshBasicNodeMaterial({
-      map: textures.mark, transparent: true, depthWrite: false, opacity: 0.96, fog: false, toneMapped: false,
+      transparent: true, depthWrite: false, fog: false, toneMapped: false,
     });
     markMaterial.polygonOffset = true;
     markMaterial.polygonOffsetFactor = -1;
     markMaterial.polygonOffsetUnits = -1;
     const markFade = attribute('aFade', 'float');
-    markMaterial.opacityNode = (materialOpacity as N).mul(markFade);
+    const uvN: N = tslUv();
+    const art: N = tslTexture(textures.mark, uvN);
+    const voidMask: N = tslTexture(textures.mask, uvN);
+    // The dimension behind the tear: sample the equirect sky along the camera's reflected view direction, so it
+    // slides around like a window/reflection as the camera turns and moves. A slow drift + ripple keeps it alive.
+    const viewDir: N = positionWorld.sub(cameraPosition).normalize();
+    const refl: N = tslReflect(viewDir, normalWorld);
+    const lon: N = atan(refl.x, refl.z).div(Math.PI * 2).add(0.5);
+    const polar: N = atan(refl.y, tslLength(refl.xz));
+    const lat: N = polar.div(Math.PI).add(0.5);
+    // Zoom into the sky map (×4) so the aperture shows a real window of nebula/stars instead of a tiny flat patch;
+    // the slow drift + ripple keeps the void alive while camera motion slides the window around.
+    // The tear spans a few degrees of view direction: ×5 maps a rich window of sky into it while keeping texels crisp
+    const SKY_ZOOM = 5.0;
+    const skyU: N = fract(lon.mul(SKY_ZOOM).add(time.mul(0.003)).add(sin(lat.mul(10).add(time.mul(0.35))).mul(0.004)));
+    const skyV: N = fract(lat.mul(SKY_ZOOM).add(sin(lon.mul(7).sub(time.mul(0.25))).mul(0.003)));
+    const skyUv: N = tslVec2(skyU, skyV);
+    const sky: N = tslTexture(textures.void, skyUv);
+    const voidAmount: N = voidMask.r.max(voidMask.g.mul(0.86)).max(voidMask.b.mul(0.85));
+    markMaterial.colorNode = tslMix(art.rgb, art.rgb.mul(0.08).add(sky.rgb.mul(1.45)), voidAmount);
+    markMaterial.opacityNode = art.a.mul(materialOpacity).mul(markFade);
     const glowMaterial = new THREE.MeshBasicNodeMaterial({
       map: textures.glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false,
     });
@@ -381,7 +560,7 @@ export class LeakFx {
   add(point: THREE.Vector3, normal: THREE.Vector3, radius: number, duration: number): LeakHandle {
     const slot = this.next;
     this.next = (this.next + 1) % SLOTS;
-    // Quarter-turn rolls keep the grid aligned with the floor's axes while varying the crack pattern per patch
+    // Quarter-turn rolls vary the crack pattern per patch
     const roll = new THREE.Quaternion().setFromAxisAngle(FORWARD, Math.floor(Math.random() * 4) * (Math.PI / 2));
     const quaternion = new THREE.Quaternion().setFromUnitVectors(FORWARD, normal.clone().normalize()).multiply(roll);
     const handle: LeakHandle = { slot, id: this.nextId++ };
