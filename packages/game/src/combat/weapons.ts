@@ -75,6 +75,8 @@ export interface FlameDef extends Base {
   corrupt: { dps: number; duration: number };
   /** Corrupted patch left where the stream hits a surface: area denial, and it corrupts what stands in it. */
   patch: { radius: number; dps: number; duration: number; max: number };
+  /** Seconds the ground decal takes to fade out once a patch expires (it lingers at full size while it fades). */
+  decalFade?: number;
 }
 export interface BeamDef extends Base {
   kind: 'beam';
@@ -141,7 +143,9 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     // (gravity 8.5, speed 36), while a longer life still lets an upward shot reach ~30 m.
     speed: 36, life: 0.8, gravity: 8.5, radius: [0.25, 1.6], damage: 3,
     corrupt: { dps: 24, duration: 3 },
-    patch: { radius: 1.8, dps: 25, duration: 4, max: 24 },
+    // Patches linger for 10 s (was 4 s); the decal stays at full size and fades out over its last moments.
+    patch: { radius: 1.8, dps: 25, duration: 10, max: 28 },
+    decalFade: 2.6,
   },
   packetBurst: {
     id: 'packetBurst', slot: 4, name: 'Packet Burst', blurb: 'Rocket launcher. Rocket jumps.',

@@ -1001,9 +1001,12 @@ export class Combat {
     const pos = muzzle.clone().addScaledVector(dir, 0.6);
     const mesh = this.vfx.leak(w.radius[0], w.color);
     mesh.position.copy(pos);
-    // The stream effect's local +Y is aimed along the packet's velocity, so its cone throws particles down the stream
+    // The stream effect's local +Y is aimed along the packet's velocity, so its cone throws particles down the stream.
+    // It is born at the muzzle (not 0.6 m ahead): its first frame spreads births from the barrel to the packet, so the
+    // liquid jet starts right at the nozzle.
     leakQ.setFromUnitVectors(UP, leakDir.copy(vel).normalize());
-    const trail = this.particles?.spawn(LEAK_STREAM, { position: pos, rotation: leakQ, autoRelease: false });
+    const streamFrom = muzzle.clone().addScaledVector(dir, 0.08);
+    const trail = this.particles?.spawn(LEAK_STREAM, { position: streamFrom, rotation: leakQ, autoRelease: false });
     this.flames.push({ pos, vel, life: w.life, mesh, trail, hit: new Set() });
   }
 
@@ -1053,16 +1056,15 @@ export class Combat {
         const normal = v3(hit.normal);
         f.pos.copy(point);
         this.aimLeakTrail(f); // bring the stream particles up to the impact
-        if (normal.y >= 0.3) this.addPatch(point, normal, w);
-        else this.vfx.burst(point, 0.35, w.color, 0.15);
+        this.addPatch(point, normal, w); // any surface (floors, ramps, walls, ceilings) gets the corrupted decal
         this.endFlame(f, i);
         continue;
       }
       f.pos.add(step);
       f.mesh.position.copy(f.pos);
       this.aimLeakTrail(f);
-      Vfx.setLeakSize(f.mesh, 0.13 + 0.27 * t);
-      (f.mesh.material as THREE.MeshBasicMaterial).opacity = 0.8 * (1 - t * 0.7);
+      Vfx.setLeakSize(f.mesh, 0.16 + 0.28 * t);
+      (f.mesh.material as THREE.MeshBasicMaterial).opacity = 0.68 * (1 - t * 0.65);
     }
   }
 
@@ -1109,15 +1111,16 @@ export class Combat {
   }
 
   private addPatch(point: THREE.Vector3, normal: THREE.Vector3, w: FlameDef) {
-    if (normal.y < 0.3) return; // only on floors/ramps
+    // The decal lingers at full size for the patch's life and fades out over its last moments
+    const decalLife = w.patch.duration + (w.decalFade ?? 0);
     const near = this.patches.find((p) => p.pos.distanceToSquared(point) < 1.2);
     if (near) {
       near.life = w.patch.duration; // refresh instead of stacking
-      this.leak.refresh(near.decal, w.patch.duration);
+      this.leak.refresh(near.decal, decalLife);
       return;
     }
     if (this.patches.length >= w.patch.max) this.leak.remove(this.patches.shift()!.decal);
-    const decal = this.leak.add(point, normal, w.patch.radius, w.patch.duration);
+    const decal = this.leak.add(point, normal, w.patch.radius, decalLife);
     this.patches.push({ pos: point.clone(), life: w.patch.duration, decal });
     if (this.particles) {
       const q = new THREE.Quaternion().setFromUnitVectors(UP, normal);

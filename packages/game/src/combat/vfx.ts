@@ -89,8 +89,8 @@ function energyMaterial() {
 }
 
 /**
- * Memory Leak stream head: a camera-facing glitch core. The concept's stream has a white-hot pink core torn into
- * horizontal scan slices, so the quad draws a jagged diamond blob whose rows shear sideways and drop out in bands.
+ * Memory Leak stream head: a camera-facing hot liquid bead (white-pink center, magenta halo) that rides the front
+ * of each stream packet. With the dense particle jet around it it reads as one continuous burning-liquid rope.
  * `userData.coreSize` is the quad's half-size in meters (set by Vfx.setLeakSize).
  */
 function leakCoreMaterial() {
@@ -104,16 +104,12 @@ function leakCoreMaterial() {
   mat.vertexNode = cameraProjectionMatrix.mul(vec4(center.xy.add(corner), center.z, center.w));
   const tint: N = (materialColor as N).rgb;
   const p: N = uv().sub(0.5).mul(2);
-  // Each horizontal slice is shifted sideways and some slices drop out: a torn scanline core
-  const row: N = floor(p.y.mul(5).add(time.mul(3.2)));
-  const jitter: N = fract(sin(row.mul(12.9898)).mul(43758.5453)).sub(0.5).mul(1.05);
-  const sx: N = p.x.add(jitter);
-  const body: N = pow(clamp(float(1).sub(abs(sx).mul(1.1).add(abs(p.y).mul(1.4))), 0, 1), 2.0);
-  const hot: N = pow(clamp(float(1).sub(abs(p.x).add(abs(p.y).mul(1.15))), 0, 1), 4.5);
-  const gaps: N = step(0.28, fract(p.y.mul(4).add(time.mul(2.1))));
-  const core: N = body.mul(gaps.mul(0.5).add(0.42));
-  mat.colorNode = mix(tint.mul(1.6), vec3(1.0, 0.84, 1.0).mul(2.4), clamp(hot.mul(0.7).add(hot.mul(hot).mul(0.3)), 0, 1));
-  mat.opacityNode = (materialOpacity as N).mul(clamp(core.add(hot.mul(0.42)), 0, 1));
+  const r: N = length(p);
+  const body: N = pow(clamp(float(1).sub(r), 0, 1), 2.4);
+  const hot: N = pow(clamp(float(1).sub(r.mul(1.85)), 0, 1), 3.2);
+  const sheen: N = sin(p.y.mul(18).add(time.mul(20))).mul(0.1).add(0.9);
+  mat.colorNode = mix(tint.mul(1.7), vec3(1.0, 0.88, 1.0).mul(2.5), clamp(hot.mul(0.85), 0, 1));
+  mat.opacityNode = (materialOpacity as N).mul(clamp(body.mul(sheen).add(hot.mul(0.5)), 0, 1));
   return mat;
 }
 

@@ -6,16 +6,21 @@
 //   mark: alpha blended: dark tear + dark crack strokes, dim grid and pixel blocks;
 //   glow: additive: hot pink-white crack edges, glowing veins, the rim of the tear, bright grid lines and pixels.
 // The shape comes from procedural DataTextures built in code from one shared field, so the glow sits exactly on the
-// scar. The patch grows (spreads) when it lands, pulses while it is active, and shrinks away at the end of its life.
+// scar. The patch grows (spreads) when it lands, pulses while it is active, and fades out in place at the end of its
+// life (a per-instance `aFade` attribute drives both layers' opacity, so the scar lingers at full size while fading).
 
 import * as THREE from 'three/webgpu';
+import { attribute, materialOpacity } from 'three/tsl';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type N = any;
 
 /** Patches kept at once (matches the weapon's patch cap with a little headroom). */
-const SLOTS = 32;
+const SLOTS = 36;
 /** Seconds for a fresh patch to spread to full size. */
 const GROW = 0.28;
-/** Seconds it takes to shrink away at the end of its life. */
-const SHRINK = 0.55;
+/** Seconds the decal spends fading out at the end of its life (never shrinks). */
+const FADE = 2.6;
 const SIZE = 256;
 const FORWARD = new THREE.Vector3(0, 0, 1);
 const WHITE = new THREE.Color(1, 1, 1);
@@ -290,6 +295,8 @@ export class LeakFx {
   readonly object = new THREE.Group();
   private markMesh: THREE.InstancedMesh;
   private glowMesh: THREE.InstancedMesh;
+  private markFade: THREE.InstancedBufferAttribute;
+  private glowFade: THREE.InstancedBufferAttribute;
   private decals: (LeakDecal | null)[] = new Array(SLOTS).fill(null);
   private next = 0;
   private nextId = 1;
@@ -301,16 +308,30 @@ export class LeakFx {
   constructor(scene: THREE.Scene) {
     if (!textures) textures = buildLeakTextures();
     this.object.name = 'memory-leak-ground';
-    const markMaterial = new THREE.MeshBasicMaterial({
+    // Each layer gets its own copy of the quad with a per-instance fade attribute
+    const markGeo = quad.clone();
+    const glowGeo = quad.clone();
+    this.markFade = new THREE.InstancedBufferAttribute(new Float32Array(SLOTS), 1);
+    this.glowFade = new THREE.InstancedBufferAttribute(new Float32Array(SLOTS), 1);
+    markGeo.setAttribute('aFade', this.markFade);
+    glowGeo.setAttribute('aFade', this.glowFade);
+    const markMaterial = new THREE.MeshBasicNodeMaterial({
       map: textures.mark, transparent: true, depthWrite: false, opacity: 0.96, fog: false, toneMapped: false,
-      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
     });
-    const glowMaterial = new THREE.MeshBasicMaterial({
+    markMaterial.polygonOffset = true;
+    markMaterial.polygonOffsetFactor = -1;
+    markMaterial.polygonOffsetUnits = -1;
+    const markFade = attribute('aFade', 'float');
+    markMaterial.opacityNode = (materialOpacity as N).mul(markFade);
+    const glowMaterial = new THREE.MeshBasicNodeMaterial({
       map: textures.glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false,
-      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     });
-    this.markMesh = new THREE.InstancedMesh(quad, markMaterial, SLOTS);
-    this.glowMesh = new THREE.InstancedMesh(quad, glowMaterial, SLOTS);
+    glowMaterial.polygonOffset = true;
+    glowMaterial.polygonOffsetFactor = -2;
+    glowMaterial.polygonOffsetUnits = -2;
+    glowMaterial.opacityNode = attribute('aFade', 'float');
+    this.markMesh = new THREE.InstancedMesh(markGeo, markMaterial, SLOTS);
+    this.glowMesh = new THREE.InstancedMesh(glowGeo, glowMaterial, SLOTS);
     this.markMesh.name = 'memory-leak-mark';
     this.glowMesh.name = 'memory-leak-glow';
     this.glowMesh.renderOrder = 1;
@@ -328,6 +349,17 @@ export class LeakFx {
       this.glowMesh.setColorAt(i, WHITE);
     }
     scene.add(this.object);
+  }
+
+  private hideSlot(slot: number) {
+    this.matrix.makeScale(0, 0, 0);
+    this.markMesh.setMatrixAt(slot, this.matrix);
+    this.glowMesh.setMatrixAt(slot, this.matrix);
+    this.markFade.setX(slot, 0);
+    this.glowFade.setX(slot, 0);
+    this.markFade.needsUpdate = true;
+    this.glowFade.needsUpdate = true;
+    this.dirty = true;
   }
 
   /** Pin a fresh patch at `point` on a surface with `normal`. `radius` is its half-size in metres. */
@@ -352,12 +384,11 @@ export class LeakFx {
     return handle;
   }
 
-  /** The stream hit an existing patch: keep the decal alive and spread it back to full strength. */
+  /** The stream hit an existing patch: extend the decal's life (it keeps its size and settled brightness). */
   refresh(handle: LeakHandle, duration: number) {
     const d = this.decals[handle.slot];
     if (!d || d.handle.id !== handle.id) return;
     d.life = Math.max(d.life, duration);
-    d.age = Math.min(d.age, GROW * 0.5); // a quick re-spread on refresh
     this.dirty = true;
   }
 
@@ -366,10 +397,7 @@ export class LeakFx {
     const d = this.decals[handle.slot];
     if (!d || d.handle.id !== handle.id) return;
     this.decals[handle.slot] = null;
-    this.matrix.makeScale(0, 0, 0);
-    this.markMesh.setMatrixAt(handle.slot, this.matrix);
-    this.glowMesh.setMatrixAt(handle.slot, this.matrix);
-    this.dirty = true;
+    this.hideSlot(handle.slot);
   }
 
   update(dt: number, time: number) {
@@ -381,32 +409,34 @@ export class LeakFx {
       touched = true;
       if (d.age >= d.life) {
         this.decals[d.handle.slot] = null;
-        this.matrix.makeScale(0, 0, 0);
-        this.markMesh.setMatrixAt(d.handle.slot, this.matrix);
-        this.glowMesh.setMatrixAt(d.handle.slot, this.matrix);
+        this.hideSlot(d.handle.slot);
         continue;
       }
       const growT = Math.min(1, d.age / GROW);
       const grow = 1 - (1 - growT) ** 3;
       const left = d.life - d.age;
-      const shrink = Math.min(1, left / SHRINK);
-      // quad is 1 m across: double the radius so the decal's half-size is `radius` metres
-      const s = d.radius * 2 * (0.62 + 0.38 * grow) * shrink;
+      const fade = smoothstep(0, FADE, left);
+      // quad is 1 m across: double the radius so the decal's half-size is `radius` metres.
+      // It never shrinks: only the fade attribute lowers its opacity at the end of its life.
+      const s = d.radius * 2 * (0.62 + 0.38 * grow);
       this.scale.set(s, s, s);
       this.matrix.compose(d.position, d.quaternion, this.scale);
       this.markMesh.setMatrixAt(d.handle.slot, this.matrix);
       this.glowMesh.setMatrixAt(d.handle.slot, this.matrix);
+      this.markFade.setX(d.handle.slot, fade);
+      this.glowFade.setX(d.handle.slot, fade);
       // Slow breathing + fast digital flicker; fresh patches burn a little hotter
       const pulse = 0.8 + 0.16 * Math.sin(time * 5.2 + d.handle.slot * 1.9) + 0.08 * Math.sin(time * 19 + d.handle.slot * 4.3);
       const fresh = 0.55 + 0.45 * grow + 0.45 * Math.exp(-d.age * 2.2);
-      const heat = pulse * fresh * shrink;
-      const hdr = heat * 1.55;
+      const hdr = pulse * fresh * 1.55;
       this.tint.setRGB(hdr, hdr, hdr);
       this.glowMesh.setColorAt(d.handle.slot, this.tint);
     }
     if (!touched) return;
     this.markMesh.instanceMatrix.needsUpdate = true;
     this.glowMesh.instanceMatrix.needsUpdate = true;
+    this.markFade.needsUpdate = true;
+    this.glowFade.needsUpdate = true;
     if (this.glowMesh.instanceColor) this.glowMesh.instanceColor.needsUpdate = true;
   }
 
@@ -419,7 +449,11 @@ export class LeakFx {
       this.markMesh.setMatrixAt(i, this.matrix);
       this.glowMesh.setMatrixAt(i, this.matrix);
     }
+    this.markFade.array.fill(0);
+    this.glowFade.array.fill(0);
     this.markMesh.instanceMatrix.needsUpdate = true;
     this.glowMesh.instanceMatrix.needsUpdate = true;
+    this.markFade.needsUpdate = true;
+    this.glowFade.needsUpdate = true;
   }
 }
