@@ -5,9 +5,10 @@
 // concept art's lime green at the rim. The same four steps are in the fizzle quads' texture, so the beam looks
 // like it is made of the pixels it comes apart into.
 //
-// Timeline in seconds after the shot: a hairline at 0, swollen to a fist by `swell`, held until `hold`, then it
-// lets go: the fizzle starts (`fizzleAt`), and the beam widens and flickers out by `life` while the quads drift
-// away, shrink to nothing and fade.
+// Timeline in seconds after the shot: a hairline at 0, out to fist width by `swell` (under two frames at 60 fps),
+// held there until `hold`, then it simply shrinks back to nothing by `life` (no wobble: width and brightness both
+// ease to zero). The fizzle starts at `fizzleAt` as the beam lets go, and the quads drift away, shrink to nothing
+// and fade.
 //
 // The beam is a few meshes and its own uniforms (one material per pooled beam, so two shots can fade apart), so
 // nothing here allocates per frame. All knobs are in railTuning.
@@ -27,15 +28,13 @@ export const railTuning = {
   /** Half-width at the instant of the shot: a hairline. */
   thin: 0.007,
   /** Seconds for the hairline to swell to `radius`. */
-  swell: 0.07,
-  /** Seconds the beam holds its width before it lets go. */
-  hold: 0.14,
+  swell: 0.035,
+  /** Seconds the beam holds its full width before it starts to go. */
+  hold: 0.24,
   /** Seconds from the shot to the beam being gone. */
-  life: 0.44,
-  /** How much wider the beam gets while it fizzles out. */
-  spread: 1.0,
+  life: 0.5,
   /** Seconds after the shot at which it starts coming apart into quads. */
-  fizzleAt: 0.1,
+  fizzleAt: 0.22,
   /** Fizzle quads per meter of beam, and the most one shot makes. */
   fizzlePerMeter: 0.55,
   fizzleMax: 36,
@@ -184,13 +183,12 @@ export class RailFx {
     const { age } = shot;
     const swell = Math.min(1, age / railTuning.swell);
     const eased = 1 - (1 - swell) ** 3; // fast out of the gate, then it sits at the fist width
-    const letGo = Math.max(0, age - railTuning.hold) / Math.max(1e-4, railTuning.life - railTuning.hold);
+    // After the hold it shrinks straight back to nothing: no flicker, width and brightness just ease to zero
+    const go = Math.min(1, Math.max(0, (age - railTuning.hold) / Math.max(1e-4, railTuning.life - railTuning.hold)));
     const radius = age < railTuning.swell
       ? railTuning.thin + (railTuning.radius - railTuning.thin) * eased
-      : railTuning.radius * (1 + railTuning.spread * letGo);
-    // Holding, then a hard flicker as it comes apart
-    const fall = 1 - letGo;
-    const heat = letGo <= 0 ? 1 : Math.max(0, fall ** 1.3 * (0.72 + 0.28 * Math.sin(age * 140 + shot.color.r * 40)));
+      : railTuning.radius * (1 - go);
+    const heat = age <= railTuning.hold ? 1 : (1 - go) ** 0.85;
     for (const beam of shot.beams) {
       beam.mesh.scale.set(radius * 2, radius * 2, beam.length);
       beam.heat.value = heat;
