@@ -134,8 +134,10 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   its cradle (`look: 'cube'`: `Vfx.cube` = a beveled, opaque molten cube whose TSL shader draws pulsing energy veins,
   hot nodes and a rim, inside an additive halo box, a camera-facing glow aura quad (billboarded in the vertex shader,
   depth-tested so the cube's body occludes its centre) and two comet orbit rings, with crackling arcs refreshed every
-  45–95 ms; `Vfx.tumbleCube` spins it slowly around a random body axis and turns the rings/arcs; `packet-burst-trail` =
-  core + wake ribbons, plasma puffs, embers, bit rings). Rocket-sized splashes (`radius >= 2`) draw `Vfx.blast(point,
+  45–95 ms; `Vfx.tumbleCube` spins it slowly around a random body axis and turns the rings/arcs; `packet-burst-trail` is
+  a light trail — thin short core + faint narrow wake ribbons, a few small plasma puffs thrown sideways, embers and bit
+  rings — emitted behind the cube's rear face (`CUBE_TRAIL_BACK` in combat.ts, `Combat.trailAnchor`) so the glow
+  never covers the cube itself). Rocket-sized splashes (`radius >= 2`) draw `Vfx.blast(point,
   radius, color, normal)`: a white-hot core flash, an inverse-fresnel shock dome and a flat pressure ring along the
   hit surface, growing with an ease-out curve, and spawn the projectile's `impact` particle effect scaled to
   `radius / 3.75` (`hitScale` on direct hits): `packet-burst-blast` = flash, white-hot core, impact rays, fireball,

@@ -9,14 +9,14 @@
       "duration": 1,
       "looping": true,
       "startDelay": 0,
-      "maxParticles": 36,
+      "maxParticles": 28,
       "space": "world",
       "spawn": [
         {
           "id": "spawn-distance",
           "type": "spawn.distance",
           "params": {
-            "perUnit": 10
+            "perUnit": 12
           }
         }
       ],
@@ -27,8 +27,8 @@
           "params": {
             "lifetime": {
               "kind": "range",
-              "min": 0.17,
-              "max": 0.22
+              "min": 0.11,
+              "max": 0.14
             }
           }
         },
@@ -38,8 +38,8 @@
           "params": {
             "size": {
               "kind": "range",
-              "min": 0.2,
-              "max": 0.26
+              "min": 0.13,
+              "max": 0.17
             }
           }
         },
@@ -50,7 +50,7 @@
             "color": {
               "kind": "constant",
               "color": "#fff8ea",
-              "intensity": 3.2
+              "intensity": 2.3
             }
           }
         }
@@ -82,8 +82,8 @@
                   "a": 1
                 },
                 {
-                  "t": 0.6,
-                  "a": 0.85
+                  "t": 0.5,
+                  "a": 0.75
                 },
                 {
                   "t": 1,
@@ -115,14 +115,14 @@
       "duration": 1,
       "looping": true,
       "startDelay": 0,
-      "maxParticles": 48,
+      "maxParticles": 40,
       "space": "world",
       "spawn": [
         {
           "id": "spawn-distance",
           "type": "spawn.distance",
           "params": {
-            "perUnit": 15
+            "perUnit": 14
           }
         }
       ],
@@ -133,8 +133,8 @@
           "params": {
             "lifetime": {
               "kind": "range",
-              "min": 0.45,
-              "max": 0.6
+              "min": 0.3,
+              "max": 0.42
             }
           }
         },
@@ -144,8 +144,8 @@
           "params": {
             "size": {
               "kind": "range",
-              "min": 0.72,
-              "max": 0.88
+              "min": 0.42,
+              "max": 0.52
             }
           }
         },
@@ -156,7 +156,7 @@
             "color": {
               "kind": "constant",
               "color": "#ff6a1c",
-              "intensity": 1.55
+              "intensity": 0.95
             }
           }
         }
@@ -185,11 +185,11 @@
               "alphas": [
                 {
                   "t": 0,
-                  "a": 0.9
+                  "a": 0.7
                 },
                 {
                   "t": 0.35,
-                  "a": 0.5
+                  "a": 0.38
                 },
                 {
                   "t": 1,
@@ -222,14 +222,14 @@
       "duration": 1,
       "looping": true,
       "startDelay": 0,
-      "maxParticles": 72,
+      "maxParticles": 40,
       "space": "world",
       "spawn": [
         {
           "id": "spawn-distance",
           "type": "spawn.distance",
           "params": {
-            "perUnit": 7
+            "perUnit": 3.5
           }
         }
       ],
@@ -240,8 +240,8 @@
           "params": {
             "lifetime": {
               "kind": "range",
-              "min": 0.3,
-              "max": 0.55
+              "min": 0.26,
+              "max": 0.44
             }
           }
         },
@@ -250,7 +250,7 @@
           "type": "init.shape",
           "params": {
             "shape": "sphere",
-            "radius": 0.1,
+            "radius": 0.12,
             "thickness": 1,
             "angle": 25,
             "arc": 360,
@@ -272,10 +272,10 @@
             ],
             "speed": {
               "kind": "range",
-              "min": 0.8,
-              "max": 2.4
+              "min": 1.4,
+              "max": 3.2
             },
-            "randomDirection": 0.7
+            "randomDirection": 0.85
           }
         },
         {
@@ -284,8 +284,8 @@
           "params": {
             "size": {
               "kind": "range",
-              "min": 0.6,
-              "max": 1.1
+              "min": 0.34,
+              "max": 0.62
             }
           }
         },
@@ -293,7 +293,7 @@
           "id": "init-inherit-velocity",
           "type": "init.inheritVelocity",
           "params": {
-            "factor": 0.1
+            "factor": 0.05
           }
         },
         {
@@ -319,7 +319,7 @@
                     "a": 1
                   }
                 ],
-                "intensity": 2.3
+                "intensity": 1.8
               }
             }
           }
@@ -389,11 +389,11 @@
               "alphas": [
                 {
                   "t": 0,
-                  "a": 0.65
+                  "a": 0.5
                 },
                 {
                   "t": 0.4,
-                  "a": 0.42
+                  "a": 0.3
                 },
                 {
                   "t": 1,
@@ -422,14 +422,14 @@
       "duration": 1,
       "looping": true,
       "startDelay": 0,
-      "maxParticles": 90,
+      "maxParticles": 64,
       "space": "world",
       "spawn": [
         {
           "id": "spawn-distance",
           "type": "spawn.distance",
           "params": {
-            "perUnit": 1.6
+            "perUnit": 1.0
           }
         }
       ],
@@ -440,8 +440,8 @@
           "params": {
             "lifetime": {
               "kind": "range",
-              "min": 0.4,
-              "max": 0.95
+              "min": 0.35,
+              "max": 0.8
             }
           }
         },
@@ -472,10 +472,10 @@
             ],
             "speed": {
               "kind": "range",
-              "min": 1.5,
-              "max": 5.0
+              "min": 1.8,
+              "max": 5.5
             },
-            "randomDirection": 0.25
+            "randomDirection": 0.3
           }
         },
         {
@@ -484,8 +484,8 @@
           "params": {
             "size": {
               "kind": "range",
-              "min": 0.035,
-              "max": 0.075
+              "min": 0.03,
+              "max": 0.06
             }
           }
         },
@@ -519,7 +519,7 @@
                     "a": 1
                   }
                 ],
-                "intensity": 4.6
+                "intensity": 3.8
               }
             }
           }
@@ -634,14 +634,14 @@
       "duration": 1,
       "looping": true,
       "startDelay": 0,
-      "maxParticles": 20,
+      "maxParticles": 14,
       "space": "world",
       "spawn": [
         {
           "id": "spawn-distance",
           "type": "spawn.distance",
           "params": {
-            "perUnit": 0.8
+            "perUnit": 0.5
           }
         }
       ],
@@ -684,10 +684,10 @@
             ],
             "speed": {
               "kind": "range",
-              "min": 0.4,
-              "max": 1.0
+              "min": 0.6,
+              "max": 1.4
             },
-            "randomDirection": 0.7
+            "randomDirection": 0.8
           }
         },
         {
@@ -696,8 +696,8 @@
           "params": {
             "size": {
               "kind": "range",
-              "min": 0.14,
-              "max": 0.2
+              "min": 0.12,
+              "max": 0.17
             }
           }
         },
@@ -705,7 +705,7 @@
           "id": "init-inherit-velocity",
           "type": "init.inheritVelocity",
           "params": {
-            "factor": 0.1
+            "factor": 0.06
           }
         },
         {
@@ -715,7 +715,7 @@
             "color": {
               "kind": "constant",
               "color": "#ffcf7a",
-              "intensity": 2.6
+              "intensity": 2.0
             }
           }
         }
@@ -767,7 +767,7 @@
               "alphas": [
                 {
                   "t": 0,
-                  "a": 0.75
+                  "a": 0.65
                 },
                 {
                   "t": 1,

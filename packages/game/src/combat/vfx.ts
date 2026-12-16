@@ -193,11 +193,11 @@ function cubeBodyMaterial() {
   // Red-hot glass body (deeper and redder than the weapon tint) stays well under 1.0 so the faces read as
   // saturated molten glass, not a bloom blob; only the narrow veins, the nodes and the rim reach bloom brightness.
   const red: N = mix(tint, vec3(1.0, 0.13, 0.02), 0.45);
-  const base: N = mix(red.mul(0.05), red.mul(0.32), core.mul(0.85).add(0.1));
-  const hot: N = mix(tint.mul(1.1), vec3(1.0, 0.62, 0.3).mul(0.95), 0.3);
+  const base: N = mix(red.mul(0.05), red.mul(0.3), core.mul(0.85).add(0.1));
+  const hot: N = mix(tint.mul(1.35), vec3(1.0, 0.68, 0.36).mul(1.15), 0.32);
   const view: N = cameraPosition.sub(positionWorld).normalize();
   const rim: N = pow(float(1).sub(abs(dot(normalWorld, view))), 2.6);
-  mat.colorNode = base.add(hot.mul(veins.mul(1.0).add(nodes.mul(1.25)).mul(breathe).mul(flicker))).add(mix(tint, vec3(1.0, 0.55, 0.25), 0.25).mul(0.38).mul(rim));
+  mat.colorNode = base.add(hot.mul(veins.mul(1.15).add(nodes.mul(1.45)).mul(breathe).mul(flicker))).add(mix(tint, vec3(1.0, 0.55, 0.25), 0.25).mul(0.5).mul(rim));
   return mat;
 }
 
@@ -206,8 +206,8 @@ function cubeHaloMaterial() {
   const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
   const tint: N = (materialColor as N).rgb;
   const facing: N = dot(normalViewGeometry, positionViewDirection).abs().saturate();
-  mat.colorNode = tint.mul(1.0).add(vec3(1.0, 0.55, 0.28).mul(0.15));
-  mat.opacityNode = pow(float(1).sub(facing), 2.7).mul(0.46);
+  mat.colorNode = tint.mul(1.15).add(vec3(1.0, 0.55, 0.28).mul(0.2));
+  mat.opacityNode = pow(float(1).sub(facing), 2.8).mul(0.5);
   return mat;
 }
 

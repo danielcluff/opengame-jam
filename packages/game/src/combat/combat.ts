@@ -116,6 +116,8 @@ const PICKUP_RESPAWN: Record<PickupDef['item'], number> = {
 };
 
 const UP = new THREE.Vector3(0, 1, 0);
+/** Packet cubes emit their trail this many cube-sizes behind their centre, so the glow starts behind the cube. */
+const CUBE_TRAIL_BACK = 0.7;
 
 /** Small deterministic RNG so scripted tests are repeatable. */
 function mulberry32(seed: number) {
@@ -774,6 +776,8 @@ export class Combat {
             : cube ? this.vfx.cube(w.size, w.color)
               : this.vfx.packet(w.size, w.color);
       mesh.position.copy(muzzle);
+      // The cube's trail starts at its rear face, not its centre: the glow never covers the cube itself
+      const trailAt = cube ? muzzle.clone().addScaledVector(d, -w.size * CUBE_TRAIL_BACK) : muzzle;
       this.projectiles.push({
         def: w,
         pos: muzzle.clone(),
@@ -784,7 +788,7 @@ export class Combat {
         spin: cube ? 0.7 + this.rng() * 1.1 : (this.rng() - 0.5) * 26,
         roll: this.rng() * Math.PI * 2,
         axis: cube ? new THREE.Vector3(this.rng() - 0.5, this.rng() - 0.5, this.rng() - 0.5).normalize() : undefined,
-        trail: this.startTrail(w, muzzle),
+        trail: this.startTrail(w, trailAt),
       });
     }
     this.sfx.play(w.splashDamage > 50 ? 'heavy' : 'shoot');
@@ -827,6 +831,13 @@ export class Combat {
     return w.trail ? this.particles?.spawn(w.trail, { position: at, autoRelease: false }) : undefined;
   }
 
+  /** Where a projectile's trail is emitted: at `at` (default its centre), or behind a packet cube's rear face. */
+  private trailAnchor(p: Projectile, at: THREE.Vector3 = p.pos): THREE.Vector3 {
+    const back = p.mesh.userData.vfxKind === 'cube' && p.def.kind === 'projectile' ? p.def.size * CUBE_TRAIL_BACK : 0;
+    const len = p.vel.length();
+    return back > 0 && len > 1e-6 ? at.clone().addScaledVector(p.vel, -back / len) : at.clone();
+  }
+
   /** The projectile is gone: its trail stops emitting and frees itself once its last particles fade. */
   private endTrail(p: Projectile) {
     if (!p.trail) return;
@@ -849,7 +860,7 @@ export class Combat {
       // Grazing hit: a shard skips off the surface instead of shattering on it
       if (hit && this.ricochet(p, hit)) {
         this.poseProjectile(p, dt);
-        p.trail?.setTransform(p.pos);
+        p.trail?.setTransform(this.trailAnchor(p));
         continue;
       }
 
@@ -887,17 +898,17 @@ export class Combat {
       }
       p.pos.add(step);
       if (crossing) {
-        if (p.trail) p.trail.setTransform(p.pos.clone().sub(step).addScaledVector(step, crossing.t));
+        if (p.trail) p.trail.setTransform(this.trailAnchor(p, p.pos.clone().sub(step).addScaledVector(step, crossing.t)));
         p.pos.applyMatrix4(crossing.link.xf);
         p.vel.applyQuaternion(crossing.link.turn);
         // A new trail on the far side (one trail would draw a streak across the jump)
         if (p.trail && p.def.kind === 'projectile') {
           this.endTrail(p);
-          p.trail = this.startTrail(p.def, p.pos);
+          p.trail = this.startTrail(p.def, this.trailAnchor(p));
         }
       }
       this.poseProjectile(p, dt);
-      p.trail?.setTransform(p.pos);
+      p.trail?.setTransform(this.trailAnchor(p));
     }
   }
 
