@@ -265,7 +265,11 @@ export function sharedHologramSurface() {
   if (!sharedHolo) {
     const m = new THREE.MeshBasicNodeMaterial();
     m.transparent = true;
-    m.depthWrite = false;
+    // Writes depth and draws before glass ramps (renderOrder -1, set in runtime.ts): a glass ramp replaces the
+    // pixels under it with a copy of the frame drawn so far, so a pane in front of the glass has to block the
+    // glass there (depth), and one behind it has to be in the copy already (order). Sorted by distance alone the
+    // pane sometimes drew first and the glass covered it
+    m.depthWrite = true;
     m.blending = THREE.AdditiveBlending;
     m.toneMapped = false;
     const tint: N = objectTint();

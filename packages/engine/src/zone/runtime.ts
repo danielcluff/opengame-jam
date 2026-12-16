@@ -1107,6 +1107,7 @@ export class ZoneRuntime {
           ? (setGlow(new THREE.Mesh(geo, sharedGlowSurface()), color, def.glow) as THREE.Mesh)
           : this.withEdges(new THREE.Mesh(geo, this.material(color, skate)), color));
         this.hideInGame(mesh, def.invisible);
+        if (def.hologram && !shell && !def.facade) mesh.renderOrder = -1; // before glass ramps (sharedHologramSurface)
         if (!def.solid) return { def, object: place(mesh), shapes: [] };
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addBox(
