@@ -825,7 +825,12 @@ export class Editor {
     const p = hit
       ? new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z)
       : cam.position.clone().addScaledVector(dir, 12);
-    const yawDeg = r2(THREE.MathUtils.radToDeg(this.yaw));
+    // New items face the nearest right angle to the view, in -90..180 (the camera yaw counts every turn it has made)
+    const square = (deg: number) => {
+      const q = ((Math.round(deg / 90) % 4) + 4) % 4;
+      return q === 3 ? -90 : q * 90;
+    };
+    const yawDeg = square(THREE.MathUtils.radToDeg(this.yaw));
     const at = (lift = 0): Vec3 => [r2(p.x), r2(p.y + lift), r2(p.z)];
     const id = zone.uniqueId(type === 'dynamicBox' ? 'crate' : type.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()));
     let def: Record<string, unknown>;
@@ -913,21 +918,21 @@ export class Editor {
         return;
       }
       case 'dummy':
-        def = { position: at(0.02), rotation: [0, yawDeg + 180, 0] };
+        def = { position: at(0.02), rotation: [0, square(yawDeg + 180), 0] };
         break;
       case 'pickup':
         // change `item` (and `weapon` for weapon/ammo pickups) in the inspector
         def = { position: at(0.02), item: 'health' };
         break;
       case 'boss':
-        def = { position: at(0.02), boss, ai: 'idle', rotation: [0, yawDeg + 180, 0] };
+        def = { position: at(0.02), boss, ai: 'idle', rotation: [0, square(yawDeg + 180), 0] };
         break;
       case 'enemySpawn':
         def = { position: at(0.02), enemy: 'crawler', count: 8, radius: 6 };
         break;
       case 'enemy':
         // one enemy for display: frozen in place (ai: idle). Change `enemy` / `ai` in the inspector.
-        def = { position: at(0.02), rotation: [0, yawDeg + 180, 0], enemy: 'drone', ai: 'idle' };
+        def = { position: at(0.02), rotation: [0, square(yawDeg + 180), 0], enemy: 'drone', ai: 'idle' };
         break;
       case 'killPlane':
         // well below where you're looking; size covers the whole area by default
@@ -965,7 +970,7 @@ export class Editor {
       case 'switch': {
         // Toggles a door (E). Linked to the zone's first door; change `target` in the inspector
         const door = zone.toJSON().entities.find((e) => e.type === 'door');
-        def = { position: at(1.2), rotation: [0, yawDeg + 180, 0], target: door?.id ?? '' };
+        def = { position: at(1.2), rotation: [0, square(yawDeg + 180), 0], target: door?.id ?? '' };
         break;
       }
       case 'gate':

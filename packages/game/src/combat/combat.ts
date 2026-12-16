@@ -197,14 +197,14 @@ export class Combat {
     this.owned = new Set([...START_LOADOUT, ...weapons.filter((id) => id in WEAPONS && !DISABLED_WEAPONS.has(id))]);
     this.ammo = {};
     this.current = WEAPON_ORDER.find((id) => this.owned.has(id)) ?? this.current;
-    this.respawn();
+    this.respawn(true);
   }
 
   /**
    * Fresh life: 100 health, no armor. Weapons picked up stay (each topped up to its starting ammo); the one
    * equipped last is drawn again. Unarmed: stowed.
    */
-  respawn() {
+  respawn(fresh = false) {
     this.health.reset();
     this.clearDrops();
     for (const id of this.owned) {
@@ -212,7 +212,8 @@ export class Combat {
       if (a) this.ammo[id] = Math.max(this.ammo[id] ?? 0, a.start);
     }
     if (!this.owned.has(this.current)) this.current = WEAPON_ORDER.find((id) => this.owned.has(id)) ?? this.current;
-    this.stowed = !this.armed && !this.devAllWeapons;
+    // A weapon put away before dying stays away (a new game or load starts drawn)
+    this.stowed = (!fresh && this.stowed) || (!this.armed && !this.devAllWeapons);
     this.cooldowns = {};
     this.meleeCooldown = 0;
     this.windup = null;
