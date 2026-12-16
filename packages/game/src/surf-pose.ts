@@ -146,7 +146,7 @@ class Leg {
     const halfWidth = Math.hypot(AURA_HALF_ACROSS * boardX.dot(across), AURA_HALF_ALONG * boardY.dot(across));
     const width = halfWidth * 2;
     const length = clamp(0.22 + speed * 0.049, 0.24, 1.45);
-    this.streak.position.copy(this.board.position).addScaledVector(flow, 0.06 - length / 2);
+    this.streak.position.copy(this.board.position).addScaledVector(flow, -0.03 - length / 2);
     this.streak.position.y -= 0.016;
     this.streak.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, flow, new V().crossVectors(across, flow)));
     this.streak.scale.set(width, length, 1);
