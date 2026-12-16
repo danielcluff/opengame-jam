@@ -9,27 +9,46 @@
 //         black areas from the view-dependent sky texture and a mask texture;
 //   glow: additive: a subtle neon highlight (white-hot cores, bright pixels) that fades with the mark.
 // Procedural DataTextures are built in code from one shared field, so the void mask sits exactly on the tear/cracks.
-// The patch grows (spreads) when it lands, pulses while it is active, and fades out in place at the end of its
-// life (a per-instance `aFade` attribute drives both layers' opacity, so the scar lingers at full size while fading).
+// The patch is a depth-projected, wrapping decal: instanced proxy spheres cover the decal's world volume, and the
+// shader reconstructs the opaque scene point + normal behind each pixel from the viewport depth. Points on the hit
+// surface use the planar projection; faces bending around a corner continue the texture in arc length (unfolded by
+// dominant local normal axis), so the art wraps over edges instead of floating in the air, and anything outside the
+// volume is simply not shaded. The patch grows (spreads) when it lands, pulses while active, and fades out in place
+// at the end of its life (a per-instance `aFade` attribute drives both layers' opacity, so the scar lingers at full
+// size while fading).
 
 import * as THREE from 'three/webgpu';
 import {
-  attribute,
+  abs,
   atan,
+  attribute,
+  cameraFar,
+  cameraNear,
   cameraPosition,
+  cameraWorldMatrix,
+  cross,
+  dFdx,
+  dFdy,
+  dot,
   float,
   fract,
   length as tslLength,
-  materialOpacity,
+  max,
+  min,
   mix as tslMix,
-  normalWorld,
-  positionWorld,
+  perspectiveDepthToViewZ,
+  positionView,
   reflect as tslReflect,
+  screenUV,
+  select,
+  sign,
   sin,
+  step,
   texture as tslTexture,
   time,
-  uv as tslUv,
   vec2 as tslVec2,
+  vec4,
+  viewportDepthTexture,
 } from 'three/tsl';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -459,24 +478,82 @@ export interface LeakHandle {
   readonly id: number;
 }
 
+/** How much larger the proxy spheres are than the decals, so every surface point in the decal volume is covered. */
+const PROXY_SCALE = 1.65;
+const IDENTITY_Q = new THREE.Quaternion();
+
+/** Everything the decal shader needs from the instance attributes and the opaque scene depth at this pixel. */
+function projectDecal() {
+  const center: N = attribute('aCenter', 'vec3');
+  const axisX: N = attribute('aAxisX', 'vec3');
+  const axisY: N = attribute('aAxisY', 'vec3');
+  const radius: N = attribute('aRadius', 'float');
+  const axisZ: N = cross(axisX, axisY);
+
+  // Reconstruct the opaque surface point behind this pixel from the copied viewport depth
+  const depth: N = viewportDepthTexture(screenUV).x;
+  const sceneZ: N = perspectiveDepthToViewZ(depth, cameraNear, cameraFar);
+  const ray: N = positionView.normalize();
+  const sceneView: N = ray.mul(sceneZ.div(min(ray.z, float(-1e-4))));
+  const sceneWorld: N = cameraWorldMatrix.mul(vec4(sceneView, 1)).xyz;
+
+  // Surface normal from screen-space derivatives of the reconstructed point, turned to face the camera
+  const rawN: N = cross((dFdx as N)(sceneWorld), (dFdy as N)(sceneWorld));
+  const faceN: N = rawN.div(max(tslLength(rawN), float(1e-8)));
+  const towardCam: N = cameraPosition.sub(sceneWorld);
+  const normal: N = faceN.mul(select(dot(faceN, towardCam).lessThan(0), float(-1), float(1)));
+
+  // Decal-local coordinates of the surface point and its normal
+  const rel: N = sceneWorld.sub(center);
+  const x: N = dot(rel, axisX);
+  const y: N = dot(rel, axisY);
+  const z: N = dot(rel, axisZ);
+  const nx: N = dot(normal, axisX);
+  const ny: N = dot(normal, axisY);
+  const nz: N = dot(normal, axisZ);
+  const ax: N = abs(nx);
+  const ay: N = abs(ny);
+  const az: N = abs(nz);
+
+  // Project along the axis the surface least faces (planar on the decal's own face), and unfold around corners:
+  // a face wrapping off an edge continues its arc length into the decal coordinate instead of stretching.
+  const useY: N = step(az, ay).mul(step(ax, ay)); // |ny| >= |nx| and |ny| >= |nz|
+  const useX: N = step(az, ax).mul(step(ay, ax)).mul(float(1).sub(useY));
+  const useZ: N = float(1).sub(useY).sub(useX);
+  const invR: N = float(1).div(max(radius, float(1e-4)));
+  const u: N = invR.mul(x.sub(useX.mul(sign(nx)).mul(z)));
+  const v: N = invR.mul(y.sub(useY.mul(sign(ny)).mul(z)));
+
+  // Only shade real surfaces inside the decal volume: inside its square, near the hit point, not facing away from
+  // the decal, and (for a flat front-facing surface) within a thin slab so it cannot stamp through walls.
+  const square: N = float(1).sub(step(1.0, abs(u))).mul(float(1).sub(step(1.0, abs(v))));
+  const nearOK: N = float(1).sub(step(radius.mul(1.45), tslLength(rel)));
+  const sideOK: N = step(-0.25, nz);
+  const slabOK: N = float(1).sub(useZ.mul(step(radius.mul(0.35), abs(z))));
+  const valid: N = square.mul(nearOK).mul(sideOK).mul(slabOK);
+  return { u, v, valid, sceneWorld, normal };
+}
+
 interface LeakDecal {
   handle: LeakHandle;
   position: THREE.Vector3;
-  quaternion: THREE.Quaternion;
+  axisX: THREE.Vector3;
+  axisY: THREE.Vector3;
   radius: number;
   age: number;
   life: number;
 }
 
-const quad = new THREE.PlaneGeometry(1, 1);
-
-/** The corrupted ground patches (visual side): instanced mark + glow quads pinned to the surface. */
+/** The corrupted surface patches (visual side): depth-projected, wrapping decal layers on the camera-facing scene. */
 export class LeakFx {
   readonly object = new THREE.Group();
   private markMesh: THREE.InstancedMesh;
   private glowMesh: THREE.InstancedMesh;
-  private markFade: THREE.InstancedBufferAttribute;
-  private glowFade: THREE.InstancedBufferAttribute;
+  private centerAttr: THREE.InstancedBufferAttribute;
+  private axisXAttr: THREE.InstancedBufferAttribute;
+  private axisYAttr: THREE.InstancedBufferAttribute;
+  private radiusAttr: THREE.InstancedBufferAttribute;
+  private fadeAttr: THREE.InstancedBufferAttribute;
   private decals: (LeakDecal | null)[] = new Array(SLOTS).fill(null);
   private next = 0;
   private nextId = 1;
@@ -488,32 +565,35 @@ export class LeakFx {
   constructor(scene: THREE.Scene) {
     if (!textures) textures = buildLeakTextures();
     this.object.name = 'memory-leak-ground';
-    // Each layer gets its own copy of the quad with a per-instance fade attribute
-    const markGeo = quad.clone();
-    const glowGeo = quad.clone();
-    this.markFade = new THREE.InstancedBufferAttribute(new Float32Array(SLOTS), 1);
-    this.glowFade = new THREE.InstancedBufferAttribute(new Float32Array(SLOTS), 1);
-    markGeo.setAttribute('aFade', this.markFade);
-    glowGeo.setAttribute('aFade', this.glowFade);
+    // Both layers draw the same proxy spheres; per-instance decal data lives in attributes shared by both meshes.
+    const proxyGeo = new THREE.SphereGeometry(1, 20, 14);
+    this.centerAttr = new THREE.InstancedBufferAttribute(new Float32Array(SLOTS * 3), 3);
+    this.axisXAttr = new THREE.InstancedBufferAttribute(new Float32Array(SLOTS * 3), 3);
+    this.axisYAttr = new THREE.InstancedBufferAttribute(new Float32Array(SLOTS * 3), 3);
+    this.radiusAttr = new THREE.InstancedBufferAttribute(new Float32Array(SLOTS), 1);
+    this.fadeAttr = new THREE.InstancedBufferAttribute(new Float32Array(SLOTS), 1);
+    proxyGeo.setAttribute('aCenter', this.centerAttr);
+    proxyGeo.setAttribute('aAxisX', this.axisXAttr);
+    proxyGeo.setAttribute('aAxisY', this.axisYAttr);
+    proxyGeo.setAttribute('aRadius', this.radiusAttr);
+    proxyGeo.setAttribute('aFade', this.fadeAttr);
+
+    // Back faces of the proxy sphere cover its whole silhouette exactly once (even with the camera inside it).
     const markMaterial = new THREE.MeshBasicNodeMaterial({
-      transparent: true, depthWrite: false, fog: false, toneMapped: false,
+      transparent: true, depthWrite: false, depthTest: false, fog: false, toneMapped: false, side: THREE.BackSide,
     });
-    markMaterial.polygonOffset = true;
-    markMaterial.polygonOffsetFactor = -1;
-    markMaterial.polygonOffsetUnits = -1;
-    const markFade = attribute('aFade', 'float');
-    const uvN: N = tslUv();
-    const art: N = tslTexture(textures.mark, uvN);
-    const voidMask: N = tslTexture(textures.mask, uvN);
+    const fadeAttr: N = attribute('aFade', 'float');
+    const proj = projectDecal();
+    const uvDecal: N = tslVec2(proj.u.mul(0.5).add(0.5), proj.v.mul(0.5).add(0.5));
+    const art: N = tslTexture(textures.mark, uvDecal);
+    const voidMask: N = tslTexture(textures.mask, uvDecal);
     // The dimension behind the tear: sample the equirect sky along the camera's reflected view direction, so it
     // slides around like a window/reflection as the camera turns and moves. A slow drift + ripple keeps it alive.
-    const viewDir: N = positionWorld.sub(cameraPosition).normalize();
-    const refl: N = tslReflect(viewDir, normalWorld);
+    const viewDir: N = proj.sceneWorld.sub(cameraPosition).normalize();
+    const refl: N = tslReflect(viewDir, proj.normal);
     const lon: N = atan(refl.x, refl.z).div(Math.PI * 2).add(0.5);
     const polar: N = atan(refl.y, tslLength(refl.xz));
     const lat: N = polar.div(Math.PI).add(0.5);
-    // Zoom into the sky map (×4) so the aperture shows a real window of nebula/stars instead of a tiny flat patch;
-    // the slow drift + ripple keeps the void alive while camera motion slides the window around.
     // The tear spans a few degrees of view direction: ×5 maps a rich window of sky into it while keeping texels crisp
     const SKY_ZOOM = 5.0;
     const skyU: N = fract(lon.mul(SKY_ZOOM).add(time.mul(0.003)).add(sin(lat.mul(10).add(time.mul(0.35))).mul(0.004)));
@@ -522,16 +602,21 @@ export class LeakFx {
     const sky: N = tslTexture(textures.void, skyUv);
     const voidAmount: N = voidMask.r.max(voidMask.g.mul(0.86)).max(voidMask.b.mul(0.85));
     markMaterial.colorNode = tslMix(art.rgb, art.rgb.mul(0.08).add(sky.rgb.mul(1.45)), voidAmount);
-    markMaterial.opacityNode = art.a.mul(materialOpacity).mul(markFade);
+    markMaterial.opacityNode = art.a.mul(fadeAttr).mul(proj.valid);
+
     const glowMaterial = new THREE.MeshBasicNodeMaterial({
-      map: textures.glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false,
+      transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false,
+      side: THREE.BackSide,
     });
-    glowMaterial.polygonOffset = true;
-    glowMaterial.polygonOffsetFactor = -2;
-    glowMaterial.polygonOffsetUnits = -2;
-    glowMaterial.opacityNode = attribute('aFade', 'float');
-    this.markMesh = new THREE.InstancedMesh(markGeo, markMaterial, SLOTS);
-    this.glowMesh = new THREE.InstancedMesh(glowGeo, glowMaterial, SLOTS);
+    const projGlow = projectDecal();
+    const uvGlow: N = tslVec2(projGlow.u.mul(0.5).add(0.5), projGlow.v.mul(0.5).add(0.5));
+    const glowTex: N = tslTexture(textures.glow, uvGlow);
+    glowMaterial.colorNode = glowTex.rgb;
+    const glowFade: N = attribute('aFade', 'float');
+    glowMaterial.opacityNode = glowFade.mul(projGlow.valid);
+
+    this.markMesh = new THREE.InstancedMesh(proxyGeo, markMaterial, SLOTS);
+    this.glowMesh = new THREE.InstancedMesh(proxyGeo, glowMaterial, SLOTS);
     this.markMesh.name = 'memory-leak-mark';
     this.glowMesh.name = 'memory-leak-glow';
     this.glowMesh.renderOrder = 1;
@@ -555,10 +640,8 @@ export class LeakFx {
     this.matrix.makeScale(0, 0, 0);
     this.markMesh.setMatrixAt(slot, this.matrix);
     this.glowMesh.setMatrixAt(slot, this.matrix);
-    this.markFade.setX(slot, 0);
-    this.glowFade.setX(slot, 0);
-    this.markFade.needsUpdate = true;
-    this.glowFade.needsUpdate = true;
+    this.fadeAttr.setX(slot, 0);
+    this.radiusAttr.setX(slot, 0);
     this.dirty = true;
   }
 
@@ -566,15 +649,19 @@ export class LeakFx {
   add(point: THREE.Vector3, normal: THREE.Vector3, radius: number, duration: number): LeakHandle {
     const slot = this.next;
     this.next = (this.next + 1) % SLOTS;
+    const n = normal.clone().normalize();
     // Quarter-turn rolls vary the crack pattern per patch
     const roll = new THREE.Quaternion().setFromAxisAngle(FORWARD, Math.floor(Math.random() * 4) * (Math.PI / 2));
-    const quaternion = new THREE.Quaternion().setFromUnitVectors(FORWARD, normal.clone().normalize()).multiply(roll);
+    const quaternion = new THREE.Quaternion().setFromUnitVectors(FORWARD, n).multiply(roll);
+    const axisX = new THREE.Vector3(1, 0, 0).applyQuaternion(quaternion);
+    const axisY = new THREE.Vector3(0, 1, 0).applyQuaternion(quaternion);
     const handle: LeakHandle = { slot, id: this.nextId++ };
     this.decals[slot] = {
       handle,
-      // A hair off the surface so it never z-fights the floor it sits on
-      position: point.clone().addScaledVector(normal, 0.025),
-      quaternion,
+      // A hair off the surface so the projection plane sits cleanly on it
+      position: point.clone().addScaledVector(n, 0.02),
+      axisX,
+      axisY,
       radius,
       age: 0,
       life: duration,
@@ -616,15 +703,18 @@ export class LeakFx {
       const grow = 1 - (1 - growT) ** 3;
       const left = d.life - d.age;
       const fade = smoothstep(0, FADE, left);
-      // quad is 1 m across: double the radius so the decal's half-size is `radius` metres.
       // It never shrinks: only the fade attribute lowers its opacity at the end of its life.
-      const s = d.radius * 2 * (0.62 + 0.38 * grow);
-      this.scale.set(s, s, s);
-      this.matrix.compose(d.position, d.quaternion, this.scale);
+      const effR = d.radius * (0.62 + 0.38 * grow);
+      const s = effR * PROXY_SCALE;
+      this.scale.setScalar(s);
+      this.matrix.compose(d.position, IDENTITY_Q, this.scale);
       this.markMesh.setMatrixAt(d.handle.slot, this.matrix);
       this.glowMesh.setMatrixAt(d.handle.slot, this.matrix);
-      this.markFade.setX(d.handle.slot, fade);
-      this.glowFade.setX(d.handle.slot, fade);
+      this.centerAttr.setXYZ(d.handle.slot, d.position.x, d.position.y, d.position.z);
+      this.axisXAttr.setXYZ(d.handle.slot, d.axisX.x, d.axisX.y, d.axisX.z);
+      this.axisYAttr.setXYZ(d.handle.slot, d.axisY.x, d.axisY.y, d.axisY.z);
+      this.radiusAttr.setX(d.handle.slot, effR);
+      this.fadeAttr.setX(d.handle.slot, fade);
       // Slow breathing + fast digital flicker; fresh patches burn a little hotter
       const pulse = 0.8 + 0.16 * Math.sin(time * 5.2 + d.handle.slot * 1.9) + 0.08 * Math.sin(time * 19 + d.handle.slot * 4.3);
       const fresh = 0.55 + 0.45 * grow + 0.45 * Math.exp(-d.age * 2.2);
@@ -635,8 +725,11 @@ export class LeakFx {
     if (!touched) return;
     this.markMesh.instanceMatrix.needsUpdate = true;
     this.glowMesh.instanceMatrix.needsUpdate = true;
-    this.markFade.needsUpdate = true;
-    this.glowFade.needsUpdate = true;
+    this.centerAttr.needsUpdate = true;
+    this.axisXAttr.needsUpdate = true;
+    this.axisYAttr.needsUpdate = true;
+    this.radiusAttr.needsUpdate = true;
+    this.fadeAttr.needsUpdate = true;
     if (this.glowMesh.instanceColor) this.glowMesh.instanceColor.needsUpdate = true;
   }
 
@@ -649,11 +742,11 @@ export class LeakFx {
       this.markMesh.setMatrixAt(i, this.matrix);
       this.glowMesh.setMatrixAt(i, this.matrix);
     }
-    this.markFade.array.fill(0);
-    this.glowFade.array.fill(0);
+    this.fadeAttr.array.fill(0);
+    this.radiusAttr.array.fill(0);
     this.markMesh.instanceMatrix.needsUpdate = true;
     this.glowMesh.instanceMatrix.needsUpdate = true;
-    this.markFade.needsUpdate = true;
-    this.glowFade.needsUpdate = true;
+    this.fadeAttr.needsUpdate = true;
+    this.radiusAttr.needsUpdate = true;
   }
 }
