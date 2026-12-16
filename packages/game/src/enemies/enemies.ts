@@ -24,7 +24,7 @@ import { instanceBody, objectBody, type PortalBody } from '../doorways';
 import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
 import { playerCylinderDistance, type Player } from '../pmove';
 import { KNOCKBACK_PER_DAMAGE, WEAPONS, type ProjectileDef } from '../combat/weapons';
-import { fractureTuning, mergedRestGeometry, prefractureReady, readySet, type FractureSet, type FractureSystem } from '../fracture/fracture';
+import { fractureTuning, mergedRestGeometry, overkillFor, prefractureReady, readySet, type FractureSet, type FractureSystem } from '../fracture/fracture';
 
 /** Collision category bit for enemies (exclude it from the player mover / camera masks). */
 export const ENEMY_CATEGORY = 0x4;
@@ -97,7 +97,7 @@ for (const kind of ALL_KINDS.filter(supportsEnemySkin)) {
 
 export const enemyTuning = {
   crawler: {
-    hp: 30,
+    hp: 25,
     radius: 0.45,
     speed: 7,
     accel: 30,
@@ -754,7 +754,7 @@ export class EnemySystem {
   }
 
   /**
-   * A killing hit `overkill` hp past 0: at least fractureTuning.overkill blows it apart at once; otherwise its
+   * A killing hit `overkill` hp past 0: at least overkillFor(max hp) blows it apart at once; otherwise its
    * body drops (a corpse, fracture.ts) and bursts a couple of seconds later. Called before remove(): a corpse
    * takes over a rigged enemy's model.
    */
@@ -786,7 +786,7 @@ export class EnemySystem {
     visual.updateMatrixWorld(true);
     const away = e.pos.clone().sub(this.player.position).setY(0);
     const origin = e.pos.clone().addScaledVector(away.lengthSq() > 1e-6 ? away.normalize() : away, -0.8);
-    if (overkill >= fractureTuning.overkill) {
+    if (overkill >= overkillFor(this.profile(kind).hp)) {
       const set = this.fractureSet(kind, fractureTuning.overkillPieces);
       if (set) fx.shatter(set, space.matrixWorld, material, color, { origin, speed: fractureTuning.blastSpeed, velocity: e.vel.clone().multiplyScalar(0.5) });
       return; // remove() takes the rig away as usual
@@ -799,8 +799,12 @@ export class EnemySystem {
     const tall = half.y > Math.max(half.x, half.z) * 0.8;
     const fall = away.lengthSq() > 1e-6 ? away.clone().normalize() : new THREE.Vector3(0, 0, -1);
     const spin = tall ? new THREE.Vector3(fall.z, 0, -fall.x).multiplyScalar(3) : undefined;
+    // Flyers go down like a shot-down plane, heading where they were going (or facing)
+    const crash = flies(kind)
+      ? (Math.hypot(e.vel.x, e.vel.z) > 1 ? e.vel.clone().setY(0) : new THREE.Vector3(-Math.sin(e.yaw), 0, -Math.cos(e.yaw)))
+      : undefined;
     fx.corpse({
-      visual, center, half, quat: new THREE.Quaternion(), spin,
+      visual, center, half, quat: new THREE.Quaternion(), spin, crash,
       velocity: e.vel.clone().multiplyScalar(0.6).add(new THREE.Vector3(0, 1.5, 0)),
       burst: () => {
         const set = this.fractureSet(kind, fractureTuning.corpsePieces);

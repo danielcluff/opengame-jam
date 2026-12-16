@@ -90,9 +90,11 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   (`fracture` in main.ts, `tick` / `render` / `reset`) places pieces as dynamic Box3D hulls on `DEBRIS_CATEGORY`
   (hull ≤ 48 points; slivers get a box: near-zero mass blows up the solver), fizzles them out (dither fade, shrink,
   `fragment-fizzle` sparks) and drops them below `killY`. Enemies: each kind pre-fractures when its model loads
-  (2 variants × 5 and 7 pieces; extra islands are merged so a set has exactly that many). A killing hit ≥
-  `fractureTuning.overkill` (25) hp past 0 blows it apart at once; otherwise a corpse body drops (tall walkers topple)
-  and bursts after `corpseDelay` s. GC bowl: `bowlFractureProvider` (ZoneAssets) fractures a `bowlShell` with
+  (2 variants × 5 and 7 pieces; extra islands are merged so a set has exactly that many). A killing hit far enough
+  past 0 blows it apart at once (`overkillFor(maxHp)`, tiers in `fractureTuning.overkill`: ≤ 25 hp always, ≤ 100 → 25,
+  ≤ 200 → 50, ≤ 500 → 80, tougher never); otherwise a corpse body drops (tall walkers topple) and bursts after
+  `corpseDelay` (1) s, and flyers crash instead (`fractureTuning.crash`: fly on, sink under eased fading lift, burst on
+  impact). GC bowl: `bowlFractureProvider` (ZoneAssets) fractures a `bowlShell` with
   `shatterOn` into 120 shards when its zone loads; the flag throws them out and pulls them into the abyss
   (`bowlShatterTuning`). `__sandbox.fracture.state()`.
 - Speed effects (`packages/game/src/speedfx.ts` + engine `render/speedFx.ts`): ten sense-of-speed effects, each on its

@@ -17,15 +17,30 @@ import { BOSS_CATEGORY } from '../bosses/bosses';
 import { DEBRIS_CATEGORY, ENEMY_CATEGORY } from '../enemies/enemies';
 
 export const fractureTuning = {
-  /** A killing hit that takes an enemy this far below 0 hp blows it apart at once. */
-  overkill: 25,
+  /**
+   * How far below 0 hp one killing hit must take an enemy to blow it apart at once, by its max hp (`overkillFor`):
+   * the first tier whose `maxHp` covers it. 0 = every death blows it apart; past the last tier, never.
+   */
+  overkill: [
+    { maxHp: 25, overkill: 0 },
+    { maxHp: 100, overkill: 25 },
+    { maxHp: 200, overkill: 50 },
+    { maxHp: 500, overkill: 80 },
+  ],
   /** Pieces for an overkill blast and for a corpse bursting. */
   overkillPieces: 5,
   corpsePieces: 7,
   /** Fracture variants per enemy kind and piece count (picked at random). */
   variants: 2,
   /** Seconds a corpse lies there before it bursts. */
-  corpseDelay: 2,
+  corpseDelay: 1,
+  /**
+   * Flyer corpses crash instead (`crash`): they keep flying forward at `forward` m/s, start sinking at `sink` m/s
+   * held up by lift that fades from `lift` (× gravity) to nothing over `liftFade` s along (1 - t^`ease`) (a long
+   * glide, then a steepening dive),
+   * tip nose-down at `pitch` rad/s with a `roll`, and burst when they hit something (or after `maxTime` s).
+   */
+  crash: { forward: 7, sink: 1, lift: 0.97, liftFade: 3.5, ease: 2, pitch: 0.22, roll: 0.6, maxTime: 8 },
   /** Seconds pieces stay (±15%), then the last `fizzle` s they fade out. */
   pieceLife: 4,
   fizzle: 0.7,
@@ -246,6 +261,7 @@ interface Piece {
 
 interface Corpse {
   body: number;
+  crash?: { mass: number; vel: THREE.Vector3 };
   holder: THREE.Group;
   visual: THREE.Object3D;
   age: number;
@@ -264,6 +280,11 @@ export interface CorpseOptions {
   velocity: THREE.Vector3;
   /** Starting spin (rad/s; default a small random tumble). */
   spin?: THREE.Vector3;
+  /**
+   * Crash like a downed plane (fractureTuning.crash) heading this way (horizontal) instead of dropping: bursts on
+   * impact rather than after `delay`.
+   */
+  crash?: THREE.Vector3;
   delay?: number;
   /** Shatter it (the visual's current pose is still in place). */
   burst: () => void;
@@ -289,6 +310,8 @@ export class FractureSystem {
     private physics: Physics,
     private scene: THREE.Scene,
     private particles?: ParticleWorld,
+    /** The physics world's gravity (m/s², positive): crashing corpses' lift is a share of it. */
+    private gravity: () => number = () => 9.8,
   ) {}
 
   get count() {
@@ -359,17 +382,28 @@ export class FractureSystem {
     const body = this.physics.createBody(BodyType.Dynamic, o.center, { x: o.quat.x, y: o.quat.y, z: o.quat.z, w: o.quat.w });
     this.physics.addBox(body, { x: Math.max(0.05, o.half.x), y: Math.max(0.05, o.half.y), z: Math.max(0.05, o.half.z) },
       { density: 1, friction: 0.8, restitution: 0.05, category: DEBRIS_CATEGORY, mask: (pieceMask() & ~DEBRIS_CATEGORY) >>> 0 });
-    this.physics.setLinearVelocity(body, o.velocity);
-    const spin = o.spin ?? new THREE.Vector3((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 3);
+    let crash: Corpse['crash'];
+    let spin = o.spin ?? new THREE.Vector3((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 3);
+    let velocity = o.velocity;
+    if (o.crash) {
+      const t = fractureTuning.crash;
+      const ahead = o.crash.clone().setY(0).normalize();
+      const side = new THREE.Vector3(-ahead.z, 0, ahead.x); // nose down = rotate about the right-hand axis
+      velocity = ahead.clone().multiplyScalar(t.forward).setY(-t.sink);
+      spin = side.multiplyScalar(-t.pitch).addScaledVector(ahead, (Math.random() < 0.5 ? -1 : 1) * t.roll);
+      crash = { mass: 0, vel: velocity.clone() };
+    }
+    this.physics.setLinearVelocity(body, velocity);
     this.physics.setAngularVelocity(body, spin);
-    this.physics.setDamping(body, 0.1, 0.3);
+    this.physics.setDamping(body, o.crash ? 0 : 0.1, o.crash ? 0.05 : 0.3);
+    if (crash) crash.mass = this.physics.getMass(body);
     const holder = new THREE.Group();
     holder.position.copy(o.center);
     holder.quaternion.copy(o.quat);
     this.scene.add(holder);
     holder.updateMatrixWorld(true);
     holder.attach(o.visual); // keeps its world pose
-    this.corpses.push({ body, holder, visual: o.visual, age: 0, delay: o.delay ?? fractureTuning.corpseDelay, burst: o.burst, dispose: o.dispose ?? (() => {}) });
+    this.corpses.push({ body, crash, holder, visual: o.visual, age: 0, delay: crash ? fractureTuning.crash.maxTime : o.delay ?? fractureTuning.corpseDelay, burst: o.burst, dispose: o.dispose ?? (() => {}) });
     this.stats.corpsesDropped++;
     this.readerDirty = true;
   }
@@ -379,7 +413,8 @@ export class FractureSystem {
     for (let i = this.corpses.length - 1; i >= 0; i--) {
       const c = this.corpses[i];
       c.age += dt;
-      if (c.age < c.delay) continue;
+      // Crashing: keep flying until it hits something; dropped: lie there for `delay`
+      if (c.age < c.delay && (c.crash ? this.crashing(c, dt) : true)) continue;
       this.syncCorpse(c);
       c.holder.updateMatrixWorld(true);
       c.burst();
@@ -444,6 +479,20 @@ export class FractureSystem {
     return { pieces: this.pieces.length, corpses: this.corpses.length, cached: [...ready.keys()], ...this.stats };
   }
 
+  /** Hold a crashing corpse up by fading lift; false once it has hit something (its velocity jumped). */
+  private crashing(c: Corpse, dt: number) {
+    const crash = c.crash!;
+    const v = this.physics.getLinearVelocity(c.body);
+    const jolt = Math.hypot(v.x - crash.vel.x, v.y - crash.vel.y, v.z - crash.vel.z);
+    if (c.age > 0.1 && jolt > 2.5) return false;
+    const t = fractureTuning.crash;
+    const lift = t.lift * Math.max(0, 1 - Math.pow(Math.min(1, c.age / t.liftFade), t.ease)) * this.gravity();
+    this.physics.applyImpulse(c.body, { x: 0, y: crash.mass * lift * dt, z: 0 });
+    // What it should be doing next tick: falling (gravity minus lift), nothing else
+    crash.vel.set(v.x, v.y - (this.gravity() - lift) * dt, v.z);
+    return true;
+  }
+
   private syncCorpse(c: Corpse) {
     // The holder shows last frame's pose; read the body now so the burst starts where it lies
     const xf = this.physics.createTransformReader([c.body]);
@@ -471,4 +520,9 @@ export class FractureSystem {
     if (--p.group.left === 0) p.group.onGone?.();
     this.readerDirty = true;
   }
+}
+
+/** Overkill (hp past 0) one killing hit needs to blow up an enemy with `maxHp` (fractureTuning.overkill); Infinity = never. */
+export function overkillFor(maxHp: number) {
+  return fractureTuning.overkill.find((t) => maxHp <= t.maxHp)?.overkill ?? Infinity;
 }

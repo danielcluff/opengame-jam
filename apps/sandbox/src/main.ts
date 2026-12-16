@@ -240,7 +240,7 @@ async function main() {
   combat.onPlayerDeath = (reason) => die(reason);
   const enemies = new EnemySystem(physics, world, player, combat, scene);
   // Death pieces (three-pinata, fracture/fracture.ts): enemies blow apart, the GC bowl shatters
-  const fracture = new FractureSystem(physics, scene, particles);
+  const fracture = new FractureSystem(physics, scene, particles, () => tuning.gravity);
   enemies.fracture = fracture;
   combat.portals = portals;
   enemies.portals = portals;
