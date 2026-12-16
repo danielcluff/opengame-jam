@@ -15,6 +15,7 @@ import * as THREE from 'three/webgpu';
 import { viewportDepthTexture } from 'three/tsl';
 import { normalizeEffect, type EffectDoc } from 'elate-particles';
 import { ParticleWorld, type ParticleEffect } from 'elate-particles/three';
+import { railFizzleTexture } from './combat/rail';
 
 const files = import.meta.glob<unknown>('../../../content/effects/*.fx.json', { eager: true, import: 'default' });
 
@@ -22,6 +23,16 @@ const files = import.meta.glob<unknown>('../../../content/effects/*.fx.json', { 
 export const EFFECT_DOCS: EffectDoc[] = Object.entries(files).map(([file, json]) =>
   normalizeEffect(json, { id: file.slice(file.lastIndexOf('/') + 1).replace(/\.fx\.json$/, '') }),
 );
+
+/**
+ * Textures an effect can name instead of a URL. The rail's fizzle quads are drawn from a stepped square made in
+ * code (combat/rail.ts), so its effect file says `"texture": "kill-process-fizzle"`.
+ */
+const proceduralTextures: Record<string, () => THREE.Texture> = {
+  'kill-process-fizzle': railFizzleTexture,
+};
+const madeTextures = new Map<string, THREE.Texture>();
+const loader = new THREE.TextureLoader();
 
 export const particleTuning = {
   /** Soft limit on simulated particles (non-essential effects spawn less to fit). */
@@ -33,7 +44,21 @@ export function createParticles(renderer: THREE.WebGPURenderer): ParticleWorld {
   // reversed depth buffer is depth32float, and the per-frame copy into it fails unless the formats match.
   if (renderer.reversedDepthBuffer) (viewportDepthTexture().value as THREE.DepthTexture).type = THREE.FloatType;
   // No per-particle light pool: every scene light costs every lit material, and changing the count recompiles them.
-  const world = new ParticleWorld({ renderer, budget: { maxParticles: particleTuning.maxParticles } });
+  const world = new ParticleWorld({
+    renderer,
+    budget: { maxParticles: particleTuning.maxParticles },
+    loadTexture: (ref) => {
+      const made = proceduralTextures[ref];
+      if (!made) {
+        const tex = loader.load(ref);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+      let tex = madeTextures.get(ref);
+      if (!tex) madeTextures.set(ref, (tex = made()));
+      return tex;
+    },
+  });
   world.object.name = 'particles';
   for (const doc of EFFECT_DOCS) world.register(doc);
   return world;

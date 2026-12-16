@@ -1,0 +1,386 @@
+{
+  "format": "elate-particles",
+  "version": 1,
+  "name": "Kill Process fizzle",
+  "emitters": [
+    {
+      "id": "quads",
+      "name": "quads",
+      "duration": 0.9,
+      "looping": false,
+      "startDelay": 0,
+      "maxParticles": 12,
+      "space": "world",
+      "spawn": [
+        {
+          "id": "spawn-burst",
+          "type": "spawn.burst",
+          "params": {
+            "time": 0,
+            "count": 4,
+            "cycles": 1,
+            "interval": 0.1,
+            "probability": 1
+          }
+        }
+      ],
+      "init": [
+        {
+          "id": "init-lifetime",
+          "type": "init.lifetime",
+          "params": {
+            "lifetime": {
+              "kind": "range",
+              "min": 0.36,
+              "max": 0.75
+            }
+          }
+        },
+        {
+          "id": "init-shape",
+          "type": "init.shape",
+          "params": {
+            "shape": "sphere",
+            "radius": 0.1,
+            "thickness": 1,
+            "angle": 90,
+            "arc": 360,
+            "boxSize": [
+              1,
+              1,
+              1
+            ],
+            "length": 1,
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "speed": {
+              "kind": "range",
+              "min": 1.4,
+              "max": 4.6
+            },
+            "randomDirection": 0
+          }
+        },
+        {
+          "id": "init-size",
+          "type": "init.size",
+          "params": {
+            "size": {
+              "kind": "range",
+              "min": 0.1,
+              "max": 0.24
+            }
+          }
+        },
+        {
+          "id": "init-rotation",
+          "type": "init.rotation",
+          "params": {
+            "angle": {
+              "kind": "range",
+              "min": 0,
+              "max": 360
+            },
+            "spin": {
+              "kind": "range",
+              "min": -220,
+              "max": 220
+            }
+          }
+        },
+        {
+          "id": "init-color",
+          "type": "init.color",
+          "params": {
+            "color": {
+              "kind": "constant",
+              "color": "#ffffff",
+              "intensity": 1.35
+            }
+          }
+        }
+      ],
+      "update": [
+        {
+          "id": "update-drag",
+          "type": "update.drag",
+          "params": {
+            "drag": 2.0
+          }
+        },
+        {
+          "id": "update-gravity",
+          "type": "update.gravity",
+          "params": {
+            "gravity": [
+              0,
+              -9.81,
+              0
+            ],
+            "scale": 0.08
+          }
+        }
+      ],
+      "render": [
+        {
+          "id": "render-size-over-life",
+          "type": "render.sizeOverLife",
+          "params": {
+            "curve": {
+              "keys": [
+                {
+                  "t": 0,
+                  "v": 1
+                },
+                {
+                  "t": 0.28,
+                  "v": 1
+                },
+                {
+                  "t": 1,
+                  "v": 0
+                }
+              ],
+              "interp": "smooth"
+            }
+          }
+        },
+        {
+          "id": "render-color-over-life",
+          "type": "render.colorOverLife",
+          "params": {
+            "gradient": {
+              "colors": [
+                {
+                  "t": 0,
+                  "color": "#ffffff"
+                },
+                {
+                  "t": 0.45,
+                  "color": "#e8ffe0"
+                },
+                {
+                  "t": 1,
+                  "color": "#a6ff7e"
+                }
+              ],
+              "alphas": [
+                {
+                  "t": 0,
+                  "a": 1
+                },
+                {
+                  "t": 0.5,
+                  "a": 0.95
+                },
+                {
+                  "t": 1,
+                  "a": 0
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "renderers": [
+        {
+          "type": "sprite",
+          "id": "sprite",
+          "blend": "alpha",
+          "shape": "texture",
+          "texture": "kill-process-fizzle",
+          "facing": "camera",
+          "softness": 1,
+          "depthFade": 0.12
+        }
+      ]
+    },
+    {
+      "id": "embers",
+      "name": "embers",
+      "duration": 1,
+      "looping": false,
+      "startDelay": 0,
+      "maxParticles": 14,
+      "space": "world",
+      "spawn": [
+        {
+          "id": "spawn-burst",
+          "type": "spawn.burst",
+          "params": {
+            "time": 0,
+            "count": 2,
+            "cycles": 1,
+            "interval": 0.1,
+            "probability": 1
+          }
+        }
+      ],
+      "init": [
+        {
+          "id": "init-lifetime",
+          "type": "init.lifetime",
+          "params": {
+            "lifetime": {
+              "kind": "range",
+              "min": 0.3,
+              "max": 0.7
+            }
+          }
+        },
+        {
+          "id": "init-shape",
+          "type": "init.shape",
+          "params": {
+            "shape": "sphere",
+            "radius": 0.2,
+            "thickness": 1,
+            "angle": 90,
+            "arc": 360,
+            "boxSize": [
+              1,
+              1,
+              1
+            ],
+            "length": 1,
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "speed": {
+              "kind": "range",
+              "min": 1.6,
+              "max": 5
+            },
+            "randomDirection": 0
+          }
+        },
+        {
+          "id": "init-size",
+          "type": "init.size",
+          "params": {
+            "size": {
+              "kind": "range",
+              "min": 0.014,
+              "max": 0.032
+            }
+          }
+        },
+        {
+          "id": "init-color",
+          "type": "init.color",
+          "params": {
+            "color": {
+              "kind": "constant",
+              "color": "#eaffd6",
+              "intensity": 5
+            }
+          }
+        }
+      ],
+      "update": [
+        {
+          "id": "update-drag",
+          "type": "update.drag",
+          "params": {
+            "drag": 1.2
+          }
+        },
+        {
+          "id": "update-gravity",
+          "type": "update.gravity",
+          "params": {
+            "gravity": [
+              0,
+              -9.81,
+              0
+            ],
+            "scale": 0.9
+          }
+        }
+      ],
+      "render": [
+        {
+          "id": "render-size-over-life",
+          "type": "render.sizeOverLife",
+          "params": {
+            "curve": {
+              "keys": [
+                {
+                  "t": 0,
+                  "v": 1
+                },
+                {
+                  "t": 1,
+                  "v": 0
+                }
+              ],
+              "interp": "smooth"
+            }
+          }
+        },
+        {
+          "id": "render-color-over-life",
+          "type": "render.colorOverLife",
+          "params": {
+            "gradient": {
+              "colors": [
+                {
+                  "t": 0,
+                  "color": "#ffffff"
+                },
+                {
+                  "t": 0.4,
+                  "color": "#7dff4d"
+                },
+                {
+                  "t": 1,
+                  "color": "#2f8f22"
+                }
+              ],
+              "alphas": [
+                {
+                  "t": 0,
+                  "a": 1
+                },
+                {
+                  "t": 0.7,
+                  "a": 0.9
+                },
+                {
+                  "t": 1,
+                  "a": 0
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "renderers": [
+        {
+          "type": "sprite",
+          "id": "sprite",
+          "blend": "additive",
+          "shape": "spark",
+          "facing": "velocity",
+          "stretch": 0.035,
+          "softness": 1
+        }
+      ]
+    }
+  ]
+}

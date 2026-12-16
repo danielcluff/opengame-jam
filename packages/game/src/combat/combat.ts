@@ -726,6 +726,8 @@ export class Combat {
       // Push every body the beam passed through (before damage: breaking a prop destroys its body)
       for (const h of piercedHits) this.pushBody(h, path.dir, w.push);
       for (const id of pierced) this.damage(id, w.damage);
+      // Each body it went through gets a burst where it punched in (no scorch: only the level is marked)
+      for (const h of piercedHits) this.rail.impact(w.color, { at: v3(h.point).clone(), normal: v3(h.normal), mark: false });
     }
     if (hit) {
       const target = this.targetOfHit(hit);

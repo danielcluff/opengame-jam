@@ -77,7 +77,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
     vfx.crystal(0.3, 0xffffff, fwd), vfx.flame(0.5, 0xffffff), vfx.patch(at, new THREE.Vector3(0, 1, 0), 1, 0xffffff),
   ];
   for (const m of transient) m.position.copy(at);
-  // Kill Process rail: a beam (crossed additive quads) and a burn mark with its cooling glow underneath
+  // Kill Process rail: a beam (crossed quads with stepped bands) and a burn mark with its cooling glow underneath
   const rail = s.combat.rail;
   rail.fire([[at.clone().addScaledVector(fwd, -1), at.clone().addScaledVector(fwd, 6)]], 0xffffff);
   rail.impact(0xffffff, { at: at.clone(), normal: new THREE.Vector3(0, 0, 1), quiet: true });
