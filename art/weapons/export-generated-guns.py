@@ -25,7 +25,7 @@ GUNS = {
     'kill-process': {'hues': [(80, 165)], 'glow': 1.4, 'lift': 1.65, 'sat': 0.34, 'bright': 0.35},  # green
     'buffer-overflow': {'hues': [(205, 290)], 'glow': 1.6, 'lift': 0.65, 'sat': 0.3, 'bright': 0.55},  # blue
     'memory-leak': {'hues': [(290, 345)], 'glow': 1.4, 'lift': 1.65},  # magenta
-    'disintegrator': {'hues': [(90, 165)], 'glow': 1.6, 'lift': 1.0, 'sat': 0.18, 'bright': 0.5},  # pale green seam
+    'disintegrator': {'hues': [(90, 165)], 'glow': 1.5, 'lift': 1.3, 'sat': 0.18, 'bright': 0.5},  # mint source → amber
 }
 
 
@@ -97,6 +97,25 @@ def restore_strips(rgb, strength, in_hue, core):
     np.maximum(strength, 0.72 * pink, out=strength)
 
 
+def amber_accents(rgb, strength):
+    # R2-X has pale mint lights and green spill baked into the surrounding paint.
+    # Feather the tint into the spill, retaining the value detail and cool steel highlights.
+    red, green, blue = rgb.transpose(2, 0, 1)
+    mint = np.clip((green - np.maximum(red, blue)) / 0.065, 0, 1)
+    # Include near-white centers of the strips where saturation alone misses the light.
+    size = len(rgb)
+    padded = np.pad(mint, 1)
+    nearby = sum(padded[y:y + size, x:x + size] for y in range(3) for x in range(3)) / 9
+    tint = np.maximum(mint, np.clip(nearby * 2, 0, 1))
+    value = rgb.max(2)
+    # Remove the original hue before blending, so the feathered edges don't turn olive.
+    rgb[mint > 0] = value[mint > 0, None]
+    amber = np.array([255, 180, 40], dtype=np.float32) / 255  # #ffb428
+    rgb += (value[:, :, None] * amber - rgb) * tint[:, :, None]
+    light = np.clip((value - 0.42) / 0.45, 0, 1)
+    np.maximum(strength, tint * light ** 1.5, out=strength)
+
+
 def matte_finish(bsdf):
     # Tripo packs occlusion, roughness and metalness into RGB. Preserve panel variation, but
     # keep the darkest roughness texels out of the mirror range, even under the level's neon.
@@ -160,7 +179,7 @@ def export(name, hues, glow, lift, sat=0.6, bright=0.5):
     nt = mat.node_tree
     bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
     base = bsdf.inputs['Base Color'].links[0].from_node.image
-    size = 2 * TEX if name == 'memory-leak' else TEX  # retain thin painted lines
+    size = 2 * TEX if name in ('memory-leak', 'disintegrator') else TEX  # retain thin painted lines
     for n in nt.nodes:
         if n.type == 'TEX_IMAGE':
             resolution = size if n.image == base else TEX
@@ -188,6 +207,8 @@ def export(name, hues, glow, lift, sat=0.6, bright=0.5):
     strength *= mask * np.clip((saturation - sat + 0.1) / 0.2, 0, 1)
     if name == 'memory-leak':
         restore_strips(rgb, strength, in_hue, core)
+    elif name == 'disintegrator':
+        amber_accents(rgb, strength)
     out = np.zeros_like(rgba)
     out[:, :, :3] = rgb * strength[:, :, None]
     out[:, :, 3] = 1
@@ -213,7 +234,7 @@ def export(name, hues, glow, lift, sat=0.6, bright=0.5):
                               export_lights=False)
     tris = sum(len(p.vertices) - 2 for o in bpy.context.scene.objects if o.type == 'MESH' for p in o.data.polygons)
     # glTF is +Y up: Blender (x, y, z) -> (x, z, -y)
-    print(f'GUN {name}: tris {tris}, glow texels {mask.mean() * 100:.1f}%, size {[round(float(s), 3) for s in hi - lo]}, '
+    print(f'GUN {name}: tris {tris}, glow texels {(strength > 0).mean() * 100:.1f}%, size {[round(float(s), 3) for s in hi - lo]}, '
           f'tip {round(tip.x, 4)}, {round(tip.z, 4)}, {round(-tip.y, 4)}, length {round(float(hi[0] - lo[0]), 4)}, '
           f'{os.path.getsize(path)} bytes')
 

@@ -43,8 +43,8 @@ interface GunModel {
 const GUN_MODELS: Partial<Record<WeaponId, GunModel>> = {
   // Exporters report tip and fileLength. Fit grip and length to the avatar's CarrySocket.
   disintegrator: {
-    url: disintegratorUrl, grip: new THREE.Vector3(-0.02, -0.05, 0), supportLift: -0.01,
-    tip: new THREE.Vector3(-0.7816, 0.054, 0), fileLength: 0.9809, length: 0.72,
+    url: disintegratorUrl, grip: new THREE.Vector3(-0.058, -0.052, 0), supportLift: -0.004,
+    tip: new THREE.Vector3(-0.7816, 0.054, 0), fileLength: 0.9809, length: 0.675,
   },
   bruteForce: {
     url: bruteForceUrl, grip: new THREE.Vector3(-0.023, -0.067, 0), supportLift: -0.014,
