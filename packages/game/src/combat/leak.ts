@@ -3,10 +3,12 @@
 // The look is the concept sheet's leak decal: a black jagged tear in the floor with glowing magenta cracks and veins
 // running out across a bent neon grid, throwing little glitch pixels (magenta, violet, a few cyan/white). Two
 // instanced layers share one pool of slots (two draw calls, like the rail's burn marks):
-//   mark: alpha blended: dark tear + dark crack strokes, dim grid and pixel blocks;
-//   glow: additive: hot pink-white crack edges, glowing veins, the rim of the tear, bright grid lines and pixels.
+//   mark: alpha blended: the full decal art — black tear and crack strokes, magenta grid, pink crack edges, veins, pixels;
+//   glow: additive: a subtle neon highlight (white-hot cores, bright pixels) that fades with the mark.
 // The shape comes from procedural DataTextures built in code from one shared field, so the glow sits exactly on the
-// scar. The patch grows (spreads) when it lands, pulses while it is active, and fades out in place at the end of its
+// scar. The mark layer carries the full saturated artwork (dark tear, cracks, grid, veins, pixels) so the decal keeps
+// its colour on bright floors and through mip reduction at range; the additive glow layer is only a neon accent.
+// The patch grows (spreads) when it lands, pulses while it is active, and fades out in place at the end of its
 // life (a per-instance `aFade` attribute drives both layers' opacity, so the scar lingers at full size while fading).
 
 import * as THREE from 'three/webgpu';
@@ -221,33 +223,43 @@ function buildLeakTextures() {
         }
         ma = na;
       };
-      over(186, 36, 176, grid * 0.68);
-      if (pixA > 0) over(pixR, pixG, pixB, pixA * 0.9);
-      if (pixDark > 0) over(4, 1, 8, 0.92);
-      const tearR = 4 + sheen * 7 + rimGlow * 12;
-      const tearG = 1 + sheen * 2 + rimGlow * 2;
-      const tearB = 8 + sheen * 12 + rimGlow * 22;
-      over(tearR, tearG, tearB, Math.max(hole * 0.985, crackDark * 0.96));
-      if (crackDark > 0 && hole < 0.5) over(2, 0, 6, 0.94 * crackDark * (1 - hole));
+      // The mark layer carries the full saturated artwork (so it stays readable on bright floors and through mip
+      // reduction); the additive glow layer only adds neon highlights on top and never turns into a pink haze.
+      over(228, 46, 196, grid * 0.88);
+      if (pixA > 0) over(pixR, pixG, pixB, pixA * 0.95);
+      if (pixDark > 0) over(4, 1, 8, 0.94);
+      // Bright veins and crack edges around the dark strokes
+      over(255, 58, 206, veinHalo * 0.36);
+      over(255, 150, 236, veinCore * 0.95);
+      const edgeHot = clamp01(crackEdge);
+      over(255, 62 + 134 * edgeHot, 212 + 36 * edgeHot, crackEdge * 0.92);
+      over(255, 66, 216, rimGlow * 0.76);
+      over(255, 198, 246, rimHot * 0.72);
+      // Dark tear and crack strokes sit on top, so the hole stays black and the cracks read as dark cuts with pink edges
+      const tearR = 4 + sheen * 7;
+      const tearG = 1 + sheen * 2;
+      const tearB = 8 + sheen * 12;
+      over(tearR, tearG, tearB, Math.max(hole * 0.99, crackDark * 0.97));
+      if (crackDark > 0 && hole < 0.5) over(2, 0, 6, 0.96 * crackDark * (1 - hole));
 
-      // ---- glow layer (additive) ----
+      // ---- glow layer (additive neon accent) ----
       let gr = 0, gg = 0, gb = 0;
       const add = (cr: number, cg: number, cb: number, k: number) => {
         gr += cr * k;
         gg += cg * k;
         gb += cb * k;
       };
-      add(255, 46, 204, grid * 0.64);
-      add(110, 52, 255, grid * 0.2);
-      add(255, 46, 202, crackEdge * 0.74);
-      add(255, 196, 246, crackEdge * crackEdge * 0.2);
-      add(255, 44, 196, veinHalo * 0.4);
-      add(255, 110, 230, veinHalo * veinHalo * 0.16);
-      add(255, 172, 240, veinCore * 0.84);
-      add(255, 228, 252, veinCore * veinCore * 0.26);
-      add(255, 46, 212, rimGlow * 0.44);
-      add(255, 186, 244, rimHot * 0.3);
-      if (pixA > 0) add(pixR, pixG, pixB, pixA * 0.68);
+      add(255, 46, 204, grid * 0.42);
+      add(110, 52, 255, grid * 0.13);
+      add(255, 46, 202, crackEdge * 0.48);
+      add(255, 196, 246, crackEdge * crackEdge * 0.13);
+      add(255, 44, 196, veinHalo * 0.26);
+      add(255, 110, 230, veinHalo * veinHalo * 0.1);
+      add(255, 172, 240, veinCore * 0.55);
+      add(255, 228, 252, veinCore * veinCore * 0.17);
+      add(255, 46, 212, rimGlow * 0.29);
+      add(255, 186, 244, rimHot * 0.2);
+      if (pixA > 0) add(pixR, pixG, pixB, pixA * 0.45);
 
       const i = (py * SIZE + px) * 4;
       mark[i] = Math.round(clamp01(mr / 255) * 255);
@@ -431,7 +443,7 @@ export class LeakFx {
       // Slow breathing + fast digital flicker; fresh patches burn a little hotter
       const pulse = 0.8 + 0.16 * Math.sin(time * 5.2 + d.handle.slot * 1.9) + 0.08 * Math.sin(time * 19 + d.handle.slot * 4.3);
       const fresh = 0.55 + 0.45 * grow + 0.45 * Math.exp(-d.age * 2.2);
-      const hdr = pulse * fresh * 1.8;
+      const hdr = pulse * fresh * 1.35;
       this.tint.setRGB(hdr, hdr, hdr);
       this.glowMesh.setColorAt(d.handle.slot, this.tint);
     }
