@@ -25,6 +25,7 @@ GUNS = {
     'kill-process': {'hues': [(80, 165)], 'glow': 1.4, 'lift': 1.65, 'sat': 0.34, 'bright': 0.35},  # green
     'buffer-overflow': {'hues': [(205, 290)], 'glow': 1.6, 'lift': 0.65, 'sat': 0.3, 'bright': 0.55},  # blue
     'memory-leak': {'hues': [(290, 345)], 'glow': 1.4, 'lift': 1.65},  # magenta
+    'disintegrator': {'hues': [(90, 165)], 'glow': 1.6, 'lift': 1.0, 'sat': 0.18, 'bright': 0.5},  # pale green seam
 }
 
 

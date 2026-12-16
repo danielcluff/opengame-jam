@@ -4,10 +4,9 @@
 // frame so it goes through portals with the body) and for firing (Combat.gunMuzzle: bolts leave the barrel tip).
 //
 // Models (barrel along -X in their files, glTF +Y up):
-// - Disintegrator R2-X: art/weapons/disintegrator-game.glb, built by art/weapons/build-disintegrator.py.
-// - Brute Force, Memory Leak, Packet Burst, Kill Process, Buffer Overflow: art/weapons/<name>-game.glb, exported by
-//   art/weapons/export-generated-guns.py from Tripo H3.5 generations (art/weapons/generated/) of the concept sheets in
-//   art/weapons/concepts/.
+// - Disintegrator, Brute Force, Memory Leak, Packet Burst, Kill Process, Buffer Overflow: art/weapons/<name>-game.glb,
+//   exported by art/weapons/export-generated-guns.py from Tripo H3.5 generations (art/weapons/generated/) of the
+//   concept sheets in art/weapons/concepts/.
 
 import * as THREE from 'three/webgpu';
 import { pbrCharacterMaterial } from '@game/engine';
@@ -44,8 +43,8 @@ interface GunModel {
 const GUN_MODELS: Partial<Record<WeaponId, GunModel>> = {
   // Exporters report tip and fileLength. Fit grip and length to the avatar's CarrySocket.
   disintegrator: {
-    url: disintegratorUrl, grip: new THREE.Vector3(0.009, -0.024, 0), supportLift: 0.020,
-    tip: new THREE.Vector3(-1.105, 0.19, 0), fileLength: 1.6279, length: 0.76,
+    url: disintegratorUrl, grip: new THREE.Vector3(-0.02, -0.05, 0), supportLift: -0.01,
+    tip: new THREE.Vector3(-0.7816, 0.054, 0), fileLength: 0.9809, length: 0.72,
   },
   bruteForce: {
     url: bruteForceUrl, grip: new THREE.Vector3(-0.023, -0.067, 0), supportLift: -0.014,

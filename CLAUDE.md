@@ -134,9 +134,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `?loadout=start` / `?loadout=all` override).
   `HeldGun` in `combat/held-gun.ts` follows the animated right palm (`CarrySocket`). Each entry in `GUN_MODELS`
   sets the grip point and game length. The exporters print the tip and file length in glTF coordinates (forward -X).
-  The same transform positions the model and its effects. Build the amber R2-X Disintegrator in Blender with
-  `art/weapons/build-disintegrator.py`. For Brute Force, Memory Leak, Packet Burst, Kill Process and Buffer Overflow,
-  run `art/weapons/export-generated-guns.py [-- name]` in Blender with the Tripo originals in `art/weapons/generated/`.
+  The same transform positions the model and its effects. For the Disintegrator (R2-X sheet), Brute Force, Memory Leak,
+  Packet Burst, Kill Process and Buffer Overflow, run `art/weapons/export-generated-guns.py [-- name]` in Blender
+  with the Tripo originals in `art/weapons/generated/`.
   It bakes the matte finish, lifts shadow detail and filters the neon accents using the per-model settings in `GUNS`.
   Memory Leak and Packet Burst export a separate `FloatingCore` with a centered pivot. `HeldGun` rotates it on the
   simulation clock. The left hand reaches half a hand-width forward on every model using the same two-bone IK as
