@@ -19,6 +19,8 @@ export type RampBoostDef = Extract<Entity, { type: 'rampBoost' }>;
 const LIFT = 0.04;
 /** The volume reaches a little under the surface too (a capsule resting on it). */
 const BELOW = 0.2;
+/** How fast the arrows slide (m/s), by the boost's `speed`: under 20, 20-40, 40-60, 60 and up. */
+const arrowSpeed = (speed: number) => (speed < 20 ? 4 : speed < 40 ? 8 : speed < 60 ? 12 : 16);
 
 /** A surf ramp's curve in its local space, with distances along it (meters from the first point). */
 export class RampPath {
@@ -198,7 +200,7 @@ export class RampBoostVolume {
 /**
  * Build a ramp boost on its ramp (local space of the ramp). `toWorld` = the ramp's transform.
  * strip: the surface strip (attribute `boostEdge` = meters along the boost, across the surface, surface width,
- * boost length); outline: line segments of the volume's edges (editor); volume: the trigger.
+ * boost length) and `boostFace` = meters across the face, face width, arrow speed); outline: line segments of the volume's edges (editor); volume: the trigger.
  */
 export function buildRampBoost(ramp: SurfRampDef, boost: RampBoostDef, toWorld: THREE.Matrix4, path = new RampPath(ramp)) {
   const { s0, s1, dir } = boostSpan(boost, path);
@@ -222,26 +224,41 @@ export function buildRampBoost(ramp: SurfRampDef, boost: RampBoostDef, toWorld: 
 
   const pos: number[] = [];
   const edge: number[] = [];
+  const face: number[] = [];
   const idx: number[] = [];
   const J = pts.length;
+  // Chevrons are drawn per face: a two-sided ramp's ridge splits the surface, and its point gets a vertex for each side.
+  const ridge = ramp.profile === 'surf' && J === 3 ? 1 : -1;
+  const verts: { j: number; at: number; width: number }[] = [];
+  for (let j = 0; j < J; j++) {
+    if (ridge < 0) verts.push({ j, at: across[j], width });
+    else {
+      if (j <= ridge) verts.push({ j, at: across[j], width: across[ridge] });
+      if (j >= ridge) verts.push({ j, at: across[j] - across[ridge], width: width - across[ridge] });
+    }
+  }
+  const V = verts.length;
   frames.forEach((f, k) => {
     const u = dir > 0 ? rings[k] - s0 : s1 - rings[k];
-    for (let j = 0; j < J; j++) {
-      pos.push(...at(f, j, LIFT).toArray());
-      edge.push(u, across[j], width, L);
+    for (const q of verts) {
+      pos.push(...at(f, q.j, LIFT).toArray());
+      edge.push(u, across[q.j], width, L);
+      face.push(q.at, q.width, arrowSpeed(boost.speed));
     }
   });
   for (let k = 0; k + 1 < frames.length; k++)
-    for (let j = 0; j + 1 < J; j++) {
-      const a = k * J + j,
+    for (let i = 0; i + 1 < V; i++) {
+      if (verts[i].j === verts[i + 1].j) continue; // the ridge's two vertices
+      const a = k * V + i,
         b = a + 1,
-        c = a + J,
+        c = a + V,
         d = c + 1;
       idx.push(a, b, d, a, d, c);
     }
   const strip = new THREE.BufferGeometry();
   strip.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   strip.setAttribute('boostEdge', new THREE.Float32BufferAttribute(edge, 4));
+  strip.setAttribute('boostFace', new THREE.Float32BufferAttribute(face, 3));
   strip.setIndex(idx);
   strip.computeBoundingBox();
   strip.computeBoundingSphere();
@@ -286,10 +303,11 @@ export function sharedBoostSurface() {
     const e: N = attribute('boostEdge', 'vec4'); // along (m), across (m), width, length
     const edgeDist: N = min(min(e.x, e.w.sub(e.x)), min(e.y, e.z.sub(e.y)));
     const border: N = smoothstep(0.22, 0.0, edgeDist);
-    const side: N = abs(e.y.sub(e.z.mul(0.5)));
-    // Chevrons (pointing along the boost) 3 m apart, sliding forward at 3.6 m/s
-    const phase: N = fract(e.x.add(side.mul(0.6)).div(3).sub(time.mul(1.2)));
-    const chevron: N = smoothstep(0.0, 0.06, phase).mul(smoothstep(0.42, 0.28, phase));
+    const face: N = attribute('boostFace', 'vec3'); // across the face (m), face width, arrow speed (m/s)
+    const side: N = abs(face.x.sub(face.y.mul(0.5)));
+    // Chevrons (pointing along the boost, a whole one on each face): ~4 m thick, 16 m apart, sliding forward at the boost's arrowSpeed
+    const phase: N = fract(e.x.add(side.mul(0.6)).div(16).sub(time.mul(face.z.div(16))));
+    const chevron: N = smoothstep(0.0, 0.045, phase).mul(smoothstep(0.315, 0.21, phase));
     m.colorNode = objectTint().mul(chevron.mul(0.55).add(border.mul(0.9)).add(0.06));
     m.userData.shared = true;
     sharedBoost = m;

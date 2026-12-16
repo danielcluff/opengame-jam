@@ -25,6 +25,7 @@ import {
   float,
   fract,
   fwidth,
+  length,
   max,
   mix,
   mod,
@@ -33,6 +34,7 @@ import {
   positionView,
   screenUV,
   select,
+  sin,
   smoothstep,
   time,
   uniform,
@@ -46,8 +48,8 @@ import { SKATE_PULSE, fresnel, neonLook, objectTint } from './materials';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
-export type GlassTexture = 'hex' | 'hexLens' | 'lines' | 'clear';
-export const GLASS_TEXTURES: readonly GlassTexture[] = ['hex', 'hexLens', 'lines', 'clear'];
+export type GlassTexture = 'hex' | 'hexLens' | 'lines' | 'crisscross' | 'waves' | 'triangles' | 'dots' | 'clear';
+export const GLASS_TEXTURES: readonly GlassTexture[] = ['hex', 'hexLens', 'lines', 'crisscross', 'waves', 'triangles', 'dots', 'clear'];
 
 /** Glass look (live: edit the uniforms' `.value`). */
 export const glassLook = {
@@ -64,9 +66,9 @@ export const glassLook = {
   /** How strongly the light through it takes the ramp's color (0 = clear). */
   tint: uniform(0.3),
   /** Hex tile size (m, flat to flat). */
-  cell: uniform(2),
+  cell: uniform(4),
   /** Stripe spacing for `lines` (m). */
-  lineSpacing: uniform(1.5),
+  lineSpacing: uniform(3),
   /** Pattern brightness (hex seams, stripes). */
   seams: uniform(0.4),
   /** Fresnel sheen brightness (grazing angles). */
@@ -97,6 +99,50 @@ function aaLine(dist: N): N {
   const fw: N = max(fwidth(dist), 1e-4);
   const line: N = float(1).sub(smoothstep(fw.mul(0.5), fw.mul(2), dist));
   return line.mul(float(1).sub(smoothstep(0.08, 0.25, fw)));
+}
+
+/** Distance to the nearest of a family of parallel lines, `x` in spacings. */
+function lineDist(x: N): N {
+  return abs(fract(x.add(0.5)).sub(0.5));
+}
+
+/** Painted-on patterns of the sheet-glass textures (0..1), over uv in meters (along the ramp, around the profile). */
+function sheetPattern(texture: GlassTexture, uv: N): N {
+  const s: N = glassLook.lineSpacing;
+  switch (texture) {
+    case 'hex': {
+      const { d } = hexCell(uv.div(glassLook.cell));
+      return aaLine(float(0.5).sub(d)).add(smoothstep(0.36, 0.5, d).mul(0.12));
+    }
+    case 'lines':
+      // Stripes along the ramp (constant distance around the profile): reads speed, like lane markings
+      return aaLine(lineDist(uv.y.div(s)));
+    case 'crisscross': {
+      // Two families of diagonals: a diamond lattice
+      const k: N = s.mul(2);
+      return max(aaLine(lineDist(uv.x.add(uv.y).div(k))), aaLine(lineDist(uv.x.sub(uv.y).div(k))));
+    }
+    case 'waves':
+      // The `lines` stripes, swaying as they run down the ramp
+      return aaLine(lineDist(uv.y.add(sin(uv.x.mul((2 * Math.PI) / 24)).mul(1.2)).div(s)));
+    case 'triangles': {
+      // Three families of lines 60° apart
+      const k: N = s.mul(1.4);
+      const line = (x: N) => aaLine(lineDist(x.div(k)));
+      const a: N = uv.x.mul(SQRT3 / 2);
+      const b: N = uv.y.mul(0.5);
+      return max(line(uv.y), max(line(a.add(b)), line(a.sub(b))));
+    }
+    case 'dots': {
+      // Staggered dots, fading out where they get too small to read
+      const { gv } = hexCell(uv.div(glassLook.cell.mul(1.2)));
+      const r: N = length(gv);
+      const fw: N = max(fwidth(uv.x.div(glassLook.cell.mul(1.2))), 1e-4);
+      return float(1).sub(smoothstep(float(0.05).sub(fw), float(0.05).add(fw), r)).mul(float(1).sub(smoothstep(0.08, 0.25, fw)));
+    }
+    default:
+      return float(0);
+  }
 }
 
 /** The one copy of the frame behind the glass; variants sample it at their own uv (still one copy per render). */
@@ -141,14 +187,7 @@ export function sharedGlassSurface(opts: { skate?: boolean; texture?: GlassTextu
       const t: N = time.mul(drift);
       const w: N = mx_noise_vec3(vec3(q.x, q.y, t)).xy.add(mx_noise_vec3(vec3(q.x.mul(2.3), q.y.mul(2.3), t.add(7.1))).xy.mul(0.4));
       dir = normalView.xy.mul(0.4).add(w.mul(glassLook.warp));
-      if (texture === 'hex') {
-        const { d } = hexCell(uvq.div(glassLook.cell));
-        pattern = aaLine(float(0.5).sub(d)).add(smoothstep(0.36, 0.5, d).mul(0.12));
-      } else if (texture === 'lines') {
-        // Stripes along the ramp (constant distance around the profile): reads speed, like lane markings
-        // (distance to the nearest stripe, in spacings)
-        pattern = aaLine(abs(fract(uvq.y.div(glassLook.lineSpacing).add(0.5)).sub(0.5)));
-      }
+      pattern = sheetPattern(texture, uvq);
     }
     const depth: N = max(positionView.z.negate(), 1);
     const offset: N = clamp(dir.mul(glassLook.refraction).div(depth), vec2(-0.06, -0.06), vec2(0.06, 0.06));

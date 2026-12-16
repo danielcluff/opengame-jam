@@ -331,9 +331,10 @@ export const SurfRampEntity = v.object({
   shader: v.optional(v.picklist(['glass', 'neon']), 'glass'),
   /**
    * Glass only: what's on the glass. hex: hex seams painted on one smoothly warped sheet. hexLens: every hex tile
-   * bends the view on its own (a lens per tile). lines: thin stripes along the ramp. clear: just the warped sheet.
+   * bends the view on its own (a lens per tile). lines: thin stripes along the ramp. crisscross: diagonal lattice.
+   * waves: swaying stripes. triangles: lines 60° apart. dots: staggered dots. clear: just the warped sheet.
    */
-  texture: v.optional(v.picklist(['hex', 'hexLens', 'lines', 'clear']), 'hex'),
+  texture: v.optional(v.picklist(['hex', 'hexLens', 'lines', 'crisscross', 'waves', 'triangles', 'dots', 'clear']), 'hex'),
   /**
    * Glass only (sheet textures): how fast the distortion drifts on its own. 0 = fixed to the glass, so it only
    * shifts as you move past it.
