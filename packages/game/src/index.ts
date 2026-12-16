@@ -21,6 +21,7 @@ export * from './progress';
 export * from './warmup';
 export * from './particles';
 export * from './speedfx';
+export * from './hair';
 export * from './dialogue';
 export * from './tutorial';
 export * from './doorways';

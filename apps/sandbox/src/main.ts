@@ -8,6 +8,7 @@ import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, 
 import storyJson from '../../../content/story/main.ink';
 import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
+import { hair, hairDrawer, loadHair, setHairHealth } from '@game/game';
 import type { Editor } from '@game/editor';
 import { og } from '@opengamehq/sdk';
 
@@ -289,7 +290,13 @@ async function main() {
   const speedFx = new SpeedFx(avatar.trail);
   scene.add(speedFx.group);
   speedFx.load();
-  if (editorRoute) speedFx.drawer();
+  // Experimental holographic hair (hair.ts): saved slider choices, colours follow health; ?hair=off restores auburn
+  loadHair();
+  if (params.get('hair') === 'off' || params.get('hair') === '0') hair.look.enabled = false;
+  if (editorRoute) {
+    speedFx.drawer();
+    hairDrawer();
+  }
   // The gun in hand (models load with the companion, before the warm-up); bolts leave its barrel tip
   const heldGun = new HeldGun();
   playerMesh.add(heldGun.object);
@@ -438,6 +445,7 @@ async function main() {
     world.tickShield(TICK, player.state === 'air' ? incoming : null, player.touches);
     props.tick(TICK);
     combat.tick(TICK, !!input.fire, !!input.melee);
+    setHairHealth(combat.health.hp, TICK); // hair colour steps with the player's health (2 s blend between steps)
     if (input.fire || input.melee) companion.noteAttack(); // it keeps out of the view while you fight
     if (live) tutorial.tick(TICK, input, player, combat, document.pointerLockElement === canvas);
     enemies.tick(TICK);
@@ -1323,8 +1331,9 @@ async function main() {
         return combatState();
       })
       .on('play.run_script', runScript)
-      .on('tuning.get', () => ({ speedFx: speedFx.state(), movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, enemySkinColors: { ...enemySkinColors }, conversation: { ...convCameraTuning }, sfx: { ...sfxTuning }, skirt: { ...skirtTuning }, ...lookState() }))
-      .on('tuning.set', ({ movement, camera: cam, post: postSet, look, companion: comp, enemySkinColors: skins, conversation, sfx, skirt, speedFx: speedSet }) => {
+      .on('tuning.get', () => ({ speedFx: speedFx.state(), hair: hair.state(), movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, enemySkinColors: { ...enemySkinColors }, conversation: { ...convCameraTuning }, sfx: { ...sfxTuning }, skirt: { ...skirtTuning }, ...lookState() }))
+      .on('tuning.set', ({ movement, camera: cam, post: postSet, look, companion: comp, enemySkinColors: skins, conversation, sfx, skirt, speedFx: speedSet, hair: hairSet }) => {
+        if (hairSet) hair.set(hairSet);
         for (const [kind, color] of Object.entries(skins ?? {})) {
           if (!Object.hasOwn(enemySkinColors, kind) || typeof color !== 'number' || !Number.isInteger(color) || color < 0 || color > 0xffffff)
             throw new Error(`Invalid sentinel skin color for "${kind}"`);
@@ -1359,7 +1368,7 @@ async function main() {
           (cameraTuning as Record<string, number | boolean>)[k] = typeof cameraTuning[k as keyof typeof cameraTuning] === 'boolean' ? Boolean(v) : Number(v);
         }
         if (movement?.gravity !== undefined) physics.setGravity({ x: 0, y: -tuning.gravity, z: 0 });
-        return { speedFx: speedFx.state(), movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, enemySkinColors: { ...enemySkinColors }, conversation: { ...convCameraTuning }, sfx: { ...sfxTuning }, skirt: { ...skirtTuning }, ...lookState() };
+        return { speedFx: speedFx.state(), hair: hair.state(), movement: { ...tuning }, camera: { ...cameraTuning }, companion: { ...companionTuning }, enemySkinColors: { ...enemySkinColors }, conversation: { ...convCameraTuning }, sfx: { ...sfxTuning }, skirt: { ...skirtTuning }, ...lookState() };
       })
       .on('screenshot', ({ maxWidth, quality }) => screenshot(maxWidth, quality))
       .on('editor.state', () => editor!.state())
@@ -1412,6 +1421,7 @@ async function main() {
       post,
       postTuning,
       speedFx,
+      hair,
       neonLook,
       setScripted: (i: Partial<Input> | null) => (scripted = i),
       throwBox,

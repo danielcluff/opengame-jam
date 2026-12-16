@@ -518,7 +518,8 @@ server.registerTool(
       'post {enabled, bloomStrength, bloomRadius, bloomThreshold}, look {minorGrid, majorGrid, rim, base, pulse} (neon surface glow; edgeWidth = level edge line width in rendered px), ' +
       'enemySkinColors (sentinel: 24-bit RGB shared by drone, crimson, spider, and walker), companion (skinColor and follow tuning), conversation (conversation camera: blends, shot distances, FOVs, framing), skirt (skirt cloth: stiffness, damping, inertia, wind, windMin/windMax, windLift, flutter, legRadius, enabled 0..1), ' +
       'sfx (positional sound falloff: refDistance, rolloff, maxDistance, fadeStart, farCutoff, pan), ' +
-      'speedFx (sense-of-speed effects: lines, blur, chroma, vignette, glow, scan, motes, ghosts, shake, dolly = true/false; strength, minSpeed, maxSpeed, ...; force = 0..1 preview amount or null).',
+      'speedFx (sense-of-speed effects: lines, blur, chroma, vignette, glow, scan, motes, ghosts, shake, dolly = true/false; strength, minSpeed, maxSpeed, ...; force = 0..1 preview amount or null). ' +
+      'hair (experimental holographic hair; colours follow health: 100+ cyan, 70-99 lime, 30-69 orange, below 30 red; enabled = true/false; emissiveIntensity, sheen, rim, sweep, sweepSpeed, flicker).',
     inputSchema: {
       movement: z.record(z.string(), z.number()).optional(),
       camera: z.record(z.string(), z.number()).optional(),
@@ -530,6 +531,7 @@ server.registerTool(
       sfx: z.record(z.string(), z.number()).optional(),
       skirt: z.record(z.string(), z.number()).optional(),
       speedFx: z.record(z.string(), z.union([z.number(), z.boolean(), z.null()])).optional(),
+      hair: z.record(z.string(), z.union([z.number(), z.boolean(), z.string()])).optional(),
     },
   },
   (p) => attempt(async () => text(await bridge.call('tuning.set', p))),

@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { diffuseColor, dot, normalViewGeometry, normalWorldGeometry, positionGeometry, positionViewDirection, sin, step, uniform, vec3 } from 'three/tsl';
 import { pbrCharacterMaterial, toonLight } from '@game/engine';
+import { createHairMaterial, hairLook } from './hair';
 import { assets } from './assets';
 import type { ParticleWorld } from 'elate-particles/three';
 import type { Player } from './pmove';
@@ -158,6 +159,11 @@ function playerMaterial(src: THREE.MeshStandardMaterial, intensity: ReturnType<t
   return material;
 }
 
+/** Experimental holographic hair material (hair.ts). */
+function hairPlayerMaterial(src: THREE.MeshStandardMaterial) {
+  return createHairMaterial(src);
+}
+
 const bootLight = () => ({ surf: uniform(0), impact: uniform(0), clock: uniform(0) });
 
 /** A single player, rendered in the mover's frame. +Z is the character's local forward. */
@@ -223,6 +229,9 @@ export class PlayerAvatar {
   private hipEase = 0;
   private inset!: number[];
   private first = true;
+  // Hair material swap: the model's original auburn materials and the experimental holographic pair.
+  private readonly hairSwap: { mesh: THREE.Mesh; base: THREE.Material; holo: THREE.Material }[] = [];
+  private hairOn: boolean | null = null;
   private launched = false;
   private tuck = 0;
   private lateral = 0;
@@ -242,6 +251,7 @@ export class PlayerAvatar {
     if (!trail?.geometry) throw new Error('Missing player afterimage');
     this.trail.copy(trail.geometry);
     const materials = new Map<THREE.Material, THREE.Material>();
+    const hairMats = new Map<THREE.Material, { base: THREE.Material; holo: THREE.Material }>();
     let dress: THREE.SkinnedMesh | undefined;
     scene.traverse(o => {
       const mesh = o as THREE.Mesh;
@@ -253,11 +263,25 @@ export class PlayerAvatar {
         this.drape = surfDrape(mesh);
         dress = mesh as THREE.SkinnedMesh;
       }
+      if (src.name.startsWith('Auburn')) {
+        if (!hairMats.has(src)) {
+          hairMats.set(src, {
+            base: playerMaterial(src, this.light),
+            holo: hairPlayerMaterial(src),
+          });
+        }
+        const pair = hairMats.get(src)!;
+        mesh.material = hairLook.enabled ? pair.holo : pair.base;
+        this.hairSwap.push({ mesh, base: pair.base, holo: pair.holo });
+        mesh.frustumCulled = false;
+        return;
+      }
       if (!materials.has(src)) materials.set(src, playerMaterial(src, this.light));
       mesh.material = materials.get(src)!;
       // Small moving details and the morphing skirt have pose-dependent bounds.
       mesh.frustumCulled = false;
     });
+    this.hairOn = hairLook.enabled;
     this.figure.add(scene);
     const joint = (name: string) => {
       const node = scene.getObjectByName(name);
@@ -557,7 +581,14 @@ export class PlayerAvatar {
     this.supportArm.place(this.figure, goal, hint, rotation, 1);
   }
 
+  private syncHair() {
+    if (this.hairOn === hairLook.enabled) return;
+    this.hairOn = hairLook.enabled;
+    for (const h of this.hairSwap) h.mesh.material = this.hairOn ? h.holo : h.base;
+  }
+
   update(dt: number, player: Player, yaw: number, pitch: number, supportLift: number | null, stopped: boolean) {
+    this.syncHair();
     const half = (player.capsule.c2.y + player.capsule.radius) / 2;
     this.figure.position.y = -half;
     const speed = stopped ? 0 : player.horizontalSpeed;

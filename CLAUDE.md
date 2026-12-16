@@ -109,6 +109,16 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   dolly (`dollyMax` 0.7 m), motes (a few, only from `moteMinSpeed` 75 m/s); change them in the dev overlay's
   "speed fx" drawer (/editor while playing; Alt+1..0; `preview` forces the amount), saved in localStorage `ogj-speedfx-v3`;
   MCP `tuning_set { speedFx: { lines: true, strength: 1, force: 1 } }`; `__sandbox.speedFx`.
+- Experimental holographic player hair (`packages/game/src/hair.ts`): the player model's "Auburn" materials get a second,
+  node-material version whose albedo texture (`Copper • glazed`) is used as both an ink-line mask and emissive map.
+  Colours step with health (`HAIR_HEALTH_STEPS` / `setHairHealth`, called each tick from `combat.health.hp`): 100+ light
+  cyan blue, 70–99 lime/yellow, 30–69 orange, below 30 red (per-step `gain` scales emissiveIntensity so cyan/red don't
+  blow out under ACES; step changes blend colours + gain over 2 s, `HAIR_FADE_SECONDS`); no scanlines. Intensity, rim,
+  view-dependent sheen and a crown-to-tips sweep (mesh-local height, so every lock matches) are shared uniforms
+  (`hairLook`). The original auburn material stays on the meshes and is swapped back when `hairLook.enabled` is false.
+  Live: dev overlay "hair" drawer (`/editor`, sliders persisted in localStorage `ogj-hair-v1`), `__sandbox.hair`, MCP
+  `tuning_set { hair: {...} }`; `?hair=off` restores the original auburn hair for the session. Hair material also
+  follows `userData.flash` and `userData.fade`.
 - `packages/game`: player movement (`pmove.ts`; the mover is Box3D's capsule, but footing works like a flat-bottomed
   cylinder: `footRing` rays hold you on a ledge's edge; `coyoteTime` 0.15 s to jump after walking off one; holding walk
   never steps off an edge, `walkEdgeGuard`; attacks hit an upright cylinder, `playerCylinderDistance`; the
