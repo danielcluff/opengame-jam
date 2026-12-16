@@ -130,7 +130,17 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `art/weapon-concepts` branch in `art/weapons/concepts/`. The Disintegrator fires amber bolts (`look: 'bolt'`)
   with particle `trail`/`impact` effects (`amber-bolt-trail`, `amber-bolt-impact`; projectile defs name them).
   Brute Force throws 15 crystal shards (`look: 'shard'`: a procedural faceted splinter + `DataTexture`, `Vfx.crystal`,
-  tumbling along their path; `brute-shard-trail` / `brute-shard-shatter`). A `bounce` projectile that meets level geometry
+  tumbling along their path; `brute-shard-trail` / `brute-shard-shatter`). Packet Burst throws the "packet" cube from
+  its cradle (`look: 'cube'`: `Vfx.cube` = a beveled, opaque molten cube whose TSL shader draws pulsing energy veins,
+  hot nodes and a rim, inside an additive halo box, a camera-facing glow aura quad (billboarded in the vertex shader,
+  depth-tested so the cube's body occludes its centre) and two comet orbit rings, with crackling arcs refreshed every
+  45–95 ms; `Vfx.tumbleCube` spins it slowly around a random body axis and turns the rings/arcs; `packet-burst-trail` =
+  core + wake ribbons, plasma puffs, embers, bit rings). Rocket-sized splashes (`radius >= 2`) draw `Vfx.blast(point,
+  radius, color, normal)`: a white-hot core flash, an inverse-fresnel shock dome and a flat pressure ring along the
+  hit surface, growing with an ease-out curve, and spawn the projectile's `impact` particle effect scaled to
+  `radius / 3.75` (`hitScale` on direct hits): `packet-burst-blast` = flash, white-hot core, impact rays, fireball,
+  fire tongues, afterburn, embers, ground sparks, glowing box chunks, two shock rings and smoke (sprite emitters
+  sharing sort group `packet-blast`). A `bounce` projectile that meets level geometry
   under `BOUNCE_MAX_ANGLE` (45°) skips off it once (`bounceImpact` sparks + the `ricochet` sfx, throttle 0.05 s) and
   shatters on the next surface; bodies never ricochet (`Combat.ricochet`).
   Enemies (`enemies/`): Bit Crawlers, Glitch Drones and Sentinels (they use the player's weapons: crimson = Buffer Overflow,
