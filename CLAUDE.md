@@ -182,9 +182,10 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   menu never tries (browsers refuse it): the menu gives way at once to a separate "Click to resume" overlay (`waitForClick`; Esc = back to the
   menu). Only the panel's controls take clicks. Menu, overlay and host pause freeze per-frame animation too (dt 0). `MenuScene` renders a separate real-world clinic with
   five camera moves and its own lighting, depth of field, bloom and FXAA. Edit the shot list in `scene.ts`, the hardware
-  in `clinic.ts` (millimetres), and the steel and reflection probe in `finishes.ts`. Re-export the posed mesh with
-  `art/characters/export-clinic.py` from the original Midnight Lily remesh. It runs Blender Cloth on the panels in
-  `clinic_cloth.py` and bakes their resting shape into the GLB. Keep `CUFF_MM` in sync between the exporter and `clinic.ts`.
+  in `clinic.ts` (millimetres), and the steel and reflection probe in `finishes.ts`. The girl (`art/characters/clinic-lily.glb`: one mesh,
+  one PBR material; the hair rim light keys off the dark albedo) is the Rodin model `clinic-lily-source.glb` laid on the table by
+  `art/characters/pose-clinic-lily.py` (Blender), which prints the wrist centres: keep `CUFF_MM` / `CUFF_Z_MM` in `clinic.ts` on them
+  (the bed's baked hand shadows follow them too).
   Shown at startup on `/` in builds and dev (not with `?zone=`; `?menu=off` skips it, `?menu` forces it). While it's open the game is paused and not drawn. The menu scene stays loaded (and compiled) through play, so Quit to main menu shows it at once. `play(slot, difficulty?)`
   in main.ts resets everything to that save and travels to its `zone` (new game: `START_ZONE`, wake-chamber).
   Saves: `SLOTS` (3) slots in `ogj-save-v1:<n>`, last played in `ogj-save-last` (the old single save became slot 1).

@@ -77,7 +77,7 @@ export function brushedSteel() {
 
 /** Contact shade in table coordinates. The layout is fixed, so soft shadows
  * under the fabric and cable runs need no per-frame shadow rendering. */
-export function bedFinish(grain: THREE.Texture, cuffX: number) {
+export function bedFinish(grain: THREE.Texture, cuffX: number, cuffZ: number) {
   const ctx = canvas(1024, 2048);
   ctx.fillStyle = '#bac1ce';
   ctx.fillRect(0, 0, 1024, 2048);
@@ -100,8 +100,9 @@ export function bedFinish(grain: THREE.Texture, cuffX: number) {
   for (const s of [-1, 1]) {
     shadow(s * 133, -495, 140, 248, 0.94);
     shadow(s * 90, 362, 134, 696, 0.92);
-    shadow(s * cuffX, 24, 114, 192, 0.9);
-    for (let j = 0; j < 7; j++) shadow(s * (cuffX - Math.max(0, j - 2) * 12), 6 - 51 * j, 63 + j * 5, 94, 0.7);
+    // Hand past the cuff, then the forearm back up towards the elbow.
+    shadow(s * cuffX, cuffZ + 114, 114, 192, 0.9);
+    for (let j = 0; j < 7; j++) shadow(s * (cuffX - Math.max(0, j - 2) * 12), cuffZ + 96 - 51 * j, 63 + j * 5, 94, 0.7);
   }
   // Fine etched squares break up the broad, brushed surface at grazing angles.
   ctx.strokeStyle = 'rgba(20,25,32,.16)';

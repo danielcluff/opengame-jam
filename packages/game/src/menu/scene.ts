@@ -15,6 +15,7 @@ import {
   renderOutput,
   screenUV,
   smoothstep,
+  texture,
   uniform,
   vec2,
   vec3,
@@ -25,7 +26,7 @@ import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { gaussianBlur } from 'three/addons/tsl/display/GaussianBlurNode.js';
 import lilyUrl from '../../../../art/characters/clinic-lily.glb?url';
 import { assets } from '../assets';
-import { CUFF_MM, makeClinic } from './clinic';
+import { CUFF_MM, CUFF_Z_MM, makeClinic } from './clinic';
 import { clinicProbe } from './finishes';
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -57,7 +58,7 @@ const shots = [
     from: v(-0.853, 0.414, 0.645),
     to: v(-0.971, 0.432, 0.405),
     target: v(-0.201, 0.122, -0.232),
-    focus: v(-CUFF_MM / 1000, 0.075, -0.09),
+    focus: v(-CUFF_MM / 1000, 0.075, CUFF_Z_MM / 1000),
     fov: 28,
     depth: 0.22,
     fill: 0.64,
@@ -140,8 +141,9 @@ export class MenuScene {
 
   async load() {
     const { scene } = await this.model.gltf;
-    // The export separates cloth, skin, hair and portrait by mesh topology.
-    // Keep the painted features and baked shading on their own surfaces.
+    // One mesh and one PBR material (art/characters/pose-clinic-lily.py). Hair and
+    // cloth aren't separate surfaces, so the hair rim light keys off the albedo:
+    // only the black hair is dark enough to take it.
     const character = scene.getObjectByName('Lily')!.clone();
     character.traverse((part) => {
       if (!(part instanceof THREE.Mesh)) return;
@@ -149,24 +151,26 @@ export class MenuScene {
       const material = new THREE.MeshStandardNodeMaterial({
         name: source.name,
         map: source.map,
+        normalMap: source.normalMap,
+        roughnessMap: source.roughnessMap,
+        metalnessMap: source.metalnessMap,
         color: source.color.clone().multiplyScalar(0.72),
-        vertexColors: true,
+        vertexColors: part.geometry.hasAttribute('color'),
         roughness: source.roughness,
+        metalness: source.metalness,
       });
-      if (source.name === 'Hair') {
-        const grazing = dot(normalViewGeometry, positionViewDirection).saturate().oneMinus().pow(4);
-        const backlit = smoothstep(0.05, 0.85, normalWorldGeometry.z.negate());
-        material.emissiveNode = vec3(0.32, 0.5, 0.78).mul(grazing).mul(backlit);
-      }
-      // Move the locks resting on the shoulders with the shirt at their shared seam.
-      if (source.name === 'Cotton' || source.name === 'Hair') {
-        const p = positionLocal;
-        const lift = smoothstep(0.08, 0.23, p.y)
-          .mul(smoothstep(0, 0.2, p.x.abs()).oneMinus())
-          .mul(smoothstep(-0.59, -0.46, p.z))
-          .mul(smoothstep(-0.4, -0.11, p.z).oneMinus());
-        material.positionNode = p.add(vec3(0, lift.mul(this.breath), 0));
-      }
+      const albedo = texture(source.map!).rgb;
+      const hair = smoothstep(0.22, 0.1, dot(albedo, vec3(0.299, 0.587, 0.114)));
+      const grazing = dot(normalViewGeometry, positionViewDirection).saturate().oneMinus().pow(4);
+      const backlit = smoothstep(0.05, 0.85, normalWorldGeometry.z.negate());
+      material.emissiveNode = vec3(0.32, 0.5, 0.78).mul(grazing).mul(backlit).mul(hair);
+      // Breathing: lift the chest (shirt and the locks lying on it) between collar and waist.
+      const p = positionLocal;
+      const lift = smoothstep(0.08, 0.23, p.y)
+        .mul(smoothstep(0, 0.2, p.x.abs()).oneMinus())
+        .mul(smoothstep(-0.59, -0.46, p.z))
+        .mul(smoothstep(-0.4, -0.11, p.z).oneMinus());
+      material.positionNode = p.add(vec3(0, lift.mul(this.breath), 0));
       this.characterMaterials.push(material);
       part.material = material;
     });
