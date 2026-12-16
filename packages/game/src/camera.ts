@@ -17,8 +17,8 @@ export const cameraTuning = {
   feetY: -0.92,
   /** Character position in NDC x. Negative = camera over the character's right shoulder (character left of center). */
   frameX: -0.14,
-  /** Feet position in NDC y when the weapon is stowed (camera pulls back to show more of the character). */
-  stowedFeetY: -0.7,
+  /** Feet position in NDC y when the weapon is stowed (centered camera). -0.9 = feet just in view at pitch 0. */
+  stowedFeetY: -1,
   /** Vertical FOV degrees at rest (65 ≈ 98° across at 16:9; 75 stretched the screen edges). */
   baseFov: 65,
   /** Vertical FOV degrees added per m/s of horizontal speed, up to maxSpeedFov m/s (at most +10°). */

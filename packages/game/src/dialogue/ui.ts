@@ -1,5 +1,5 @@
 // Dialogue UI (DOM overlay): the conversation panel (speaker + typewriter text), the choice wheel and bark
-// subtitles. Input while a conversation is open: Space / Enter / click continues (first click finishes the
+// subtitles. Input while a conversation is open: Space / Enter / left click (anywhere on the game) continues (first click finishes the
 // typing), 1–6 or clicking an option picks a choice.
 
 import type { DialogueChoice, DialogueLine, DialogueView } from './dialogue';
@@ -83,13 +83,13 @@ export class DialogueUI implements DialogueView {
     const panel = Object.assign(document.createElement('div'), { className: 'dlg-panel' });
     this.speaker = Object.assign(document.createElement('div'), { className: 'dlg-speaker' });
     this.text = Object.assign(document.createElement('div'), { className: 'dlg-text' });
-    panel.append(this.speaker, this.text, Object.assign(document.createElement('div'), { className: 'dlg-hint', textContent: 'Space ▸' }));
-    panel.addEventListener('click', () => this.continue());
+    panel.append(this.speaker, this.text, Object.assign(document.createElement('div'), { className: 'dlg-hint', textContent: 'Space / Click ▸' }));
     this.wheel = Object.assign(document.createElement('div'), { className: 'dlg-wheel' });
     this.barkEl = Object.assign(document.createElement('div'), { className: 'dlg-bark' });
     this.root.append(this.wheel, panel, this.barkEl);
     document.body.append(this.root);
     addEventListener('keydown', this.onKey, true);
+    addEventListener('mousedown', this.onMouse);
   }
 
   get isOpen() {
@@ -179,6 +179,17 @@ export class DialogueUI implements DialogueView {
       this.wheel.append(opt);
     });
   }
+
+  /**
+   * Left click (the attack button) on the game or the dialogue continues. On mousedown, not click, so letting go of a
+   * trigger held from before the conversation doesn't skip its first line. Choices handle their own clicks.
+   */
+  private onMouse = (e: MouseEvent) => {
+    if (!this.open || e.button !== 0) return;
+    const t = e.target as Element;
+    if (t.closest('.dlg-opt') || !(t instanceof HTMLCanvasElement || this.root.contains(t))) return;
+    this.continue();
+  };
 
   private onKey = (e: KeyboardEvent) => {
     if (!this.open) return;

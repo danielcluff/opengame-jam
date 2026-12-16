@@ -15,6 +15,7 @@ import {
   dot,
   float,
   fract,
+  exp,
   fwidth,
   materialEmissive,
   max,
@@ -103,6 +104,9 @@ export const neonLook = {
   base: uniform(0.03),
   /** Skate surface pulse brightness. */
   pulse: uniform(0.45),
+  /** Edge-glow surf ramps: brightness at the edges, and how far in the glow reaches (m, falls off exponentially). */
+  edgeGlow: uniform(1.8),
+  edgeReach: uniform(0.7),
   /**
    * Width of level geometry edge lines in rendered pixels (fat lines; 1 = the old plain GPU lines, which the post
    * anti-aliasing turned into broken, crawling dashes). Live: MCP tuning_set { look: { edgeWidth } }.
@@ -139,6 +143,8 @@ export interface NeonSurfaceOptions {
   grid?: [number, number];
   /** No grid lines and a neutral base: just the dark surface and the wall rim (edge lines still outline the shapes). */
   plain?: boolean;
+  /** No grid: glow fading in from the face's edges. Needs the `edge` vertex attribute (buildSurfRamp). */
+  edgeGlow?: boolean;
   /** Diffuse only (Lambert): no specular highlights (terrain: its faces should read flat, the lines carry the look). */
   matte?: boolean;
 }
@@ -163,7 +169,10 @@ export function neonSurface(tint: number | null, opts: NeonSurfaceOptions = {}) 
   const local = !!opts.local;
   // Rim on walls and slopes only: floors seen at a grazing angle would otherwise glow all over
   let glow: N = fresnel().mul(float(1).sub(abs(normalWorld.y))).mul(neonLook.rim).add(neonLook.base);
-  if (!opts.plain) glow = glow.add(surfaceGrid(minor, 1, local).mul(neonLook.minorGrid)).add(surfaceGrid(major, 1.5, local).mul(neonLook.majorGrid));
+  if (opts.edgeGlow) {
+    const edge: N = attribute('edge', 'vec2');
+    glow = glow.add(exp(min(edge.x, edge.y).div(neonLook.edgeReach).negate()).mul(neonLook.edgeGlow));
+  } else if (!opts.plain) glow = glow.add(surfaceGrid(minor, 1, local).mul(neonLook.minorGrid)).add(surfaceGrid(major, 1.5, local).mul(neonLook.majorGrid));
   if (opts.skate) {
     // Pulses travelling along the shape: the geometry's `flow` attribute is the distance along it (meters,
     // already reversed for reverse-flowing surfaces). Comet shape: sharp front, fading tail behind.
@@ -183,7 +192,7 @@ const shared = new Map<string, THREE.Material>();
  * each mesh's `userData.tint`: call setTint(mesh, hex).
  */
 export function sharedNeonSurface(opts: NeonSurfaceOptions = {}) {
-  const key = `${!!opts.skate}:${!!opts.local}:${opts.grid?.join(',') ?? ''}:${!!opts.plain}:${!!opts.matte}`;
+  const key = `${!!opts.skate}:${!!opts.local}:${opts.grid?.join(',') ?? ''}:${!!opts.plain}:${!!opts.matte}:${!!opts.edgeGlow}`;
   let m = shared.get(key);
   if (!m) {
     m = neonSurface(null, opts);

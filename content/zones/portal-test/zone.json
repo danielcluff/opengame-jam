@@ -52,8 +52,7 @@
     {
       "id": "door",
       "type": "portal",
-      "position": [-1300, 3, -10],
-      "target": "synth-conduit/gate"
+      "position": [-1300, 3, -10]
     },
     {
       "id": "spawn",

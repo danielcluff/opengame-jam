@@ -83,6 +83,7 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
       const sel = document.createElement('select');
       const ids = cb.ramps();
       if (!ids.includes(def.ramp)) sel.append(new Option(`${def.ramp} (missing)`, def.ramp, false, true));
+    if (key === 'neonTexture' && def.type === 'surfRamp' && def.shader !== 'neon') continue; // neon only
       for (const id of ids) sel.append(new Option(id, id, false, id === def.ramp));
       sel.title = 'The surf ramp it lies on (start and end stay at the same distances along it)';
       sel.onchange = () => commit(() => cb.patch(def.id, { ramp: sel.value }));
@@ -217,7 +218,7 @@ function parseHex(text: string) {
 }
 
 /** Look fields copied by Copy style (besides every color field): how it's drawn, not where it is or how it plays. */
-const STYLE_KEYS = ['shader', 'texture', 'drift', 'glow'];
+const STYLE_KEYS = ['shader', 'texture', 'neonTexture', 'drift', 'glow'];
 /** Last copied style (kept across selections; Paste applies the fields the target has). */
 let copiedStyle: { from: string; values: Record<string, unknown> } | null = null;
 

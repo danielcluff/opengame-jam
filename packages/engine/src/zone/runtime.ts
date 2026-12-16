@@ -991,7 +991,8 @@ export class ZoneRuntime {
           mesh.add(rails);
         } else {
           g.rails.dispose();
-          mesh = this.withEdges(new THREE.Mesh(g.render, this.material(color, skate)), color);
+          const material = def.neonTexture === 'edge' ? sharedNeonSurface({ skate, edgeGlow: true }) : this.material(color, skate);
+          mesh = this.withEdges(new THREE.Mesh(g.render, material), color);
         }
         if (!def.solid) return { def, object: place(mesh), shapes: [] };
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);

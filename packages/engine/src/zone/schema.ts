@@ -369,6 +369,8 @@ export const SpawnEntity = v.object({
  */
 export const CheckpointEntity = v.object({
   ...base,
+  /** Neon only: grid = glowing grid lines. edge = no grid, a glow fading in from the ramp's edges. */
+  neonTexture: v.optional(v.picklist(['grid', 'edge']), 'grid'),
   type: v.literal('checkpoint'),
   spawn: v.optional(v.string(), ''),
   size: v.optional(v.tuple([v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0))]), () => [6, 4, 6]),

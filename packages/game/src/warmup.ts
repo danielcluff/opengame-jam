@@ -108,6 +108,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
   add(new THREE.Mesh(curve.render, sharedNeonSurface({ skate: true })));
   // Surf ramps: glass (transparent, samples a copy of the frame drawn so far) and their glowing rails
   geo(curve.rails);
+  for (const skate of [false, true]) add(setTint(new THREE.Mesh(curve.render, sharedNeonSurface({ skate, edgeGlow: true })), 0xffffff));
   for (const texture of GLASS_TEXTURES) {
     for (const skate of [false, true]) add(setTint(new THREE.Mesh(curve.render, sharedGlassSurface({ skate, texture })), 0xffffff));
   }

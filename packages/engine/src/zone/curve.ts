@@ -331,6 +331,7 @@ export function buildSurfRamp(p: SurfRampParams) {
   const rv: number[] = [];
   const rf: number[] = [];
   const ru: number[] = []; // uv in meters: (along the curve, around the profile)
+  const re: number[] = []; // meters to the face's two edges (the profile corners bounding it); neon edge glow
   const ri: number[] = [];
   const seamPairs: [number, number][] = []; // (ring 0 vertex, ring S vertex) for loops
   for (const run of runs) {
@@ -350,6 +351,7 @@ export function buildSurfRamp(p: SurfRampParams) {
         rv.push(...ring(smp, prof[run[j]]).toArray());
         rf.push(f);
         ru.push(d, around[j]);
+        re.push(around[j], around[m - 1] - around[j]);
       }
     }
     if (loop) for (let j = 0; j < m; j++) seamPairs.push([base + j, base + S * m + j]);
@@ -372,6 +374,7 @@ export function buildSurfRamp(p: SurfRampParams) {
       rv.push(...ring(samples[ringIndex], q).toArray());
       rf.push(flowOf(along[ringIndex]));
       ru.push(q[0], q[1]); // caps: the profile plane
+      re.push(1000, 1000); // no edge glow on caps
     }
     for (const [a, b, c] of forward) {
       if (back) ri.push(base + a, base + c, base + b);
@@ -382,6 +385,7 @@ export function buildSurfRamp(p: SurfRampParams) {
   render.setAttribute('position', new THREE.Float32BufferAttribute(rv, 3));
   render.setAttribute('flow', new THREE.Float32BufferAttribute(rf, 1));
   render.setAttribute('uv', new THREE.Float32BufferAttribute(ru, 2));
+  render.setAttribute('edge', new THREE.Float32BufferAttribute(re, 2));
   render.setIndex(ri);
   render.computeVertexNormals();
   // The duplicate seam ring has its own vertices: share normals across the seam so it stays smooth

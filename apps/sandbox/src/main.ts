@@ -259,6 +259,8 @@ async function main() {
     const profile = bossProfiles?.[kind];
     if (profile) bosses.setProfile(kind, profile);
   }
+  /** Right mouse held: aim. The character turns with the camera while standing still (no free look). */
+  let aiming = false;
   let firing = false;
   /** Loaded and warmed up: the pause menu can open. */
   let gameReady = false;
@@ -334,10 +336,13 @@ async function main() {
     if (import.meta.env.DEV && e.code === 'KeyH' && !e.repeat) enemies.hitboxes = !enemies.hitboxes; // debug: outline enemy hitboxes
     const slot = /^Digit([1-9])$/.exec(e.code);
     if (slot) combat.selectSlot(Number(slot[1]));
+    if (e.button === 2) aiming = true;
   });
   addEventListener('keyup', (e) => {
     if (e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault();
+    if (e.button === 2) aiming = false;
     keys.delete(e.code);
+  addEventListener('blur', () => (aiming = false));
   });
   addEventListener('blur', () => keys.clear());
   const canvas = renderer.domElement;
@@ -394,7 +399,7 @@ async function main() {
     { passive: true },
   );
   document.addEventListener('pointerlockchange', () => {
-    if (document.pointerLockElement !== canvas) firing = false;
+    if (document.pointerLockElement !== canvas) firing = aiming = false;
     // Esc while the mouse is captured only lets it go (the page never sees the key): that opens the pause menu.
     // Checked a moment later, so conversations and menus that free the mouse themselves are open by then.
     if (!document.pointerLockElement) setTimeout(() => !document.pointerLockElement && pause(), 0);
@@ -493,8 +498,8 @@ async function main() {
     playerMesh.geometry = player.crouched ? crouchGeo : standGeo;
     playerOutline.geometry = player.crouched ? crouchHull : standHull;
     playerMesh.position.set(ip.x, ip.y + (cap.c2.y + cap.radius) / 2, ip.z);
-    // Free look (camera.ts turnBody): the body follows the camera only while a move key is held or attacking
-    const engaged = !!scripted || firing || meleePress || BODY_KEYS.some((k) => keys.has(k));
+    // Free look (camera.ts turnBody): the body follows the camera only while a move key is held, aiming or attacking
+    const engaged = !!scripted || firing || aiming || meleePress || BODY_KEYS.some((k) => keys.has(k));
     rig.turnBody(lastFrameDt, engaged);
     // The gun aims where the body faces: the camera's aim once turned, where she last faced during free look
     aimDir.set(0, 0, -1).applyEuler(aimEuler.set(rig.bodyPitch, rig.bodyYaw, 0));
@@ -649,7 +654,7 @@ async function main() {
     }
     if (on) {
       keys.clear();
-      firing = false;
+      firing = aiming = false;
       if (document.pointerLockElement) document.exitPointerLock(); // free the mouse for the wheel
     }
   };
@@ -817,7 +822,7 @@ async function main() {
   function quitToMenu() {
     playing = false;
     keys.clear();
-    firing = false;
+    firing = aiming = false;
     menu!.show();
     if (menuScene) return;
     // No menu at startup (?zone=): its scene draws black until the character has loaded
@@ -845,7 +850,7 @@ async function main() {
   pause = () => {
     if (!menu || menu.open || menu.waiting || !gameReady || editor?.active || dialogue.active || traveling) return false;
     keys.clear();
-    firing = false;
+    firing = aiming = false;
     menu.showPause();
     return true;
   };

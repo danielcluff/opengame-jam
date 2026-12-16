@@ -52,11 +52,11 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   the last 20%). A portal view draws the exit zone and its `neighbours` (a joined group); those stay loaded too.
   `oneWay: true` = exit only: nothing crosses it, its view shows only while the camera arm reaches through its
   partner (synth-sun's portal back to the hall). `viewAngle` is measured to the nearest point of the opening.
-  Different from teleporters (pads). Test: `?zone=portal-test` (door → `synth-conduit/gate`).
+  Different from teleporters (pads). Test: `?zone=portal-test`.
 - Terrain (`terrain` entity, `zone/terrain.ts`, matte Lambert surface: no specular): synthwave valley + mountains + main/cross chasms, `scale`, `lineWidth`
   (px, fat lines via `fatLineMaterial`), optional `lake` (glowing false floor at `lakeLevel` under the
   footprint, seen down the chasms; no collider; pair with the sky's low haze `lowTop`/`lowBottom`; below it the ravine is
-  closed by its underside and a floor in `hazeSurface()`, the unlit low-haze color). Test zone `synth-conduit` (x -800).
+  closed by its underside and a floor in `hazeSurface()`, the unlit low-haze color).
 - Shader warm-up (`packages/game/src/warmup.ts`): during the loading screen one of every visual is rendered through
   the real post pipeline (whole scene, culling off), so nothing compiles mid-game. Rules that keep it working:
   material colors are uniforms (never `color()` constants); level/prop meshes share one material per variant and
@@ -103,7 +103,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   cylinder: `footRing` rays hold you on a ledge's edge; `coyoteTime` 0.15 s to jump after walking off one; holding walk
   never steps off an edge, `walkEdgeGuard`; attacks hit an upright cylinder, `playerCylinderDistance`; the
   body is a cylinder that dithers to 25% while the camera is inside it), pads, third-person camera (free look: with no
-  move/jump/crouch/walk key held and not attacking, the mouse orbits the camera around the character; pressing one turns
+  move/jump/crouch/walk key held, not aiming (right mouse held) and not attacking, the mouse orbits the camera around the character; pressing one turns
   the body to the camera's facing and it follows while held, `rig.bodyYaw` / `turnBody`, `cameraTuning.bodyTurnRate`;
   the held gun aims along `bodyYaw`/`bodyPitch`, so in free look it keeps pointing where she last faced), combat (`combat/`: Q3-style health/armor,
   9 weapons in `weapons.ts`, projectiles/splash/knockback, pickups, training dummies, placeholder VFX/HUD/SFX).
@@ -145,10 +145,10 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
 - Progression (`packages/game/src/progress.ts`): an arena is completed when its boss is defeated (completed arenas
   don't rebuild their boss). `gate`, `teleporter` and `dialogueTrigger` take `requires` (zone ids) / `requiresCount`:
   gates open, teleporters appear, triggers fire once met. A teleporter `target` of `zone/id` in an unloaded zone
-  travels there (arena-1's `exit-hub` → `hub/return-pad`). Saved in localStorage (`ogj-save-v1`): completed arenas,
+  travels there. Saved in localStorage (`ogj-save-v1`): completed arenas,
   fired once-only triggers, the Ink story state. `?save=off` / `?save=new`. MCP: progress_state/set/reset.
 - Flags and difficulty (`packages/game/src/flags.ts`, engine `zone/conditions.ts`): any entity's `when` ("hard",
-  "!hard", "arena-1:done", "returnPath !hard": all terms must hold) decides whether it exists; unset = always. Flags:
+  "!hard", "<zone>:done", "returnPath !hard": all terms must hold) decides whether it exists; unset = always. Flags:
   `normal`/`hard` (difficulty; for launch always Normal: `DIFFICULTY_CHOICE` off in flags.ts, no menu choice or prompt, Hard saves load as Normal; `?difficulty=` still switches it), `<zone>:done` (arena completed), custom ones set by
   `flagTrigger` boxes or zone.json `completeFlags`. Saved in `ogj-save-v1` (`flags`, `difficulty`). Unmet entities are
   `hidden` (no body, not drawn) via `World.setShown`, and `World.entities()`/`get()` skip them, so systems needn't check.
@@ -206,7 +206,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   file they started from; on load a draft comes back only if the file is unchanged, else it's dropped. Save deletes
   it; toolbar Revert reloads dirty zones from their files.
   MCP `editor_view` opens it and aims its camera, so `screenshot` can show a build from any angle.
-  Surf ramps (`surfRamp`, the only ramp type): `shader` glass (default) or neon (opaque grid); glass `texture` hex | hexLens | lines | clear, `drift` (warp animation speed, per-object uniform; 0 = fixed to the glass). Glass (`render/glass.ts`): transparent, samples one copy of the frame drawn so far via `viewportTexture` (every variant `.sample()`s the same base node: still one copy), one smoothly warped sheet with the pattern painted on (hexLens: a lens per tile), fogs itself; `glassLook` uniforms + glowing edge rails (`rails` from `buildSurfRamp`, `sharedGlowSurface`). Select one, click anchors/handles to edit, N = draw mode (click to add, drag for handles),
+  Surf ramps (`surfRamp`, the only ramp type): `shader` glass (default) or neon (opaque; `neonTexture` grid | edge = glow fading in from the face edges, `edge` vertex attribute); glass `texture` hex | hexLens | lines | clear, `drift` (warp animation speed, per-object uniform; 0 = fixed to the glass). Glass (`render/glass.ts`): transparent, samples one copy of the frame drawn so far via `viewportTexture` (every variant `.sample()`s the same base node: still one copy), one smoothly warped sheet with the pattern painted on (hexLens: a lens per tile), fogs itself; `glassLook` uniforms + glowing edge rails (`rails` from `buildSurfRamp`, `sharedGlowSurface`). Select one, click anchors/handles to edit, N = draw mode (click to add, drag for handles),
   Alt-drag breaks a handle's mirror. "Close loop" joins the ends (`closed`).
   Ramp boosts (`rampBoost`, `zone/rampBoost.ts`): an accel zone attached to a surf ramp (`ramp` id): `from`/`to` = m along
   the ramp's curve (boosts from → to, follows bends), `height` above its ride surface (`rideSurface` in curve.ts: every
@@ -218,10 +218,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   the surface below. Water (`water` entity, `zone/water.ts`): flood fill from its position at the surface height. Teleporters (`teleporter`,
   logic in `packages/game/src/pads.ts`): a cube (`size` = one edge, so it stays a cube) linked by `target` id; the
   palette adds a linked pair. Speed and facing carry over relative to the two teleporters' rotations. Geometry/colliders come from `packages/engine/src/zone/curve.ts`.
-- `apps/sandbox`: dev entry point. `pnpm dev` → http://localhost:5173: `/` = the game as players get it (main menu,
-  then the wake chamber; no dev overlay), `/editor` = the world editor (with the stats/controls overlay; opens on load, no menu, starts on movement-test; `/editor/`
-  redirects there so relative URLs work; dev only). `?zone=<id>` = start in that zone, no menu; `?zone=hub` for the
-  streaming test chain hub → connector-1 → arena-1. `window.__sandbox` exposes internals (`world`, `zone` = edited zone).
+- `apps/sandbox`: dev entry point. `pnpm dev` → http://localhost:5173: `/` = the game as players get it (main menu, then
+  the wake chamber; no dev overlay), `/editor` = the world editor (with the stats/controls overlay; opens on load, no menu, starts on movement-test; `/editor/` redirects
+  there so relative URLs work; dev only, the editor isn't in builds). `?zone=<id>` = start in that zone, no menu. `window.__sandbox` exposes internals (`world`, `zone` = edited zone).
 - Editor + streaming: the editor shows the whole world (every zone's boundary = geometry + 10 m gutter; zones within the
   toolbar's load range of the editor camera stream in, shown as a ring) and edits one zone at a time (toolbar picker, or click an entity in another zone). The
   outliner's top row selects the whole zone so the gizmo moves/rotates it. Save writes every zone with unsaved edits.
@@ -249,8 +248,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   sits where it's placed while editing. Garbage Collector arena: landing in the basin (`collector-fight-start`) sets
   `collector-fight`, the three catwalk rings drop to the basin floor (`catwalk-N-drop`), back up after the win.
   `__sandbox.movers.snapshot()`.
-- Zones share one coordinate space: keep their boundaries from overlapping (movement-test sits at the origin, the
-  hub → connector-1 → arena-1 chain at x ≈ 500).
+- Zones share one coordinate space: keep their boundaries from overlapping (movement-test sits at the origin, hub at x ≈ 500).
 - `content/zones/<id>/zone.json`: level data, served at runtime (Vite `publicDir`) and shipped in the build.
   Always write zone files through `serializeZone` (editor save, MCP zone tools do): defaults dropped, stable key order, inline vectors.
 - After changing `packages/editor/src/vite-plugin.ts`, restart the dev server (Node caches config-time imports).
