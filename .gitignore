@@ -159,3 +159,19 @@ vite.config.ts.timestamp-*
 # Box3D WASM: build dir is ignored; dist is committed so the game builds without emsdk
 packages/box3d-wasm/build/
 !packages/box3d-wasm/dist/
+
+# Art sources stay on disk, out of git (too big for GitHub). Only the models the game loads are tracked.
+.DS_Store
+*.blend
+*.blend[0-9]
+*.hairmesh
+/Amber Prism/
+/*.png
+/*.jpg
+/art/**/*.png
+/art/**/*.jpg
+/art/**/*.mp4
+/art/**/*.obj
+/art/**/*.glb
+!/art/**/*-game.glb
+!/art/characters/clinic-lily.glb
