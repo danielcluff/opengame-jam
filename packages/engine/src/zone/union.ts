@@ -8,6 +8,7 @@
 // keep their line without the test (a member's own edges are creases of its own shape).
 
 import * as THREE from 'three/webgpu';
+import { hollowInner } from './hollow';
 import { eulerQuat } from './runtime';
 import type { Entity } from './schema';
 
@@ -39,13 +40,16 @@ export function unionSolid(def: UnionDef): UnionSolid {
   const bounds = new THREE.Box3();
   if (def.type === 'box') {
     const h = def.size.map((n) => n / 2);
+    const room = hollowInner(def)?.map((n) => n / 2);
     bounds.setFromCenterAndSize(new THREE.Vector3(), new THREE.Vector3(...def.size));
     bounds.applyMatrix4(new THREE.Matrix4().compose(pos, eulerQuat(def.rotation), new THREE.Vector3(1, 1, 1))).expandByScalar(0.05);
     return {
       bounds,
       inside(p) {
         const l = local(p);
-        return Math.abs(l.x) < h[0] - EPS && Math.abs(l.y) < h[1] - EPS && Math.abs(l.z) < h[2] - EPS;
+        const c = [Math.abs(l.x), Math.abs(l.y), Math.abs(l.z)];
+        if (room && c.every((n, i) => n < room[i] + EPS)) return false;
+        return c.every((n, i) => n < h[i] - EPS);
       },
     };
   }

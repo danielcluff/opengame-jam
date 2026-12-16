@@ -72,8 +72,9 @@ export function buildWarmup(s: WarmupSystems): () => void {
   vfx.line(at.clone().addScaledVector(fwd, -1), at, 0xffffff, 1);
   vfx.burst(at, 1, 0xffffff, 1);
   vfx.shard(at, new THREE.Vector3(), 1, 0xffffff);
+  vfx.blast(at, 1, 0xffffff); // Packet Burst blast layers (core flash, shock dome, pressure ring)
   const transient = [
-    vfx.projectile(0.3, 0xffffff), vfx.packet(0.3, 0xffffff), vfx.bolt(0.3, 0xffffff, fwd),
+    vfx.projectile(0.3, 0xffffff), vfx.packet(0.3, 0xffffff), vfx.cube(0.3, 0xffffff), vfx.bolt(0.3, 0xffffff, fwd),
     vfx.crystal(0.3, 0xffffff, fwd), vfx.flame(0.5, 0xffffff), vfx.patch(at, new THREE.Vector3(0, 1, 0), 1, 0xffffff),
   ];
   for (const m of transient) m.position.copy(at);

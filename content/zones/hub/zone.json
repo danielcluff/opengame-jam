@@ -914,7 +914,7 @@
       "id": "medbay-base",
       "group": "medbay",
       "type": "box",
-      "position": [458.43, 15, 123.1],
+      "position": [453.5, 15, 131.25],
       "size": [30, 30, 30],
       "color": "#0bdcff",
       "facade": true,
@@ -925,7 +925,7 @@
       "id": "medbay-back",
       "group": "medbay",
       "type": "box",
-      "position": [458.43, 51, 126.1],
+      "position": [453.5, 51, 134.25],
       "size": [30, 42, 24],
       "color": "#0bdcff",
       "facade": true,
@@ -935,7 +935,7 @@
       "id": "medbay-post-l",
       "group": "medbay",
       "type": "box",
-      "position": [447.93, 33, 111.1],
+      "position": [443, 33, 119.25],
       "size": [9, 6, 6],
       "color": "#0bdcff",
       "facade": true,
@@ -945,7 +945,7 @@
       "id": "medbay-post-r",
       "group": "medbay",
       "type": "box",
-      "position": [468.93, 33, 111.1],
+      "position": [464, 33, 119.25],
       "size": [9, 6, 6],
       "color": "#0bdcff",
       "facade": true,
@@ -955,7 +955,7 @@
       "id": "medbay-lintel",
       "group": "medbay",
       "type": "box",
-      "position": [458.43, 54, 111.1],
+      "position": [453.5, 54, 119.25],
       "size": [30, 36, 6],
       "color": "#0bdcff",
       "facade": true,
@@ -965,7 +965,7 @@
       "id": "medbay-light",
       "group": "medbay",
       "type": "box",
-      "position": [458.43, 33, 113.95],
+      "position": [453.5, 33, 122.1],
       "size": [12, 6, 0.2],
       "color": "#30ff90",
       "glow": 2.5,
@@ -976,15 +976,15 @@
       "name": "medbay alcove",
       "group": "medbay",
       "type": "jumpPad",
-      "position": [458.43, 0, 98.1],
-      "target": [458.43, 30, 111.1],
+      "position": [453.5, 0, 106.25],
+      "target": [453.5, 30, 119.25],
       "apex": 3
     },
     {
       "id": "armory-base",
       "group": "armory",
       "type": "box",
-      "position": [541.57, 15, 123.1],
+      "position": [546.75, 15, 128.75],
       "size": [30, 30, 30],
       "color": "#0bdcff",
       "facade": true,
@@ -995,7 +995,7 @@
       "id": "armory-back",
       "group": "armory",
       "type": "box",
-      "position": [541.57, 51, 126.1],
+      "position": [546.75, 51, 131.75],
       "size": [30, 42, 24],
       "color": "#0bdcff",
       "facade": true,
@@ -1005,7 +1005,7 @@
       "id": "armory-post-l",
       "group": "armory",
       "type": "box",
-      "position": [531.07, 33, 111.1],
+      "position": [536.25, 33, 116.75],
       "size": [9, 6, 6],
       "color": "#0bdcff",
       "facade": true,
@@ -1015,7 +1015,7 @@
       "id": "armory-post-r",
       "group": "armory",
       "type": "box",
-      "position": [552.07, 33, 111.1],
+      "position": [557.25, 33, 116.75],
       "size": [9, 6, 6],
       "color": "#0bdcff",
       "facade": true,
@@ -1025,7 +1025,7 @@
       "id": "armory-lintel",
       "group": "armory",
       "type": "box",
-      "position": [541.57, 54, 111.1],
+      "position": [546.75, 54, 116.75],
       "size": [30, 36, 6],
       "color": "#0bdcff",
       "facade": true,
@@ -1035,7 +1035,7 @@
       "id": "armory-light",
       "group": "armory",
       "type": "box",
-      "position": [541.57, 33, 113.95],
+      "position": [546.75, 33, 119.6],
       "size": [12, 6, 0.2],
       "color": "#ff9a2a",
       "glow": 2.5,
@@ -1046,34 +1046,34 @@
       "name": "armory alcove",
       "group": "armory",
       "type": "jumpPad",
-      "position": [541.57, 0, 98.1],
-      "target": [541.57, 30, 111.1],
+      "position": [546.75, 0, 103.75],
+      "target": [546.75, 30, 116.75],
       "apex": 3
     },
     {
       "id": "med-health-1",
       "group": "medbay",
       "type": "pickup",
-      "position": [455.43, 30, 111.1]
+      "position": [450.5, 30, 119.25]
     },
     {
       "id": "med-armor",
       "group": "medbay",
       "type": "pickup",
-      "position": [458.43, 30, 111.1],
+      "position": [453.5, 30, 119.25],
       "item": "armor"
     },
     {
       "id": "med-health-2",
       "group": "medbay",
       "type": "pickup",
-      "position": [461.43, 30, 111.1]
+      "position": [456.5, 30, 119.25]
     },
     {
       "id": "arm-rockets",
       "group": "armory",
       "type": "pickup",
-      "position": [538.57, 30, 111.1],
+      "position": [543.75, 30, 116.75],
       "item": "weapon",
       "weapon": "packetBurst"
     },
@@ -1081,7 +1081,7 @@
       "id": "arm-plasma",
       "group": "armory",
       "type": "pickup",
-      "position": [544.57, 30, 111.1],
+      "position": [549.75, 30, 116.75],
       "item": "weapon",
       "weapon": "bufferOverflow"
     },
@@ -1089,7 +1089,7 @@
       "id": "front-block",
       "group": "front",
       "type": "box",
-      "position": [500, 12, 55.1],
+      "position": [501, 12, 45.5],
       "size": [30, 24, 30],
       "color": "#0bdcff",
       "facade": true
@@ -1531,15 +1531,6 @@
       "color": "#3a90c0"
     },
     {
-      "id": "cover-25",
-      "group": "cover",
-      "type": "box",
-      "position": [440.86, 1, 137.23],
-      "rotation": [0, 45, 0],
-      "size": [2, 2, 2],
-      "color": "#3a90c0"
-    },
-    {
       "id": "cover-26",
       "group": "cover",
       "type": "box",
@@ -1567,14 +1558,6 @@
       "color": "#3a90c0"
     },
     {
-      "id": "cover-29",
-      "group": "cover",
-      "type": "box",
-      "position": [457.84, 1, 146.69],
-      "size": [2, 2, 2],
-      "color": "#3a90c0"
-    },
-    {
       "id": "cover-30",
       "group": "cover",
       "type": "box",
@@ -1589,14 +1572,6 @@
       "type": "box",
       "position": [575.98, 1, 140.65],
       "size": [2, 2, 2],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-32",
-      "group": "cover",
-      "type": "box",
-      "position": [495.04, 0.75, 28],
-      "size": [3, 1.5, 3],
       "color": "#3a90c0"
     },
     {
@@ -1680,15 +1655,6 @@
       "color": "#3a90c0"
     },
     {
-      "id": "cover-42",
-      "group": "cover",
-      "type": "box",
-      "position": [517.44, 1, 25.8],
-      "rotation": [0, 45, 0],
-      "size": [2, 2, 2],
-      "color": "#3a90c0"
-    },
-    {
       "id": "cover-43",
       "group": "cover",
       "type": "box",
@@ -1743,14 +1709,14 @@
     {
       "id": "spawn",
       "type": "spawn",
-      "position": [500, 0, 22],
+      "position": [472.75, 0, 11.25],
       "rotation": [0, 180, 0]
     },
     {
       "id": "intro-talk",
       "name": "Companion intro",
       "type": "dialogueTrigger",
-      "position": [500, 2, 22],
+      "position": [469.75, 2, 17],
       "knot": "hub_intro",
       "size": [8, 4, 8]
     },
@@ -1758,14 +1724,14 @@
       "id": "return-pad",
       "name": "Arrival from arenas",
       "type": "teleporter",
-      "position": [500, 0, 16],
+      "position": [477.25, 0, 10.25],
       "rotation": [0, 180, 0]
     },
     {
       "id": "return-talk",
       "name": "Companion: back from arena 1",
       "type": "dialogueTrigger",
-      "position": [500, 2, 16],
+      "position": [469.75, 2, 11],
       "knot": "hub_after_arena_1",
       "requires": [
         "arena-1"

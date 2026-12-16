@@ -21,7 +21,17 @@
         5.5
       ]
     },
+    "spider": {
+      "hp": 75,
+      "armor": 0,
+      "scale": 1,
+      "radius": 0.7,
+      "speed": 7,
+      "patrolSpeed": 3
+    },
     "walker": {
+      "hp": 100,
+      "armor": 25,
       "scale": 1.8,
       "radius": 0.95,
       "speed": 3.8500000000000005,

@@ -493,8 +493,8 @@ async function main() {
     // The gun aims where the body faces: the camera's aim once turned, where she last faced during free look
     aimDir.set(0, 0, -1).applyEuler(aimEuler.set(rig.bodyPitch, rig.bodyYaw, 0));
     const equipped = combat.stowed ? null : combat.current;
-    avatar.update(lastFrameDt, player, rig.bodyYaw, rig.bodyPitch, heldGun.hasModel(equipped), !!dialogue.active || !!traveling);
-    heldGun.update(equipped, aimDir, avatar.hand);
+    avatar.update(lastFrameDt, player, rig.bodyYaw, rig.bodyPitch, heldGun.supportLift(equipped), !!dialogue.active || !!traveling);
+    heldGun.update(equipped, aimDir, avatar.hand, simulationSeconds);
 
     portals.refresh();
     rig.update(ip, player.horizontalSpeed);

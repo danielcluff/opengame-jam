@@ -214,11 +214,13 @@ export class SkirtSim {
   private crouch = 0;
 
   /** Call after the clips and pose corrections, every frame. velocity: the player's world velocity. */
-  update(dt: number, vel: { x: number; y: number; z: number }, surfing: number, airborne = 0, crouch = 0, strideYaw = 0) {
+  update(dt: number, vel: { x: number; y: number; z: number }, surfing: number, airborne = 0, crouch = 0, strideYaw = 0, waistPitch = 0) {
     this.lag = THREE.MathUtils.damp(this.lag, strideYaw * 0.12, 10, dt);
     this.waist.position.copy(this.hips.position);
     this.waist.scale.copy(this.hips.scale);
-    this.waist.quaternion.setFromAxisAngle(v1.set(0, 1, 0), this.lag - strideYaw).multiply(this.hips.quaternion);
+    this.waist.quaternion.setFromAxisAngle(v1.set(0, 1, 0), this.lag - strideYaw);
+    if (waistPitch) this.waist.quaternion.multiply(q1.setFromAxisAngle(v1.set(1, 0, 0), waistPitch));
+    this.waist.quaternion.multiply(this.hips.quaternion);
     const velocity = this.vel.set(vel.x, vel.y, vel.z);
     this.legClearance = smoothstep(surfing + airborne + crouch, 0, 0.8);
     this.crouch = crouch;

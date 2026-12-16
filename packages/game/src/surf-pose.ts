@@ -1,25 +1,12 @@
 import * as THREE from 'three/webgpu';
 import { uv, vec3, float, uniform } from 'three/tsl';
 import type { Player } from './pmove';
+import { TwoBoneIK } from './two-bone-ik';
 
 const V = THREE.Vector3;
 const Q = THREE.Quaternion;
 const up = new V(0, 1, 0);
 const { clamp, damp } = THREE.MathUtils;
-
-// Work in the visual model's frame (Y up, +Z forward). Convert a joint's target
-// orientation to parent space only after its ancestors are in their final pose.
-function orient(bone: THREE.Object3D, target: THREE.Quaternion, weight: number) {
-  const local = bone.parent!.getWorldQuaternion(new Q()).invert().multiply(target);
-  bone.quaternion.slerp(local, weight);
-}
-
-function aim(bone: THREE.Object3D, child: THREE.Object3D, to: THREE.Vector3, weight: number) {
-  const start = bone.getWorldPosition(new V());
-  const axis = child.getWorldPosition(new V()).sub(start).normalize();
-  const delta = new Q().setFromUnitVectors(axis, to.clone().sub(start).normalize());
-  orient(bone, delta.multiply(bone.getWorldQuaternion(new Q())), weight);
-}
 
 function hoverLight(ring: boolean) {
   const mat = new THREE.MeshBasicNodeMaterial({
@@ -56,8 +43,7 @@ class Leg {
   readonly shin: THREE.Object3D;
   readonly foot: THREE.Object3D;
   private readonly rest: THREE.Quaternion;
-  private readonly a: number;
-  private readonly b: number;
+  private readonly ik: TwoBoneIK;
   private readonly wake = hoverLight(false);
   private readonly aura = hoverLight(true);
   private readonly board = new THREE.Mesh(new THREE.PlaneGeometry(0.23, 0.43, 12, 16), this.aura.mat);
@@ -76,9 +62,7 @@ class Leg {
     this.shin = figure.getObjectByName(name + 'LowerLeg')!;
     this.foot = figure.getObjectByName(name + 'Foot')!;
     this.rest = this.foot.getWorldQuaternion(new Q());
-    const knee = this.shin.getWorldPosition(new V());
-    this.a = knee.distanceTo(this.thigh.getWorldPosition(new V()));
-    this.b = knee.distanceTo(this.foot.getWorldPosition(new V()));
+    this.ik = new TwoBoneIK(this.thigh, this.shin, this.foot);
     this.yaw = new Q().setFromAxisAngle(up, -Math.PI / 2 + side * 0.28);
     this.toe = new V(0, 0, 1).applyQuaternion(this.yaw);
     this.board.name = name + ' hover ring';
@@ -100,20 +84,9 @@ class Leg {
     figure.add(this.board, this.streak, this.boardOver, this.streakOver);
   }
 
-  // Two-link IK. The hint controls the knee plane, never the lengths of the bones.
   plant(figure: THREE.Group, goal: THREE.Vector3, hint: THREE.Vector3, rotation: THREE.Quaternion, w: number) {
-    const hip = figure.worldToLocal(this.thigh.getWorldPosition(new V()));
-    const axis = goal.clone().sub(hip);
-    const reach = clamp(axis.length(), Math.abs(this.a - this.b) + 0.001, this.a + this.b - 0.001);
-    axis.normalize();
-    const along = (this.a ** 2 - this.b ** 2 + reach ** 2) / (2 * reach);
-    const bend = Math.sqrt(Math.max(0, this.a ** 2 - along ** 2));
-    const pole = hint.addScaledVector(axis, -axis.dot(hint)).normalize();
-    const knee = hip.addScaledVector(axis, along).addScaledVector(pole, bend);
-    aim(this.thigh, this.shin, figure.localToWorld(knee), w);
-    aim(this.shin, this.foot, figure.localToWorld(goal.clone()), w);
     const footRotation = figure.getWorldQuaternion(new Q()).multiply(rotation).multiply(this.rest);
-    orient(this.foot, footRotation, w);
+    this.ik.place(figure, goal, hint, footRotation, w);
   }
 
   clearTrail() {

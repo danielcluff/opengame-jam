@@ -4,12 +4,14 @@ import { pbrCharacterMaterial, toonLight } from '@game/engine';
 import { assets } from './assets';
 import type { Player } from './pmove';
 import { SurfPose } from './surf-pose';
+import { TwoBoneIK } from './two-bone-ik';
 import { SkirtSim } from './skirt';
 import modelUrl from '../../../art/characters/character-assembly-39-game.glb?url';
 
 const Y = new THREE.Vector3(0, 1, 0);
 const X = new THREE.Vector3(1, 0, 0);
 const Z = new THREE.Vector3(0, 0, 1);
+const SLIDE_HIP_TILT = 0.56;
 const { damp, smoothstep, clamp, euclideanModulo } = THREE.MathUtils;
 
 /** Fold just the left thumb away from the palm for the two-handed pose.
@@ -183,6 +185,8 @@ export class PlayerAvatar {
   private neck!: THREE.Object3D;
   private head!: THREE.Object3D;
   private elbows!: THREE.Object3D[];
+  private supportArm!: TwoBoneIK;
+  private supportLift = 0;
   private readonly keyed: { bone: THREE.Object3D; q: THREE.Quaternion; p: THREE.Vector3 }[] = [];
   private lean = 0;
   private jump = 0;
@@ -266,11 +270,12 @@ export class PlayerAvatar {
     this.arms = [joint('LeftShoulder'), joint('RightShoulder')];
     this.upperArms = [joint('LeftUpperArm'), joint('RightUpperArm')];
     this.elbows = [joint('LeftLowerArm'), joint('RightLowerArm')];
+    this.supportArm = new TwoBoneIK(this.upperArms[0], this.elbows[0], joint('LeftHand'));
     this.surf = new SurfPose(this.figure);
     if (!dress?.isSkinnedMesh) throw new Error('Missing skinned skirt');
     this.skirt = new SkirtSim(this.figure, dress, this.hips, this.surf.legs, this.renderer);
     for (const bone of [this.hips, this.spine, this.chest, this.upperChest, ...this.arms, ...this.upperArms, ...this.elbows,
-      this.neck, ...this.skirt.bones, ...this.surf.legs.flatMap(l => [l.thigh, l.shin, l.foot])]) {
+      this.supportArm.end, this.neck, ...this.skirt.bones, ...this.surf.legs.flatMap(l => [l.thigh, l.shin, l.foot])]) {
       this.keyed.push({ bone, q: bone.quaternion.clone(), p: bone.position.clone() });
     }
     this.mixer = new THREE.AnimationMixer(scene);
@@ -476,7 +481,7 @@ export class PlayerAvatar {
     this.drape[0] += ((0.17 + 0.33 * this.tuck) * jump + 0.18 * landing) * (1 - this.drape[0]);
     this.drape[1] += 0.32 * slide + 0.28 * jump * this.tuck;
     this.drape[4] = slide;
-    this.hips.quaternion.premultiply(this.turn.setFromAxisAngle(X, -0.56 * slide));
+    this.hips.quaternion.premultiply(this.turn.setFromAxisAngle(X, -SLIDE_HIP_TILT * slide));
     const curl = jump * (0.13 * this.rise + 0.19 * this.plunge - 0.04);
     this.spine.quaternion.premultiply(this.turn.setFromAxisAngle(X,
       free * (curl - 0.1 * low - 0.86 * slide) + 0.09 * landing));
@@ -534,7 +539,21 @@ export class PlayerAvatar {
     }
   }
 
-  update(dt: number, player: Player, yaw: number, pitch: number, equipped: boolean, stopped: boolean) {
+  // All held models share a support point half a hand-width ahead of the keyed pose.
+  private reachForward(pitch: number) {
+    const offset = new THREE.Vector3(-0.004, this.supportLift, 0.0385).multiplyScalar(this.carry)
+      .applyAxisAngle(X, -clamp(pitch, -0.7, 0.7)).applyAxisAngle(Y, -this.slideTurn);
+    const hand = this.supportArm.end;
+    const goal = this.figure.worldToLocal(hand.getWorldPosition(new THREE.Vector3())).add(offset);
+    const rotation = hand.getWorldQuaternion(this.counter);
+    const hint = this.figure.worldToLocal(this.elbows[0].getWorldPosition(new THREE.Vector3()))
+      .sub(this.figure.worldToLocal(this.upperArms[0].getWorldPosition(new THREE.Vector3())));
+    // Lead with the left shoulder to keep a bend in the elbow. Retain the keyed wrist angle.
+    this.arms[0].rotateZ(-0.11 * this.carry);
+    this.supportArm.place(this.figure, goal, hint, rotation, 1);
+  }
+
+  update(dt: number, player: Player, yaw: number, pitch: number, supportLift: number | null, stopped: boolean) {
     const half = (player.capsule.c2.y + player.capsule.radius) / 2;
     this.figure.position.y = -half;
     const speed = stopped ? 0 : player.horizontalSpeed;
@@ -559,7 +578,9 @@ export class PlayerAvatar {
     this.slideRecovery = Math.max(this.slidePhase, smooth(this.slideRecovery, 0, 7));
     const stayLow = player.crouched || (player.state === 'ground' && this.slidePhase > 0.35);
     this.crouch = smooth(this.crouch, stayLow ? 1 - surfing : 0, 17);
-    this.carry = smooth(this.carry, equipped ? 1 : 0, 16);
+    // Ease the palm onto each model's underside. Keep its last height while stowing.
+    if (supportLift !== null) this.supportLift = smooth(this.supportLift, supportLift, 24);
+    this.carry = smooth(this.carry, supportLift !== null ? 1 : 0, 16);
     const airborne = (player.state === 'air' || player.state === 'surf') && !stopped && !onRamp;
     if (airborne) {
       const vy = player.velocity.y;
@@ -626,11 +647,15 @@ export class PlayerAvatar {
     this.inset[0] = Math.max(this.slide * this.carry, Math.sqrt(ease), smooth(this.inset[0], ease, 10));
     this.hipEase = Math.max(ease * 0.55, smooth(this.hipEase, ease, 10));
     this.pose(move, run, pitch, player);
+    if (this.carry > 0.001) this.reachForward(pitch);
     this.alignTuck(player, airborne);
     this.surf.trails();
     this.root.worldToLocal(this.socket.getWorldPosition(this.hand));
-    // Physics takes over the skirt bones from the clips (they still steer it through a weak spring).
-    this.skirt.update(stopped ? 0 : dt, player.velocity, surfing, this.jump, this.crouch, this.strideYaw);
+    // The slide morph already lifts the hem over the knees. Keep it below the support
+    // hand by easing that lift and cancelling the pelvis tilt on the cloth alone.
+    const carrySlide = this.drape[4] * this.carry;
+    this.drape[4] -= 0.5 * carrySlide;
+    this.skirt.update(stopped ? 0 : dt, player.velocity, surfing, this.jump, this.crouch, this.strideYaw, SLIDE_HIP_TILT * carrySlide);
     this.first = false;
   }
 }

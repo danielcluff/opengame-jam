@@ -93,6 +93,8 @@ interface Projectile {
   spin: number;
   /** Its roll so far (radians). The aim is rebuilt each tick, so the angle has to be carried. */
   roll: number;
+  /** Cube projectiles (Packet Burst): the body-space axis they tumble around (random per shot). */
+  axis?: THREE.Vector3;
   /** It has ricocheted once already: the next surface it meets shatters it. */
   bounced?: boolean;
 }
@@ -621,8 +623,12 @@ export class Combat {
     return dealt;
   }
 
-  /** Radius damage with linear falloff and Q3 knockback on the player. */
-  private splash(point: THREE.Vector3, amount: number, radius: number, color: number, exclude?: string) {
+  /**
+   * Radius damage with linear falloff and Q3 knockback on the player. `impact` = the weapon's particle blast
+   * (`ProjectileDef.impact`, scaled to the radius) and the surface `normal` it was struck on (so the fire cones
+   * and ground ring lie against it; omitted = open air / upward).
+   */
+  private splash(point: THREE.Vector3, amount: number, radius: number, color: number, exclude?: string, impact?: { effect: string; normal?: THREE.Vector3; scale?: number }) {
     for (const t of this.targets()) {
       if (t.id === exclude) continue;
       const d = t.distance(point);
@@ -640,7 +646,13 @@ export class Combat {
       this.damagePlayer(pts, true);
     }
     this.physics.explode(point, radius, 1, amount * 0.2);
-    this.vfx.burst(point, radius * 0.7, color, 0.3);
+    // Rocket-sized blasts get the layered dome; a small plasma splash is just a brief glow under its particles
+    if (radius >= 2) this.vfx.blast(point, radius, color, impact?.normal ?? UP);
+    else this.vfx.burst(point, Math.max(0.3, radius * 0.6), color, 0.16);
+    if (impact && this.particles) {
+      const q = new THREE.Quaternion().setFromUnitVectors(UP, impact.normal?.clone().normalize() ?? UP);
+      this.particles.spawn(impact.effect, { position: point, rotation: q, scale: impact.scale ?? radius / 3.75 });
+    }
     this.sfx.play('explode', point);
   }
 
@@ -755,10 +767,12 @@ export class Combat {
     const { muzzle, dir } = this.aim(w);
     for (let i = 0; i < w.pellets; i++) {
       const d = this.spread(dir, w.spread);
+      const cube = w.look === 'cube';
       const mesh =
         w.look === 'bolt' ? this.vfx.bolt(w.size, w.color, d)
           : w.look === 'shard' ? this.vfx.crystal(w.size, w.color, d)
-            : this.vfx.packet(w.size, w.color);
+            : cube ? this.vfx.cube(w.size, w.color)
+              : this.vfx.packet(w.size, w.color);
       mesh.position.copy(muzzle);
       this.projectiles.push({
         def: w,
@@ -766,8 +780,10 @@ export class Combat {
         vel: d.multiplyScalar(w.speed),
         life: w.life,
         mesh,
-        spin: (this.rng() - 0.5) * 26,
+        // The cube tumbles slowly around a random body axis; shards spin fast around their flight axis
+        spin: cube ? 0.7 + this.rng() * 1.1 : (this.rng() - 0.5) * 26,
         roll: this.rng() * Math.PI * 2,
+        axis: cube ? new THREE.Vector3(this.rng() - 0.5, this.rng() - 0.5, this.rng() - 0.5).normalize() : undefined,
         trail: this.startTrail(w, muzzle),
       });
     }
@@ -847,12 +863,15 @@ export class Combat {
           if (hit) this.pushBody(hit, dir, p.def.push); // before damage: breaking a prop destroys its body
           if (direct) this.damage(direct, p.def.damage);
           if (p.def.splashRadius > 0) {
-            this.splash(at, p.def.splashDamage, p.def.splashRadius, p.def.color, direct ?? undefined);
-            // Splash weapons can carry their own particle impact (Buffer Overflow's electric burst)
-            if (p.def.impact && this.particles) {
-              const q = new THREE.Quaternion().setFromUnitVectors(UP, hit ? v3(hit.normal).normalize() : UP.clone());
-              this.particles.spawn(p.def.impact, { position: at, rotation: q, scale: direct ? (p.def.hitScale ?? 1) : 1 });
-            }
+            // A blast's impact effect is sized for a Packet Burst blast; smaller splash weapons keep their own scale
+            const impact = p.def.impact
+              ? {
+                  effect: p.def.impact,
+                  normal: hit ? v3(hit.normal) : undefined,
+                  scale: Math.max(1, p.def.splashRadius / 3.75) * (direct ? (p.def.hitScale ?? 1) : 1),
+                }
+              : undefined;
+            this.splash(at, p.def.splashDamage, p.def.splashRadius, p.def.color, direct ?? undefined, impact);
           }
           else if (p.def.impact && this.particles) {
             // Splatter oriented off the surface (the effect's cones point along +Y); a body hit bursts wider
@@ -917,14 +936,17 @@ export class Combat {
     return true;
   }
 
-  /** Point a projectile mesh along its path and move it there (crystal shards tumble around their long axis). */
+  /**
+   * Point a projectile mesh along its path and move it there: crystal shards tumble around their long axis, packet
+   * cubes spin slowly around a random body axis (free of their flight direction) with their orbit rings turning.
+   */
   private poseProjectile(p: Projectile, dt: number) {
     p.mesh.position.copy(p.pos);
     const kind = p.mesh.userData.vfxKind;
     if (kind === 'bolt' || kind === 'crystal') {
       Vfx.aimBolt(p.mesh, p.vel);
       if (kind === 'crystal') p.mesh.rotateZ((p.roll += p.spin * dt));
-    }
+    } else if (kind === 'cube' && p.axis) Vfx.tumbleCube(p.mesh, p.axis, p.spin, dt);
   }
 
   private spawnFlame(w: FlameDef) {

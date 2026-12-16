@@ -7,17 +7,25 @@
 import * as THREE from 'three/webgpu';
 import {
   abs,
+  atan,
   cameraPosition,
+  cameraProjectionMatrix,
   clamp,
   dot,
+  exp,
   float,
+  fract,
+  fwidth,
+  length,
   materialColor,
   materialOpacity,
   max,
   mix,
+  modelViewMatrix,
   normalLocal,
   normalViewGeometry,
   normalWorld,
+  positionGeometry,
   positionLocal,
   positionViewDirection,
   positionWorld,
@@ -26,7 +34,10 @@ import {
   smoothstep,
   time,
   uniform,
+  uv,
+  vec2,
   vec3,
+  vec4,
 } from 'three/tsl';
 import { gridLines } from '@game/engine';
 
@@ -34,8 +45,10 @@ import { gridLines } from '@game/engine';
 // (the same loose `N` the engine's materials use).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
+/** Untyped `pow`: three's typings only accept float bases, but vec3.pow(vec3) is what the cube's triplanar weights need. */
+const tslPow: N = pow;
 
-type Kind = 'line' | 'burst' | 'projectile' | 'bolt' | 'crystal' | 'flame' | 'patch' | 'shard' | 'packet' | 'blast';
+type Kind = 'line' | 'burst' | 'projectile' | 'bolt' | 'crystal' | 'flame' | 'patch' | 'shard' | 'packet' | 'cube' | 'blastCore' | 'blastDome' | 'blastWave';
 type FadeMat = THREE.Material & { opacity: number; color: THREE.Color };
 
 interface Effect {
@@ -47,6 +60,8 @@ interface Effect {
   baseScale?: number;
   startOpacity: number;
   velocity?: THREE.Vector3;
+  /** Grow eases out over the whole life (shock waves) instead of finishing in the first half. */
+  ease?: boolean;
 }
 
 const sphereGeo = new THREE.SphereGeometry(1, 16, 12);
@@ -73,6 +88,201 @@ function energyMaterial(kind: 'flame' | 'packet') {
     mat.colorNode = (materialColor as N).rgb.mul(1.6).add(vec3(0.85).mul(facing.pow(14)));
     mat.opacityNode = smoothstep(0.05, 0.95, facing);
   }
+  return mat;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Packet Burst: the "packet" cube projectile and its blast
+
+/**
+ * A beveled cube (half-extent 0.5, so a mesh scaled by `size` has an edge of `size` m): six inset faces, twelve
+ * chamfered edges and eight corner triangles, flat-shaded. Non-indexed: every triangle carries its own normal.
+ */
+function beveledCubeGeometry(bevel: number) {
+  const a = 0.5;
+  const h = a - bevel;
+  const pos: number[] = [];
+  const tri = (p: number[], q: number[], r: number[]) => pos.push(p[0], p[1], p[2], q[0], q[1], q[2], r[0], r[1], r[2]);
+  const quad = (p: number[], q: number[], r: number[], s: number[]) => {
+    tri(p, q, r);
+    tri(p, r, s);
+  };
+  // Faces
+  for (let axis = 0; axis < 3; axis++) {
+    const u = (axis + 1) % 3;
+    const v = (axis + 2) % 3;
+    for (const s of [-1, 1]) {
+      const pt = (cu: number, cv: number) => {
+        const p = [0, 0, 0];
+        p[axis] = s * a;
+        p[u] = cu * h;
+        p[v] = cv * h;
+        return p;
+      };
+      quad(pt(-1, -1), pt(1, -1), pt(1, 1), pt(-1, 1));
+    }
+  }
+  // Edge chamfers: the edge runs along axis w, between the faces on axes u and v
+  for (let w = 0; w < 3; w++) {
+    const u = (w + 1) % 3;
+    const v = (w + 2) % 3;
+    for (const su of [-1, 1]) {
+      for (const sv of [-1, 1]) {
+        const pt = (cw: number, onU: boolean) => {
+          const p = [0, 0, 0];
+          p[w] = cw * h;
+          if (onU) {
+            p[u] = su * a;
+            p[v] = sv * h;
+          } else {
+            p[u] = su * h;
+            p[v] = sv * a;
+          }
+          return p;
+        };
+        quad(pt(-1, true), pt(1, true), pt(1, false), pt(-1, false));
+      }
+    }
+  }
+  // Corner triangles
+  for (const sx of [-1, 1]) {
+    for (const sy of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        tri([sx * a, sy * h, sz * h], [sx * h, sy * a, sz * h], [sx * h, sy * h, sz * a]);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const cubeGeo = beveledCubeGeometry(0.085);
+
+/** Energy veins drawn on the cube's faces (in cells, per face plane): anti-aliased glowing lines with hot nodes. */
+function cubeVeins(p: N, w: N, sum: N): { veins: N; nodes: N } {
+  const spots = (a: N, b: N): N => {
+    const d: N = length(fract(vec2(a, b).add(0.5)).sub(0.5));
+    const px: N = max(fwidth(a), fwidth(b));
+    return float(1).sub(smoothstep(0, 1, d.div(max(px, 0.0001)).div(5.5)));
+  };
+  const veins: N = gridLines(p.zy, 1.1).mul(w.x).add(gridLines(p.xz, 1.1).mul(w.y)).add(gridLines(p.xy, 1.1).mul(w.z)).div(sum);
+  const nodes: N = spots(p.y, p.z).mul(w.x).add(spots(p.x, p.z).mul(w.y)).add(spots(p.x, p.y).mul(w.z)).div(sum);
+  return { veins, nodes };
+}
+
+/**
+ * The packet cube's body: molten orange glass, brightest in the middle of each face, crossed by pulsing energy veins
+ * and hot nodes where they meet, with a rim that catches light at grazing angles. Opaque, unlit (HDR colour drives
+ * the bloom). Colour = the weapon's `color`.
+ */
+function cubeBodyMaterial() {
+  const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, toneMapped: false });
+  const tint: N = (materialColor as N).rgb;
+  const p: N = positionLocal.mul(6); // 3 cells across a face
+  const w: N = tslPow(abs(normalLocal), vec3(8, 8, 8));
+  const sum: N = max(w.x.add(w.y).add(w.z), 0.0001);
+  const { veins, nodes } = cubeVeins(p, w, sum);
+  const core: N = exp(p.y.mul(p.y).add(p.z.mul(p.z)).negate().mul(0.3)).mul(w.x)
+    .add(exp(p.x.mul(p.x).add(p.z.mul(p.z)).negate().mul(0.3)).mul(w.y))
+    .add(exp(p.x.mul(p.x).add(p.y.mul(p.y)).negate().mul(0.3)).mul(w.z))
+    .div(sum);
+  const breathe: N = sin(time.mul(6.5)).mul(0.18).add(0.82);
+  const flicker: N = sin(time.mul(23).add(p.x.mul(3)).add(p.y.mul(5))).mul(0.18).add(0.82);
+  // Red-hot glass body (deeper and redder than the weapon tint) stays well under 1.0 so the faces read as
+  // saturated molten glass, not a bloom blob; only the narrow veins, the nodes and the rim reach bloom brightness.
+  const red: N = mix(tint, vec3(1.0, 0.13, 0.02), 0.45);
+  const base: N = mix(red.mul(0.05), red.mul(0.32), core.mul(0.85).add(0.1));
+  const hot: N = mix(tint.mul(1.1), vec3(1.0, 0.62, 0.3).mul(0.95), 0.3);
+  const view: N = cameraPosition.sub(positionWorld).normalize();
+  const rim: N = pow(float(1).sub(abs(dot(normalWorld, view))), 2.6);
+  mat.colorNode = base.add(hot.mul(veins.mul(1.0).add(nodes.mul(1.25)).mul(breathe).mul(flicker))).add(mix(tint, vec3(1.0, 0.55, 0.25), 0.25).mul(0.38).mul(rim));
+  return mat;
+}
+
+/** Additive halo just outside the cube: transparent face-on, glowing at the silhouette. */
+function cubeHaloMaterial() {
+  const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
+  const tint: N = (materialColor as N).rgb;
+  const facing: N = dot(normalViewGeometry, positionViewDirection).abs().saturate();
+  mat.colorNode = tint.mul(1.0).add(vec3(1.0, 0.55, 0.28).mul(0.15));
+  mat.opacityNode = pow(float(1).sub(facing), 2.7).mul(0.46);
+  return mat;
+}
+
+/**
+ * Soft additive aura around the cube, as a camera-facing glow quad through the cube's center: the cube's opaque
+ * body passes in front of it (depth test), so it never washes out the cube's faces, only glows around the
+ * silhouette. Its HDR colour is what the bloom carries across a room, so the packet reads as a comet head at range.
+ */
+function cubeAuraMaterial() {
+  const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  const tint: N = (materialColor as N).rgb;
+  // view-space billboard: the mesh's view-space origin plus the quad's corners (3 cube edges across, in meters:
+  // the cube's world size is a uniform set per cube, since the corners bypass the model matrix)
+  const worldSize: N = uniform(1);
+  mat.userData.worldSize = worldSize;
+  const center: N = modelViewMatrix.mul(vec4(0, 0, 0, 1));
+  const corner: N = positionGeometry.xy.mul(2.7).mul(worldSize);
+  mat.vertexNode = cameraProjectionMatrix.mul(vec4(center.xy.add(corner), center.z, center.w));
+  const d: N = length(uv().sub(0.5)).mul(2);
+  mat.colorNode = tint.mul(2.6).add(vec3(1.0, 0.62, 0.3).mul(0.5));
+  mat.opacityNode = pow(clamp(float(1).sub(d), 0, 1), 3.0).mul(0.55);
+  return mat;
+}
+
+/** Orbit ring around the cube: comet-bright on one side of the orbit, a faint thread on the other. */
+function orbitRingMaterial() {
+  const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
+  const tint: N = (materialColor as N).rgb;
+  const head: N = pow(sin(atan(positionLocal.y, positionLocal.x)).mul(0.5).add(0.5), 3);
+  mat.colorNode = mix(tint.mul(1.3), vec3(1.0, 0.78, 0.48).mul(1.9), head.mul(0.55));
+  mat.opacityNode = head.mul(0.82).add(0.25);
+  return mat;
+}
+
+const ARC_COUNT = 4;
+const ARC_SEGMENTS = 6;
+
+function arcGeometry() {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ARC_COUNT * ARC_SEGMENTS * 6), 3));
+  return g;
+}
+
+const blastGeo = new THREE.SphereGeometry(1, 32, 20);
+
+/** White-hot core of the blast: a soft additive ball, brightest face-on (opacity follows `materialOpacity`). */
+function blastCoreMaterial() {
+  const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  const tint: N = (materialColor as N).rgb;
+  const facing: N = dot(normalViewGeometry, positionViewDirection).saturate();
+  mat.colorNode = mix(tint.mul(1.3), vec3(1.0, 0.92, 0.8).mul(3.2), 0.55);
+  mat.opacityNode = (materialOpacity as N).mul(pow(facing, 1.7));
+  return mat;
+}
+
+/** Expanding shock dome: a thin, bright rim where the sphere turns away from the camera and a faint charged shell. */
+function blastDomeMaterial() {
+  const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
+  const tint: N = (materialColor as N).rgb;
+  const facing: N = dot(normalViewGeometry, positionViewDirection).abs().saturate();
+  const rim: N = pow(float(1).sub(facing), 4.0);
+  mat.colorNode = mix(tint.mul(2.0), vec3(1.0, 0.88, 0.7).mul(2.2), rim.mul(0.35));
+  mat.opacityNode = (materialOpacity as N).mul(rim.mul(0.95).add(0.018));
+  return mat;
+}
+
+/** Flat pressure ring running out along the surface: a bright leading band with a soft trail inside it. */
+function shockWaveMaterial() {
+  const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
+  const tint: N = (materialColor as N).rgb;
+  const d: N = length(uv().sub(0.5)).mul(2);
+  const band: N = smoothstep(0.62, 0.84, d).mul(float(1).sub(smoothstep(0.9, 1.0, d)));
+  const trail: N = smoothstep(0.1, 0.85, d).mul(0.16);
+  mat.colorNode = mix(tint.mul(2.0), vec3(1.0, 0.86, 0.66).mul(2.0), band.mul(0.35));
+  mat.opacityNode = (materialOpacity as N).mul(band.mul(0.9).add(trail));
   return mat;
 }
 
@@ -173,7 +383,8 @@ export class Vfx {
   private effects: Effect[] = [];
   private drains: { liquid: THREE.Object3D; start: THREE.Vector3; end: THREE.Vector3; age: number }[] = [];
   private pools: Record<Kind, THREE.Object3D[]> = {
-    line: [], burst: [], projectile: [], bolt: [], crystal: [], flame: [], patch: [], shard: [], packet: [], blast: [],
+    line: [], burst: [], projectile: [], bolt: [], crystal: [], flame: [], patch: [], shard: [], packet: [], cube: [],
+    blastCore: [], blastDome: [], blastWave: [],
   };
 
   constructor(readonly scene: THREE.Scene) {}
@@ -189,8 +400,8 @@ export class Vfx {
     return o;
   }
 
-  private fade(obj: THREE.Object3D, mat: FadeMat, life: number, grow?: number, velocity?: THREE.Vector3) {
-    this.effects.push({ obj, mat, life, max: life, grow, baseScale: obj.scale.x, startOpacity: mat.opacity, velocity });
+  private fade(obj: THREE.Object3D, mat: FadeMat, life: number, grow?: number, velocity?: THREE.Vector3, ease = false) {
+    this.effects.push({ obj, mat, life, max: life, grow, baseScale: obj.scale.x, startOpacity: mat.opacity, velocity, ease });
   }
 
   line(a: THREE.Vector3, b: THREE.Vector3, color: number, life = 0.08, opacity = 1) {
@@ -260,6 +471,121 @@ export class Vfx {
     m.material.color.setHex(color);
     m.scale.setScalar(size);
     return m;
+  }
+
+  /**
+   * Packet Burst projectile: the energy cube from the launcher's cradle. A beveled molten cube whose shader draws
+   * pulsing energy veins and hot crossings, wrapped in an additive halo with two comet orbit rings and crackling
+   * arcs. `size` = the cube's edge in meters. The caller tumbles it (Vfx.tumbleCube), moves it and calls remove().
+   */
+  cube(size: number, color: number) {
+    const m = this.take('cube', () => {
+      const body = new THREE.Mesh(cubeGeo, cubeBodyMaterial());
+      const halo = new THREE.Mesh(cubeGeo, cubeHaloMaterial());
+      halo.name = 'halo';
+      halo.scale.setScalar(1.24);
+      body.add(halo);
+      const aura = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), cubeAuraMaterial());
+      aura.name = 'aura';
+      aura.frustumCulled = false;
+      body.add(aura);
+      const ringGeo = new THREE.TorusGeometry(0.8, 0.03, 5, 40);
+      const r1 = new THREE.Mesh(ringGeo, orbitRingMaterial());
+      r1.name = 'ring1';
+      r1.rotation.set(Math.PI * 0.42, 0.35, 0);
+      const r2 = new THREE.Mesh(ringGeo, orbitRingMaterial());
+      r2.name = 'ring2';
+      r2.rotation.set(Math.PI * 0.08, -0.5, Math.PI * 0.38);
+      r2.scale.setScalar(0.84);
+      const arcs = new THREE.LineSegments(arcGeometry(),
+        new THREE.LineBasicMaterial({ transparent: true, toneMapped: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+      arcs.name = 'arcs';
+      arcs.frustumCulled = false;
+      body.add(r1, r2, arcs);
+      return body;
+    });
+    m.scale.setScalar(size);
+    m.userData.arcT = 0;
+    const auraMat = (m.getObjectByName('aura') as THREE.Mesh | undefined)?.material as (THREE.Material & { userData: { worldSize?: { value: number } } }) | undefined;
+    if (auraMat?.userData.worldSize) auraMat.userData.worldSize.value = size;
+    m.traverse((o) => {
+      const mat = (o as THREE.Mesh).material as (THREE.Material & { color?: THREE.Color }) | undefined;
+      if (!mat?.color) return;
+      mat.color.setHex(color);
+      if ((o as THREE.Line).isLine) mat.color.multiplyScalar(5); // plain line material: HDR by hand
+    });
+    return m;
+  }
+
+  /**
+   * Advance a cube projectile's tumble: spin around `axis` (unit, body space), orbit the two rings in opposite
+   * senses, and refresh the crackling arcs that jump off the faces into the halo (every 45-95 ms).
+   */
+  static tumbleCube(m: THREE.Object3D, axis: THREE.Vector3, spin: number, dt: number) {
+    m.rotateOnAxis(axis, spin * dt);
+    const r1 = m.getObjectByName('ring1');
+    if (r1) {
+      r1.rotation.z += dt * 4.2;
+      r1.rotation.y += dt * 2.6;
+    }
+    const r2 = m.getObjectByName('ring2');
+    if (r2) {
+      r2.rotation.z -= dt * 3.1;
+      r2.rotation.x += dt * 3.4;
+    }
+    const arcs = m.getObjectByName('arcs') as THREE.LineSegments | undefined;
+    if (!arcs) return;
+    m.userData.arcT = ((m.userData.arcT as number | undefined) ?? 0) - dt;
+    if (m.userData.arcT > 0) return;
+    m.userData.arcT = 0.045 + Math.random() * 0.05;
+    const pos = arcs.geometry.getAttribute('position') as THREE.BufferAttribute;
+    let k = 0;
+    for (let a = 0; a < ARC_COUNT; a++) {
+      // A jagged arc jumping from a face out into the halo
+      const dir = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+      const side = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).cross(dir).normalize();
+      const side2 = new THREE.Vector3().crossVectors(dir, side);
+      const reach = 0.78 + Math.random() * 0.42;
+      let prev = dir.clone().multiplyScalar(0.48).addScaledVector(side, (Math.random() - 0.5) * 0.25).addScaledVector(side2, (Math.random() - 0.5) * 0.25);
+      for (let s = 1; s <= ARC_SEGMENTS; s++) {
+        const t = s / ARC_SEGMENTS;
+        const jitter = s === ARC_SEGMENTS ? 0.04 : 0.17;
+        const next = dir.clone().multiplyScalar(0.48 + (reach - 0.48) * t)
+          .addScaledVector(side, (Math.random() - 0.5) * jitter)
+          .addScaledVector(side2, (Math.random() - 0.5) * jitter);
+        pos.setXYZ(k++, prev.x, prev.y, prev.z);
+        pos.setXYZ(k++, next.x, next.y, next.z);
+        prev = next;
+      }
+    }
+    pos.needsUpdate = true;
+  }
+
+  /**
+   * A blast in three layers, all sized from the damage `radius`: a white-hot core flash, an expanding shock dome
+   * whose rim catches the light, and a flat pressure ring running out along the surface (`normal` = the surface
+   * normal it was struck on). Particle fire, smoke, embers, debris and the ground ring come from the weapon's
+   * `impact` effect; `color` is the weapon's colour.
+   */
+  blast(p: THREE.Vector3, radius: number, color: number, normal: THREE.Vector3 = UP) {
+    const layer = <T extends THREE.Object3D>(kind: Kind, make: () => T, life: number, grow: number) => {
+      const o = this.take(kind, make);
+      const mat = (o as unknown as THREE.Mesh).material as THREE.MeshBasicNodeMaterial;
+      mat.color.setHex(color);
+      mat.opacity = 1;
+      this.fade(o, mat as FadeMat, life, grow, undefined, true);
+      return o;
+    };
+    const core = layer('blastCore', () => new THREE.Mesh(sphereGeo, blastCoreMaterial()), 0.2, radius * 0.55);
+    core.position.copy(p);
+    core.scale.setScalar(radius * 0.2);
+    const dome = layer('blastDome', () => new THREE.Mesh(blastGeo, blastDomeMaterial()), 0.42, radius * 1.0);
+    dome.position.copy(p);
+    dome.scale.setScalar(radius * 0.1);
+    const wave = layer('blastWave', () => new THREE.Mesh(discGeo, shockWaveMaterial()), 0.55, radius * 1.18);
+    wave.position.copy(p).addScaledVector(normal, 0.06);
+    wave.quaternion.setFromUnitVectors(UP, normal);
+    wave.scale.setScalar(radius * 0.12);
   }
 
   /**
@@ -378,7 +704,10 @@ export class Vfx {
         e.obj.rotateY(1.5 * dt);
       }
       e.mat.opacity = e.startOpacity * (1 - t);
-      if (e.grow) e.obj.scale.setScalar(e.baseScale! + (e.grow - e.baseScale!) * Math.min(1, t * 2));
+      if (e.grow) {
+        const k = e.ease ? 1 - (1 - t) ** 3 : Math.min(1, t * 2);
+        e.obj.scale.setScalar(e.baseScale! + (e.grow - e.baseScale!) * k);
+      }
       if (e.life <= 0) {
         this.remove(e.obj);
         this.effects.splice(i, 1);

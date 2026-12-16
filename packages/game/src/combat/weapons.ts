@@ -50,8 +50,8 @@ export interface ProjectileDef extends Base {
   straightDown: boolean;
   /** Impulse a direct hit applies to a dynamic physics body (per pellet). */
   push: number;
-  /** Look in flight: a glowing sphere (default), an elongated diamond bolt along its path, or a crystal shard. */
-  look?: 'orb' | 'bolt' | 'shard';
+  /** Look in flight: a glowing sphere (default), an elongated diamond bolt along its path, a crystal shard, or the Packet Burst energy cube. */
+  look?: 'orb' | 'bolt' | 'shard' | 'cube';
   /** Particle effects (content/effects slugs): one that follows it in flight, one where it hits. */
   trail?: string;
   impact?: string;
@@ -139,7 +139,8 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   packetBurst: {
     id: 'packetBurst', slot: 4, name: 'Packet Burst', blurb: 'Rocket launcher. Rocket jumps.',
     kind: 'projectile', cooldown: 0.8, ammo: { start: 10, max: 50, pickup: 5 }, color: 0xff8800,
-    pellets: 1, spread: 0, speed: 28, damage: 100, splashDamage: 100, splashRadius: 3.75, life: 8, size: 0.15, straightDown: true, push: 3,
+    pellets: 1, spread: 0, speed: 28, damage: 100, splashDamage: 100, splashRadius: 3.75, life: 8, size: 0.34, straightDown: true, push: 3,
+    look: 'cube', trail: 'packet-burst-trail', impact: 'packet-burst-blast',
   },
   liveWire: {
     id: 'liveWire', slot: 7, name: 'Live Wire', blurb: 'Beam that chains between nearby targets.',

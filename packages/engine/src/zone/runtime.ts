@@ -21,6 +21,7 @@ import { setFogVolume, sharedFogVolumeMaterial } from '../render/fogVolume';
 import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, hologramDepthCopy, sharedNeonSurface, toonMaterial } from '../render/materials';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
 import { colorNumber, parseEntity, parseZone, parseZoneBackdrop, parseZoneSky, type Entity, type Zone, type ZoneSky } from './schema';
+import { hollowGeometry, hollowInner, hollowSlabs } from './hollow';
 import { trimEdges, unionSolid, type UnionDef } from './union';
 
 export interface EntityInstance {
@@ -1094,13 +1095,14 @@ export class ZoneRuntime {
       }
       case 'box': {
         const color = colorNumber(def.color);
-        const geo = new THREE.BoxGeometry(...def.size);
+        const room = hollowInner(def);
+        const geo = room ? hollowGeometry(def.size, room) : new THREE.BoxGeometry(...def.size);
         const skate = def.surface === 'skate' && def.glow === 0;
-        if (skate) boxFlow(geo, def.size, def.flow === 'reverse');
+        if (skate && !room) boxFlow(geo as THREE.BoxGeometry, def.size, def.flow === 'reverse');
         const shell = def.invisible ? this.invisibleOutline(geo, color) : def.fence ? fenceBox(def)
-          : this.id === 'hub' ? hubShell(def, geo) : undefined;
+          : this.id === 'hub' && !room ? hubShell(def, geo as THREE.BoxGeometry) : undefined;
         const mesh = shell ?? (def.facade
-          ? facadeMesh(geo, color, def.id, def.glasslessRows)
+          ? facadeMesh(geo as THREE.BoxGeometry, color, def.id, def.glasslessRows)
           : def.hologram
           ? (setGlow(new THREE.Mesh(geo, sharedHologramSurface()), color, def.glow || 1) as THREE.Mesh)
           : def.glow > 0
@@ -1113,13 +1115,18 @@ export class ZoneRuntime {
         }
         if (!def.solid) return { def, object: place(mesh), shapes: [] };
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
-        const shape = this.physics.addBox(
-          body,
-          { x: def.size[0] / 2, y: def.size[1] / 2, z: def.size[2] / 2 },
-          { friction: def.surface === 'skate' ? 0 : 0.6 },
-        );
-        this.surfaces.set(shape, { entityId: def.id, surface: def.surface });
-        return { def, object: place(mesh), body, shapes: [shape] };
+        const slabs = room ? hollowSlabs(def.size, room) : [{ center: [0, 0, 0], size: def.size }];
+        const shapes = slabs.map(({ center, size }) => {
+          const shape = this.physics.addBox(
+            body,
+            { x: size[0] / 2, y: size[1] / 2, z: size[2] / 2 },
+            { friction: def.surface === 'skate' ? 0 : 0.6 },
+            { p: { x: center[0], y: center[1], z: center[2] }, q: { x: 0, y: 0, z: 0, w: 1 } },
+          );
+          this.surfaces.set(shape, { entityId: def.id, surface: def.surface });
+          return shape;
+        });
+        return { def, object: place(mesh), body, shapes };
       }
       case 'bowlShell': {
         const { group, vertices, indices } = buildBowl(def);

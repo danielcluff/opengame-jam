@@ -4,17 +4,16 @@
 // frame so it goes through portals with the body) and for firing (Combat.gunMuzzle: bolts leave the barrel tip).
 //
 // Models (barrel along -X in their files, glTF +Y up):
-// - Disintegrator: art/weapons/amber-prism-game.glb, exported from "Amber Prism/Amber Prism - Compact.blend" by
-//   art/weapons/export-amber-prism.py.
+// - Disintegrator R2-X: art/weapons/disintegrator-game.glb, built by art/weapons/build-disintegrator.py.
 // - Brute Force, Memory Leak, Packet Burst, Kill Process, Buffer Overflow: art/weapons/<name>-game.glb, exported by
 //   art/weapons/export-generated-guns.py from Tripo H3.5 generations (art/weapons/generated/) of the concept sheets in
-//   art/weapons/concepts/; grip at the file origin.
+//   art/weapons/concepts/.
 
 import * as THREE from 'three/webgpu';
 import { pbrCharacterMaterial } from '@game/engine';
 import { assets } from '../assets';
 import type { WeaponId } from './weapons';
-import amberPrismUrl from '../../../../art/weapons/amber-prism-game.glb?url';
+import disintegratorUrl from '../../../../art/weapons/disintegrator-game.glb?url';
 import bruteForceUrl from '../../../../art/weapons/brute-force-game.glb?url';
 import memoryLeakUrl from '../../../../art/weapons/memory-leak-game.glb?url';
 import packetBurstUrl from '../../../../art/weapons/packet-burst-game.glb?url';
@@ -22,35 +21,52 @@ import killProcessUrl from '../../../../art/weapons/kill-process-game.glb?url';
 import bufferOverflowUrl from '../../../../art/weapons/buffer-overflow-game.glb?url';
 
 export const heldGunTuning = {
-  /** Original length used as a scale reference so the compact model keeps the same hand fit. */
-  length: 1.05,
   /** Hand position from the body center: right, up, forward (m, in the facing frame). */
   offset: [0.42, 0.3, 0.12] as [number, number, number],
-  /** Emissive multiplier for the glowing channel and prism (bloom). */
-  glow: 1.4,
+  /** Keep the painted light strips visible without washing out the body in bloom. */
+  glow: 1.3,
 };
 
 interface GunModel {
   url: string;
   /** Where the hand holds it, in the model file's coordinates. */
   grip: THREE.Vector3;
+  /** Vertical offset from the authored left palm pose, in game metres. */
+  supportLift: number;
   /** Barrel tip, in the model file's coordinates. */
   tip: THREE.Vector3;
   /** Length of the model in its file (m). */
   fileLength: number;
-  /** Length in the game (m); unset = heldGunTuning.length. */
-  length?: number;
+  /** Length in the game (m). */
+  length: number;
 }
 
 const GUN_MODELS: Partial<Record<WeaponId, GunModel>> = {
-  // Grip under the prism
-  disintegrator: { url: amberPrismUrl, grip: new THREE.Vector3(0.3, -0.06, 0), tip: new THREE.Vector3(-0.95, 0.122, 0), fileLength: 1.9 },
-  // Tips and file lengths printed by export-generated-guns.py
-  bruteForce: { url: bruteForceUrl, grip: new THREE.Vector3(0, 0, 0), tip: new THREE.Vector3(-0.8086, 0.1437, 0), fileLength: 0.981, length: 0.85 },
-  memoryLeak: { url: memoryLeakUrl, grip: new THREE.Vector3(0, 0, 0), tip: new THREE.Vector3(-0.774, 0.1063, 0), fileLength: 0.9808, length: 0.95 },
-  packetBurst: { url: packetBurstUrl, grip: new THREE.Vector3(0, 0, 0), tip: new THREE.Vector3(-0.8323, 0.138, 0), fileLength: 0.9805, length: 0.95 },
-  killProcess: { url: killProcessUrl, grip: new THREE.Vector3(0, 0, 0), tip: new THREE.Vector3(-0.8607, 0.0726, 0), fileLength: 0.9817, length: 1.0 },
-  bufferOverflow: { url: bufferOverflowUrl, grip: new THREE.Vector3(0, 0, 0), tip: new THREE.Vector3(-0.7738, 0.0911, 0), fileLength: 0.9813, length: 0.85 },
+  // Exporters report tip and fileLength. Fit grip and length to the avatar's CarrySocket.
+  disintegrator: {
+    url: disintegratorUrl, grip: new THREE.Vector3(0.009, -0.024, 0), supportLift: 0.020,
+    tip: new THREE.Vector3(-1.105, 0.19, 0), fileLength: 1.6279, length: 0.76,
+  },
+  bruteForce: {
+    url: bruteForceUrl, grip: new THREE.Vector3(-0.023, -0.067, 0), supportLift: -0.014,
+    tip: new THREE.Vector3(-0.8086, 0.1437, 0), fileLength: 0.9808, length: 0.54,
+  },
+  memoryLeak: {
+    url: memoryLeakUrl, grip: new THREE.Vector3(-0.024, -0.031, 0), supportLift: -0.023,
+    tip: new THREE.Vector3(-0.774, 0.1063, 0), fileLength: 0.9808, length: 0.62,
+  },
+  packetBurst: {
+    url: packetBurstUrl, grip: new THREE.Vector3(-0.025, -0.034, 0), supportLift: -0.020,
+    tip: new THREE.Vector3(-0.8323, 0.138, 0), fileLength: 0.9805, length: 0.59,
+  },
+  killProcess: {
+    url: killProcessUrl, grip: new THREE.Vector3(-0.018, -0.05, 0), supportLift: -0.002,
+    tip: new THREE.Vector3(-0.8607, 0.0726, 0), fileLength: 0.9817, length: 0.75,
+  },
+  bufferOverflow: {
+    url: bufferOverflowUrl, grip: new THREE.Vector3(-0.002, -0.075, 0), supportLift: -0.005,
+    tip: new THREE.Vector3(-0.7738, 0.0911, 0), fileLength: 0.9813, length: 0.56,
+  },
 };
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -60,7 +76,12 @@ const ORIGIN = new THREE.Vector3();
 export class HeldGun {
   /** Add to the player mesh (its position = body center, no rotation). */
   readonly object = new THREE.Group();
-  private models = new Map<WeaponId, { root: THREE.Object3D; tip: THREE.Vector3 }>();
+  private models = new Map<WeaponId, {
+    root: THREE.Object3D;
+    tip: THREE.Vector3;
+    core?: THREE.Object3D;
+    supportLift: number;
+  }>();
   private readonly animatedHand = new THREE.Vector3();
 
   constructor() {
@@ -73,7 +94,7 @@ export class HeldGun {
     await Promise.all(
       Object.entries(GUN_MODELS).map(async ([id, spec]) => {
         const gltf = await assets.keep(spec.url); // the player carries it everywhere
-        const scale = (spec.length ?? heldGunTuning.length) / spec.fileLength;
+        const scale = spec.length / spec.fileLength;
         // Holder frame: hand at the origin, barrel along +Z
         const holder = new THREE.Group();
         holder.rotation.y = Math.PI / 2; // file -X -> +Z
@@ -92,13 +113,15 @@ export class HeldGun {
         const tip = spec.tip.clone().applyMatrix4(gltf.scene.matrixWorld);
         holder.visible = false;
         this.object.add(holder);
-        this.models.set(id as WeaponId, { root: holder, tip });
+        const core = gltf.scene.getObjectByName('FloatingCore');
+        this.models.set(id as WeaponId, { root: holder, tip, core, supportLift: spec.supportLift });
       }),
     );
   }
 
-  hasModel(id: WeaponId | null) {
-    return id !== null && this.models.has(id);
+  /** Null means the hands are free, including while the model is loading. */
+  supportLift(id: WeaponId | null): number | null {
+    return id === null ? null : this.models.get(id)?.supportLift ?? null;
   }
 
   /** Use the latest animated offset in the same centered frame as the portal body. */
@@ -125,12 +148,17 @@ export class HeldGun {
   }
 
   /** Per frame: show `weapon`'s model (null = none), held by a body at the player mesh's origin aiming along `dir`. */
-  update(weapon: WeaponId | null, dir: THREE.Vector3, hand: THREE.Vector3) {
+  update(weapon: WeaponId | null, dir: THREE.Vector3, hand: THREE.Vector3, seconds: number) {
     this.animatedHand.copy(hand);
     let any = false;
     for (const [id, m] of this.models) {
       m.root.visible = id === weapon;
       any ||= m.root.visible;
+      // Local pivots come from Blender. Sample simulation time so paused and portal views agree.
+      if (m.root.visible && m.core) {
+        const roll = seconds * Math.PI / 4; // one turn in eight seconds
+        m.core.rotation.set(roll, id === 'packetBurst' ? roll : 0, 0);
+      }
     }
     this.object.visible = any;
     if (any) this.pose(ORIGIN, dir, this.object.position, this.object.quaternion);

@@ -45,6 +45,10 @@ export const BoxEntity = v.object({
   ...base,
   type: v.literal('box'),
   size: Vec3,
+  /** true: empty inside (a room): `wall`-thick floor, walls and ceiling within `size`. Not for fence, facade or hologram boxes. */
+  hollow: v.optional(v.boolean(), false),
+  /** Thickness (m) of a hollow box's walls, floor and ceiling. */
+  wall: v.optional(v.pipe(v.number(), v.minValue(0.05)), 0.5),
   color: v.optional(Color, 0x4060ff),
   surface: v.optional(v.picklist(['default', 'skate']), 'default'),
   /** Skate surfaces: which way the light pulses travel along the box's long side (local +X or -Z). */
