@@ -7,7 +7,7 @@
 // Models (barrel along -X in their files, glTF +Y up):
 // - Disintegrator: art/weapons/amber-prism-game.glb, exported from "Amber Prism/Amber Prism - Faceted.blend" by
 //   art/weapons/export-amber-prism.py.
-// - Brute Force, Packet Burst, Kill Process, Buffer Overflow: art/weapons/<name>-game.glb, exported by
+// - Brute Force, Memory Leak, Packet Burst, Kill Process, Buffer Overflow: art/weapons/<name>-game.glb, exported by
 //   art/weapons/export-generated-guns.py from Tripo H3.5 generations (art/weapons/generated/) of the concept sheets in
 //   art/weapons/concepts/; grip at the file origin.
 
@@ -17,6 +17,7 @@ import { assets } from '../assets';
 import type { WeaponId } from './weapons';
 import amberPrismUrl from '../../../../art/weapons/amber-prism-game.glb?url';
 import bruteForceUrl from '../../../../art/weapons/brute-force-game.glb?url';
+import memoryLeakUrl from '../../../../art/weapons/memory-leak-game.glb?url';
 import packetBurstUrl from '../../../../art/weapons/packet-burst-game.glb?url';
 import killProcessUrl from '../../../../art/weapons/kill-process-game.glb?url';
 import bufferOverflowUrl from '../../../../art/weapons/buffer-overflow-game.glb?url';
@@ -47,6 +48,7 @@ const GUN_MODELS: Partial<Record<WeaponId, GunModel>> = {
   disintegrator: { url: amberPrismUrl, grip: new THREE.Vector3(0.3, -0.06, 0), tip: new THREE.Vector3(-0.95, 0.122, 0), fileLength: 1.9 },
   // Tips and file lengths printed by export-generated-guns.py
   bruteForce: { url: bruteForceUrl, grip: new THREE.Vector3(0, 0, 0), tip: new THREE.Vector3(-0.8086, 0.1437, 0), fileLength: 0.981, length: 0.85 },
+  memoryLeak: { url: memoryLeakUrl, grip: new THREE.Vector3(0, 0, 0), tip: new THREE.Vector3(-0.774, 0.1063, 0), fileLength: 0.9808, length: 0.95 },
   packetBurst: { url: packetBurstUrl, grip: new THREE.Vector3(0, 0, 0), tip: new THREE.Vector3(-0.8323, 0.138, 0), fileLength: 0.9805, length: 0.95 },
   killProcess: { url: killProcessUrl, grip: new THREE.Vector3(0, 0, 0), tip: new THREE.Vector3(-0.8607, 0.0726, 0), fileLength: 0.9817, length: 1.0 },
   bufferOverflow: { url: bufferOverflowUrl, grip: new THREE.Vector3(0, 0, 0), tip: new THREE.Vector3(-0.7738, 0.0911, 0), fileLength: 0.9813, length: 0.85 },

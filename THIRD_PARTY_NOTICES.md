@@ -21,7 +21,7 @@ work is included.
 
 | Asset | Tool | Source | Used for |
 |---|---|---|---|
-| `art/weapons/{brute-force,packet-burst,kill-process,buffer-overflow}-game.glb` | Tripo H3.5 image-to-3D (via fal.ai), cleaned up by `art/weapons/export-generated-guns.py` | Our concept sheets in `art/weapons/concepts/` (Nano Banana 3 via fal.ai) | Brute Force, Packet Burst, Kill Process and Buffer Overflow held weapons |
+| `art/weapons/{brute-force,memory-leak,packet-burst,kill-process,buffer-overflow}-game.glb` | Tripo H3.5 image-to-3D (via fal.ai), cleaned up by `art/weapons/export-generated-guns.py` | Our concept sheets in `art/weapons/concepts/` (Nano Banana 3 via fal.ai) | Brute Force, Memory Leak, Packet Burst, Kill Process and Buffer Overflow held weapons |
 
 ## Own libraries
 

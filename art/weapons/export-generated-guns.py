@@ -23,6 +23,7 @@ GUNS = {
     'packet-burst': {'hues': [(340, 360), (0, 22)], 'glow': 1.4},  # red
     'kill-process': {'hues': [(80, 165)], 'glow': 1.4, 'sat': 0.4, 'bright': 0.45},  # green
     'buffer-overflow': {'hues': [(205, 290)], 'glow': 1.6, 'sat': 0.3, 'bright': 0.55},  # electric blue / violet
+    'memory-leak': {'hues': [(290, 345)], 'glow': 1.4},  # magenta
 }
 
 

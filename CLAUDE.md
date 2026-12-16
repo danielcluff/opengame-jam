@@ -116,10 +116,10 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   player mesh; shots leave the barrel tip (`combat.gunMuzzle`, shoulder if a wall is in between). Models per weapon in
   `GUN_MODELS` (url, grip, tip, file length, game length; barrel along -X in the file). Disintegrator:
   `art/weapons/amber-prism-game.glb`, re-export with `art/weapons/export-amber-prism.py` (Blender, from
-  "Amber Prism/Amber Prism - Faceted.blend"). Brute Force, Packet Burst, Kill Process, Buffer
-  Overflow: `art/weapons/<name>-game.glb`, re-export with `art/weapons/export-generated-guns.py [-- name]` (Blender,
+  "Amber Prism/Amber Prism - Faceted.blend"). Brute Force, Memory Leak, Packet Burst, Kill Process,
+  Buffer Overflow: `art/weapons/<name>-game.glb`, re-export with `art/weapons/export-generated-guns.py [-- name]` (Blender,
   from the Tripo generations in `art/weapons/generated/`; prints each tip and length; glow map = the texture's texels
-  of the gun's accent hue, cutoffs per gun in `GUNS`). Memory Leak, Live Wire and Zero Day have no model yet. Concept sheets: `art/weapons/concepts/` (branch `art/weapon-concepts`). The Disintegrator fires fast projectile bolts (`look: 'bolt'`, 120 m/s)
+  of the gun's accent hue, cutoffs per gun in `GUNS`). Live Wire and Zero Day have no model yet. Concept sheets: `art/weapons/concepts/` (branch `art/weapon-concepts`). The Disintegrator fires fast projectile bolts (`look: 'bolt'`, 120 m/s)
   with particle `trail`/`impact` effects (`amber-bolt-trail`, `amber-bolt-impact`; projectile defs name them).
   Enemies (`enemies/`): Bit Crawlers and Glitch Drones, kinematic spheres on collision category `ENEMY_CATEGORY`
   (player mover/camera use `NO_ENEMIES`). Combat hits anything registered via `combat.addTargets(provider)`.
