@@ -50,11 +50,17 @@ export interface ProjectileDef extends Base {
   straightDown: boolean;
   /** Impulse a direct hit applies to a dynamic physics body (per pellet). */
   push: number;
-  /** Look in flight: a glowing sphere (default) or an elongated diamond bolt along its path. */
-  look?: 'orb' | 'bolt';
+  /** Look in flight: a glowing sphere (default), an elongated diamond bolt along its path, or a crystal shard. */
+  look?: 'orb' | 'bolt' | 'shard';
   /** Particle effects (content/effects slugs): one that follows it in flight, one where it hits. */
   trail?: string;
   impact?: string;
+  /** The impact effect is this much larger when the hit lands on a target (a shatter, not a chip). */
+  hitScale?: number;
+  /** Ricochets once off a surface met at a shallow angle instead of shattering there (see BOUNCE_*). */
+  bounce?: boolean;
+  /** Particle effect where a ricochet skips off a surface. */
+  bounceImpact?: string;
 }
 export interface FlameDef extends Base {
   kind: 'flame';
@@ -93,6 +99,18 @@ export type WeaponDef = HitscanDef | ProjectileDef | FlameDef | BeamDef | BfgDef
 /** Rockets fire straight down when looking further down than this (degrees). */
 export const ROCKET_DOWN_AIM = -60;
 
+/**
+ * A ricocheting projectile (`ProjectileDef.bounce`) skips off a surface it meets at less than this angle measured
+ * from the surface (45 = it grazes along the wall); a steeper hit bites in and shatters there.
+ */
+export const BOUNCE_MAX_ANGLE = 45;
+/** Fraction of its speed a projectile keeps after a ricochet. */
+export const BOUNCE_SPEED = 0.85;
+/** A ricochet shortens the remaining life to at most this (seconds), so a shard can't skip around forever. */
+export const BOUNCE_LIFE = 1.1;
+/** Random scatter added to a ricochet's new direction (a fraction of its length), so a burst of shards doesn't skip as one sheet. */
+export const BOUNCE_SCATTER = 0.12;
+
 /** Q3 knockback: 1000 * damage / mass(200) units/s = 5 u/s per point -> 0.156 m/s per point. */
 export const KNOCKBACK_PER_DAMAGE = 5 / 32;
 
@@ -102,13 +120,15 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     kind: 'projectile', cooldown: 1 / 7, ammo: null, color: 0xffb428, // 70 dmg/s
     // Fast enough to feel instant up close, slow enough to see each bolt fly (~0.23 s across 35 m). Flies straight
     // (projectiles have no gravity); life keeps the old hitscan's 250 m range
-    pellets: 1, spread: 0.015, speed: 150, damage: 10, splashDamage: 0, splashRadius: 0, life: 250 / 150, size: 0.1,
+    pellets: 1, spread: 0.015, speed: 150, damage: 10, splashDamage: 0, splashRadius: 0, life: 250 / 150, size: 0.07,
     straightDown: false, push: 1.15, look: 'bolt', trail: 'amber-bolt-trail', impact: 'amber-bolt-impact',
   },
   bruteForce: {
-    id: 'bruteForce', slot: 2, name: 'Brute Force', blurb: 'Nailgun: a spray of 15 nails.',
+    id: 'bruteForce', slot: 2, name: 'Brute Force', blurb: 'Flak: 15 crystal shards. They ricochet off walls.',
     kind: 'projectile', cooldown: 1.0, ammo: { start: 10, max: 40, pickup: 10 }, color: 0xffaa55,
-    pellets: 15, spread: 0.11, speed: 60, damage: 15, splashDamage: 0, splashRadius: 0, life: 2, size: 0.06, straightDown: false, push: 0.9,
+    pellets: 15, spread: 0.11, speed: 60, damage: 15, splashDamage: 0, splashRadius: 0, life: 2, size: 0.09, straightDown: false, push: 0.9,
+    look: 'shard', trail: 'brute-shard-trail', impact: 'brute-shard-shatter', hitScale: 1.4,
+    bounce: true, bounceImpact: 'brute-shard-ricochet',
   },
   memoryLeak: {
     id: 'memoryLeak', slot: 3, name: 'Memory Leak', blurb: 'Flamethrower. Burning ground denies areas.',
@@ -151,7 +171,6 @@ export const WEAPON_ORDER = (Object.values(WEAPONS) as WeaponDef[])
   .filter((w) => !DISABLED_WEAPONS.has(w.id))
   .sort((a, b) => a.slot - b.slot)
   .map((w) => w.id);
-
 
 /** What you respawn with. */
 /** A new game starts unarmed: weapons come from pickups (and stay through deaths; saved with the progress). */

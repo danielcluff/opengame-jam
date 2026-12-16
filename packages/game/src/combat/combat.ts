@@ -14,8 +14,13 @@ import { Health, HEALTH_RULES } from './health';
 import { CombatHud } from './hud';
 import { Sfx } from './sfx';
 import { Vfx } from './vfx';
+import { RailFx } from './rail';
 import type { ParticleEffect, ParticleWorld } from 'elate-particles/three';
 import {
+  BOUNCE_LIFE,
+  BOUNCE_MAX_ANGLE,
+  BOUNCE_SCATTER,
+  BOUNCE_SPEED,
   KNOCKBACK_PER_DAMAGE,
   MELEE_IDS,
   MELEES,
@@ -84,6 +89,12 @@ interface Projectile {
   mesh: THREE.Mesh;
   /** Particle trail following it (def.trail). */
   trail?: ParticleEffect;
+  /** Radians per second a shaped projectile rolls around its axis in flight (crystal shards tumble). */
+  spin: number;
+  /** Its roll so far (radians). The aim is rebuilt each tick, so the angle has to be carried. */
+  roll: number;
+  /** It has ricocheted once already: the next surface it meets shatters it. */
+  bounced?: boolean;
 }
 interface Flame {
   pos: THREE.Vector3;
@@ -125,6 +136,8 @@ export class Combat {
   /** A weapon was picked up that wasn't owned (`first`: the player had none before). */
   onWeaponGained?: (id: WeaponId, first: boolean) => void;
   readonly vfx: Vfx;
+  /** Kill Process rail: the beam, its fizzle and burn marks (combat/rail.ts). */
+  readonly rail: RailFx;
   readonly sfx = new Sfx();
   readonly hud = new CombatHud();
   /** Counters for tests and tuning. */
@@ -147,6 +160,8 @@ export class Combat {
   /** Guns can't fire for a moment after a melee swing. */
   private gunLock = 0;
   private hitSoundT = 0;
+  /** Throttles the ricochet sound: a burst of shards skipping off a wall is one sound, not fifteen. */
+  private ricochetSoundT = 0;
   private projectiles: Projectile[] = [];
   /** See-through portals projectiles fly through. */
   portals?: PortalIndex;
@@ -175,6 +190,8 @@ export class Combat {
     scene: THREE.Scene,
   ) {
     this.vfx = new Vfx(scene);
+    // Particles are asked for lazily: the sandbox hands combat its ParticleWorld after construction
+    this.rail = new RailFx(scene, () => this.particles);
     this.providers.push(this.dummyProvider());
     this.respawn();
   }
@@ -298,6 +315,7 @@ export class Combat {
     }
     this.switchT = Math.max(0, this.switchT - dt);
     this.hitSoundT = Math.max(0, this.hitSoundT - dt);
+    this.ricochetSoundT = Math.max(0, this.ricochetSoundT - dt);
     this.syncDummies();
     this.touchPickups();
 
@@ -714,6 +732,8 @@ export class Combat {
       // Push first: props are targets too, and a hit that breaks one destroys its body
       this.pushBody(hit, path.dir, w.push);
       if (target) this.damage(target, w.damage);
+      // A rail burns a mark into the level it stops on; a body it pierced gets the burst but no scorch
+      if (w.pierce) this.rail.impact(w.color, { at: v3(end).clone(), normal: v3(hit.normal), mark: !target });
       else this.vfx.burst(end, 0.25, w.color, 0.15);
     }
     if (w.pierce) this.railShot(path.segs, w.color);
@@ -725,7 +745,7 @@ export class Combat {
 
   /** How a railgun shot looks and sounds: the player's Kill Process and the spider's rail, each in its own color. */
   railShot(segs: [THREE.Vector3, THREE.Vector3][], color: number, at?: THREE.Vector3) {
-    for (const [a, b] of segs) this.vfx.line(a, b, color, 0.7, 1);
+    this.rail.fire(segs, color);
     this.sfx.play('heavy', at);
   }
 
@@ -733,7 +753,10 @@ export class Combat {
     const { muzzle, dir } = this.aim(w);
     for (let i = 0; i < w.pellets; i++) {
       const d = this.spread(dir, w.spread);
-      const mesh = w.look === 'bolt' ? this.vfx.bolt(w.size, w.color, d) : this.vfx.projectile(w.size, w.color);
+      const mesh =
+        w.look === 'bolt' ? this.vfx.bolt(w.size, w.color, d)
+          : w.look === 'shard' ? this.vfx.crystal(w.size, w.color, d)
+            : this.vfx.packet(w.size, w.color);
       mesh.position.copy(muzzle);
       this.projectiles.push({
         def: w,
@@ -741,6 +764,8 @@ export class Combat {
         vel: d.multiplyScalar(w.speed),
         life: w.life,
         mesh,
+        spin: (this.rng() - 0.5) * 26,
+        roll: this.rng() * Math.PI * 2,
         trail: this.startTrail(w, muzzle),
       });
     }
@@ -749,7 +774,7 @@ export class Combat {
 
   private launchBfg(w: BfgDef) {
     const { muzzle, dir } = this.aim(w);
-    this.projectiles.push({ def: w, pos: muzzle, vel: dir.multiplyScalar(w.speed), life: w.life, mesh: this.vfx.projectile(w.size, w.color) });
+    this.projectiles.push({ def: w, pos: muzzle, vel: dir.multiplyScalar(w.speed), life: w.life, mesh: this.vfx.projectile(w.size, w.color), spin: 0, roll: 0 });
     this.sfx.play('heavy');
   }
 
@@ -803,6 +828,13 @@ export class Combat {
       const hit = this.cast(p.pos, dir, crossing ? len * crossing.t : len);
       p.life -= dt;
 
+      // Grazing hit: a shard skips off the surface instead of shattering on it
+      if (hit && this.ricochet(p, hit)) {
+        this.poseProjectile(p, dt);
+        p.trail?.setTransform(p.pos);
+        continue;
+      }
+
       if (hit || p.life <= 0) {
         const at = hit ? v3(hit.point).addScaledVector(v3(hit.normal), 0.05) : p.pos.clone();
         const direct = hit ? this.targetOfHit(hit) : null;
@@ -813,10 +845,10 @@ export class Combat {
           if (hit) this.pushBody(hit, dir, p.def.push); // before damage: breaking a prop destroys its body
           if (direct) this.damage(direct, p.def.damage);
           if (p.def.splashRadius > 0) this.splash(at, p.def.splashDamage, p.def.splashRadius, p.def.color, direct ?? undefined);
-          else if (hit && p.def.impact && this.particles) {
-            // Splatter oriented off the surface (the effect's cones point along +Y)
-            const q = new THREE.Quaternion().setFromUnitVectors(UP, v3(hit.normal).normalize());
-            this.particles.spawn(p.def.impact, { position: at, rotation: q });
+          else if (p.def.impact && this.particles) {
+            // Splatter oriented off the surface (the effect's cones point along +Y); a body hit bursts wider
+            const q = new THREE.Quaternion().setFromUnitVectors(UP, hit ? v3(hit.normal).normalize() : UP.clone());
+            this.particles.spawn(p.def.impact, { position: at, rotation: q, scale: direct ? (p.def.hitScale ?? 1) : 1 });
           } else if (hit) this.vfx.burst(at, 0.2, p.def.color, 0.12);
         }
         if (p.trail) p.trail.setTransform(at); // the trail reaches the impact
@@ -830,15 +862,59 @@ export class Combat {
         if (p.trail) p.trail.setTransform(p.pos.clone().sub(step).addScaledVector(step, crossing.t));
         p.pos.applyMatrix4(crossing.link.xf);
         p.vel.applyQuaternion(crossing.link.turn);
-        if (p.mesh.userData.vfxKind === 'bolt') Vfx.aimBolt(p.mesh, p.vel);
         // A new trail on the far side (one trail would draw a streak across the jump)
         if (p.trail && p.def.kind === 'projectile') {
           this.endTrail(p);
           p.trail = this.startTrail(p.def, p.pos);
         }
       }
-      p.mesh.position.copy(p.pos);
+      this.poseProjectile(p, dt);
       p.trail?.setTransform(p.pos);
+    }
+  }
+
+  /**
+   * Ricochet: a `bounce` projectile that meets a surface at a shallow angle (under BOUNCE_MAX_ANGLE from it) off it
+   * once instead of shattering, throwing sparks where it skipped. Returns true if it bounced (the tick is spent).
+   * Targets always take the hit: only level geometry ricochets.
+   */
+  private ricochet(p: Projectile, hit: Hit) {
+    const def = p.def;
+    if (def.kind !== 'projectile' || !def.bounce || p.bounced) return false;
+    if (this.targetOfHit(hit)) return false;
+    const n = v3(hit.normal).normalize();
+    // Incidence measured from the surface: nearly parallel skips, a steep hit bites in and breaks
+    if (-v3(p.vel).normalize().dot(n) > Math.sin(THREE.MathUtils.degToRad(BOUNCE_MAX_ANGLE))) return false;
+
+    p.bounced = true;
+    const speed = p.vel.length() * BOUNCE_SPEED;
+    const vel = p.vel.clone().addScaledVector(n, -2 * p.vel.dot(n)).normalize();
+    // A little scatter so a burst of shards doesn't skip off as one sheet
+    vel.x += (this.rng() - 0.5) * BOUNCE_SCATTER;
+    vel.y += (this.rng() - 0.5) * BOUNCE_SCATTER;
+    vel.z += (this.rng() - 0.5) * BOUNCE_SCATTER;
+    p.vel.copy(vel.normalize().multiplyScalar(speed));
+    p.pos.copy(v3(hit.point)).addScaledVector(n, def.size + 0.03); // off the surface: it must not find it again
+    p.life = Math.min(p.life, BOUNCE_LIFE);
+
+    if (def.bounceImpact && this.particles) {
+      const q = new THREE.Quaternion().setFromUnitVectors(UP, n);
+      this.particles.spawn(def.bounceImpact, { position: p.pos.clone(), rotation: q });
+    }
+    if (this.ricochetSoundT <= 0) {
+      this.sfx.play('ricochet', p.pos);
+      this.ricochetSoundT = 0.05; // a burst of 15 shards skipping together is one sound
+    }
+    return true;
+  }
+
+  /** Point a projectile mesh along its path and move it there (crystal shards tumble around their long axis). */
+  private poseProjectile(p: Projectile, dt: number) {
+    p.mesh.position.copy(p.pos);
+    const kind = p.mesh.userData.vfxKind;
+    if (kind === 'bolt' || kind === 'crystal') {
+      Vfx.aimBolt(p.mesh, p.vel);
+      if (kind === 'crystal') p.mesh.rotateZ((p.roll += p.spin * dt));
     }
   }
 
@@ -1082,6 +1158,7 @@ export class Combat {
       d.object.visible = left > 3 || Math.floor(left * 6) % 2 === 0; // blink before vanishing
     }
     this.vfx.update(dt);
+    this.rail.update(dt);
     this.hud.frameIndicators(dt, camera, new THREE.Vector3(this.player.position.x, this.player.position.y, this.player.position.z));
     this.hud.update({
       hp: this.health.hp,

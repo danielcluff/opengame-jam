@@ -72,8 +72,15 @@ export function buildWarmup(s: WarmupSystems): () => void {
   vfx.line(at.clone().addScaledVector(fwd, -1), at, 0xffffff, 1);
   vfx.burst(at, 1, 0xffffff, 1);
   vfx.shard(at, new THREE.Vector3(), 1, 0xffffff);
-  const transient = [vfx.projectile(0.3, 0xffffff), vfx.bolt(0.3, 0xffffff, fwd), vfx.flame(0.5, 0xffffff), vfx.patch(at, new THREE.Vector3(0, 1, 0), 1, 0xffffff)];
+  const transient = [
+    vfx.projectile(0.3, 0xffffff), vfx.packet(0.3, 0xffffff), vfx.bolt(0.3, 0xffffff, fwd),
+    vfx.crystal(0.3, 0xffffff, fwd), vfx.flame(0.5, 0xffffff), vfx.patch(at, new THREE.Vector3(0, 1, 0), 1, 0xffffff),
+  ];
   for (const m of transient) m.position.copy(at);
+  // Kill Process rail: a beam (crossed additive quads) and a burn mark with its cooling glow underneath
+  const rail = s.combat.rail;
+  rail.fire([[at.clone().addScaledVector(fwd, -1), at.clone().addScaledVector(fwd, 6)]], 0xffffff);
+  rail.impact(0xffffff, { at: at.clone(), normal: new THREE.Vector3(0, 0, 1), quiet: true });
 
   // Pickups and drops
   for (const kind of PICKUP_KINDS) add(pickupVisual(kind));
@@ -170,6 +177,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
     retained.push(group, ...own);
     vfx.update(1e3); // the line and burst end and go back to their pools
     for (const m of transient) vfx.remove(m); // back to their pools
+    rail.clear(); // the warm-up beam ends and the mark is dropped
     s.enemies.reset();
     removeBoss();
     s.props.reset();

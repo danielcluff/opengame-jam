@@ -1,0 +1,300 @@
+{
+  "format": "elate-particles",
+  "version": 1,
+  "name": "Brute Force shard trail",
+  "emitters": [
+    {
+      "id": "streak",
+      "name": "streak",
+      "duration": 1,
+      "looping": true,
+      "startDelay": 0,
+      "maxParticles": 24,
+      "space": "world",
+      "spawn": [
+        {
+          "id": "spawn-distance",
+          "type": "spawn.distance",
+          "params": {
+            "perUnit": 3.5
+          }
+        }
+      ],
+      "init": [
+        {
+          "id": "init-lifetime",
+          "type": "init.lifetime",
+          "params": {
+            "lifetime": {
+              "kind": "range",
+              "min": 0.055,
+              "max": 0.055
+            }
+          }
+        },
+        {
+          "id": "init-size",
+          "type": "init.size",
+          "params": {
+            "size": {
+              "kind": "range",
+              "min": 0.06,
+              "max": 0.06
+            }
+          }
+        },
+        {
+          "id": "init-color",
+          "type": "init.color",
+          "params": {
+            "color": {
+              "kind": "constant",
+              "color": "#ffc63a",
+              "intensity": 4.5
+            }
+          }
+        }
+      ],
+      "update": [],
+      "render": [
+        {
+          "id": "render-color-over-life",
+          "type": "render.colorOverLife",
+          "params": {
+            "gradient": {
+              "colors": [
+                {
+                  "t": 0,
+                  "color": "#fff6d8"
+                },
+                {
+                  "t": 0.4,
+                  "color": "#ffc63a"
+                },
+                {
+                  "t": 1,
+                  "color": "#ff8a10"
+                }
+              ],
+              "alphas": [
+                {
+                  "t": 0,
+                  "a": 1
+                },
+                {
+                  "t": 1,
+                  "a": 0
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "renderers": [
+        {
+          "type": "ribbon",
+          "id": "ribbon",
+          "mode": "emitter",
+          "taper": 1,
+          "fade": 1,
+          "blend": "additive",
+          "shape": "glow",
+          "facing": "camera",
+          "uvMode": "stretch",
+          "softness": 1
+        }
+      ]
+    },
+    {
+      "id": "specks",
+      "name": "specks",
+      "duration": 1,
+      "looping": true,
+      "startDelay": 0,
+      "maxParticles": 8,
+      "space": "world",
+      "spawn": [
+        {
+          "id": "spawn-distance",
+          "type": "spawn.distance",
+          "params": {
+            "perUnit": 0.12
+          }
+        }
+      ],
+      "init": [
+        {
+          "id": "init-lifetime",
+          "type": "init.lifetime",
+          "params": {
+            "lifetime": {
+              "kind": "range",
+              "min": 0.15,
+              "max": 0.32
+            }
+          }
+        },
+        {
+          "id": "init-shape",
+          "type": "init.shape",
+          "params": {
+            "shape": "sphere",
+            "radius": 0.03,
+            "thickness": 1,
+            "angle": 25,
+            "arc": 360,
+            "boxSize": [
+              1,
+              1,
+              1
+            ],
+            "length": 1,
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "speed": {
+              "kind": "range",
+              "min": 0.5,
+              "max": 1.8
+            },
+            "randomDirection": 0
+          }
+        },
+        {
+          "id": "init-size",
+          "type": "init.size",
+          "params": {
+            "size": {
+              "kind": "range",
+              "min": 0.012,
+              "max": 0.03
+            }
+          }
+        },
+        {
+          "id": "init-inherit-velocity",
+          "type": "init.inheritVelocity",
+          "params": {
+            "factor": 0.04
+          }
+        },
+        {
+          "id": "init-color",
+          "type": "init.color",
+          "params": {
+            "color": {
+              "kind": "randomGradient",
+              "gradient": {
+                "colors": [
+                  {
+                    "t": 0,
+                    "color": "#fff6d8"
+                  },
+                  {
+                    "t": 1,
+                    "color": "#ffb03a"
+                  }
+                ],
+                "alphas": [
+                  {
+                    "t": 0,
+                    "a": 1
+                  }
+                ],
+                "intensity": 4
+              }
+            }
+          }
+        }
+      ],
+      "update": [
+        {
+          "id": "update-drag",
+          "type": "update.drag",
+          "params": {
+            "drag": 3
+          }
+        }
+      ],
+      "render": [
+        {
+          "id": "render-size-over-life",
+          "type": "render.sizeOverLife",
+          "params": {
+            "curve": {
+              "keys": [
+                {
+                  "t": 0,
+                  "v": 1
+                },
+                {
+                  "t": 0.7,
+                  "v": 0.8
+                },
+                {
+                  "t": 1,
+                  "v": 0
+                }
+              ],
+              "interp": "smooth"
+            }
+          }
+        },
+        {
+          "id": "render-color-over-life",
+          "type": "render.colorOverLife",
+          "params": {
+            "gradient": {
+              "colors": [
+                {
+                  "t": 0,
+                  "color": "#fff6d8"
+                },
+                {
+                  "t": 0.35,
+                  "color": "#ffc63a"
+                },
+                {
+                  "t": 1,
+                  "color": "#ff8a10"
+                }
+              ],
+              "alphas": [
+                {
+                  "t": 0,
+                  "a": 1
+                },
+                {
+                  "t": 0.6,
+                  "a": 0.9
+                },
+                {
+                  "t": 1,
+                  "a": 0
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "renderers": [
+        {
+          "type": "sprite",
+          "id": "sprite",
+          "blend": "additive",
+          "shape": "spark",
+          "facing": "velocity",
+          "softness": 1,
+          "stretch": 0.03
+        }
+      ]
+    }
+  ]
+}

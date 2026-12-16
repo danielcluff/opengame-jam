@@ -117,15 +117,22 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   until the first weapon pickup (`combat.onWeaponGained`, `armed`). Weapons stay through deaths and are saved
   (`weapons` in the save). Dev gives every weapon on `/editor` or with `?zone=` (`devAllWeapons`, not saved;
   `?loadout=start` / `?loadout=all` override).
-  Held gun (`combat/held-gun.ts`, `HeldGun`): weapon models at the right shoulder, aimed with the camera, child of the
-  player mesh; shots leave the barrel tip (`combat.gunMuzzle`, shoulder if a wall is in between). Models per weapon in
-  `GUN_MODELS` (url, grip, tip, file length, game length; barrel along -X in the file). Disintegrator:
-  `art/weapons/amber-prism-game.glb`, re-export with `art/weapons/export-amber-prism.py` (Blender, from
-  "Amber Prism/Amber Prism - Faceted.blend"). Brute Force, Memory Leak, Packet Burst, Kill Process,
-  Buffer Overflow: `art/weapons/<name>-game.glb`, re-export with `art/weapons/export-generated-guns.py [-- name]` (Blender,
-  from the Tripo generations in `art/weapons/generated/`; prints each tip and length; glow map = the texture's texels
-  of the gun's accent hue, cutoffs per gun in `GUNS`). Live Wire and Zero Day have no model yet. Concept sheets: `art/weapons/concepts/` (branch `art/weapon-concepts`). The Disintegrator fires fast projectile bolts (`look: 'bolt'`, 120 m/s)
+  `HeldGun` in `combat/held-gun.ts` follows the animated right palm (`CarrySocket`). Each entry in `GUN_MODELS`
+  sets the grip point and game length. The exporters print the tip and file length in glTF coordinates (forward -X).
+  The same transform positions the model and its effects. Build the amber R2-X Disintegrator in Blender with
+  `art/weapons/build-disintegrator.py`. For Brute Force, Memory Leak, Packet Burst, Kill Process and Buffer Overflow,
+  run `art/weapons/export-generated-guns.py [-- name]` in Blender with the Tripo originals in `art/weapons/generated/`.
+  It bakes the matte finish, lifts shadow detail and filters the neon accents using the per-model settings in `GUNS`.
+  Memory Leak and Packet Burst export a separate `FloatingCore` with a centered pivot. `HeldGun` rotates it on the
+  simulation clock. The left hand reaches half a hand-width forward on every model using the same two-bone IK as
+  the surf pose. Each model's `supportLift` seats the palm against its underside. Both scripts write
+  `art/weapons/<name>-game.glb`. Live Wire and Zero Day have no model yet. Concept sheets live on the
+  `art/weapon-concepts` branch in `art/weapons/concepts/`. The Disintegrator fires amber bolts (`look: 'bolt'`)
   with particle `trail`/`impact` effects (`amber-bolt-trail`, `amber-bolt-impact`; projectile defs name them).
+  Brute Force throws 15 crystal shards (`look: 'shard'`: a procedural faceted splinter + `DataTexture`, `Vfx.crystal`,
+  tumbling along their path; `brute-shard-trail` / `brute-shard-shatter`). A `bounce` projectile that meets level geometry
+  under `BOUNCE_MAX_ANGLE` (45°) skips off it once (`bounceImpact` sparks + the `ricochet` sfx, throttle 0.05 s) and
+  shatters on the next surface; bodies never ricochet (`Combat.ricochet`).
   Enemies (`enemies/`): Bit Crawlers, Glitch Drones and Sentinels (they use the player's weapons: crimson = Buffer Overflow,
   spider = a red Kill Process rail, Walker = Packet Burst; ground gunners in `GUNS`; a spider takes turns with the others: 1 s eye laser, aim locks, 1 s of orbs into the eye,
   shot at the locked point, `enemies/rail-telegraph.ts`), kinematic spheres on collision category `ENEMY_CATEGORY`
@@ -252,6 +259,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
 - `prism`: convex outline `points` ([x, z], local) extruded `height`; `topPoints` (edges parallel to the bottom's) for
   sloped sides. `invisible` (box, cylinder, prism) = collider drawn only in the editor, as an outline. Box `fence` = drawn as the hub
   fence (rail along local X at its bottom, curtain facing +Z). Cylinder `topRadius` = taper.
+- Hollow boxes: a `box` with `hollow: true` is a room, `wall` m thick (default 0.5) inside its `size`; six slab colliders
+  (`zone/hollow.ts`).
 - Round shapes and lights: `cylinder` (disc, ring wall with `innerRadius`, `arc` < 360 = a section centered on its
   facing, e.g. a wall with a door gap). `box` and `cylinder` take `glow` (> 0 = solid light, `sharedGlowSurface`,
   color × glow via `setGlow`) and `solid: false` (no collider: floor strips, slits). `wake-chamber` (x 500, z 100) is the

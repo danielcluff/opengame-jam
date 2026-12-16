@@ -1,6 +1,6 @@
 // Tiny synthesized placeholder sounds (WebAudio). Real SFX come later (ElevenLabs / sound design).
 
-export type SfxName = 'shoot' | 'heavy' | 'melee' | 'hit' | 'kill' | 'explode' | 'pickup' | 'hurt' | 'empty' | 'zap';
+export type SfxName = 'shoot' | 'heavy' | 'melee' | 'hit' | 'kill' | 'explode' | 'pickup' | 'hurt' | 'empty' | 'zap' | 'ricochet';
 
 type Vec3Like = { x: number; y: number; z: number };
 
@@ -144,6 +144,8 @@ export class Sfx {
       case 'hurt': tone('sawtooth', 300, 120, 0.15, 0.2); break;
       case 'empty': tone('square', 200, 200, 0.04, 0.1); break;
       case 'zap': tone('sawtooth', 2000, 800, 0.06, 0.08); break;
+      // A shard skipping off a wall: a short bright tick that falls away
+      case 'ricochet': tone('triangle', 2600, 1300, 0.07, 0.1); noise(0.03, 0.08, 6000); break;
     }
   }
 }
