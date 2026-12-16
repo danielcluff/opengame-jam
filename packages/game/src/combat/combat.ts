@@ -209,6 +209,8 @@ export class Combat {
   private patches: Patch[] = [];
   /** Targets currently corrupted by Memory Leak (damage over time, refreshed by stream hits and patches). */
   private corruptions = new Map<string, Corruption>();
+  /** Damage pooled while the player stands in Memory Leak patches (applied in readable 0.25 s ticks). */
+  private patchSelfAcc = 0;
   private dummies = new Map<string, DummyState>();
   private pickupReady = new Map<string, number>();
   private rng = mulberry32(1);
@@ -272,6 +274,7 @@ export class Combat {
     this.windup = null;
     this.gunLock = 0;
     this.corruptions.clear();
+    this.patchSelfAcc = 0;
     for (const p of this.patches) this.leak.remove(p.decal);
     this.patches.length = 0;
     if (this.devAllWeapons) this.giveAll();
@@ -1133,6 +1136,7 @@ export class Combat {
   private stepPatches(dt: number) {
     const w = WEAPONS.memoryLeak as FlameDef;
     const reach = w.patch.radius - 0.4;
+    let playerInPatch = false;
     for (let i = this.patches.length - 1; i >= 0; i--) {
       const p = this.patches[i];
       p.life -= dt;
@@ -1143,7 +1147,18 @@ export class Combat {
           this.applyCorruption(t.id, w.corrupt.dps, w.corrupt.duration);
         }
       }
+      // Corrodes the player too: own ground hazards hurt you if you stand in them (Q3 self-damage scale)
+      if (this.surfaceDistance(p.pos, this.player.position, this.player.capsule) < reach) {
+        playerInPatch = true;
+        this.patchSelfAcc += w.patch.dps * dt;
+      }
       if (p.life <= 0) this.patches.splice(i, 1); // the decal fades out on its own timer
+    }
+    if (!playerInPatch) this.patchSelfAcc = 0;
+    else if (this.patchSelfAcc >= 0.25) {
+      const amount = this.patchSelfAcc;
+      this.patchSelfAcc = 0;
+      this.damagePlayer(amount, true, 'corroded in your own Memory Leak');
     }
   }
 
