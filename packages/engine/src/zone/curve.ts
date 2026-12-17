@@ -255,7 +255,7 @@ const STAR_FACE_SEGMENTS = 8;
  */
 export function starOutline(p: Pick<SurfRampParams, 'halfWidth' | 'tips' | 'pinch'>): [number, number][] {
   const n = Math.max(3, Math.min(12, Math.round(p.tips ?? 5)));
-  const pinch = Math.max(0, Math.min(0.9, p.pinch ?? 0.35));
+  const pinch = Math.max(0, Math.min(0.9, p.pinch ?? 0.2));
   const r = p.halfWidth;
   const tip = (k: number): [number, number] => {
     const a = Math.PI / 2 - (2 * Math.PI * k) / n;

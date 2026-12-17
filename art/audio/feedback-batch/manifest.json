@@ -1021,5 +1021,26 @@
         }
       ]
     }
-  ]
+  ],
+  "selections": {
+    "teleport.pass": {
+      "take": "C",
+      "wav": "teleport.pass-C.wav",
+      "trigger": "Once after a successful player crossing"
+    },
+    "terminal.confirm": {
+      "take": "C",
+      "wav": "../transit-batch/checkpoint.set-C.wav",
+      "trigger": "Successful unlocked terminal use"
+    },
+    "enemy.alert": {
+      "take": "A",
+      "wav": "enemy.alert-A.wav",
+      "trigger": "Enemy first notices the player, once per alerted group"
+    },
+    "pickup.weapon": {
+      "take": "A",
+      "status": "Preferred, audition softer high end"
+    }
+  }
 }

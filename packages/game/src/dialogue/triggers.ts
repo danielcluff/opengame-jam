@@ -49,7 +49,7 @@ export class DialogueTriggers {
       // Room hints (knot starts with hint_) say it again on every entry: only the short gap between any two barks applies
       if (def.mode === 'bark' && def.knot.startsWith('hint_')) this.dialogue.clearBarkCooldown(key);
       // A bark knot with no line (e.g. one that only calls prompt()) still counts once it ran
-      const ok = def.mode === 'bark' ? this.dialogue.barkKnot(def.knot, key) !== null || this.dialogue.barkRan : this.dialogue.start(def.knot);
+      const ok = def.mode === 'bark' ? this.dialogue.barkKnot(def.knot, key, def.force) !== null || this.dialogue.barkRan : this.dialogue.start(def.knot);
       if (ok) {
         this.fired.add(key);
         if (def.mode === 'bark' && def.knot.startsWith('hint_')) this.roomHint = { key, knot: def.knot };
@@ -86,7 +86,9 @@ export class DialogueTriggers {
   }
 }
 
+/** Chance a later surf session gets one companion line (the first ever session always gets one). */
 const SURF_LINE_CHANCE = 0.25;
+/** Platforming/jump lines need a fast launch: horizontal speed above this (m/s), or a jump pad. */
 const PLATFORM_LINE_MIN_SPEED = 20;
 
 /**

@@ -21,6 +21,32 @@ import { Decals, type ScorchOptions } from './decals';
 /** Particle effects (content/effects) the rail uses: the quads the beam breaks into, and the impact burst. */
 export const RAIL_FIZZLE = 'kill-process-fizzle';
 export const RAIL_IMPACT = 'kill-process-impact';
+/** The player's Kill Process color (the base particle effects are authored in it). */
+export const RAIL_BASE_COLOR = 0x33ff99;
+/** The spider's crimson rail; its fizzle and impact particles are generated in the same color. */
+export const SPIDER_RAIL_COLOR = 0xff2233;
+/** Every color a rail is fired in; particles.ts registers color-matched particle variants for each one. */
+export const RAIL_FX_COLORS = [RAIL_BASE_COLOR, SPIDER_RAIL_COLOR] as const;
+
+/** Particle effect ids for a rail shot `color` (colors without a registered variant use the base effects). */
+export function railFxIds(color: number) {
+  const variant = color !== RAIL_BASE_COLOR && (RAIL_FX_COLORS as readonly number[]).includes(color) ? `-${color.toString(16).padStart(6, '0')}` : '';
+  return { fizzle: RAIL_FIZZLE + variant, impact: RAIL_IMPACT + variant };
+}
+
+/**
+ * Re-tint an sRGB hex color to a rail's hue while preserving its brightness range (max and min channel):
+ * near-white stops stay pale, bright stops stay bright, dark stops stay dark; grays stay gray.
+ */
+export function retintColor(hex: string, color: number): string {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!m) return hex;
+  const p = [parseInt(m[1]!, 16), parseInt(m[2]!, 16), parseInt(m[3]!, 16)];
+  const target = [(color >> 16) & 255, (color >> 8) & 255, color & 255];
+  const tMax = Math.max(...target), tMin = Math.min(...target), span = tMax - tMin || 1;
+  const max = Math.max(...p), min = Math.min(...p);
+  return '#' + target.map((v) => Math.round(min + ((v - tMin) / span) * (max - min)).toString(16).padStart(2, '0')).join('');
+}
 
 export const railTuning = {
   /** Half-width of the beam once swollen (m): about a fist across, glow included. */
@@ -111,6 +137,8 @@ interface Shot {
   segs: [THREE.Vector3, THREE.Vector3][];
   beams: Beam[];
   color: THREE.Color;
+  /** Color-matched fizzle particle effect for this shot. */
+  fizzleFx: string;
   age: number;
   fizzled: boolean;
 }
@@ -157,7 +185,7 @@ export class RailFx {
       beam.color.value.setHex(color);
       beams.push(beam);
     }
-    const shot: Shot = { segs: segs.map(([a, b]) => [a.clone(), b.clone()]), beams, color: new THREE.Color(color), age, fizzled: false };
+    const shot: Shot = { segs: segs.map(([a, b]) => [a.clone(), b.clone()]), beams, color: new THREE.Color(color), fizzleFx: railFxIds(color).fizzle, age, fizzled: false };
     this.shots.push(shot);
     this.pose(shot);
   }
@@ -176,7 +204,7 @@ export class RailFx {
     }
     if (i.quiet) return;
     const rotation = new THREE.Quaternion().setFromUnitVectors(UP, normal);
-    this.particles?.()?.spawn(RAIL_IMPACT, { position: i.at.clone().addScaledVector(normal, 0.02), rotation });
+    this.particles?.()?.spawn(railFxIds(color).impact, { position: i.at.clone().addScaledVector(normal, 0.02), rotation });
   }
 
   /** Beam width and brightness at the shot's age. */
@@ -212,7 +240,7 @@ export class RailFx {
       while (k < lengths.length - 1 && pick > lengths[k]!) pick -= lengths[k++]!;
       const [a, b] = shot.segs[k]!;
       at.lerpVectors(a, b, Math.min(1, pick / (lengths[k] || 1)));
-      particles.spawn(RAIL_FIZZLE, { position: at.clone() });
+      particles.spawn(shot.fizzleFx, { position: at.clone() });
     }
   }
 
@@ -252,18 +280,18 @@ export class RailFx {
 
 /**
  * The fizzle quad's texture (the effect's sprite names it as `kill-process-fizzle`, see particles.ts): a plain
- * square that steps from the concept art's lime green at the edge in to white in the middle, four flat bands and
- * no soft falloff: the beam's pixels coming apart. The particle's own colour over life does the fading, so the
- * texels only carry the steps.
+ * square that steps from the shot's color at the edge in to white in the middle, four flat bands and no soft
+ * falloff: the beam's pixels coming apart. The particle's own colour over life does the fading, so the texels
+ * only carry the steps. The default is the player's lime Kill Process; energy colors get their own steps.
  */
-export function railFizzleTexture() {
+export function railFizzleTexture(color = RAIL_BASE_COLOR) {
   const S = 32;
-  const steps = [
-    [255, 255, 255],
-    [226, 255, 208],
-    [184, 255, 138],
-    [124, 246, 74],
-  ];
+  const limeSteps = ['#ffffff', '#e2ffd0', '#b8ff8a', '#7cf64a'];
+  const steps = (color === RAIL_BASE_COLOR ? limeSteps : limeSteps.map((s) => retintColor(s, color))).map((hex) => [
+    parseInt(hex.slice(1, 3), 16),
+    parseInt(hex.slice(3, 5), 16),
+    parseInt(hex.slice(5, 7), 16),
+  ]);
   const pixels = new Uint8Array(S * S * 4);
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {

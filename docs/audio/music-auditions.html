@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forced Uplink · Surf music auditions</title>
+<style>
+:root{color-scheme:dark;--background:#0d1019;--card:#171d2c;--text:#f3f5fc;--quiet:#abb7cc;--line:#35405a;--accent:#7ee6de}
+*{box-sizing:border-box}
+body{margin:0;background:var(--background);color:var(--text);font:16px/1.55 system-ui,sans-serif}
+main{width:min(100% - 40px,960px);margin:auto;padding:36px 0}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:24px}
+header img{width:clamp(74px,18vw,151px)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(27px,5vw,44px);line-height:1.12;letter-spacing:-.04em}
+h2{font-size:20px;line-height:1.25}
+p{color:var(--quiet);margin-top:6px}
+.sketches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+article{padding:17px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+audio{width:100%;height:44px;margin:14px 0 6px}
+details{font-size:14px}
+summary,a{color:var(--accent)}
+summary{cursor:pointer}
+a{text-underline-offset:3px}
+footer{margin-top:18px;font-size:14px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:650px){.sketches{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>Surf music auditions</h1><p>Two short sketches for a lonelier, more melodic surf score.</p></div>
+  <img src="../../packages/game/src/menu/forced-uplink.svg" alt="Forced Uplink">
+</header>
+<div class="sketches">
+<article id="sunspill-c">
+  <h2>Sunspill C · Lonely glide</h2>
+  <p>A slow, wistful lead over a warm pulse and wide pads.</p>
+  <audio controls preload="metadata" src="../../art/audio/music/surf-night-sketches/sunspill-c.mp3" aria-label="Play Sunspill C · Lonely glide"></audio>
+  <details><summary>Generation prompt</summary><p>Original instrumental melancholy synthwave for surfing alone through a vast digital canyon at dusk. 108 BPM, 4/4, F-sharp minor. Start in motion with a low, soft drum-machine kick and a continuous warm analog bass ostinato. A single plaintive synth lead plays a slow, memorable descending melody with one bending note and space between phrases. Wide tape-warm pads, minor add-nine and suspended chords, gently drifting delay in the background. Wistful, distant, intimate, with forward momentum underneath. Keep the chord change understated and leave the opening pulse running at the end. Subdued hats, no bright arpeggio, upbeat chorus, heroic swell, vocals or fade-out.</p></details>
+</article>
+<article id="sunspill-d">
+  <h2>Sunspill D · Night drive</h2>
+  <p>A shadowy recurring melody and a low groove that stays in motion.</p>
+  <audio controls preload="metadata" src="../../art/audio/music/surf-night-sketches/sunspill-d.mp3" aria-label="Play Sunspill D · Night drive"></audio>
+  <details><summary>Generation prompt</summary><p>Original instrumental nocturnal synthwave for fast, solitary movement. 114 BPM, 4/4, C-sharp minor. An immediate low kick and restrained half-time snare keep a firm pulse while a muted, gently syncopated subby analog bass moves underneath. Build the identity around a distant recurring minor-key melody in a dark, softly detuned pluck, alternating with a lower sustained answering phrase. Sparse misty pads with long space between chord changes. The mood is yearning and lonely, as if the landscape is sweeping by with nobody else there. Keep dynamics even and let the beat continue through the last bar. No bright brass, celebratory leads, busy cymbals, drums fills, voices, risers or fade-out.</p></details>
+</article>
+</div>
+<footer><a href="music-composer.html">Composition sketches</a> · <a href="music.csv">Score brief</a> · <a href="../../art/audio/music/surf-night-sketches/manifest.json">Settings and source files</a></footer>
+</main>
+<script>
+const players = [...document.querySelectorAll('audio')];
+for (const player of players) {
+  player.addEventListener('play', () => {
+    for (const other of players) if (other !== player) other.pause();
+  });
+}
+</script>
+</body>
+</html>

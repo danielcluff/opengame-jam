@@ -58,11 +58,6 @@
       "oneWay": true
     },
     {
-      "id": "spawn",
-      "type": "spawn",
-      "position": [-3195, 121.05, 1071]
-    },
-    {
       "id": "kill",
       "type": "killPlane",
       "position": [-3200, -85, 0],
@@ -81,15 +76,10 @@
       "position": [-3200, 70, -1129.7],
       "rotation": [0, 180, 0],
       "size": [20, 20],
-      "target": "portal-test/door",
+      "target": "garbage-collection-hall/entry",
       "viewDistance": 150,
       "viewAngle": 40,
       "fade": "clear"
-    },
-    {
-      "id": "route-cp0-spawn",
-      "type": "checkpointSpawn",
-      "position": [-3195, 121.05, 1071]
     },
     {
       "id": "route-1",

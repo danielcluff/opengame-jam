@@ -16,8 +16,14 @@ export class PlayerDeath {
   t = 0;
   /** True once the pain pose has played and the derez + debris are running. */
   dissolving = false;
+  private stopDerezSound?: () => void;
 
-  constructor(private readonly avatar: PlayerAvatar, readonly fx: DeathFx) {}
+  constructor(
+    private readonly avatar: PlayerAvatar,
+    readonly fx: DeathFx,
+    private readonly playDerez?: () => (() => void) | undefined,
+    private readonly playOnset?: () => void,
+  ) {}
 
   start(poseId: DeathPoseId = pick(DEATH_POSE_IDS), styleId: DeathStyleId = 'cube-collapse') {
     this.pose = getDeathPose(poseId) ?? getDeathPose('backlash')!;
@@ -28,6 +34,7 @@ export class PlayerDeath {
     this.t = 0;
     this.fx.clear();
     this.avatar.beginDeath(this.pose.id, this.style);
+    this.playOnset?.();
   }
 
   /**
@@ -40,6 +47,7 @@ export class PlayerDeath {
     this.avatar.updateDeath(this.t, dt, player);
     if (!this.dissolving && this.t >= this.pose.duration) {
       this.dissolving = true;
+      this.stopDerezSound = this.playDerez?.();
       const { samples, frame } = this.avatar.deathSamples(player.state !== 'air');
       // Bounce on the real floor even when the pose lifts her off it (Void Pull); no floor in mid-air.
       frame.floorY = player.state === 'ground' || player.state === 'surf' ? player.position.y : null;
@@ -55,11 +63,13 @@ export class PlayerDeath {
     this.done = false;
     this.dissolving = false;
     this.t = 0;
+    this.stopDerezSound = undefined;
     this.avatar.endDeath();
   }
 
   /** Stop and clean up immediately (manual respawn, zone travel, editor). */
   cancel() {
+    this.stopDerezSound?.();
     this.finish();
     this.fx.clear();
   }

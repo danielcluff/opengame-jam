@@ -1,0 +1,102 @@
+{
+  "note": "Takes kept from earlier audition batches. Nothing here is wired into the game unless noted; pick any take to use later.",
+  "entries": [
+    {
+      "id": "disintegrator-surge",
+      "title": "Disintegrator fire · kept takes",
+      "note": "Surge-batch takes A and B, kept while a new set of fire takes is auditioned (a fresh set is in the current batch).",
+      "takes": [
+        {
+          "label": "A",
+          "wav": "surge-batch/amber.fire-A.wav"
+        },
+        {
+          "label": "B",
+          "wav": "surge-batch/amber.fire-B.wav"
+        }
+      ]
+    },
+    {
+      "id": "shard-skip",
+      "title": "Brute Force shard skip · kept take",
+      "note": "Vial-batch take C, the right direction; saved while another round is auditioned.",
+      "takes": [
+        {
+          "label": "C",
+          "wav": "vial-batch/shard.skip-C.wav"
+        }
+      ]
+    },
+    {
+      "id": "respawn-shape",
+      "title": "Player rematerialization · saved alternates",
+      "note": "Shape-batch takes A and B, kept because they are really good. Take C is in the game.",
+      "takes": [
+        {
+          "label": "A",
+          "wav": "shape-batch/respawn.form-A.wav"
+        },
+        {
+          "label": "B",
+          "wav": "shape-batch/respawn.form-B.wav"
+        }
+      ]
+    },
+    {
+      "id": "respawn-motion",
+      "title": "Rematerialization A · motion batch",
+      "note": "Kept from the motion pass as an unassigned sound.",
+      "takes": [
+        {
+          "label": "A",
+          "wav": "motion-batch/respawn.form-A.wav"
+        }
+      ]
+    },
+    {
+      "id": "respawn-energy",
+      "title": "Rematerialization A · energy batch",
+      "note": "Saved from the energy pass as an unassigned cue.",
+      "takes": [
+        {
+          "label": "A",
+          "wav": "energy-batch/respawn.form-A.wav"
+        }
+      ]
+    },
+    {
+      "id": "low-tone",
+      "title": "Low health warning · tone batch",
+      "note": "The first three takes, saved as tactile cue-family sounds (switches, terminals, enemies noticing).",
+      "takes": [
+        {
+          "label": "A",
+          "wav": "tone-batch/player.low-A.wav"
+        },
+        {
+          "label": "B",
+          "wav": "tone-batch/player.low-B.wav"
+        },
+        {
+          "label": "C",
+          "wav": "tone-batch/player.low-C.wav"
+        }
+      ]
+    },
+    {
+      "id": "low-shape",
+      "title": "Low health warning · shape batch",
+      "note": "Kept takes B and C from the repeated prompt; the cue is retired.",
+      "takes": [
+        {
+          "label": "B",
+          "wav": "shape-batch/player.low-B.wav"
+        },
+        {
+          "label": "C",
+          "wav": "shape-batch/player.low-C.wav"
+        }
+      ]
+    }
+  ]
+}

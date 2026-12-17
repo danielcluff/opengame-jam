@@ -10,6 +10,7 @@
 
 import { absorbedDamage } from '../combat/health';
 import * as THREE from 'three/webgpu';
+import type { ParticleEffect } from 'elate-particles/three';
 import { assets, warmModel, type AssetProvider } from '../assets';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { BodyType, type Physics } from '@game/box3d-wasm';
@@ -23,8 +24,10 @@ import seahorseModelUrl from '../../../../art/characters/emberwing-spire-game.gl
 import type { Entity, EnemyKind, PortalIndex, ZoneSet } from '@game/engine';
 import { yawOf } from '../pads';
 import { RailTelegraph } from './rail-telegraph';
+import { SPIDER_RAIL_COLOR } from '../combat/rail';
 import { instanceBody, objectBody, type PortalBody } from '../doorways';
-import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
+import { CUBE_TRAIL_BACK, type Combat, type CombatTarget, type TargetProvider } from '../combat/combat';
+import { Vfx } from '../combat/vfx';
 import { playerCylinderDistance, type Player } from '../pmove';
 import { KNOCKBACK_PER_DAMAGE, WEAPONS, type HitscanDef, type ProjectileDef, type WeaponId } from '../combat/weapons';
 import type { ProjectileSound } from '../combat/sfx';
@@ -43,21 +46,70 @@ export const NO_ENEMIES = (0xffffffff ^ ENEMY_CATEGORY ^ DEBRIS_CATEGORY) >>> 0;
 /** The drone model is scaled so its widest side (the wingspan) is this many meters. */
 const DRONE_MODEL_WIDTH = 4;
 /**
- * Drone hitbox: the body sphere (enemyTuning.drone.radius) plus a flat box over the wings, on the same body.
+ * Drone / crimson hitbox: the body sphere (enemyTuning.drone.radius) plus a flat box over the wings, on the same body.
  * Half extents (m) in the drone's frame: x across the wings (half the wingspan), y thickness, z front to back.
  */
 const DRONE_WING_HALF = { x: DRONE_MODEL_WIDTH / 2, y: 0.12, z: 0.5 };
 /** The body sphere's center sits this far above the drone's position (the model's hull is above its middle). */
 const DRONE_BODY_Y = 0.1;
-/** The wing box sits on the two-thirds line of the body sphere (a third of the radius above its center). */
-const droneWingY = (kind: EnemyKind) => DRONE_BODY_Y + radiusOf(kind) / 3;
-/** Height of the hitbox center above `e.pos`. */
-const bodyY = (e: { kind: EnemyKind }) => (flies(e.kind) ? DRONE_BODY_Y : 0);
+
+/**
+ * Enemy hitboxes, in the enemy's own frame (x right, y up, -Z forward), built from each model's rest-pose geometry.
+ * Ground kinds are measured with y = 0 at the model's feet and shifted by -radius into the body frame (e.pos sits
+ * `radius` above the floor / out from a wall); fliers are relative to the model center at e.pos.
+ * Every kind's first shape is its body sphere.
+ */
+type HitSphere = { type: 'sphere'; p: [number, number, number]; r: number };
+type HitBox = { type: 'box'; p: [number, number, number]; half: [number, number, number]; q: [number, number, number, number] };
+type HitShape = HitSphere | HitBox;
+const ID_Q: [number, number, number, number] = [0, 0, 0, 1];
+const hitSphere = (p: [number, number, number], r: number): HitSphere => ({ type: 'sphere', p, r });
+const hitBox = (p: [number, number, number], half: [number, number, number], q: [number, number, number, number] = ID_Q): HitBox => {
+  const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
+  return { type: 'box', p, half, q: [q[0] / l, q[1] / l, q[2] / l, q[3] / l] };
+};
+/** Rest-pose measurements (m, y from the floor, authored scale 1) for the ground models. */
+const GROUND_HIT: Partial<Record<EnemyKind, HitShape[]>> = {
+  // Celestial Shellcrab: carapace sphere plus the four outer legs.
+  crawler: [
+    hitSphere([0, 0.69, 0.03], 0.5),
+    hitBox([0.41, 0.23, -0.53], [0.14, 0.23, 0.15]), hitBox([-0.41, 0.23, -0.53], [0.14, 0.23, 0.15]),
+    hitBox([0.41, 0.23, 0.53], [0.14, 0.23, 0.15]), hitBox([-0.41, 0.23, 0.53], [0.14, 0.23, 0.15]),
+  ],
+  // Crimson Tripod Sentinel: chassis sphere, then thigh, shin and foot boxes on each leg (oriented along the limb).
+  walker: [
+    hitSphere([0, 1.76, -0.02], 0.5),
+    hitBox([0.273, 1.286, 0.186], [0.099, 0.433, 0.109], [0.9628, 0, 0, 0.2701]),
+    hitBox([0.271, 0.607, 0.146], [0.096, 0.513, 0.099], [0.9458, 0, 0, -0.3249]),
+    hitBox([0.271, 0.153, -0.24], [0.08, 0.152, 0.257]),
+    hitBox([-0.274, 1.286, 0.186], [0.099, 0.433, 0.109], [0.9628, 0, 0, 0.2701]),
+    hitBox([-0.269, 0.607, 0.146], [0.096, 0.513, 0.099], [0.9458, 0, 0, -0.3249]),
+    hitBox([-0.271, 0.153, -0.242], [0.079, 0.152, 0.258]),
+  ],
+  // Crimson Sentinel Spider: chassis sphere plus an upper and outer box for each of its four legs.
+  spider: [
+    hitSphere([0, 0.92, -0.08], 0.68),
+    hitBox([0.702, 1.031, -0.374], [0.211, 0.232, 0.136], [0.67, 0.67, -0.2262, -0.2262]),
+    hitBox([0.932, 0.463, -0.554], [0.22, 0.467, 0.224], [0.9817, 0.1617, -0.0163, -0.0992]),
+    hitBox([0.612, 1.025, 0.456], [0.208, 0.228, 0.159], [0.6274, 0.6274, 0.3261, 0.3261]),
+    hitBox([0.782, 0.464, 0.713], [0.17, 0.454, 0.226], [0.9842, 0.1194, 0.0158, 0.1301]),
+    hitBox([-0.702, 1.029, -0.375], [0.212, 0.231, 0.139], [-0.67, 0.67, -0.2262, 0.2262]),
+    hitBox([-0.925, 0.489, -0.548], [0.219, 0.437, 0.228], [0.9817, -0.1617, 0.0163, -0.0992]),
+    hitBox([-0.626, 1.024, 0.459], [0.21, 0.238, 0.151], [-0.6274, 0.6274, 0.3261, -0.3261]),
+    hitBox([-0.774, 0.485, 0.722], [0.176, 0.392, 0.207], [0.9842, -0.1194, -0.0158, 0.1301]),
+  ],
+};
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const _wv1 = new THREE.Vector3();
 const _wv2 = new THREE.Vector3();
 const _wv3 = new THREE.Vector3();
 const _wm = new THREE.Matrix4();
+const _bodyQuat = new THREE.Quaternion();
+const _hitQuat = new THREE.Quaternion();
+const _invHitQuat = new THREE.Quaternion();
+const _boxInvQuat = new THREE.Quaternion();
+const _hitLocal = new THREE.Vector3();
+const _hitBoxLocal = new THREE.Vector3();
 /** Emissive multiplier for the drone model (above the bloom threshold, so it glows). */
 const DRONE_EMISSIVE_BOOST = 4;
 /** Which way the drone model's nose points in the glTF (yaw, radians, added so it faces -Z). */
@@ -121,6 +173,24 @@ for (const kind of ALL_KINDS.filter(supportsEnemySkin)) {
     set: (color: number) => { enemySkinColors.sentinel = color; },
   });
 }
+
+/** Longer default detection ranges (m): drones, spiders and walkers notice the player from farther; all others use 25. */
+export const enemyDetectRange: Partial<Record<EnemyKind, number>> = { drone: 50, crimson: 50, spider: 45, walker: 40 };
+const defaultAggro = (kind: EnemyKind) => enemyDetectRange[kind] ?? 25;
+
+/**
+ * Flyer attack pacing: once a flyer can see the player it tries to attack almost right away, but flyers that notice
+ * together or sit near each other spread their first shots out and wait for nearby flyers' bursts to finish.
+ */
+export const flyerAttackTuning = {
+  /** First-shot delay range (s) after a flyer notices the player. */
+  engageDelay: [0.2, 0.45] as [number, number],
+  /** Extra delay (s) per already-aware nearby/grouped flyer, cycled over `staggerSlots`. */
+  staggerGap: 0.45,
+  staggerSlots: 4,
+  /** Flyers within this distance (m) count as nearby for staggering shots. */
+  nearbyRadius: 30,
+};
 
 export const enemyTuning = {
   crawler: {
@@ -249,19 +319,24 @@ export const enemyTuning = {
 
 /**
  * Ground sentinels that shoot instead of charging, each with one of the player's weapons. They walk into `range` (m)
- * with line of sight, stop, telegraph for `charge` s and fire. `lock` = seconds before the shot that the aim locks:
- * until then an `eye` gun shows a laser on the player, after it the charge orbs. `turns` = one of the kind at a time.
+ * with line of sight, stop, telegraph and fire. `track` = seconds an `eye` gun tracks the player with its laser
+ * before charging up; `charge` = charge-up seconds (the charge orbs gather around the eye); `lock` = seconds before
+ * the shot that aim stops tracking (half of a 0.5 s spider charge-up = 0.25 s before the shot). `turns` = one of the
+ * kind at a time.
  */
 const GUNS = {
-  spider: { weapon: 'killProcess', damage: 25, color: 0xff2233, range: 24, charge: 2, lock: 1, cooldown: [10, 10], turns: true,
+  spider: { weapon: 'killProcess', damage: 25, color: SPIDER_RAIL_COLOR, range: 24, track: 1, charge: 0.5, lock: 0.25, cooldown: [4, 6], turns: true,
     /** The eye, in the enemy's frame (m, at scale 1). */
     eye: [0, 0.2, -0.9] },
-  walker: { weapon: 'packetBurst', damage: 50, range: 28, charge: 0.6, lock: 0, cooldown: null, turns: false, eye: null },
+  walker: { weapon: 'packetBurst', damage: 50, range: 28, track: 0, charge: 0.6, lock: 0, cooldown: null, turns: false, eye: null },
 } as const;
 /** Pause (s) between one spider's shot and the next one starting to aim. */
 const TURN_GAP = 0.75;
 type Gun = (typeof GUNS)[keyof typeof GUNS];
 const gunOf = (k: EnemyKind): Gun | undefined => GUNS[k as keyof typeof GUNS];
+
+/** Ground metres a Bit Crawler covers between step ticks (about 10 per second at full charge). */
+const CRAWLER_STEP_DISTANCE = 0.7;
 
 /** Ground kinds: the crawler's tuning with a bigger hit sphere (and a slower walk for the Walker). */
 const GROUND_TUNING = {
@@ -274,6 +349,29 @@ const groundTune = (k: EnemyKind) => GROUND_TUNING[k as keyof typeof GROUND_TUNI
 const droneTune = (k: EnemyKind) => (k === 'seahorse' ? enemyTuning.seahorse : enemyTuning.drone);
 const authored: Partial<Record<EnemyKind, EnemyProfile>> = {};
 const radiusOf = (k: EnemyKind) => authored[k]?.radius ?? (flies(k) ? droneTune(k).radius : groundTune(k).radius);
+/** Hitboxes for `kind` in its body-local frame, scaled by the authored model scale (ground shapes offset by -radius). */
+function hitShapesFor(kind: EnemyKind): HitShape[] {
+  const s = authored[kind]?.scale ?? 1;
+  const r = radiusOf(kind);
+  if (!flies(kind)) {
+    const off = -r;
+    return (GROUND_HIT[kind] ?? GROUND_HIT.crawler!).map((shape): HitShape => shape.type === 'sphere'
+      ? { ...shape, p: [shape.p[0] * s, shape.p[1] * s + off, shape.p[2] * s], r: shape.r * s }
+      : { ...shape, p: [shape.p[0] * s, shape.p[1] * s + off, shape.p[2] * s], half: [shape.half[0] * s, shape.half[1] * s, shape.half[2] * s] });
+  }
+  if (kind === 'seahorse') {
+    // Body sphere over mantle/neck/head; one box across the swept-back fins.
+    return [
+      hitSphere([0, 0.28 * s, -0.02 * s], r * s),
+      hitBox([0, 0.15 * s, 0.37 * s], [0.51 * s, 0.29 * s, 0.27 * s]),
+    ];
+  }
+  // Drone and crimson sentinel: body sphere plus a flat box over the wings.
+  return [
+    hitSphere([0, DRONE_BODY_Y * s, 0], r * s),
+    hitBox([0, (DRONE_BODY_Y + r / 3) * s, 0], [DRONE_WING_HALF.x * s, DRONE_WING_HALF.y * s, DRONE_WING_HALF.z * s]),
+  ];
+}
 const speedOf = (k: EnemyKind) => authored[k]?.speed ?? (flies(k) ? droneTune(k).speed : groundTune(k).speed);
 const patrolSpeedOf = (k: EnemyKind) => authored[k]?.patrolSpeed ?? (flies(k) ? droneTune(k).patrolSpeed : groundTune(k).patrolSpeed);
 const cooldownOf = (k: EnemyKind) => authored[k]?.cooldown ?? droneTune(k).fireInterval;
@@ -319,6 +417,18 @@ export type Patrol =
   | { kind: 'path'; points: THREE.Vector3[]; waits: number[]; loop: boolean }
   | { kind: 'volume'; center: THREE.Vector3; size: THREE.Vector3; quat: THREE.Quaternion; wait: [number, number] };
 
+interface ScriptedFlight {
+  path: THREE.Vector3[];
+  speed: number;
+  /** Next waypoint to reach. */
+  next: number;
+  done: boolean;
+  /** Hover anchor after arrival (the last waypoint) and hover bob amplitude. */
+  base: THREE.Vector3 | null;
+  doneT: number;
+  bob: number;
+}
+
 export interface SpawnOptions {
   skinColor?: number;
   /** Friendly Sentinel (future): blue eye, never alerted by the player. */
@@ -349,11 +459,16 @@ interface Enemy {
   pos: THREE.Vector3;
   vel: THREE.Vector3;
   body: number;
-  shape: number;
-  /** Drone wing box (second shape on the same body). */
-  wing?: number;
+  /** Physics shape handles on `body` (all mapped to this enemy in `byShape`). */
+  shapes: number[];
+  /** Local-space hitbox definitions matching `shapes` (body sphere first). */
+  hitShapes: HitShape[];
   /** Placed with ai "idle": never moves, notices or shoots. */
   frozen: boolean;
+  /** Scripted malfunctioning flier: never shoots, flickering eye, driven by `script` instead of AI. */
+  broken: boolean;
+  /** Scripted flight (see EnemySystem.scriptFlight): waypoints then a broken hover facing the player. */
+  script: ScriptedFlight | null;
   spawner: string | null;
   fireT: number;
   hover: number;
@@ -393,8 +508,11 @@ interface Enemy {
   roll: number;
   phase: number;
   grounded: boolean;
+  /** Ground distance accumulated toward the Walker's next heavy step. */
+  stepDistance?: number;
   /** Crawler: seconds left on the fuse once armed (-1 = not armed). */
   fuse: number;
+  stopFuseSound?: () => void;
   /** Drone: seconds left charging the next burst (-1 = not charging). */
   charging: number;
   /** Start of the seahorse's post-shot recoil, in simulation time. */
@@ -427,6 +545,16 @@ interface Bolt {
   vel: THREE.Vector3;
   life: number;
   mesh: THREE.Mesh;
+  /** Weapon projectile trail and impact effects matching the player's gun (Buffer Overflow / Packet Burst). */
+  trailSlug?: string;
+  trailScale?: number;
+  trail?: ParticleEffect;
+  /** Packet Burst cube: the body-space axis it tumbles around, spin rate (rad/s) and trail offset behind it (m). */
+  axis?: THREE.Vector3;
+  spin?: number;
+  trailBack?: number;
+  impact?: string;
+  hitScale?: number;
 }
 
 interface SpawnerState {
@@ -515,7 +643,9 @@ export class EnemySystem {
   private hot = new THREE.Color(4, 4, 4);
   /** Magenta tint of a Memory Leak-corrupted enemy. */
   private readonly corruptTint = new THREE.Color(1.0, 0.22, 0.78);
-  /** Outline each enemy's hitboxes (debug): body sphere, and the drone's wing box. Toggled with H in dev builds. */
+  /** Flickering amber eye of a scripted broken flier. */
+  private readonly brokenTint = new THREE.Color();
+  /** Outline each enemy's hitboxes (debug). Toggled with H in dev builds. */
   hitboxes = false;
   private hitboxViews = new Map<string, THREE.Group>();
 
@@ -552,13 +682,25 @@ export class EnemySystem {
     for (const k of ALL_KINDS) if (!MODELS[k].url) this.prefractureKind(k); // the rest fracture once their models load
   }
 
-  private addBodySphere(kind: EnemyKind, body: number) {
-    return this.physics.addSphere(body, radiusOf(kind), { category: ENEMY_CATEGORY, density: 0 }, { x: 0, y: bodyY({ kind }), z: 0 });
+  private addHitShape(body: number, shape: HitShape) {
+    const o = { category: ENEMY_CATEGORY, density: 0 };
+    if (shape.type === 'sphere') return this.physics.addSphere(body, shape.r, o, { x: shape.p[0], y: shape.p[1], z: shape.p[2] });
+    return this.physics.addBox(body, { x: shape.half[0], y: shape.half[1], z: shape.half[2] }, o, {
+      p: { x: shape.p[0], y: shape.p[1], z: shape.p[2] },
+      q: { x: shape.q[0], y: shape.q[1], z: shape.q[2], w: shape.q[3] },
+    });
   }
 
-  private addWingBox(kind: EnemyKind, body: number) {
-    return this.physics.addBox(body, DRONE_WING_HALF, { category: ENEMY_CATEGORY, density: 0 },
-      { p: { x: 0, y: droneWingY(kind), z: 0 }, q: { x: 0, y: 0, z: 0, w: 1 } });
+  private rebuildHitShapes(e: Enemy) {
+    for (const shape of e.shapes) {
+      this.byShape.delete(shape);
+      this.physics.destroyShape(shape);
+    }
+    e.hitShapes = hitShapesFor(e.kind);
+    e.shapes = e.hitShapes.map((shape) => this.addHitShape(e.body, shape));
+    for (const shape of e.shapes) this.byShape.set(shape, e.id);
+    this.hitboxViews.get(e.id)?.removeFromParent();
+    this.hitboxViews.delete(e.id);
   }
 
   profile(kind: EnemyKind): EnemyProfile & { hp: number; armor: number } {
@@ -584,23 +726,15 @@ export class EnemySystem {
       const hp = profile.hp ?? tuningOf(kind).hp;
       if (previous.hp !== hp) e.hp = Math.max(1, Math.round(e.hp * hp / (previous.hp ?? tuningOf(kind).hp)));
       e.armor = Math.max(0, (profile.armor ?? 0) - ((previous.armor ?? 0) - e.armor));
-      if (previous.radius === profile.radius) continue;
-      this.byShape.delete(e.shape);
-      this.physics.destroyShape(e.shape);
-      e.shape = this.addBodySphere(kind, e.body);
-      this.byShape.set(e.shape, e.id);
-      if (e.wing !== undefined) {
-        this.byShape.delete(e.wing);
-        this.physics.destroyShape(e.wing);
-        e.wing = this.addWingBox(kind, e.body);
-        this.byShape.set(e.wing, e.id);
-      } else if (!flies(kind)) {
-        e.pos.y += profile.radius - previous.radius;
-        e.home.y += profile.radius - previous.radius;
-        this.physics.setTransform(e.body, e.pos, { x: 0, y: 0, z: 0, w: 1 });
+      const shapeChanged = previous.radius !== profile.radius || (previous.scale ?? 1) !== (profile.scale ?? 1);
+      if (!shapeChanged) continue;
+      const dRadius = profile.radius - previous.radius;
+      if (!flies(kind) && dRadius !== 0) {
+        e.pos.y += dRadius;
+        e.home.y += dRadius;
       }
-      this.hitboxViews.get(e.id)?.removeFromParent();
-      this.hitboxViews.delete(e.id);
+      this.rebuildHitShapes(e);
+      this.placeBody(e);
     }
   }
 
@@ -844,6 +978,59 @@ export class EnemySystem {
     this.telegraph.end();
   }
 
+  /** Live enemy id spawned from a placed `enemy` entity key (e.g. "wake-chamber/drone-malfunctioning"), or null. */
+  placedEnemyId(key: string): string | null {
+    const st = this.placed.get(key);
+    return st?.id && this.enemies.has(st.id) ? st.id : null;
+  }
+
+  /** Pose of a live enemy for scripted events / sparks (null once killed). */
+  enemyState(id: string): { pos: THREE.Vector3; yaw: number; scriptedDone: boolean } | null {
+    const e = this.enemies.get(id);
+    if (!e) return null;
+    return { pos: e.pos.clone(), yaw: e.yaw, scriptedDone: e.script?.done ?? false };
+  }
+
+  /**
+   * Turn an enemy into a scripted broken flier: follow `path` (world-space waypoints) at `speed` m/s, turning
+   * along the way; once there, hover (gentle bob) facing the player. It never notices or shoots, and its eye
+   * flickers; it stays a normal target the player can destroy.
+   */
+  scriptFlight(id: string, path: THREE.Vector3[], speed: number, opts: { bob?: number } = {}): boolean {
+    const e = this.enemies.get(id);
+    if (!e) return false;
+    e.frozen = true;
+    e.broken = true;
+    e.aware = false;
+    e.charging = -1;
+    e.shots = 0;
+    e.aim = null;
+    e.goal = null;
+    e.script = { path: path.map((p) => p.clone()), speed, next: 0, done: false, base: null, doneT: 0, bob: opts.bob ?? 0.15 };
+    this.placeBody(e);
+    return true;
+  }
+
+  /** Put a scripted broken flier straight at `at` in its hovering state (restoring a completed sequence). */
+  placeBrokenDrone(id: string, at: THREE.Vector3): boolean {
+    const e = this.enemies.get(id);
+    if (!e) return false;
+    e.frozen = true;
+    e.broken = true;
+    e.aware = false;
+    e.charging = -1;
+    e.shots = 0;
+    e.aim = null;
+    e.goal = null;
+    e.pos.copy(at);
+    e.vel.set(0, 0, 0);
+    e.home.copy(at);
+    e.anchor.copy(at);
+    e.script = { path: [], speed: 0, next: 0, done: true, base: at.clone(), doneT: 0, bob: 0.15 };
+    this.placeBody(e);
+    return true;
+  }
+
   /** Wave system: start a managed spawner group for one wave (all its enemies share `group` for alerting). */
   beginWaveGroup(group: string) {
     this.clearWaveGroup(group);
@@ -902,15 +1089,20 @@ export class EnemySystem {
       else p.y = (ground ?? at.y) + droneTune(kind).hover[1];
       const id = `${kind}-${this.nextId++}`;
       const body = this.physics.createBody(BodyType.Kinematic, p);
-      const shape = this.addBodySphere(kind, body);
-      const wing = kind === 'drone' || kind === 'crimson' ? this.addWingBox(kind, body) : undefined;
+      const hitShapes = hitShapesFor(kind);
+      const shapes = hitShapes.map((shape) => this.addHitShape(body, shape));
       const spread = Math.min(radius, 2);
       const yaw = opts.yaw ?? this.rng() * Math.PI * 2;
+      const aware = opts.aware ?? spawner === null;
+      // Spiders are ready as soon as they notice the player; aware flyers get a short, staggered first shot.
+      let fireT = this.between(cooldownOf(kind));
+      if (kind === 'spider') fireT = 0;
+      else if (flies(kind) && aware) fireT = this.flyerEngageDelay(undefined, p, spawner);
       const e: Enemy = {
-        id, kind, skinColor: opts.skinColor, friendly: opts.friendly ?? false, hp: authored[kind]?.hp ?? t.hp, armor: authored[kind]?.armor ?? 0, pos: p, vel: new THREE.Vector3(), body, shape, wing, frozen: opts.frozen ?? false, spawner,
-        fireT: this.between(cooldownOf(kind)), hover: this.between(droneTune(kind).hover),
+        id, kind, skinColor: opts.skinColor, friendly: opts.friendly ?? false, hp: authored[kind]?.hp ?? t.hp, armor: authored[kind]?.armor ?? 0, pos: p, vel: new THREE.Vector3(), body, shapes, hitShapes, frozen: opts.frozen ?? false, broken: false, script: null, spawner,
+        fireT, hover: this.between(droneTune(kind).hover),
         range: this.between(droneTune(kind).range), flash: 0, corrupt: 0, grounded: false, fuse: -1, charging: -1, shots: 0, shotT: 0, relocate: null, aim: null,
-        aware: opts.aware ?? spawner === null, aggro: opts.aggro ?? 25, senseT: this.rng() * enemyTuning.senseInterval,
+        aware, aggro: opts.aggro ?? defaultAggro(kind), senseT: this.rng() * enemyTuning.senseInterval,
         home: p.clone(), patrol: opts.patrol ?? null,
         offset: new THREE.Vector3((this.rng() * 2 - 1) * spread, flies(kind) ? (this.rng() * 2 - 1) * 1 : 0, (this.rng() * 2 - 1) * spread),
         pi: -1, pdir: 1, goal: null, goalT: 0, wait: this.rng() * 1.5,
@@ -921,8 +1113,8 @@ export class EnemySystem {
       if (e.wall) this.initWallFace(e, yaw);
       this.enemies.set(id, e);
       this.makeRig(e);
-      this.byShape.set(shape, id);
-      if (wing !== undefined) this.byShape.set(wing, id);
+      for (const shape of shapes) this.byShape.set(shape, id);
+      this.placeBody(e);
       this.stats.spawned++;
       ids.push(id);
     }
@@ -936,8 +1128,8 @@ export class EnemySystem {
   private remove(id: string) {
     const e = this.enemies.get(id);
     if (!e) return;
-    this.byShape.delete(e.shape);
-    if (e.wing !== undefined) this.byShape.delete(e.wing);
+    e.stopFuseSound?.();
+    for (const shape of e.shapes) this.byShape.delete(shape);
     this.physics.destroyBody(e.body);
     const rig = this.rigs.get(id);
     if (rig) {
@@ -953,7 +1145,7 @@ export class EnemySystem {
   private kill(e: Enemy, byPlayer: boolean, overkill = 0, cause?: DeathCause) {
     // Weapon-driven death style: Cube Collapse by default, or the killing weapon's derez burst around the hull.
     const style = deathStyleForCause(cause);
-    const center = e.pos.clone().setY(e.pos.y + bodyY(e));
+    const center = this.bodyCenter(e);
     this.deathFx?.spawn({
       position: center, radius: radiusOf(e.kind) * (flies(e.kind) ? 1.9 : 1), color: tuningOf(e.kind).color,
       style, velocity: e.vel,
@@ -964,6 +1156,7 @@ export class EnemySystem {
     } else {
       this.combat.vfx.burst(e.pos, flies(e.kind) ? 1.6 : 1.2, tuningOf(e.kind).color, 0.25);
       if (e.kind === 'seahorse') {
+        this.combat.sfx.playCreatureDown(center);
         // An overkill blast rains blood and guts; a plain kill splashes the floor beneath it.
         const rain = overkill >= overkillFor(this.profile(e.kind).hp);
         this.combat.blood.death(center, rain ? 1.3 : 1.0, { rain });
@@ -1127,7 +1320,7 @@ export class EnemySystem {
         const set = this.fractureSet(kind, fractureTuning.corpsePieces);
         const at = new THREE.Vector3().setFromMatrixPosition(space.matrixWorld);
         this.combat.vfx.burst(at, flies(kind) ? 1.4 : 1, color, 0.2);
-        this.combat.sfx.play('explode', at);
+        if (kind !== 'crawler' && kind !== 'seahorse') this.combat.sfx.play('explode', at);
         if (set) {
           debrisAdopted = true;
           fx.shatter(set, space.matrixWorld, material, look.core, {
@@ -1235,15 +1428,40 @@ export class EnemySystem {
   /** The player has been noticed: this enemy and the rest of its wave engage. Friendly Sentinels are never alerted. */
   private alert(e: Enemy) {
     if (e.friendly) return;
+    if (!e.aware && !e.frozen) this.combat.sfx.playEnemyAlert(e.pos);
     const wake = (o: Enemy) => {
       if (o.friendly || o.aware || o.frozen) return;
+      // Spiders fire as soon as they are in range; flyers get a short, staggered first shot.
+      if (flies(o.kind)) o.fireT = this.flyerEngageDelay(o.id, o.pos, o.spawner);
+      else if (o.kind === 'spider') o.fireT = 0;
+      else o.fireT = Math.max(o.fireT, 0.6 + this.rng()); // a beat before the first shot
       o.aware = true;
       o.anchor.copy(o.pos);
       o.goal = null;
-      o.fireT = Math.max(o.fireT, 0.6 + this.rng()); // a beat before the first shot
     };
     wake(e);
     if (e.spawner) for (const o of this.enemies.values()) if (o.spawner === e.spawner) wake(o);
+  }
+
+  /** Short first-shot delay for a flyer, offset for nearby or same-group flyers already aware. */
+  private flyerEngageDelay(selfId: string | undefined, pos: THREE.Vector3, spawner: string | null) {
+    const F = flyerAttackTuning;
+    let nearby = 0;
+    for (const o of this.enemies.values()) {
+      if (o.id === selfId || !flies(o.kind) || o.frozen || !o.aware) continue;
+      if ((spawner !== null && o.spawner === spawner) || o.pos.distanceToSquared(pos) <= F.nearbyRadius ** 2) nearby++;
+    }
+    return this.between(F.engageDelay) + (nearby % F.staggerSlots) * F.staggerGap;
+  }
+
+  /** A nearby flyer already charging/firing its burst holds this one back so their shots stay staggered. */
+  private flyerCanAttack(e: Enemy) {
+    const r2 = flyerAttackTuning.nearbyRadius ** 2;
+    for (const o of this.enemies.values()) {
+      if (o === e || !flies(o.kind) || o.frozen || !o.aware) continue;
+      if ((o.charging >= 0 || o.shots > 0) && o.pos.distanceToSquared(e.pos) <= r2) return false;
+    }
+    return true;
   }
 
   /** Unaware: notice the player within `aggro` range with line of sight (checked a few times a second). */
@@ -1353,6 +1571,12 @@ export class EnemySystem {
     return out.setFromRotationMatrix(_wm);
   }
 
+  /** Sync the kinematic body to the enemy's position and full facing (hitboxes rotate with it). */
+  private placeBody(e: Enemy) {
+    this.orient(e, _bodyQuat);
+    this.physics.setTransform(e.body, e.pos, { x: _bodyQuat.x, y: _bodyQuat.y, z: _bodyQuat.z, w: _bodyQuat.w });
+  }
+
   /** Turn a wall spider's facing toward `dir`, staying in its wall plane (shortest way around `up`). */
   private turnWallToward(e: Enemy, dir: THREE.Vector3, dt: number) {
     const d = dir.clone().addScaledVector(e.up, -dir.dot(e.up));
@@ -1389,9 +1613,11 @@ export class EnemySystem {
   }
 
   /**
-   * Move a wall spider along its wall. `desired` is a world-space velocity wish (projected onto the wall tangent
-   * plane); after stepping, a short ray back into the wall re-seats the body at surface + radius, and if there is no
-   * wall behind the next spot (edge/corner) the spider stays put and picks a new goal.
+   * Move a wall spider along its current surface. `desired` is a world-space velocity wish (projected onto the
+   * surface tangent plane). A body-radius ray ahead catches walls/floors around corners before the spider sinks into
+   * them; a ray back into the surface seats it; when the surface ends at an edge it searches for the adjacent face
+   * (around convex corners / onto roofs/floors), and an aware spider with nothing to step onto walks off the wall and
+   * drops into normal ground movement so it can reach the player.
    */
   private wallCrawl(e: Enemy, desired: THREE.Vector3, dt: number) {
     const t = groundTune(e.kind);
@@ -1405,27 +1631,127 @@ export class EnemySystem {
     e.vel.add(dv).addScaledVector(up, -e.vel.dot(up));
     e.grounded = true;
     const step = e.vel.clone().multiplyScalar(dt);
-    if (step.lengthSq() < 1e-12) return;
-    // Something sticking out of the wall ahead (corner, prop): stop and choose another spot.
-    const block = this.physics.raycast(e.pos, step.clone(), NO_ENEMIES);
-    if (block && Math.abs(block.normal.x * up.x + block.normal.y * up.y + block.normal.z * up.z) < 0.75) {
-      e.vel.set(0, 0, 0);
-      e.goal = null;
-      e.wait = Math.max(e.wait, 0.4);
-      return;
+    const stepLen = step.length();
+    if (stepLen < 1e-6) return;
+    const dir = step.clone().divideScalar(stepLen);
+
+    // Body-radius probe ahead: catch floor/wall/adjacent-face corners at contact distance and crawl over onto them.
+    const ahead = this.physics.raycast(e.pos, dir.clone().multiplyScalar(rad + stepLen + 0.02), NO_ENEMIES);
+    if (ahead) {
+      const normal = new THREE.Vector3(ahead.normal.x, ahead.normal.y, ahead.normal.z).normalize();
+      if (normal.dot(up) < 0.75) {
+        const point = new THREE.Vector3(ahead.point.x, ahead.point.y, ahead.point.z);
+        this.transitionWallSurface(e, normal, point.addScaledVector(normal, rad));
+        return;
+      }
     }
+
     const next = e.pos.clone().add(step);
     const origin = next.clone().addScaledVector(up, 0.6);
     const hit = this.physics.raycast(origin, up.clone().multiplyScalar(-(rad + 1.8)), NO_ENEMIES);
-    const nd = hit ? hit.normal.x * up.x + hit.normal.y * up.y + hit.normal.z * up.z : 0;
-    if (hit && nd > 0.75) {
-      e.pos.copy(hit.point).addScaledVector(up, rad);
-    } else {
-      // No wall behind the next spot (edge/corner): stay put, try another spot soon.
-      e.vel.set(0, 0, 0);
-      e.goal = null;
-      e.wait = Math.max(e.wait, 0.4);
+    const normal = hit ? new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z).normalize() : null;
+    if (hit && normal && normal.dot(up) > 0.75) {
+      const point = new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z);
+      e.pos.copy(point).addScaledVector(normal, rad);
+      return;
     }
+    // No same-plane surface behind the next spot (edge/corner): try crawling around onto an adjacent face.
+    const edge = this.findEdgeSurface(e, next);
+    if (edge) {
+      this.transitionWallSurface(e, edge.normal, edge.point.clone().addScaledVector(edge.normal, rad));
+      return;
+    }
+    if (e.aware) {
+      // Walk off the edge: from here normal ground AI (gravity, ground following) takes over and drops to the player.
+      e.pos.copy(next);
+      this.leaveWall(e);
+      return;
+    }
+    // Unaware: stay put and pick another patrol spot soon.
+    e.vel.set(0, 0, 0);
+    e.goal = null;
+    e.wait = Math.max(e.wait, 0.4);
+  }
+
+  /** Rotate the spider's surface frame onto a new face and seat it there; floors/roofs switch to ground movement. */
+  private transitionWallSurface(e: Enemy, normal: THREE.Vector3, seat: THREE.Vector3) {
+    const oldUp = e.up.clone();
+    const n = normal.clone().normalize();
+    if (n.dot(oldUp) < 0.75) {
+      const q = new THREE.Quaternion().setFromUnitVectors(oldUp, n);
+      e.face.applyQuaternion(q);
+      e.vel.applyQuaternion(q);
+    }
+    e.up.copy(n);
+    e.face.addScaledVector(e.up, -e.face.dot(e.up));
+    if (e.face.lengthSq() < 1e-6) e.face.copy(this.wallTangents(e.up).t1);
+    e.face.normalize();
+    e.vel.addScaledVector(e.up, -e.vel.dot(e.up));
+    e.pos.copy(seat);
+    if (!e.aware) e.home.copy(e.pos);
+    // Floor / roof: continue as a normal ground spider with the same position and facing.
+    if (n.y > 0.7) {
+      e.wall = false;
+      if (Math.hypot(e.face.x, e.face.z) > 1e-4) e.yaw = Math.atan2(-e.face.x, -e.face.z);
+      e.up.set(0, 1, 0);
+      e.vel.y = 0;
+      e.grounded = true;
+    }
+  }
+
+  /** Leave a wall for good: keep position and facing horizontal, let ground AI and gravity do the rest. */
+  private leaveWall(e: Enemy) {
+    e.wall = false;
+    if (Math.hypot(e.face.x, e.face.z) > 1e-4) e.yaw = Math.atan2(-e.face.x, -e.face.z);
+    e.up.set(0, 1, 0);
+    e.vel.y = 0;
+    e.grounded = false;
+    if (!e.aware) e.home.copy(e.pos);
+  }
+
+  /**
+   * Probe around an edge (current spot, and just past the edge toward the surface interior) in the surface tangent
+   * and world directions for an adjacent face to crawl onto: a perpendicular wall around a convex building corner,
+   * or a roof/floor. Returns the closest seat.
+   */
+  private findEdgeSurface(e: Enemy, next: THREE.Vector3): { normal: THREE.Vector3; point: THREE.Vector3 } | null {
+    const up = e.up;
+    const rad = radiusOf(e.kind);
+    const dir = e.vel.lengthSq() > 1e-8 ? e.vel.clone().normalize() : e.face.clone();
+    dir.addScaledVector(up, -dir.dot(up));
+    if (dir.lengthSq() < 1e-8) dir.copy(e.face);
+    if (dir.lengthSq() < 1e-8) return null;
+    dir.normalize();
+    const side = new THREE.Vector3().crossVectors(up, dir);
+    if (side.lengthSq() < 1e-8) return null;
+    side.normalize();
+    const probe = next.clone().addScaledVector(up, -(rad + 0.05));
+    const dirs = [
+      dir, dir.clone().negate(),
+      side, side.clone().negate(),
+      up.clone(), up.clone().negate(),
+      WORLD_UP, WORLD_UP.clone().negate(),
+    ];
+    const len = rad * 3 + 0.6;
+    const maxSeat = rad * 2.4;
+    let best: { normal: THREE.Vector3; point: THREE.Vector3; dist2: number } | null = null;
+    for (const origin of [next, probe]) {
+      for (const d of dirs) {
+        const hit = this.physics.raycast(origin, d.clone().multiplyScalar(len), NO_ENEMIES);
+        if (!hit || hit.fraction <= 1e-4) continue;
+        const n = new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z);
+        if (n.lengthSq() < 1e-6) continue;
+        n.normalize();
+        if (n.dot(up) > 0.75) continue; // same surface
+        if (n.dot(d) > 0.05) continue; // back face / ray leaving the solid
+        const p = new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z);
+        const seat = p.clone().addScaledVector(n, rad);
+        const dist2 = seat.distanceToSquared(next);
+        if (dist2 > maxSeat * maxSeat) continue;
+        if (!best || dist2 < best.dist2) best = { normal: n, point: p, dist2 };
+      }
+    }
+    return best ? { normal: best.normal, point: best.point } : null;
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -1438,12 +1764,14 @@ export class EnemySystem {
     const playerCenter = new THREE.Vector3(this.player.position.x, this.player.position.y + 0.9, this.player.position.z);
     for (const e of [...this.enemies.values()]) {
       const before = e.pos.clone();
-      if (e.frozen) e.vel.set(0, 0, 0);
+      if (e.script) this.scriptedFlight(e, playerCenter, dt);
+      else if (e.frozen) e.vel.set(0, 0, 0);
       else if (flies(e.kind)) this.drone(e, playerCenter, dt);
       else this.crawler(e, playerCenter, dt);
       if (!this.enemies.has(e.id)) continue;
-      if (e.pos.y < -60) {
-        this.remove(e.id); // fell out of the world
+      const outY = Math.min(-60, e.home.y - 60);
+      if (e.pos.y < outY) {
+        this.remove(e.id); // fell out of the world (relative to where it spawned; zones can sit far below y=0)
         continue;
       }
       // Walked or flew through a portal: carried to the far side, turned with it
@@ -1456,15 +1784,11 @@ export class EnemySystem {
           e.face.applyQuaternion(crossing.link.turn).addScaledVector(e.up, -e.face.dot(e.up)).normalize();
         } else e.yaw += yawOf(crossing.link.turn);
       }
-      // Drones turn their wing box with them (the sphere doesn't care)
-      if (flies(e.kind)) {
-        const h = (e.yaw + DRONE_MODEL_YAW) / 2;
-        this.physics.setTransform(e.body, e.pos, { x: 0, y: Math.sin(h), z: 0, w: Math.cos(h) });
-      } else this.physics.setTransform(e.body, e.pos, { x: 0, y: 0, z: 0, w: 1 });
       if (!flies(e.kind) && !e.frozen && (e.wall ? e.vel.lengthSq() : e.vel.x * e.vel.x + e.vel.z * e.vel.z) > 0.09) {
         if (e.wall) this.turnWallToward(e, e.vel, dt);
         else this.turnToward(e, e.vel.x, e.vel.z, dt);
       }
+      this.placeBody(e);
       e.flash = Math.max(0, e.flash - dt);
       e.corrupt = Math.max(0, e.corrupt - dt);
     }
@@ -1515,7 +1839,7 @@ export class EnemySystem {
       e.fuse = t.fuse;
       e.vel.set(0, 0, 0);
       if (Math.hypot(to.x, to.z) > 1e-4) e.yaw = Math.atan2(-to.x, -to.z);
-      this.combat.sfx.play('empty', e.pos); // short beep
+      e.stopFuseSound = this.combat.sfx.playCrawlerWarning(e.pos);
       return;
     }
 
@@ -1551,9 +1875,9 @@ export class EnemySystem {
     if (e.charging < 0) {
       if (e.fireT > 0 || !seen || to.length() > gun.range) return;
       if (gun.turns && !this.hasTurn(e, target)) return;
-      e.charging = gun.charge;
+      e.charging = gun.track + gun.charge;
       e.aim = null;
-      this.combat.sfx.play('zap', e.pos);
+      this.combat.sfx.playMachineWarning(e.pos);
       return;
     }
     const before = e.charging;
@@ -1629,10 +1953,20 @@ export class EnemySystem {
     const pv = this.player.velocity;
     const lead = (target.distanceTo(from) / w.speed) * 0.5;
     const aim = target.clone().add(new THREE.Vector3(pv.x, 0, pv.z).multiplyScalar(lead)).sub(from).normalize();
+    // The player's Packet Burst projectile: molten energy cube, tumbling with its orbit rings and comet trail.
+    const mesh = this.combat.vfx.cube(w.size, w.color);
+    mesh.position.copy(from);
+    const trailBack = w.size * CUBE_TRAIL_BACK;
     const bolt: Bolt = {
       sound: 'packet',
-      origin: from.clone(), pos: from.clone(), vel: aim.multiplyScalar(w.speed), life: w.life,
-      mesh: this.combat.vfx.projectile(w.size, w.color),
+      origin: from.clone(), pos: from.clone(), vel: aim.clone().multiplyScalar(w.speed), life: w.life,
+      mesh,
+      axis: new THREE.Vector3(this.rng() - 0.5, this.rng() - 0.5, this.rng() - 0.5).normalize(),
+      spin: 0.7 + this.rng() * 1.1,
+      trailSlug: w.trail,
+      trailBack,
+      trail: this.startBoltTrail(w.trail, from.clone().addScaledVector(aim, -trailBack), 1),
+      impact: w.impact,
       damage, radius: w.size, color: w.color,
       splashDamage: w.splashDamage * (damage / w.damage), splashRadius: w.splashRadius,
       by: 'blasted by a Walker', weapon: w.id,
@@ -1695,17 +2029,33 @@ export class EnemySystem {
       next.x = e.pos.x;
       next.z = e.pos.z;
     }
-    e.roll += Math.hypot(next.x - e.pos.x, next.z - e.pos.z) / radiusOf(e.kind);
+    const distance = Math.hypot(next.x - e.pos.x, next.z - e.pos.z);
+    if (e.kind === 'walker' && e.grounded && distance > dt * .35) {
+      const walked = (e.stepDistance ?? 0) + distance;
+      e.stepDistance = walked % 1.05;
+      if (walked >= 1.05) {
+        this.combat.sfx.playWalkerStep(next.clone().setY(next.y - radiusOf(e.kind)));
+      }
+    } else if (e.kind === 'crawler' && e.grounded && distance > dt * .35) {
+      const walked = (e.stepDistance ?? 0) + distance;
+      e.stepDistance = walked % CRAWLER_STEP_DISTANCE;
+      if (walked >= CRAWLER_STEP_DISTANCE) {
+        this.combat.sfx.playCrawlerStep(next.clone().setY(next.y - radiusOf(e.kind)));
+      }
+    }
+    e.roll += distance / radiusOf(e.kind);
     e.pos.copy(next);
   }
 
   private explode(e: Enemy) {
-    this.crawlerBlast(e);
+    this.crawlerBlast(e, true);
     this.remove(e.id);
   }
 
   /** A suicide crawler's detonation: hurts and flings a nearby player, explosion, purple blood and floor splats. */
-  private crawlerBlast(e: Enemy) {
+  private crawlerBlast(e: Enemy, completedFuse = false) {
+    e.stopFuseSound?.();
+    e.stopFuseSound = undefined;
     const t = enemyTuning.crawler;
     const p = this.player.position;
     const d = playerCylinderDistance(e.pos, p, this.player.capsule);
@@ -1719,11 +2069,52 @@ export class EnemySystem {
       this.stats.damageToPlayer += dmg;
       this.combat.damagePlayer(dmg, false, 'blown up by a bit crawler', e.pos.clone());
     }
-    const center = e.pos.clone().setY(e.pos.y + bodyY(e));
+    const center = this.bodyCenter(e);
     this.combat.vfx.burst(e.pos, t.explodeRadius * 0.7, t.color, 0.3);
-    this.combat.sfx.play('explode', e.pos);
+    if (completedFuse) this.combat.sfx.playCrawlerBurst(center);
+    else this.combat.sfx.playCreatureDown(center);
     this.combat.blood.death(center, 1.0);
     this.stats.exploded++;
+  }
+
+  /** Scripted broken flier: fly its waypoints, then hover facing the player (still frozen: never shoots). */
+  private scriptedFlight(e: Enemy, target: THREE.Vector3, dt: number) {
+    const s = e.script!;
+    if (!s.done) {
+      let left = s.speed * dt;
+      while (left > 1e-6 && s.next < s.path.length) {
+        const goal = s.path[s.next];
+        const to = goal.clone().sub(e.pos);
+        const d = to.length();
+        if (d <= left + 1e-4) {
+          e.pos.copy(goal);
+          left -= d;
+          s.next++;
+        } else {
+          e.pos.addScaledVector(to, left / d);
+          e.vel.copy(to).setLength(s.speed);
+          left = 0;
+        }
+      }
+      if (s.next >= s.path.length) {
+        s.done = true;
+        s.base = e.pos.clone();
+        e.vel.set(0, 0, 0);
+      } else {
+        const goal = s.path[s.next];
+        this.turnToward(e, goal.x - e.pos.x, goal.z - e.pos.z, dt);
+      }
+    } else {
+      s.doneT += dt;
+      const base = s.base ?? e.pos;
+      e.pos.set(
+        base.x + Math.sin(this.time * 0.55 + e.phase) * 0.12,
+        base.y + Math.sin((this.time + e.phase) * 1.7) * s.bob,
+        base.z + Math.cos(this.time * 0.45 + e.phase) * 0.12,
+      );
+      e.vel.set(0, 0, 0);
+      this.turnToward(e, target.x - e.pos.x, target.z - e.pos.z, dt);
+    }
   }
 
   private drone(e: Enemy, target: THREE.Vector3, dt: number) {
@@ -1791,14 +2182,14 @@ export class EnemySystem {
     this.steer(e, desired, t.accel, dt);
     this.turnToward(e, target.x - e.pos.x, target.z - e.pos.z, dt);
 
-    // Shoot when it can see the player: glow for `charge` seconds, then a Buffer Overflow burst
-    e.fireT -= dt;
-    if (!firing && e.fireT <= 0) {
+    // Shoot when it can see the player: glow for `charge` seconds, then a Buffer Overflow burst.
+    // When blocked, stay ready (fireT 0) so it attacks as soon as it sees the player again.
+    e.fireT = Math.max(0, e.fireT - dt);
+    if (!firing && e.fireT <= 0 && seen && this.flyerCanAttack(e)) {
       e.fireT = this.between(cooldownOf(e.kind));
-      if (seen) {
-        e.charging = t.charge;
-        this.combat.sfx.play('zap', e.pos);
-      }
+      e.charging = t.charge;
+      if (e.kind === 'seahorse') this.combat.sfx.play('zap', e.pos);
+      else this.combat.sfx.playMachineWarning(e.pos);
     }
     if (e.charging >= 0) {
       e.charging -= dt;
@@ -1828,13 +2219,20 @@ export class EnemySystem {
     const lead = (target.distanceTo(e.pos) / speed) * 0.5; // half the travel time
     const aim = target.clone().add(new THREE.Vector3(pv.x, 0, pv.z).multiplyScalar(lead)).sub(e.pos).normalize();
     const size = w.size * t.plasmaSizeScale;
+    const pos = e.pos.clone().addScaledVector(aim, radiusOf(e.kind) + 0.1);
     const bolt: Bolt = {
       sound: 'buffer',
       origin: e.pos.clone(),
-      pos: e.pos.clone().addScaledVector(aim, radiusOf(e.kind) + 0.1),
+      pos,
       vel: aim.multiplyScalar(speed),
       life: w.life,
-      mesh: this.combat.vfx.projectile(size, w.color),
+      // The player's Buffer Overflow projectile: sizzling plasma orb, flight trail and lightning impact.
+      mesh: this.combat.vfx.packet(size, w.color),
+      trailSlug: w.trail,
+      trailScale: t.plasmaSizeScale,
+      trail: this.startBoltTrail(w.trail, pos, t.plasmaSizeScale),
+      impact: w.impact,
+      hitScale: w.hitScale,
       damage: w.damage * t.plasmaDamageScale,
       radius: size,
       color: w.color,
@@ -1846,6 +2244,36 @@ export class EnemySystem {
     this.combat.sfx.trackProjectile(bolt.mesh, 'buffer', bolt.pos);
     this.stats.boltsFired++;
     this.combat.sfx.playProjectile('buffer', 'Fire', e.pos);
+  }
+
+  private startBoltTrail(slug: string | undefined, at: THREE.Vector3, scale = 1) {
+    return slug && this.combat.particles ? this.combat.particles.spawn(slug, { position: at, autoRelease: false, scale }) : undefined;
+  }
+
+  private endBoltTrail(b: Bolt) {
+    if (!b.trail) return;
+    b.trail.stop();
+    b.trail.autoRelease = true;
+    b.trail = undefined;
+  }
+
+  /** Trail anchor: at the bolt center, or behind a cube rocket's rear face along its velocity. */
+  private boltTrailAnchor(b: Bolt): THREE.Vector3 {
+    const back = b.trailBack ?? 0;
+    if (!back) return b.pos.clone();
+    const len = b.vel.length();
+    return len > 1e-6 ? b.pos.clone().addScaledVector(b.vel, -back / len) : b.pos.clone();
+  }
+
+  /** Spawn a bolt's impact particles where it hit (player direct hit, or the world along its normal). */
+  private boltImpact(b: Bolt, at: THREE.Vector3, normal?: THREE.Vector3, direct = false) {
+    if (!b.impact || !this.combat.particles) return;
+    const q = new THREE.Quaternion().setFromUnitVectors(WORLD_UP, normal?.clone().normalize() ?? WORLD_UP);
+    this.combat.particles.spawn(b.impact, {
+      position: at,
+      rotation: q,
+      scale: Math.max(1, b.splashRadius / 3.75) * (direct ? (b.hitScale ?? 1) : 1),
+    });
   }
 
   /**
@@ -2024,7 +2452,9 @@ export class EnemySystem {
         this.stats.damageToPlayer += b.damage;
         if (b.sound) this.combat.sfx.playProjectile(b.sound, 'Impact', onBolt);
         this.combat.damagePlayer(b.damage, false, b.by ?? 'shot down by a glitch drone', b.origin, b.weapon);
-        this.combat.vfx.burst(onBolt, 0.5, b.color, 0.15);
+        if (b.splashRadius >= 2) this.combat.vfx.blast(onBolt, b.splashRadius, b.color, WORLD_UP);
+        else this.combat.vfx.burst(onBolt, 0.5, b.color, 0.15);
+        this.boltImpact(b, onBolt, undefined, true);
         this.removeBolt(i);
         continue;
       }
@@ -2032,26 +2462,42 @@ export class EnemySystem {
       const hit = this.physics.raycast(b.pos, crossing ? step.clone().multiplyScalar(crossing.t) : step, NO_ENEMIES);
       if (hit || b.life <= 0) {
         if (hit) {
-          const at = new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z).addScaledVector(new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z), 0.05);
+          const normal = new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z);
+          const at = new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z).addScaledVector(normal, 0.05);
           if (b.sound) this.combat.sfx.playProjectile(b.sound, 'Impact', at);
-          if (b.splashRadius > 0) this.boltSplash(b, at, a, c);
+          if (b.splashRadius > 0) this.boltSplash(b, at, a, c, normal);
           else this.combat.vfx.burst(at, 0.4, b.color, 0.12);
+          this.boltImpact(b, at, normal);
         }
         this.removeBolt(i);
         continue;
       }
       b.pos.add(step);
       if (crossing) {
+        const crossPoint = b.pos.clone().sub(step).addScaledVector(step, crossing.t);
+        if (b.trail) {
+          const back = b.trailBack ?? 0;
+          const len = step.length();
+          b.trail.setTransform(len > 1e-6 ? crossPoint.addScaledVector(step, -back / len) : crossPoint);
+        }
         b.pos.applyMatrix4(crossing.link.xf);
         b.vel.applyQuaternion(crossing.link.turn);
+        // A new trail on the far side (one trail would draw a streak across the portal).
+        if (b.trailSlug) {
+          this.endBoltTrail(b);
+          b.trail = this.startBoltTrail(b.trailSlug, this.boltTrailAnchor(b), b.trailScale ?? 1);
+        }
       }
       b.mesh.position.copy(b.pos);
+      if (b.axis && b.spin !== undefined) Vfx.tumbleCube(b.mesh, b.axis, b.spin, dt);
+      b.trail?.setTransform(this.boltTrailAnchor(b));
     }
   }
 
   /** Plasma splash on the player (linear falloff from the capsule surface, Q3-style knockback). */
-  private boltSplash(b: Bolt, at: THREE.Vector3, c1: THREE.Vector3, c2: THREE.Vector3) {
-    this.combat.vfx.burst(at, b.splashRadius * 0.7, b.color, 0.2);
+  private boltSplash(b: Bolt, at: THREE.Vector3, c1: THREE.Vector3, c2: THREE.Vector3, normal: THREE.Vector3) {
+    if (b.splashRadius >= 2) this.combat.vfx.blast(at, b.splashRadius, b.color, normal);
+    else this.combat.vfx.burst(at, b.splashRadius * 0.7, b.color, 0.2);
     const onPlayer = new THREE.Line3(c1, c2).closestPointToPoint(at, true, new THREE.Vector3());
     const d = playerCylinderDistance(at, this.player.position, this.player.capsule);
     if (d >= b.splashRadius) return;
@@ -2067,6 +2513,7 @@ export class EnemySystem {
 
   private removeBolt(i: number) {
     if (!this.bolts[i]) return;
+    this.endBoltTrail(this.bolts[i]);
     this.combat.sfx.forgetProjectile(this.bolts[i].mesh);
     this.combat.vfx.remove(this.bolts[i].mesh);
     this.bolts.splice(i, 1);
@@ -2075,16 +2522,39 @@ export class EnemySystem {
   // ---------------------------------------------------------------------------------------------
   // Combat targets
 
-  /** Distance from a world point to the drone's wing box (splash damage reaches the wings too). */
-  private wingDistance(e: Enemy, p: THREE.Vector3) {
-    const a = -(e.yaw + DRONE_MODEL_YAW);
-    const dx = p.x - e.pos.x,
-      dz = p.z - e.pos.z;
-    // Rotate by -yaw (three's Y rotation) into the drone's frame
-    const lx = dx * Math.cos(a) + dz * Math.sin(a);
-    const lz = -dx * Math.sin(a) + dz * Math.cos(a);
-    const h = DRONE_WING_HALF;
-    return Math.hypot(Math.max(Math.abs(lx) - h.x, 0), Math.max(Math.abs(p.y - e.pos.y - droneWingY(e.kind)) - h.y, 0), Math.max(Math.abs(lz) - h.z, 0));
+  /** World-space center of one hitbox shape. */
+  private shapeCenter(e: Enemy, shape: HitShape, out = new THREE.Vector3()) {
+    this.orient(e, _hitQuat);
+    return out.set(shape.p[0], shape.p[1], shape.p[2]).applyQuaternion(_hitQuat).add(e.pos);
+  }
+
+  /** World-space center of the enemy's body sphere (first hitbox shape). */
+  private bodyCenter(e: Enemy, out = new THREE.Vector3()) {
+    return this.shapeCenter(e, e.hitShapes[0], out);
+  }
+
+  /** Distance from a world point to the enemy's nearest hitbox surface (0 inside; splash reaches every shape). */
+  private hitDistance(e: Enemy, p: THREE.Vector3) {
+    this.orient(e, _hitQuat);
+    _invHitQuat.copy(_hitQuat).invert();
+    _hitLocal.copy(p).sub(e.pos).applyQuaternion(_invHitQuat);
+    let best = Infinity;
+    for (const shape of e.hitShapes) {
+      let d: number;
+      if (shape.type === 'sphere') {
+        d = Math.hypot(_hitLocal.x - shape.p[0], _hitLocal.y - shape.p[1], _hitLocal.z - shape.p[2]) - shape.r;
+      } else {
+        _boxInvQuat.set(shape.q[0], shape.q[1], shape.q[2], shape.q[3]).invert();
+        _hitBoxLocal.set(_hitLocal.x - shape.p[0], _hitLocal.y - shape.p[1], _hitLocal.z - shape.p[2]).applyQuaternion(_boxInvQuat);
+        d = Math.hypot(
+          Math.max(Math.abs(_hitBoxLocal.x) - shape.half[0], 0),
+          Math.max(Math.abs(_hitBoxLocal.y) - shape.half[1], 0),
+          Math.max(Math.abs(_hitBoxLocal.z) - shape.half[2], 0),
+        );
+      }
+      if (d < best) best = d;
+    }
+    return Math.max(0, best);
   }
 
   private provider(): TargetProvider {
@@ -2092,15 +2562,14 @@ export class EnemySystem {
       targets: () => {
         const out: CombatTarget[] = [];
         for (const e of this.enemies.values()) {
-          const r = radiusOf(e.kind);
           out.push({
             id: e.id,
-            center: () => e.pos.clone().setY(e.pos.y + bodyY(e)),
-            distance: (p) => {
-              const body = Math.max(0, Math.hypot(p.x - e.pos.x, p.y - e.pos.y - bodyY(e), p.z - e.pos.z) - r);
-              return e.wing !== undefined ? Math.min(body, this.wingDistance(e, p)) : body;
+            center: () => this.bodyCenter(e),
+            distance: (p) => this.hitDistance(e, p),
+            labelPos: () => {
+              const body = e.hitShapes[0] as HitSphere;
+              return this.shapeCenter(e, body).add(new THREE.Vector3(0, body.r + 0.5, 0));
             },
-            labelPos: () => e.pos.clone().add(new THREE.Vector3(0, bodyY(e) + r + 0.5, 0)),
           });
         }
         return out;
@@ -2119,7 +2588,7 @@ export class EnemySystem {
           e.flash = 0.08;
           // Purple ichor hit splash on the sea creatures
           if (dealt > 0 && (e.kind === 'crawler' || e.kind === 'seahorse')) {
-            this.combat.blood.splash(e.pos.clone().setY(e.pos.y + bodyY(e)), e.kind === 'seahorse' ? 1.0 : 0.85);
+            this.combat.blood.splash(this.bodyCenter(e), e.kind === 'seahorse' ? 1.0 : 0.85);
           }
         }
         if (e.hp > 0) {
@@ -2191,6 +2660,13 @@ export class EnemySystem {
     rig.mixer.update(dt);
   }
 
+  /** Flickering amber eye for a broken flier (mostly dim, with occasional bright crackle bursts). */
+  private brokenEyeColor(e: Enemy) {
+    const crackle = Math.sin(this.time * 27 + e.phase * 3) * Math.sin(this.time * 11.3 + e.phase * 1.7);
+    const k = crackle > 0.5 ? 0.95 + 0.6 * Math.max(0, crackle) : 0.18 + 0.15 * Math.max(0, crackle);
+    return this.brokenTint.setHex(SENTINEL_EYE_COLORS.patrol).multiplyScalar(k);
+  }
+
   render(dt: number) {
     this.updateSkinColors();
     const counts = Object.fromEntries(ALL_KINDS.map((k) => [k, 0])) as Record<EnemyKind, number>;
@@ -2201,12 +2677,13 @@ export class EnemySystem {
       const gun = gunOf(e.kind);
       if (gun?.eye && e.charging >= 0) {
         const eye = this.muzzleOf(e, chest);
-        if (e.aim) this.telegraph.charge(eye, 1 - e.charging / gun.lock, e.phase);
-        else {
-          const to = chest.clone().sub(eye);
-          const hit = this.physics.raycast(eye, to, NO_ENEMIES);
-          this.telegraph.laser(eye, hit ? new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z) : chest);
-        }
+        // Laser tracks the player for `track` s, then the charge orbs gather over `charge` s while the laser keeps
+        // tracking until `lock` s before the shot; it holds the locked point until the beam replaces it.
+        if (e.charging <= gun.charge) this.telegraph.charge(eye, THREE.MathUtils.clamp(1 - e.charging / gun.charge, 0, 1), e.phase);
+        const aimAt = e.aim ?? chest;
+        const to = aimAt.clone().sub(eye);
+        const hit = this.physics.raycast(eye, to, NO_ENEMIES);
+        this.telegraph.laser(eye, hit ? new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z) : aimAt);
       }
       const fl = flies(e.kind);
       const base = tuningOf(e.kind);
@@ -2219,8 +2696,9 @@ export class EnemySystem {
         scale = 1 + k * 0.6;
         blink = Math.floor(this.time * 20) % 2 === 0;
         firing = true;
-      } else if (e.charging >= 0 && !(gunOf(e.kind)?.lock && !e.aim)) {
-        scale = 1 + (1 - e.charging / (gunOf(e.kind)?.charge ?? enemyTuning.drone.charge)) * (fl ? 0.35 : 0.12);
+      } else if (e.charging >= 0 && (!gun || e.charging <= gun.charge)) {
+        // Charge-up phase (for the spider, after its tracking laser phase): swell and strobe while charging.
+        scale = 1 + (1 - e.charging / (gun?.charge ?? enemyTuning.drone.charge)) * (fl ? 0.35 : 0.12);
         blink = Math.floor(this.time * 14) % 2 === 0;
         firing = true;
       }
@@ -2231,7 +2709,7 @@ export class EnemySystem {
       const rig = this.rigs.get(e.id);
       if (rig) {
         this.poseRig(e, rig, dt, firing, scale);
-        const eyeTint = supportsEnemySkin(e.kind) ? SENTINEL_EYE_TINTS[sentinelEyeState(e)] : undefined;
+        const eyeTint = e.broken ? this.brokenEyeColor(e) : supportsEnemySkin(e.kind) ? SENTINEL_EYE_TINTS[sentinelEyeState(e)] : undefined;
         for (const m of rig.meshes) {
           m.userData.flash = hot ? 0.6 : 0;
           m.userData.corrupt = corrupt;
@@ -2263,7 +2741,7 @@ export class EnemySystem {
         m.setColorAt(i, this.tint);
         const eyeAttr = this.eyeAttrs.get(e.kind);
         if (eyeAttr) {
-          const eye = SENTINEL_EYE_TINTS[sentinelEyeState(e)];
+          const eye = e.broken ? this.brokenEyeColor(e) : SENTINEL_EYE_TINTS[sentinelEyeState(e)];
           eyeAttr.setXYZ(i, eye.r, eye.g, eye.b);
         }
       } else if (this.modelReady.has(e.kind)) {
@@ -2347,7 +2825,7 @@ export class EnemySystem {
           live.anchor.copy(live.pos);
           live.yaw = (def.rotation[1] * Math.PI) / 180;
           if (live.wall) this.initWallFace(live, live.yaw);
-          this.physics.setTransform(live.body, live.pos, { x: 0, y: Math.sin((live.yaw + DRONE_MODEL_YAW) / 2), z: 0, w: Math.cos((live.yaw + DRONE_MODEL_YAW) / 2) });
+          this.placeBody(live);
         }
         continue;
       } else if (st.id) {
@@ -2411,23 +2889,22 @@ export class EnemySystem {
       if (!g) {
         const a = hitboxAssets();
         g = new THREE.Group();
-        const sphere = new THREE.LineSegments(a.sphere, a.material);
-        sphere.scale.setScalar(radiusOf(e.kind));
-        sphere.position.y = bodyY(e);
-        g.add(sphere);
-        if (e.wing !== undefined) {
-          const wing = new THREE.LineSegments(a.box, a.material);
-          wing.scale.set(DRONE_WING_HALF.x * 2, DRONE_WING_HALF.y * 2, DRONE_WING_HALF.z * 2);
-          wing.position.y = droneWingY(e.kind);
-          g.add(wing);
+        for (const shape of e.hitShapes) {
+          const line = new THREE.LineSegments(shape.type === 'sphere' ? a.sphere : a.box, a.material);
+          line.position.set(shape.p[0], shape.p[1], shape.p[2]);
+          if (shape.type === 'sphere') line.scale.setScalar(shape.r);
+          else {
+            line.scale.set(shape.half[0] * 2, shape.half[1] * 2, shape.half[2] * 2);
+            line.quaternion.set(shape.q[0], shape.q[1], shape.q[2], shape.q[3]);
+          }
+          g.add(line);
         }
         g.traverse((o) => ((o.frustumCulled = false), (o.renderOrder = 999)));
         this.scene.add(g);
         this.hitboxViews.set(e.id, g);
       }
       g.position.copy(e.pos);
-      if (e.wall) g.quaternion.copy(this.orient(e));
-      else g.rotation.set(0, flies(e.kind) ? e.yaw + DRONE_MODEL_YAW : 0, 0);
+      g.quaternion.copy(this.orient(e, _hitQuat));
     }
   }
 
@@ -2436,7 +2913,7 @@ export class EnemySystem {
     const byKind = Object.fromEntries(ALL_KINDS.map((k) => [k, 0])) as Record<EnemyKind, number>;
     let aware = 0;
     for (const e of this.enemies.values()) byKind[e.kind]++, (aware += +e.aware);
-    const list = [...this.enemies.values()].map((e) => ({ id: e.id, hp: e.hp, armor: e.armor, pos: e.pos.toArray().map((n) => +n.toFixed(2)), aware: e.aware, eye: supportsEnemySkin(e.kind) ? sentinelEyeState(e) : undefined, heat: +e.heat.toFixed(2), speed: +e.vel.length().toFixed(2) }));
+    const list = [...this.enemies.values()].map((e) => ({ id: e.id, hp: e.hp, armor: e.armor, pos: e.pos.toArray().map((n) => +n.toFixed(2)), aware: e.aware, eye: supportsEnemySkin(e.kind) ? sentinelEyeState(e) : undefined, heat: +e.heat.toFixed(2), speed: +e.vel.length().toFixed(2), broken: e.broken || undefined, script: e.script ? (e.script.done ? 'done' : 'flying') : undefined }));
     const spawners = Object.fromEntries([...this.spawners].map(([k, s]) => [k, { active: s.active, alive: s.alive.size, cleared: s.cleared, managed: !!s.managed }]));
     return { alive: byKind, aware, bolts: this.bolts.length, stats: { ...this.stats }, enemies: list, spawners };
   }

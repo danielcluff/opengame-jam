@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forced Uplink · Sunspill composition sketches</title>
+<style>
+:root{color-scheme:dark;--bg:#111521;--panel:#1a2233;--text:#f0f4fd;--muted:#b3bdce;--edge:#465472;--accent:#83e4dc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}
+main{width:min(100% - 36px,900px);margin:auto;padding:32px 0}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+img{width:clamp(85px,20vw,155px)}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,6vw,43px);letter-spacing:-.05em;line-height:1.15}h2{font-size:20px;line-height:1.25}
+p{color:var(--muted);margin-top:6px}
+section{background:var(--panel);border:1px solid var(--edge);padding:16px;border-radius:10px;margin-bottom:14px}
+fieldset{border:0;padding:0;margin:14px 0;min-width:0}
+legend{font-weight:650;margin-bottom:6px}
+.options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.options.harmony{grid-template-columns:repeat(2,minmax(0,1fr))}
+.options label{display:block;position:relative}
+.options input{position:absolute;opacity:0;pointer-events:none}
+.options span,button{padding:9px;border:1px solid var(--edge);border-radius:6px;text-align:center;color:var(--text);background:var(--bg);display:block;cursor:pointer}
+.options input:checked+span,button.primary{background:var(--accent);border-color:var(--accent);color:#10232b;font-weight:660}
+.options input:focus-visible+span,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.toolbar{display:flex;align-items:center;gap:13px}
+button{font:inherit;min-width:115px}button:disabled{opacity:.6}
+#status{margin:0;font-size:14px}
+audio{width:100%;margin-top:12px}
+footer{font-size:14px}a{color:var(--accent);text-underline-offset:4px}
+@media(max-width:580px){.options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>Sunspill composition sketches</h1><p>Afterglow with three new grooves and three new melodies.</p></div>
+  <img src="../../packages/game/src/menu/forced-uplink.svg" alt="Forced Uplink">
+</header>
+<section aria-labelledby="layer-title">
+  <h2 id="layer-title">Combine the ideas</h2>
+  <p>Change any layer as it plays. Choose Off on the other layers to hear one on its own.</p>
+  <fieldset><legend>Harmony and tone</legend><div class="options harmony">
+    <label><input type="radio" name="opening" value="afterglow" checked><span>Afterglow</span></label>
+    <label><input type="radio" name="opening" value=""><span>Off</span></label>
+  </div></fieldset>
+  <fieldset><legend>Beat and bass</legend><div class="options">
+    <label><input type="radio" name="beat" value="soft-drive"><span>Soft drive</span></label>
+    <label><input type="radio" name="beat" value="slow-lane" checked><span>Slow lane</span></label>
+    <label><input type="radio" name="beat" value="undercurrent"><span>Undercurrent</span></label>
+    <label><input type="radio" name="beat" value=""><span>Off</span></label>
+  </div></fieldset>
+  <fieldset><legend>Melody</legend><div class="options">
+    <label><input type="radio" name="melody" value="last-light"><span>Last light</span></label>
+    <label><input type="radio" name="melody" value="blue-distance" checked><span>Blue distance</span></label>
+    <label><input type="radio" name="melody" value="fading-coordinates"><span>Fading coordinates</span></label>
+    <label><input type="radio" name="melody" value=""><span>Off</span></label>
+  </div></fieldset>
+  <div class="toolbar"><button type="button" class="primary" id="toggle">Play mix</button><p id="status" role="status">108 BPM · F-sharp minor</p></div>
+</section>
+<section aria-labelledby="arrangement-title">
+  <h2 id="arrangement-title">Extended Sunspill draft</h2>
+  <p>The opening leads into a quieter bridge at 0:36. The main melody returns at 0:53, and the texture starts thinning at 1:11.</p>
+  <audio controls preload="metadata" id="arrangement" src="../../art/audio/music/sunspill-kit-v2/sunspill-extended.mp3" aria-label="Play the extended Sunspill draft"></audio>
+  <p><a href="../../art/audio/music/sunspill-kit-v2/arrangement.mp3">Earlier 36-second draft</a></p>
+</section>
+<footer><a href="music-auditions.html">Earlier ElevenLabs sketches</a> · <a href="../../art/audio/music/sunspill-kit-v2/compose.py">Editable score and rendering source</a></footer>
+</main>
+<script src="../../art/audio/music/sunspill-kit-v2/layers.js"></script>
+<script>
+const button = document.querySelector('#toggle');
+const status = document.querySelector('#status');
+const arrangement = document.querySelector('#arrangement');
+const period = 16 * 60 / 108;
+let context;
+let buffers;
+let sources = new Map();
+let generation = 0;
+let playing = false;
+
+function setMix(time) {
+  const keys = new Set([...document.querySelectorAll('input:checked')].map(input => input.value));
+  for (const [key, voice] of sources) {
+    voice.gain.gain.setTargetAtTime(keys.has(key) ? 1.52 : 0, time, 0.025);
+  }
+}
+
+function stop() {
+  generation++;
+  for (const voice of sources.values()) {
+    voice.gain.gain.setTargetAtTime(0,context.currentTime,0.010);
+    voice.source.stop(context.currentTime+0.06);
+  }
+  sources.clear();
+  playing=false;
+  button.disabled=false;
+  button.textContent='Play mix';
+}
+
+async function start() {
+  arrangement.pause();
+  button.disabled=true;
+  const request=++generation;
+  status.textContent='Loading layers…';
+  try {
+    context ??= new AudioContext({sampleRate:44100});
+    await context.resume();
+    buffers ??= await Promise.all(Object.entries(window.sunspillLayers).map(async ([key,data]) => {
+      const bytes=Uint8Array.from(atob(data), character=>character.charCodeAt(0));
+      return [key,await context.decodeAudioData(bytes.buffer)];
+    }));
+    if (request !== generation) return;
+    const time=context.currentTime+0.040;
+    for (const [key,buffer] of buffers) {
+      const source=context.createBufferSource();
+      const gain=context.createGain();
+      source.buffer=buffer;
+      source.loop=true;
+      source.loopEnd=Math.min(period,buffer.duration);
+      gain.gain.value=0;
+      source.connect(gain).connect(context.destination);
+      source.onended=()=>{source.disconnect();gain.disconnect();};
+      source.start(time);
+      sources.set(key,{source,gain});
+    }
+    setMix(time);
+    playing=true;
+    status.textContent='Playing · 108 BPM';
+    button.textContent='Stop mix';
+    button.disabled=false;
+  } catch (error) {
+    if (request === generation) {
+      stop();
+      status.textContent='Layers could not load. The arrangement is available below.';
+    }
+  }
+}
+
+button.onclick=()=>{
+  if (playing) {
+    stop();
+    status.textContent='108 BPM · F-sharp minor';
+  } else {
+    void start();
+  }
+};
+document.querySelectorAll('input').forEach(input=>input.addEventListener('change',()=>{
+  if (playing) setMix(context.currentTime);
+}));
+arrangement.onplay=()=>{
+  stop();
+  status.textContent='Playing the extended arrangement';
+};
+arrangement.onended=()=>{status.textContent='108 BPM · F-sharp minor';};
+</script>
+</body>
+</html>

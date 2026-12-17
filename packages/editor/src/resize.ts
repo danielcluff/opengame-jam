@@ -30,13 +30,38 @@ const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 export function sizeSpec(def: Entity): SizeSpec | null {
   switch (def.type) {
+    case 'flagTrigger': {
+      const [w, h, l] = def.size;
+      if (def.shape === 'cylinder') {
+        // Diameter (X; both sides stay symmetric) and height. The box is the full circle's bounding box.
+        const r = w / 2;
+        return {
+          min: v(-r, -h / 2, -r),
+          max: v(r, h / 2, r),
+          axes: [0, 1],
+          minSize: 0.25,
+          fields: (a, b) => {
+            const d = r3(b.x - a.x);
+            return { size: [d, r3(b.y - a.y), d] };
+          },
+          origin: center,
+        };
+      }
+      return {
+        min: v(-w / 2, -h / 2, -l / 2),
+        max: v(w / 2, h / 2, l / 2),
+        axes: [0, 1, 2],
+        minSize: 0.25,
+        fields: (a, b) => ({ size: [r3(b.x - a.x), r3(b.y - a.y), r3(b.z - a.z)] }),
+        origin: center,
+      };
+    }
     case 'box':
     case 'dynamicBox':
     case 'accelZone':
     case 'patrolVolume':
     case 'fogVolume':
     case 'checkpoint':
-    case 'flagTrigger':
     case 'dialogueTrigger': {
       const [w, h, l] = def.size;
       return {

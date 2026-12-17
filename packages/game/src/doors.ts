@@ -1,7 +1,8 @@
 // Sliding doors and wall switches. Doors (`door` entities) open and close over `duration`; the engine slides the
 // panels and their colliders (World.setDoor). Opening eases out (quick, then settles open); closing eases in (slow
 // start, then slams shut): one curve, position = 1 - (1 - t)^p over the linear timer t, read in either direction, so
-// a door that turns around mid-way doesn't jump. A fully open door closes itself after `stayOpen` seconds. Switches (`switch` entities) toggle their `target` door when the
+// a door that turns around mid-way doesn't jump. A fully open door closes itself after `stayOpen` seconds (0 = stays
+// open; scripted sequences can also open a door with open()). Switches (`switch` entities) toggle their `target` door when the
 // player presses E within reach, facing the switch's front. A closing door reopens if the player is in the doorway.
 // The prompt ("E  Open door") shows while a switch is in reach.
 
@@ -31,6 +32,8 @@ interface DoorState {
   target: number;
   /** Seconds the door has been fully open. */
   openFor: number;
+  opening: boolean;
+  stopOpeningSound?: () => void;
 }
 
 const tmp = new THREE.Vector3();
@@ -44,6 +47,7 @@ export class DoorSystem {
   private prompt?: { el: HTMLDivElement; label: HTMLSpanElement; text: string };
   /** Switches can also target a `mover` (toggles it on/off). */
   movers?: MoverSystem;
+  onOpening?: (at: THREE.Vector3) => (() => void) | undefined;
   onClosed?: (at: THREE.Vector3) => void;
 
   constructor(private world: World) {}
@@ -74,20 +78,39 @@ export class DoorSystem {
     return (this.doors.get(key)?.target ?? 0) > 0.5;
   }
 
+  /** Slide a door open without toggling it (scripted events). It stays open if its `stayOpen` is 0. */
+  open(key: string): boolean {
+    const entry = this.world.get(key);
+    if (entry?.def.type !== 'door') return false;
+    this.state(key, entry.def).target = 1;
+    return true;
+  }
+
   /** Fixed tick: animate doors, find the switch in reach. `yaw` = where the player looks. */
   tick(player: Player, dt: number, yaw: number) {
     for (const { key, def, object } of this.world.entities()) {
       if (def.type !== 'door') continue;
       const s = this.state(key, def);
+      // Flag-gated doors open by themselves once their flag is set, and stay open.
+      const flagOpen = !!(def.openFlag && this.flags?.has(def.openFlag));
+      if (flagOpen) s.target = 1;
       // Like a lift door: closing onto the player opens it again
       if (s.target < s.t && inDoorway(player, def)) s.target = 1;
       const step = dt / def.duration;
       const wasOpen = s.t > 0;
-      s.t = s.target > s.t ? Math.min(s.target, s.t + step) : Math.max(s.target, s.t - step);
+      const opening = s.target > s.t;
+      if (opening && !s.opening) s.stopOpeningSound = this.onOpening?.(new THREE.Vector3(...def.position));
+      else if (!opening && s.opening) {
+        s.stopOpeningSound?.();
+        s.stopOpeningSound = undefined;
+      }
+      s.t = opening ? Math.min(s.target, s.t + step) : Math.max(s.target, s.t - step);
+      s.opening = opening && s.t < 1;
+      if (!s.opening) s.stopOpeningSound = undefined;
       // Timer: shut after stayOpen seconds fully open (it reopens if the player is in the way, and the timer restarts)
       if (s.t === 1 && s.target === 1) {
         s.openFor += dt;
-        if (def.stayOpen > 0 && s.openFor >= def.stayOpen) s.target = 0;
+        if (!flagOpen && def.stayOpen > 0 && s.openFor >= def.stayOpen) s.target = 0;
       } else s.openFor = 0;
       const p = ease(s.t);
       if (object.userData.doorT !== p) this.world.setDoor(key, p);
@@ -190,13 +213,14 @@ export class DoorSystem {
 
   /** Back to every door's authored state (respawn / reset). */
   reset() {
+    for (const door of this.doors.values()) door.stopOpeningSound?.();
     this.doors.clear();
   }
 
   private state(key: string, def: DoorDef) {
     let s = this.doors.get(key);
     if (!s) {
-      s = { t: def.open ? 1 : 0, target: def.open ? 1 : 0, openFor: 0 };
+      s = { t: def.open ? 1 : 0, target: def.open ? 1 : 0, openFor: 0, opening: false };
       this.doors.set(key, s);
     }
     return s;

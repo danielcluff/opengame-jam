@@ -25,7 +25,11 @@ import {
   buildWeaponMountVisual,
   setGlow,
   setTint,
+  sharedBeamShellSurface,
   sharedGlassSurface,
+  sharedStreamSurface,
+  sharedHoloCubeSurface,
+  sharedPanelCubeSurface,
   sharedGlowSurface,
   sharedFractureCore,
   hazeSurface,
@@ -144,6 +148,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
     for (const skate of [false, true]) add(setTint(new THREE.Mesh(curve.render, sharedGlassSurface({ skate, texture })), 0xffffff));
   }
   add(setGlow(new THREE.Mesh(curve.rails, sharedGlowSurface()), 0xffffff, 2));
+  for (const skate of [false, true]) add(setTint(new THREE.Mesh(curve.render, sharedStreamSurface({ skate })), 0xffffff));
   add(new THREE.Mesh(box, sharedFractureCore())); // cut faces of fractured pieces (enemy deaths, the GC bowl)
   // Ramp boost strips (additive, own vertex layout: position + boostEdge)
   const fogDef = parseEntity({ id: 'wf', type: 'fogVolume', position: [0, 0, 0] });
@@ -170,6 +175,9 @@ export function buildWarmup(s: WarmupSystems): () => void {
   add(new THREE.Mesh(box, sharedNeonSurface({ plain: true })));
   add(new THREE.Mesh(flowBox, sharedNeonSurface({ skate: true, plain: true })));
   add(setGlow(new THREE.Mesh(cyl, sharedGlowSurface()), 0xffffff, 2));
+  add(setGlow(new THREE.Mesh(cyl, sharedBeamShellSurface()), 0xffffff, 2));
+  add(setTint(new THREE.Mesh(box, sharedPanelCubeSurface()), 0x8c00ff));
+  add(setGlow(new THREE.Mesh(box, sharedHoloCubeSurface()), 0x8c00ff, 1.4));
   add(setGlow(new THREE.Mesh(box, sharedGlowSurface()), 0xffffff, 2));
   add(new THREE.Mesh(box, hazeSurface())); // terrain lake: the closed ravine below it
   add(setSun(new THREE.Mesh(box, sunMaterial()), { top: 0xffffff, bottom: 0xffffff, glow: 1, stripes: 4 })); // zone `sun` discs

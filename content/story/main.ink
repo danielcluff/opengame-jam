@@ -67,6 +67,25 @@ Companion: You can jump quickly after landing to preserve your momentum.
 Companion: That's what they call bunny hopping.
 -> DONE
 
+// ---- Armory chamber (after bhop): your weapon, the locked door, and the drone training room ----
+=== hint_armory ===
+Companion: There's your gun, right under the light. Grab it and the door on the far side should unlock.
+-> DONE
+
+=== hint_drones ===
+Companion: Glitch Drones. The two in the back aggro the second you walk in — stay moving and take them out.
+-> DONE
+
+// Armory scripted beat: the malfunctioning drone flies through the door after the weapon pickup.
+=== armory_broken_drone ===
+Companion: Looks like this one's broken, we should still take him out.
+-> DONE
+
+// Hub bottom ramp platform: companion line on arriving from the armory portal.
+=== hub_bottom_arrival ===
+Companion: This is the final one. The hub is up ahead, right through that hole in the ceiling.
+-> DONE
+
 // ---- Hub: first conversation (dialogueTrigger at the hub spawn) ----
 === hub_intro ===
 ~ met_companion = true

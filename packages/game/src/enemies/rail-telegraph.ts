@@ -1,5 +1,6 @@
-// The spider's rail telegraph: a laser from its eye while it takes aim, then glowing orbs pulled into the eye while
-// the shot charges. Two instanced meshes for all spiders, refilled every frame.
+// The spider's rail telegraph: a laser from its eye tracks the player, then glowing orbs are pulled into the eye
+// to charge the shot (the laser keeps tracking halfway through the charge-up, then holds the locked point), and the
+// rail beam replaces the laser. Two instanced meshes for all spiders, refilled every frame.
 
 import * as THREE from 'three/webgpu';
 import { abs, dot, normalView, positionViewDirection, pow, uniform, vec3 } from 'three/tsl';

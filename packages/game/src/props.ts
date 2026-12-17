@@ -12,7 +12,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
-import { PROP_CATEGORY, PROP_SURFACE, setTint, sharedEdgeMaterial, sharedNeonSurface, type World } from '@game/engine';
+import { PROP_CATEGORY, PROP_SURFACE, setGlow, setTint, sharedEdgeMaterial, sharedHoloCubeSurface, sharedNeonSurface, sharedPanelCubeSurface, type World } from '@game/engine';
 import type { CombatTarget, Combat, TargetProvider } from './combat/combat';
 import type { Player } from './pmove';
 import { DEBRIS_CATEGORY } from './enemies/enemies';
@@ -47,6 +47,7 @@ interface Prop {
   hp: number;
   maxHp: number;
   color: number;
+  style: 'grid' | 'panels' | 'hologram';
   /** Zone entity key, or null for runtime boxes. */
   entityKey: string | null;
   mesh: THREE.Mesh | null;
@@ -117,7 +118,7 @@ export class PropSystem {
     const mass = this.physics.getMass(body);
     const id = `box-${this.nextId++}`;
     const prop: Prop = {
-      id, body, shape, size: new THREE.Vector3(size, size, size), mass, hp: propMaxHp(mass), maxHp: propMaxHp(mass), color,
+      id, body, shape, size: new THREE.Vector3(size, size, size), mass, hp: propMaxHp(mass), maxHp: propMaxHp(mass), color, style: 'grid',
       entityKey: null, mesh, pos: new THREE.Vector3(p.x, p.y, p.z), quat: new THREE.Quaternion(), wet: false,
     };
     this.add(prop);
@@ -151,7 +152,7 @@ export class PropSystem {
   private syncZoneCrates() {
     const seen = new Set<string>();
     for (const inst of this.world.entities()) {
-      if (inst.def.type !== 'dynamicBox' || inst.broken || inst.body === undefined) continue;
+      if (inst.def.type !== 'dynamicBox' || inst.def.fixed || inst.broken || inst.body === undefined) continue;
       seen.add(inst.key);
       const cur = this.props.get(inst.key);
       if (cur && cur.body === inst.body) continue;
@@ -161,7 +162,7 @@ export class PropSystem {
       const color = typeof inst.def.color === 'number' ? inst.def.color : parseInt(inst.def.color.slice(1), 16);
       this.add({
         id: inst.key, body: inst.body, shape: inst.shapes[0], size: new THREE.Vector3(sx, sy, sz), mass,
-        hp: propMaxHp(mass), maxHp: propMaxHp(mass), color, entityKey: inst.key, mesh: null,
+        hp: propMaxHp(mass), maxHp: propMaxHp(mass), color, style: inst.def.style ?? 'grid', entityKey: inst.key, mesh: null,
         pos: new THREE.Vector3(...inst.def.position), quat: inst.object.quaternion.clone(), wet: false,
       });
     }
@@ -297,7 +298,7 @@ export class PropSystem {
     // Debris: 8 pieces (one per octant), flung outward
     const piece = p.size.clone().multiplyScalar(0.45);
     const geo = boxFor(piece.x, piece.y, piece.z);
-    const mat = sharedNeonSurface(PROP_SURFACE);
+    const mat = p.style === 'panels' ? sharedPanelCubeSurface() : p.style === 'hologram' ? sharedHoloCubeSurface() : sharedNeonSurface(PROP_SURFACE);
     const edges = edgesFor(geo, `${piece.x},${piece.y},${piece.z}`);
     const edgeMat = sharedEdgeMaterial();
     const local = new THREE.Vector3();
@@ -311,7 +312,9 @@ export class PropSystem {
           const out = local.clone().normalize().multiplyScalar(4 + Math.random() * 3);
           this.physics.setLinearVelocity(body, { x: vel.x + out.x, y: vel.y + out.y + 3, z: vel.z + out.z });
           this.physics.setAngularVelocity(body, { x: (Math.random() - 0.5) * 10, y: (Math.random() - 0.5) * 10, z: (Math.random() - 0.5) * 10 });
-          const mesh = setTint(new THREE.Mesh(geo, mat), p.color) as THREE.Mesh;
+          const mesh = (p.style === 'hologram'
+            ? setGlow(new THREE.Mesh(geo, mat), p.color, 1.6)
+            : setTint(new THREE.Mesh(geo, mat), p.color)) as THREE.Mesh;
           mesh.add(setTint(new THREE.LineSegments(edges, edgeMat), p.color));
           mesh.position.copy(at);
           this.scene.add(mesh);
@@ -356,7 +359,7 @@ export class PropSystem {
   state() {
     return {
       props: [...this.props.values()].map((p) => ({
-        id: p.id, hp: Math.round(p.hp), maxHp: p.maxHp, mass: +p.mass.toFixed(2), wet: p.wet,
+        id: p.id, hp: Math.round(p.hp), maxHp: p.maxHp, mass: +p.mass.toFixed(2), wet: p.wet, style: p.style,
         position: [p.pos.x, p.pos.y, p.pos.z].map((n) => +n.toFixed(2)),
       })),
       debris: this.debris.length,

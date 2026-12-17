@@ -1,0 +1,318 @@
+// Hub objective chain + on-screen objective tracker.
+//
+// The tracker is present from the start of a game and follows the hub's progression flags:
+//   briefing  talk to the companion (Ink VAR met_companion)
+//   travel    make your way to Central Processing (until the player reaches the hub's main platform)
+//   clear     clear out Central Processing: one sub-objective per gate area (Garbage Collection, Firewall,
+//             Access Control), plus the optional rooftop objective (three rooftop walkers)
+//   armory    arm yourself at the armory (the gate areas are secured; terminals unlock via HUB_CLEAR_FLAG)
+//   head      head to Central Processing (return to the central portal with your new weapons)
+//   siege     defend Central Processing from the portal breach wave encounter
+//   secured   everything primary is done
+//
+// Progression is stored in the normal saved custom flags (Flags): each gate/rooftop enemy carries its own
+// `clearFlag`, so every kill stays dead forever and partial progress is reflected in the tracker. Putting the
+// tracker logic here (and the flags in hub/zone.json) keeps the HUD and the world conditions in step.
+
+import type { World } from '@game/engine';
+import type { Flags } from './flags';
+import type { Player } from './pmove';
+import { HUB_CLEAR_FLAG } from './stations/catalog';
+
+export const HUB_ARRIVED_FLAG = 'hub-arrived';
+export const HUB_ARMED_FLAG = 'hub-armed';
+export const HUB_CENTRAL_FLAG = 'hub-central-arrived';
+export const HUB_BREACH_FLAG = 'hub-central-wave-cleared';
+
+export interface GateObjectiveDef {
+  id: string;
+  label: string;
+  flags: readonly string[];
+}
+
+/** Required gate-area objectives (three flyers + one ground-floor walker each). */
+export const HUB_GATES: readonly GateObjectiveDef[] = [
+  {
+    id: 'gc',
+    label: 'Garbage Collection gate',
+    flags: ['hub-gc-drone-a', 'hub-gc-drone-b', 'hub-gc-drone-c', 'hub-gc-walker'],
+  },
+  {
+    id: 'fw',
+    label: 'Firewall gate',
+    flags: ['hub-fw-drone-a', 'hub-fw-drone-b', 'hub-fw-drone-c', 'hub-fw-walker'],
+  },
+  {
+    id: 'ac',
+    label: 'Access Control gate',
+    flags: ['hub-ac-drone-a', 'hub-ac-drone-b', 'hub-ac-drone-c', 'hub-ac-walker'],
+  },
+];
+
+/** Optional rooftop objective: three rooftop walkers. */
+export const HUB_ROOFTOPS = {
+  id: 'rooftops',
+  label: 'Clear the rooftops',
+  flags: ['hub-roof-front', 'hub-roof-medbay', 'hub-roof-armory'] as readonly string[],
+};
+
+export type ObjectiveStage = 'briefing' | 'travel' | 'clear' | 'armory' | 'head' | 'siege' | 'secured';
+
+export interface ObjectiveItem {
+  id: string;
+  label: string;
+  done: number;
+  total: number;
+  complete: boolean;
+  optional: boolean;
+  /** Optional override for the right-hand progress text (e.g. "Wave 1 / 2"). */
+  progress?: string;
+}
+
+export interface ObjectiveState {
+  stage: ObjectiveStage;
+  primary: string;
+  hint: string;
+  sub: ObjectiveItem[];
+  optional: ObjectiveItem | null;
+}
+
+export type ObjectiveEvent =
+  | { type: 'stage'; stage: ObjectiveStage; previous: ObjectiveStage }
+  | { type: 'gates-cleared' }
+  | { type: 'optional-cleared' };
+
+export interface ObjectiveCallbacks {
+  /** Ink VAR `met_companion` (set once the opening conversation with the companion has run). */
+  metCompanion: () => boolean;
+  /** The armory terminal has been activated (free weapons granted). */
+  armoryArmed: () => boolean;
+  /** Current portal-breach wave state, for the siege sub-objective progress text. */
+  breach?: () => { wave: number; waves: number; phase: string } | null;
+  onEvent?: (e: ObjectiveEvent) => void;
+}
+
+const CENTRAL_RADIUS = 10;
+const FALLBACK_PORTAL: [number, number, number] = [500.6, 2, 80.02];
+
+const css = `
+#objective-tracker { position: fixed; top: 18px; right: 22px; width: min(330px, 36vw); pointer-events: none;
+  z-index: 6; font: 600 12px/1.35 ui-monospace, Menlo, monospace; color: #d9f6ff; }
+#objective-tracker .obj-panel { padding: 10px 14px 12px 16px; text-align: left;
+  background: linear-gradient(270deg, rgba(4, 10, 18, 0.86) 0%, rgba(4, 10, 18, 0.62) 68%, rgba(4, 10, 18, 0.28) 100%);
+  border-right: 2px solid #62f7ff; box-shadow: 8px 0 22px -14px rgba(0, 240, 255, 0.55); }
+#objective-tracker .obj-kicker { font-size: 10px; letter-spacing: 0.28em; color: #6fe8ff; opacity: 0.85; text-shadow: 0 0 8px rgba(90, 240, 255, 0.65); }
+#objective-tracker .obj-primary { margin-top: 4px; font-size: 14px; letter-spacing: 0.08em; color: #f2fcff; text-shadow: 0 0 10px rgba(80, 235, 255, 0.55); }
+#objective-tracker .obj-hint { margin-top: 3px; font-size: 11px; font-weight: 500; color: #8fb7c7; letter-spacing: 0.03em; }
+#objective-tracker .obj-hint:empty { display: none; }
+#objective-tracker .obj-list { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+#objective-tracker .obj-row { display: flex; align-items: baseline; gap: 7px; font-size: 11.5px; letter-spacing: 0.03em; color: #b8e2ee; }
+#objective-tracker .obj-mark { flex: 0 0 auto; width: 13px; height: 13px; border: 1px solid rgba(100, 245, 255, 0.55); border-radius: 2px;
+  display: inline-grid; place-items: center; font-size: 10px; line-height: 1; color: #62f7ff; transform: translateY(1px); }
+#objective-tracker .obj-row.done { color: #65828e; text-decoration: line-through; text-decoration-color: rgba(101, 130, 142, 0.55); }
+#objective-tracker .obj-row.done .obj-mark { border-color: rgba(98, 247, 255, 0.3); background: rgba(98, 247, 255, 0.12); text-decoration: none; }
+#objective-tracker .obj-label { flex: 1 1 auto; }
+#objective-tracker .obj-progress { flex: 0 0 auto; font-size: 10.5px; letter-spacing: 0.1em; color: #8fe8f5; }
+#objective-tracker .obj-row.optional { color: #ffd39a; }
+#objective-tracker .obj-row.optional .obj-mark { border-color: rgba(255, 180, 90, 0.6); color: #ffb45c; }
+#objective-tracker .obj-row.optional .obj-progress { color: #ffc37a; }
+#objective-tracker .obj-opt { margin-left: 4px; padding: 0 4px; font-size: 8.5px; letter-spacing: 0.18em; color: #ffcf8a;
+  border: 1px solid rgba(255, 180, 90, 0.45); vertical-align: middle; }
+#objective-tracker .obj-list.changed { animation: obj-in 0.28s ease-out; }
+@keyframes obj-in { 0% { opacity: 0.35; transform: translateX(4px); } 100% { opacity: 1; transform: none; } }
+body.in-menu #objective-tracker, body.talking #objective-tracker, body.station-open #objective-tracker,
+body.editing #objective-tracker, body.hud-off #objective-tracker { display: none !important; }
+`;
+
+export class ObjectiveTracker {
+  private root!: HTMLDivElement;
+  private primaryEl!: HTMLDivElement;
+  private hintEl!: HTMLDivElement;
+  private listEl!: HTMLDivElement;
+  private sig = '';
+  private lastStage: ObjectiveStage | null = null;
+  private lastOptionalDone: boolean | null = null;
+
+  constructor(
+    private world: World,
+    private player: Pick<Player, 'position'>,
+    private flags: Flags,
+    private cb: ObjectiveCallbacks,
+  ) {
+    this.buildDom();
+    this.render(this.buildState());
+  }
+
+  reset() {
+    this.sig = '';
+    this.lastStage = null;
+    this.lastOptionalDone = null;
+    this.render(this.buildState());
+  }
+
+  /** Fixed tick: progress hub arrival/arming/central triggers, emit change events, update the tracker. */
+  tick() {
+    const met = !!this.cb.metCompanion();
+    const inHub = this.world.current?.id === 'hub';
+    const p = this.player.position;
+
+    // Arriving on the hub's main platform (the portal in the middle arrives at y≈2, the lower ramp is y≈-100).
+    if (met && !this.flags.has(HUB_ARRIVED_FLAG) && inHub && p.y > -2 && this.lastStage && this.lastStage !== 'briefing') {
+      this.flags.set(HUB_ARRIVED_FLAG, true);
+    }
+
+    // All three gate areas wiped out -> primary cleared: unlock terminals (HUB_CLEAR_FLAG) and grant the reward.
+    const gatesDone = HUB_GATES.every((g) => g.flags.every((f) => this.flags.has(f)));
+    if (this.flags.has(HUB_ARRIVED_FLAG) && gatesDone && !this.flags.has(HUB_CLEAR_FLAG)) {
+      this.flags.set(HUB_CLEAR_FLAG, true);
+      this.cb.onEvent?.({ type: 'gates-cleared' });
+    }
+
+    // Armory terminal activated -> weapons acquired.
+    if (this.flags.has(HUB_CLEAR_FLAG) && !this.flags.has(HUB_ARMED_FLAG) && this.cb.armoryArmed()) {
+      this.flags.set(HUB_ARMED_FLAG, true);
+    }
+
+    // Returning to the central portal after arming triggers the portal breach waves.
+    if (this.flags.has(HUB_ARMED_FLAG) && !this.flags.has(HUB_CENTRAL_FLAG) && inHub && p.y > -2) {
+      const portal = this.centralPortalPos();
+      const dx = p.x - portal[0];
+      const dz = p.z - portal[2];
+      if (dx * dx + dz * dz <= CENTRAL_RADIUS * CENTRAL_RADIUS) this.flags.set(HUB_CENTRAL_FLAG, true);
+    }
+
+    const state = this.buildState();
+    const roofsDone = HUB_ROOFTOPS.flags.every((f) => this.flags.has(f));
+    if (this.lastOptionalDone === false && roofsDone) this.cb.onEvent?.({ type: 'optional-cleared' });
+    this.lastOptionalDone = roofsDone;
+
+    if (this.lastStage && state.stage !== this.lastStage) {
+      this.cb.onEvent?.({ type: 'stage', stage: state.stage, previous: this.lastStage });
+    }
+    this.lastStage = state.stage;
+    this.render(state);
+  }
+
+  /** Current tracker content + underlying flags (for tests / MCP). */
+  state(): ObjectiveState & { flags: Record<string, boolean> } {
+    const flags: Record<string, boolean> = {};
+    for (const g of HUB_GATES) for (const f of g.flags) flags[f] = this.flags.has(f);
+    for (const f of HUB_ROOFTOPS.flags) flags[f] = this.flags.has(f);
+    for (const f of [HUB_ARRIVED_FLAG, HUB_CLEAR_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_BREACH_FLAG]) flags[f] = this.flags.has(f);
+    return { ...this.buildState(), flags };
+  }
+
+  private centralPortalPos(): [number, number, number] {
+    const inst = this.world.get('hub/wake-portal-high');
+    if (inst?.def.type === 'portal') return inst.def.position;
+    return FALLBACK_PORTAL;
+  }
+
+  private item(id: string, label: string, flags: readonly string[], optional = false, progress?: string): ObjectiveItem {
+    const done = flags.reduce((n, f) => n + (this.flags.has(f) ? 1 : 0), 0);
+    return { id, label, done, total: flags.length, complete: done === flags.length, optional, progress };
+  }
+
+  private buildState(): ObjectiveState {
+    const met = !!this.cb.metCompanion();
+    const arrived = this.flags.has(HUB_ARRIVED_FLAG);
+    const gates = HUB_GATES.map((g) => this.item(g.id, g.label, g.flags));
+    const gatesDone = gates.every((g) => g.complete);
+    const armed = this.flags.has(HUB_ARMED_FLAG) || this.cb.armoryArmed();
+    const central = this.flags.has(HUB_CENTRAL_FLAG);
+    const breachDone = this.flags.has(HUB_BREACH_FLAG);
+    const roofs = this.item(HUB_ROOFTOPS.id, HUB_ROOFTOPS.label, HUB_ROOFTOPS.flags, true);
+    const optional = roofs.complete ? null : roofs;
+
+    let stage: ObjectiveStage;
+    let primary: string;
+    let hint = '';
+    let sub: ObjectiveItem[] = [];
+    if (!met) {
+      stage = 'briefing';
+      primary = 'Talk to your companion';
+      hint = 'Listen to your guide.';
+    } else if (!arrived) {
+      stage = 'travel';
+      primary = 'Make your way to Central Processing';
+    } else if (!gatesDone) {
+      stage = 'clear';
+      primary = 'Clear out Central Processing';
+      sub = gates;
+    } else if (!armed) {
+      stage = 'armory';
+      primary = 'Arm yourself at the armory';
+      hint = 'Armory and health station unlocked.';
+    } else if (!central) {
+      stage = 'head';
+      primary = 'Head to Central Processing';
+      hint = 'Return to the central portal with your new weapons.';
+    } else if (!breachDone) {
+      stage = 'siege';
+      primary = 'Defend Central Processing';
+      const b = this.cb.breach?.();
+      const progress = b && (b.phase === 'wave' || b.phase === 'between') ? `Wave ${Math.max(1, b.wave)} / ${b.waves}` : 'Incoming';
+      sub = [{ id: 'breach', label: 'Repel the portal breach', done: 0, total: 1, complete: false, optional: false, progress }];
+    } else {
+      stage = 'secured';
+      primary = 'Central Processing secured';
+      hint = 'All primary objectives complete.';
+    }
+    // Optional rooftops stay visible from the clear stage onward until all three walkers are dead.
+    const showOptional = (stage === 'clear' || stage === 'armory' || stage === 'head' || stage === 'siege' || stage === 'secured') && optional;
+    return { stage, primary, hint, sub, optional: showOptional || null };
+  }
+
+  private buildDom() {
+    if (!document.getElementById('objective-tracker-style')) {
+      const style = document.createElement('style');
+      style.id = 'objective-tracker-style';
+      style.textContent = css;
+      document.head.append(style);
+    }
+    this.root = document.createElement('div');
+    this.root.id = 'objective-tracker';
+    this.root.innerHTML = `<div class="obj-panel"><div class="obj-kicker">OBJECTIVE</div><div class="obj-primary"></div><div class="obj-hint"></div><div class="obj-list"></div></div>`;
+    document.body.append(this.root);
+    this.primaryEl = this.root.querySelector('.obj-primary') as HTMLDivElement;
+    this.hintEl = this.root.querySelector('.obj-hint') as HTMLDivElement;
+    this.listEl = this.root.querySelector('.obj-list') as HTMLDivElement;
+  }
+
+  private render(state: ObjectiveState) {
+    const sig = JSON.stringify(state);
+    if (sig === this.sig) return;
+    this.sig = sig;
+    this.primaryEl.textContent = state.primary;
+    this.hintEl.textContent = state.hint;
+    const rows = [...state.sub, ...(state.optional ? [state.optional] : [])];
+    const changed = this.listEl.childElementCount > 0;
+    this.listEl.replaceChildren();
+    for (const item of rows) {
+      const row = document.createElement('div');
+      row.className = `obj-row${item.complete ? ' done' : ''}${item.optional ? ' optional' : ''}`;
+      const mark = document.createElement('span');
+      mark.className = 'obj-mark';
+      mark.textContent = item.complete ? '✓' : '';
+      const label = document.createElement('span');
+      label.className = 'obj-label';
+      label.textContent = item.label;
+      if (item.optional) {
+        const tag = document.createElement('span');
+        tag.className = 'obj-opt';
+        tag.textContent = 'OPTIONAL';
+        label.append(tag);
+      }
+      const progress = document.createElement('span');
+      progress.className = 'obj-progress';
+      progress.textContent = item.progress ?? `${item.done} / ${item.total}`;
+      row.append(mark, label, progress);
+      this.listEl.append(row);
+    }
+    if (changed && rows.length) {
+      this.listEl.classList.remove('changed');
+      void this.listEl.offsetWidth;
+      this.listEl.classList.add('changed');
+    }
+  }
+}

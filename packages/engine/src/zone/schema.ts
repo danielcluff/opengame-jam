@@ -61,6 +61,8 @@ export const BoxEntity = v.object({
   glasslessRows: v.optional(v.array(v.pipe(v.number(), v.integer(), v.minValue(1)))),
   /** true: a hologram window (data cubes and pipes behind dark glass) in `color`. The pane is thin along local X; usually `solid: false`. */
   hologram: v.optional(v.boolean(), false),
+  /** Hologram boxes: draw only the top (+Y) face (texture only on the surface above, none below). */
+  hologramTopOnly: v.optional(v.boolean(), false),
   /** false: no collider (decoration you can walk through, e.g. light strips set into the floor). */
   solid: v.optional(v.boolean(), true),
   /** true: not drawn in the game (the editor shows its outline): an invisible collider, e.g. a ramp under fake steps. */
@@ -98,6 +100,8 @@ export const CylinderEntity = v.object({
   color: v.optional(Color, 0x4060ff),
   /** Clear refractive glass tinted by color. Takes precedence over glow. */
   glass: v.optional(v.boolean(), false),
+  /** Additive light shell (a hollow pillar/beam of light): brightest at grazing edges, clear in the middle. */
+  beam: v.optional(v.boolean(), false),
   glow: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(20)), 0),
   solid: v.optional(v.boolean(), true),
   /** true: not drawn in the game (the editor shows it): an invisible collider. */
@@ -366,8 +370,8 @@ export const SurfRampEntity = v.object({
   thickness: v.optional(v.pipe(v.number(), v.gtValue(0)), 1),
   /** star only: number of points (ridges). Default 5 = a five-point star. */
   tips: v.optional(v.pipe(v.number(), v.integer(), v.minValue(3), v.maxValue(12)), 5),
-  /** star only: how far each face bows in toward the curve, as a fraction of the way from a straight edge to the curve (0 = straight). */
-  pinch: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(0.9)), 0.35),
+  /** star only: how far each face bows in toward the curve, as a fraction of the way from a straight edge to the curve (0 = straight; default 0.2 = gentle). */
+  pinch: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(0.9)), 0.2),
   /** skate = frictionless (slides keep speed, like skate floors). */
   surface: v.optional(v.picklist(['default', 'skate']), 'default'),
   /** Skate surfaces: light pulses travel from the first point to the last (forward) or back (reverse). */
@@ -386,8 +390,8 @@ export const SurfRampEntity = v.object({
   twistOffset: v.optional(v.number(), 0),
   /** Meters the cross-section sits off the curve along its twisted up axis: with twist, it spirals around the curve. */
   orbit: v.optional(v.number(), 0),
-  /** glass: see-through, refracts the world behind it, glowing edge rails. neon: opaque dark surface with a grid. */
-  shader: v.optional(v.picklist(['glass', 'neon']), 'glass'),
+  /** glass: see-through, refracts the world behind it, glowing edge rails. neon: opaque dark surface with a grid. stream: softly glowing flowing data-stream body (no rails/edges). */
+  shader: v.optional(v.picklist(['glass', 'neon', 'stream']), 'glass'),
   /** Neon only: grid = glowing grid lines. edge = no grid, a glow fading in from the ramp's edges. */
   neonTexture: v.optional(v.picklist(['grid', 'edge']), 'grid'),
   /**
@@ -453,14 +457,19 @@ export const CheckpointEntity = v.object({
 });
 
 /**
- * Flag trigger: an invisible box (centered on position, `size` = full extents, rotated). When the player walks in,
- * it sets `flag` to `value` (saved with progress). Entities whose `when` uses the flag appear or go.
+ * Flag trigger: an invisible volume centered on position. When the player walks in, it sets `flag` to `value`
+ * (saved with progress). Entities whose `when` uses the flag appear or go.
+ * - `shape: "box"` (default): a rotated box, `size` = full extents [width, height, depth].
+ * - `shape: "cylinder"`: a vertical cylinder with diameter `size[0]` and height `size[1]` (`size[2]` is unused;
+ *   keep it equal to `size[0]`). Rotation is ignored. Use it for circular arenas/basins so the trigger does not
+ *   reach past the round edge at its corners.
  */
 export const FlagTriggerEntity = v.object({
   ...base,
   type: v.literal('flagTrigger'),
   flag: v.pipe(v.string(), v.regex(FLAG_PATTERN, 'a flag name (letters, digits, _ . : -)')),
   value: v.optional(v.boolean(), true),
+  shape: v.optional(v.picklist(['box', 'cylinder']), 'box'),
   size: v.optional(v.tuple([v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0))]), () => [6, 4, 6]),
 });
 
@@ -498,7 +507,8 @@ export const DummyEntity = v.object({
  * Pickup (Q3 rules). health +25 up to 100, healthSmall +5 and megaHealth +100 up to 200,
  * armorShard +5 / armor +50 / heavyArmor +100 up to 200, weapon (gives the weapon and some ammo),
  * ammo (for `weapon`). `respawn` overrides the default respawn time in seconds; weapon pickups never respawn
- * (once owned the pickup is gone).
+ * (once owned the pickup is gone). Weapon pickups show the weapon's real gun model (upright: barrel to the
+ * ceiling; bobSpeed / spinSpeed tune the float).
  */
 export const PickupEntity = v.object({
   ...base,
@@ -506,6 +516,14 @@ export const PickupEntity = v.object({
   item: v.optional(v.picklist(['health', 'healthSmall', 'megaHealth', 'armorShard', 'armor', 'heavyArmor', 'weapon', 'ammo']), 'health'),
   weapon: v.optional(WeaponId),
   respawn: v.optional(v.pipe(v.number(), v.minValue(0))),
+  /** Custom flag set the first time this pickup is collected (saved; pair with `when` to unlock things). */
+  flag: v.optional(v.pipe(v.string(), v.regex(FLAG_PATTERN))),
+  /** Weapon pickups (real gun model): float with the barrel pointing at the ceiling (default: horizontal). */
+  upright: v.optional(v.boolean(), false),
+  /** Weapon pickups: hover bob speed (rad/s). */
+  bobSpeed: v.optional(v.pipe(v.number(), v.minValue(0)), 3),
+  /** Weapon pickups: turn speed around the vertical axis (rad/s). */
+  spinSpeed: v.optional(v.pipe(v.number(), v.minValue(0)), 2),
 });
 
 /**
@@ -620,8 +638,11 @@ export const EnemySpawnEntity = v.object({
    * `patrolVolume` (they wander inside it) in the same zone. Empty = they idle around the spawn point.
    */
   patrol: v.optional(v.string(), ''),
-  /** They notice the player within this many meters (with line of sight), or when hurt. A noticing enemy alerts its wave. */
-  aggro: v.optional(v.pipe(v.number(), v.gtValue(0)), 25),
+  /**
+   * They notice the player within this many meters (with line of sight), or when hurt. Unset = the kind's default
+   * (`enemyDetectRange` in enemies.ts). A noticing enemy alerts its wave.
+   */
+  aggro: v.optional(v.pipe(v.number(), v.gtValue(0))),
   /**
    * Wave-controlled spawner: id of an `enemyWave` entity in the same zone. When set, the encounter spawns this group
    * when its `wave` begins instead of proximity (`activation` / `respawn` are ignored). Empty = standalone spawner.
@@ -647,7 +668,8 @@ export const EnemyEntity = v.object({
   skinColor: v.optional(Color),
   ai: v.optional(v.picklist(['idle', 'patrol', 'combat']), 'idle'),
   patrol: v.optional(v.string(), ''),
-  aggro: v.optional(v.pipe(v.number(), v.gtValue(0)), 25),
+  /** Notice distance (m); unset = the kind's default (`enemyDetectRange` in enemies.ts). */
+  aggro: v.optional(v.pipe(v.number(), v.gtValue(0))),
   /** Spawned while the player is in this zone and within this many meters (the editor always shows it). */
   activation: v.optional(v.pipe(v.number(), v.gtValue(0)), 60),
   respawn: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
@@ -708,6 +730,10 @@ export const DynamicBoxEntity = v.object({
   size: v.optional(Vec3, () => [1, 1, 1]),
   density: v.optional(v.pipe(v.number(), v.gtValue(0)), 1),
   color: v.optional(Color, 0xff3366),
+  /** Look: grid = neon crate grid, panels = subtle glowing panels + bright edges, hologram = see-through scanlines. */
+  style: v.optional(v.picklist(['grid', 'panels', 'hologram']), 'grid'),
+  /** Locked in place: a static collider that cannot be pushed, moved or broken (e.g. steps that must stay stacked). */
+  fixed: v.optional(v.boolean(), false),
 });
 
 /**
@@ -786,6 +812,8 @@ export const DialogueTriggerEntity = v.object({
   /** Only fires once these are met (see `requirement`). */
   ...requirement,
   mode: v.optional(v.picklist(['conversation', 'bark']), 'conversation'),
+  /** Barks only: play even if another bark played recently (e.g. a scripted line on arrival). */
+  force: v.optional(v.boolean(), false),
   size: v.optional(v.tuple([v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0))]), () => [6, 4, 6]),
   once: v.optional(v.boolean(), true),
 });
@@ -835,6 +863,8 @@ export const DoorEntity = v.object({
   type: v.literal('door'),
   size: v.optional(v.tuple([v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0))]), () => [4, 4, 0.25]),
   open: v.optional(v.boolean(), false),
+  /** Opens automatically (and stays open) once this custom flag is set — e.g. a room cleared by killing its enemies. */
+  openFlag: v.optional(v.pipe(v.string(), v.regex(FLAG_PATTERN))),
   /** Seconds to open or close. Opening eases out (fast, then settles); closing eases in (slow start, slams shut). */
   duration: v.optional(v.pipe(v.number(), v.gtValue(0)), 0.35),
   /** Once fully open, it closes itself after this many seconds. 0 = stays open until a switch closes it. */

@@ -1,0 +1,67 @@
+{
+  "cue": "music.surf",
+  "title": "Sunspill",
+  "provider": "ElevenLabs MCP",
+  "model": "eleven_music_v2_5",
+  "purpose": "Melancholy surf music style audition",
+  "quote_credits": 550.0,
+  "run_credits": 300.0,
+  "takes": [
+    {
+      "cue": "sunspill-c",
+      "label": "Sunspill C · Lonely glide",
+      "prompt": "Original instrumental melancholy synthwave for surfing alone through a vast digital canyon at dusk. 108 BPM, 4/4, F-sharp minor. Start in motion with a low, soft drum-machine kick and a continuous warm analog bass ostinato. A single plaintive synth lead plays a slow, memorable descending melody with one bending note and space between phrases. Wide tape-warm pads, minor add-nine and suspended chords, gently drifting delay in the background. Wistful, distant, intimate, with forward momentum underneath. Keep the chord change understated and leave the opening pulse running at the end. Subdued hats, no bright arpeggio, upbeat chorus, heroic swell, vocals or fade-out.",
+      "settings": {
+        "duration_seconds": 20,
+        "lyrics_type": "instrumental",
+        "instrumental": true
+      },
+      "flow_id": "i7DDwLlZgWR559s6WksD",
+      "node_id": "pfgne7xBjflerSt7PCfX",
+      "generation_id": "bk20le9Ik9ygr0Cc2ycM",
+      "quote_credits": 275.0,
+      "run_credits": 150.0,
+      "generation_price_credits": 149.96666666666667,
+      "source": "original/sunspill-c.mp3",
+      "source_sha256": "f9d3e678f516bf016a6481afb855d1761703e12a6188e8e3a6c3cb5d2aed046d",
+      "source_codec": "mp3",
+      "source_duration_s": 20.0,
+      "source_integrated_lufs": -15.9,
+      "source_true_peak_dbtp": -3.5,
+      "audition": "sunspill-c.mp3",
+      "audition_sha256": "cf944077194ad729148545428361719ace253eda52092367eeb739832cac3318",
+      "audition_integrated_lufs": -18.0,
+      "audition_true_peak_dbtp": -5.6,
+      "audition_gain_db": -2.1,
+      "listened_by": null
+    },
+    {
+      "cue": "sunspill-d",
+      "label": "Sunspill D · Night drive",
+      "prompt": "Original instrumental nocturnal synthwave for fast, solitary movement. 114 BPM, 4/4, C-sharp minor. An immediate low kick and restrained half-time snare keep a firm pulse while a muted, gently syncopated subby analog bass moves underneath. Build the identity around a distant recurring minor-key melody in a dark, softly detuned pluck, alternating with a lower sustained answering phrase. Sparse misty pads with long space between chord changes. The mood is yearning and lonely, as if the landscape is sweeping by with nobody else there. Keep dynamics even and let the beat continue through the last bar. No bright brass, celebratory leads, busy cymbals, drums fills, voices, risers or fade-out.",
+      "settings": {
+        "duration_seconds": 20,
+        "lyrics_type": "instrumental",
+        "instrumental": true
+      },
+      "flow_id": "Jf385w43vSp1HHTMLxlZ",
+      "node_id": "MOmQLRB3BVsVPEkAoV0Y",
+      "generation_id": "SUmh197wRoMBOMWv0jYt",
+      "quote_credits": 275.0,
+      "run_credits": 150.0,
+      "generation_price_credits": 149.96666666666667,
+      "source": "original/sunspill-d.mp3",
+      "source_sha256": "be0c8219d15b145b9ba1e27a6c2d48b5e29ad655ceee137efa8bf4deb09ef9d9",
+      "source_codec": "mp3",
+      "source_duration_s": 20.0,
+      "source_integrated_lufs": -13.4,
+      "source_true_peak_dbtp": -1.3,
+      "audition": "sunspill-d.mp3",
+      "audition_sha256": "3b702dad5ea4d4aeb89123f882627ffe7d42eaf1a49f242554a826b09316c26e",
+      "audition_integrated_lufs": -18.0,
+      "audition_true_peak_dbtp": -5.9,
+      "audition_gain_db": -4.6,
+      "listened_by": null
+    }
+  ]
+}

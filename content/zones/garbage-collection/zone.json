@@ -504,12 +504,11 @@
         { "p": [-4431.435, 64.261, -194.671], "in": [9.08, 2.373, 49.987] }
       ],
       "profile": "star",
-      "halfWidth": 9,
-      "pinch": 0.7,
+      "halfWidth": 14,
       "surface": "skate",
       "twist": 0.2,
       "twistOffset": 57.57,
-      "texture": "waves",
+      "shader": "stream",
       "drift": 1.4,
       "solid": false,
       "color": "#a866ff"
@@ -528,13 +527,12 @@
         { "p": [-4437.783, 44.714, -590.619], "in": [-3.04, 1.868, 18.097], "out": [3.07, -1.887, -18.277] }
       ],
       "profile": "star",
-      "halfWidth": 9,
-      "pinch": 0.7,
+      "halfWidth": 14,
       "surface": "skate",
       "resolution": 2,
       "twist": 0.2,
       "twistOffset": 42,
-      "texture": "waves",
+      "shader": "stream",
       "drift": 1.4,
       "color": "#a866ff"
     },
@@ -556,13 +554,12 @@
         { "p": [-4448.094, -80.739, -846.515], "in": [0.067, 0.067, 4.333] }
       ],
       "profile": "star",
-      "halfWidth": 9,
-      "pinch": 0.7,
+      "halfWidth": 14,
       "surface": "skate",
       "resolution": 2,
       "twist": 0.2,
       "twistOffset": 32,
-      "texture": "waves",
+      "shader": "stream",
       "drift": 1.4,
       "solid": false,
       "color": "#a866ff"
@@ -816,8 +813,8 @@
       "type": "jumpPad",
       "position": [-4555, 250.03, 809],
       "radius": 1.7,
-      "target": [-4584.6, 248.6, 759],
-      "apex": 5.5,
+      "target": [-4583.9, 255.2, 760],
+      "apex": 10,
       "guided": true,
       "color": "#ffb45c"
     },
@@ -852,7 +849,7 @@
       "type": "jumpPad",
       "position": [-4587.889, 226.453, 377.896],
       "rotation": [95.81, 170.46, 0],
-      "radius": 11,
+      "radius": 18,
       "target": [-4560, 99.8, 134],
       "apex": 30,
       "guided": true,
@@ -875,6 +872,17 @@
       "when": "garbage-collector-arena:done",
       "target": "garbage-collector-arena/inspection-deck-transit",
       "color": "#8e7bac"
+    },
+    {
+      "id": "collection-hall-portal",
+      "name": "From Garbage Collection Hall",
+      "group": "collection-hall",
+      "type": "portal",
+      "position": [-4560.1, 4, 321.9],
+      "rotation": [0, 194, 0],
+      "size": [8, 8],
+      "target": "garbage-collection-hall/exit",
+      "oneWay": true
     }
   ]
 }

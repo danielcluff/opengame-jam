@@ -17,8 +17,9 @@ import { setSun, sunMaterial } from '../render/sun';
 import { fenceBox, hubCylinder, hubShell } from '../render/hubShell';
 import { facadeMesh } from '../render/facade';
 import { RAIL_GLOW, sharedGlassSurface } from '../render/glass';
+import { sharedStreamSurface } from '../render/stream';
 import { setFogVolume, sharedFogVolumeMaterial } from '../render/fogVolume';
-import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, hologramDepthCopy, sharedNeonSurface, toonMaterial } from '../render/materials';
+import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedBeamShellSurface, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, hologramDepthCopy, sharedHoloCubeSurface, sharedNeonSurface, sharedPanelCubeSurface, toonMaterial } from '../render/materials';
 import { buildJumpPadVisual } from '../render/jumpPad';
 import { buildTeleporterVisual } from '../render/teleport';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
@@ -227,6 +228,34 @@ export function cylinderGeometry(radius: number, innerRadius: number, height: nu
   return { render, vertices: new Float32Array(cv), indices: new Int32Array(idx.map((i) => remap[i])) };
 }
 
+/** The top (+Y) face of a box, keeping the box's local coordinates/UVs (hologram surfaces with no underside). */
+function boxTopFaceGeometry(size: [number, number, number]) {
+  const box = new THREE.BoxGeometry(...size);
+  const pos = box.getAttribute('position');
+  const norm = box.getAttribute('normal');
+  const uv = box.getAttribute('uv');
+  const idx = box.index!;
+  const p: number[] = [];
+  const n: number[] = [];
+  const t: number[] = [];
+  for (let i = 0; i < idx.count; i += 3) {
+    if (norm.getY(idx.getX(i)) < 0.5) continue;
+    for (let k = 0; k < 3; k++) {
+      const v = idx.getX(i + k);
+      p.push(pos.getX(v), pos.getY(v), pos.getZ(v));
+      n.push(norm.getX(v), norm.getY(v), norm.getZ(v));
+      t.push(uv.getX(v), uv.getY(v));
+    }
+  }
+  box.dispose();
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2));
+  g.computeBoundingSphere();
+  return g;
+}
+
 /** Closed door panels overlap by this much in the middle (no light through the seam). */
 const DOOR_OVERLAP = 0.02;
 /** Editor color of `mover` markers and paths. */
@@ -323,9 +352,7 @@ export function pickupVisual(itemKind: string) {
   } else {
     item.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), mat));
   }
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.65, 32).rotateX(-Math.PI / 2), cachedMat(`pickupRing:${color}`, () => new THREE.MeshBasicMaterial({ color, toneMapped: false, transparent: true, opacity: 0.6 })));
-  ring.position.y = 0.03;
-  group.add(item, ring);
+  group.add(item);
   return group;
 }
 
@@ -849,7 +876,7 @@ export class ZoneRuntime {
   /** Destroy a crate: its body goes, it's hidden, and it stays in the zone data (restoreBroken brings it back). */
   breakEntity(id: string) {
     const inst = this.entities.get(id);
-    if (!inst || inst.broken || inst.def.type !== 'dynamicBox') return;
+    if (!inst || inst.broken || inst.def.type !== 'dynamicBox' || inst.def.fixed) return;
     if (inst.body !== undefined) this.physics.destroyBody(inst.body);
     for (const s of inst.shapes) {
       this.surfaces.delete(s);
@@ -1066,7 +1093,7 @@ export class ZoneRuntime {
 
   private rebuildReader() {
     this.reader?.dispose();
-    this.dynamicIds = [...this.entities.values()].filter((e) => e.def.type === 'dynamicBox' && e.body !== undefined).map((e) => e.def.id);
+    this.dynamicIds = [...this.entities.values()].filter((e) => e.def.type === 'dynamicBox' && !e.def.fixed && e.body !== undefined).map((e) => e.def.id);
     this.reader = this.dynamicIds.length
       ? this.physics.createTransformReader(this.dynamicIds.map((id) => this.entities.get(id)!.body!))
       : undefined;
@@ -1108,7 +1135,7 @@ export class ZoneRuntime {
       case 'box': {
         const color = colorNumber(def.color);
         const room = hollowInner(def);
-        const geo = room ? hollowGeometry(def.size, room) : new THREE.BoxGeometry(...def.size);
+        const geo = room ? hollowGeometry(def.size, room) : def.hologram && def.hologramTopOnly ? boxTopFaceGeometry(def.size) : new THREE.BoxGeometry(...def.size);
         const skate = def.surface === 'skate' && def.glow === 0;
         if (skate && !room) boxFlow(geo as THREE.BoxGeometry, def.size, def.flow === 'reverse');
         const shell = def.invisible ? this.invisibleOutline(geo, color) : def.fence ? fenceBox(def)
@@ -1151,7 +1178,9 @@ export class ZoneRuntime {
         const color = colorNumber(def.color);
         const g = cylinderGeometry(def.radius, def.innerRadius, def.height, def.arc, def.segments, def.glass, def.topRadius);
         const shell = def.invisible ? this.invisibleOutline(g.render, color) : this.id === 'hub' ? hubCylinder(def, g.render) : undefined;
-        const mesh = shell ?? (def.glass
+        const mesh = shell ?? (def.beam
+          ? (setGlow(new THREE.Mesh(g.render, sharedBeamShellSurface()), color, def.glow || 1) as THREE.Mesh)
+          : def.glass
           ? this.withEdges(new THREE.Mesh(g.render, sharedGlassSurface({ texture: 'clear' })), color)
           : def.glow > 0
           ? (setGlow(new THREE.Mesh(g.render, sharedGlowSurface()), color, def.glow) as THREE.Mesh)
@@ -1189,6 +1218,13 @@ export class ZoneRuntime {
           const rails = setGlow(new THREE.Mesh(g.rails, sharedGlowSurface()), color, RAIL_GLOW);
           rails.raycast = () => {};
           mesh.add(rails);
+        } else if (def.shader === 'stream') {
+          // Soft flowing data-stream body: no edge lines and no profile rails (a twisted star would show them
+          // as a cage of wires through its core).
+          g.rails.dispose();
+          mesh = new THREE.Mesh(g.render, sharedStreamSurface({ skate }));
+          mesh.userData.glassDrift = def.drift;
+          setTint(mesh, color);
         } else {
           g.rails.dispose();
           const material = def.neonTexture === 'edge' ? sharedNeonSurface({ skate, edgeGlow: true }) : this.material(color, skate);
@@ -1399,10 +1435,12 @@ export class ZoneRuntime {
       }
       case 'checkpoint':
       case 'flagTrigger': {
-        // Editor-only: the trigger volume (green checkpoint, amber story checkpoint, blue flag trigger)
+        // Editor-only: the trigger volume (green checkpoint, amber story checkpoint, blue flag trigger).
+        // Flag triggers can be boxes or vertical cylinders (diameter = size[0], height = size[1]).
         const color = def.type === 'checkpoint' ? (def.story ? STORY_CHECKPOINT_COLOR : CHECKPOINT_COLOR) : FLAG_TRIGGER_COLOR;
         const [w, h, l] = def.size;
-        const box = new THREE.BoxGeometry(w, h, l);
+        const cylinder = def.type === 'flagTrigger' && def.shape === 'cylinder';
+        const box = cylinder ? new THREE.CylinderGeometry(w / 2, w / 2, h, 64, 1, false) : new THREE.BoxGeometry(w, h, l);
         const group = new THREE.Group();
         const volume = new THREE.Mesh(box, cachedMat(`cpVolume:${color}`, () => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));
         volume.add(new THREE.LineSegments(new THREE.EdgesGeometry(box), cachedMat(`cpLine:${color}`, () => new THREE.LineBasicMaterial({ color, toneMapped: false }))));
@@ -1682,10 +1720,27 @@ export class ZoneRuntime {
       }
       case 'dynamicBox': {
         const color = colorNumber(def.color);
-        // Object-space grid: the pattern moves with the crate instead of sliding over it
-        const mesh = this.withEdges(new THREE.Mesh(new THREE.BoxGeometry(...def.size), sharedNeonSurface(PROP_SURFACE)), color);
+        const geo = new THREE.BoxGeometry(...def.size);
+        let mesh: THREE.Mesh;
+        if (def.style === 'panels') {
+          mesh = this.withEdges(new THREE.Mesh(geo, sharedPanelCubeSurface()), color);
+          const edges = mesh.children.find((c) => c.userData.edgeLines);
+          if (edges && edges.userData.tint instanceof THREE.Color) edges.userData.tint.multiplyScalar(1.8);
+        } else if (def.style === 'hologram') {
+          mesh = setGlow(new THREE.Mesh(geo, sharedHoloCubeSurface()), color, 1.6) as THREE.Mesh;
+        } else {
+          // Object-space grid: the pattern moves with the crate instead of sliding over it
+          mesh = this.withEdges(new THREE.Mesh(geo, sharedNeonSurface(PROP_SURFACE)), color);
+        }
+        const half = { x: def.size[0] / 2, y: def.size[1] / 2, z: def.size[2] / 2 };
+        if (def.fixed) {
+          // Locked in place: acts like level geometry (static collider, not a physics prop).
+          const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
+          const shape = this.physics.addBox(body, half, { friction: 0.6 });
+          return { def, object: place(mesh), body, shapes: [shape] };
+        }
         const body = this.physics.createBody(BodyType.Dynamic, pq.p, pq.q);
-        const shape = this.physics.addBox(body, { x: def.size[0] / 2, y: def.size[1] / 2, z: def.size[2] / 2 }, { density: def.density, category: PROP_CATEGORY });
+        const shape = this.physics.addBox(body, half, { density: def.density, category: PROP_CATEGORY });
         return { def, object: place(mesh), body, shapes: [shape] };
       }
     }

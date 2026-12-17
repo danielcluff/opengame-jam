@@ -135,6 +135,7 @@ export class DeathFx {
   readonly group = new THREE.Group();
   /** World Y of the ground at the death spot (for bouncing debris). */
   private floorY = 0;
+  private hasFloor = true;
   private style: DeathStyle | null = null;
   private age = 0;
   private motes: Mote[] = [];
@@ -266,6 +267,7 @@ export class DeathFx {
     if (!style) return;
     this.style = style;
     this.age = 0;
+    this.hasFloor = frame.floorY !== null;
     this.floorY = frame.floorY ?? frame.feet.y - 200;
     this.center.copy(frame.center);
     this.origin.copy(frame.origin);
@@ -506,7 +508,7 @@ export class DeathFx {
 
   /** One soft floor bounce (then the next hit just slides). No floor when dying in mid-air. */
   private bounce(m: Mote, restitution: number, friction: number) {
-    if (this.floorY < -100) return;
+    if (!this.hasFloor) return;
     const radius = Math.min(m.base.x, m.base.y, m.base.z) * 0.5;
     const floor = this.floorY + Math.max(radius, 0.012);
     if (m.pos.y >= floor || m.vel.y >= 0) return;

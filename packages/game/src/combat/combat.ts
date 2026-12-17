@@ -132,6 +132,18 @@ interface Corruption {
   /** Countdown to the next rising glitch-pixel burst. */
   fxT: number;
 }
+interface Drop {
+  /** Current pickup center (the object's origin); the spinning item is centered on it. */
+  pos: THREE.Vector3;
+  vel: THREE.Vector3;
+  grounded: boolean;
+  item: PickupDef['item'];
+  weapon?: WeaponId;
+  expires: number;
+  object: THREE.Group;
+  /** Falling this far below the spawn point means it dropped out of the world. */
+  minY: number;
+}
 
 /** Particle effects (content/effects) the Memory Leak stream uses. */
 export const LEAK_STREAM = 'memory-leak-stream';
@@ -144,9 +156,17 @@ const PICKUP_RESPAWN: Record<PickupDef['item'], number> = {
   health: 35, healthSmall: 35, megaHealth: 35, armorShard: 25, armor: 25, heavyArmor: 25, weapon: Infinity, ammo: 40,
 };
 
+/** Enemy drops: fall from where the enemy died, pop slightly and bounce before settling at rest height (m). */
+const DROP_GRAVITY = 24;
+const DROP_REST_HEIGHT = 0.42;
+const DROP_BOUNCE = 0.32;
+const DROP_BOUNCE_MIN = 2.2;
+const DROP_POP: [number, number] = [2.0, 3.2];
+const DROP_KICK: [number, number] = [0.4, 1.1];
+
 const UP = new THREE.Vector3(0, 1, 0);
 /** Packet cubes emit their trail this many cube-sizes behind their centre, so the glow starts behind the cube. */
-const CUBE_TRAIL_BACK = 0.7;
+export const CUBE_TRAIL_BACK = 0.7;
 const leakDir = new THREE.Vector3();
 const leakQ = new THREE.Quaternion();
 /** Minimum seconds between player hurt sounds (stacked damage ticks share one sound). */
@@ -174,6 +194,10 @@ export class Combat {
   devAllWeapons = false;
   /** A weapon was picked up that wasn't owned (`first`: the player had none before). */
   onWeaponGained?: (id: WeaponId, first: boolean) => void;
+  /** A pickup with a `flag` was collected (the sandbox sets the flag). */
+  onPickupFlag?: (flag: string) => void;
+  /** Real gun model for weapon pickups and drops (HeldGun.preview); null leaves the placeholder capsule. */
+  weaponModel?: (weapon: WeaponId) => { object: THREE.Object3D; length: number } | null;
   readonly vfx: Vfx;
   /** Kill Process rail: the beam, its fizzle and burn marks (combat/rail.ts). */
   readonly rail: RailFx;
@@ -208,6 +232,8 @@ export class Combat {
   private hurtSoundT = 0;
   /** Throttles the ricochet sound: a burst of shards skipping off a wall is one sound, not fifteen. */
   private ricochetSoundT = 0;
+  /** Throttles crystal shard shatters: a volley breaking together is one sound. */
+  private shardImpactSoundT = 0;
   private projectiles: Projectile[] = [];
   /** See-through portals projectiles fly through. */
   portals?: PortalIndex;
@@ -229,7 +255,7 @@ export class Combat {
   private pickupReady = new Map<string, number>();
   private rng = mulberry32(1);
   private providers: TargetProvider[] = [];
-  private drops: { pos: THREE.Vector3; item: PickupDef['item']; weapon?: WeaponId; expires: number; object: THREE.Group }[] = [];
+  private drops: Drop[] = [];
   /** Collision mask for drop placement rays (the sandbox excludes enemies). */
   groundMask = 0xffffffff;
 
@@ -294,6 +320,7 @@ export class Combat {
     this.patchSelfAcc = 0;
     this.patchSelfT = 0;
     this.hurtSoundT = 0;
+    this.shardImpactSoundT = 0;
     for (const p of this.patches) this.leak.remove(p.decal);
     this.patches.length = 0;
     this.blood.clear();
@@ -393,7 +420,9 @@ export class Combat {
     this.hitSoundT = Math.max(0, this.hitSoundT - dt);
     this.hurtSoundT = Math.max(0, this.hurtSoundT - dt);
     this.ricochetSoundT = Math.max(0, this.ricochetSoundT - dt);
+    this.shardImpactSoundT = Math.max(0, this.shardImpactSoundT - dt);
     this.syncDummies();
+    this.stepDrops(dt);
     this.touchPickups();
 
     this.meleeCooldown = Math.max(0, this.meleeCooldown - dt);
@@ -419,7 +448,7 @@ export class Combat {
   private fire() {
     const w = WEAPONS[this.current];
     if (!this.hasAmmo(this.current)) {
-      this.sfx.play('empty');
+      this.sfx.playEmpty();
       this.cooldowns[this.current] = 0.3;
       this.cycle(-1); // Q3: out of ammo switches to something that can fire (the machine gun at worst)
       return;
@@ -663,12 +692,14 @@ export class Combat {
   damagePlayer(amount: number, self: boolean, reason = self ? 'fragged yourself' : 'you died', from?: THREE.Vector3, cause?: DeathCause) {
     if (amount <= 0 || this.health.dead) return 0;
     const dmg = self ? amount * HEALTH_RULES.selfDamageScale : amount;
-    this.health.damage(dmg);
+    const { saved } = this.health.damage(dmg);
     if (self) this.stats.selfDamage += dmg;
     this.hud.hurtFlash(dmg);
     if (from && !self) this.hud.damageFrom(from, dmg);
     if (this.hurtSoundT <= 0) {
-      this.sfx.play('hurt');
+      // Energy shield absorption dominates the hit: play the approved shield cue instead of the body impact.
+      if (saved > 0 && saved >= dmg - saved) this.sfx.playArmorHit();
+      else this.sfx.playPlayerImpact(self);
       this.hurtSoundT = HURT_SOUND_INTERVAL;
     }
     if (this.health.dead) this.onPlayerDeath?.(reason, cause);
@@ -691,11 +722,10 @@ export class Combat {
     if (r.killed) {
       this.stats.kills++;
       this.hud.hit(true);
-      this.sfx.play('kill');
     } else if (!dot) {
       this.hud.hit(false);
       if (this.hitSoundT <= 0) {
-        this.sfx.play('hit');
+        this.sfx.playHitConfirm();
         this.hitSoundT = 0.05;
       }
     }
@@ -874,6 +904,8 @@ export class Combat {
       if (sound) this.sfx.trackProjectile(mesh, sound, projectile.pos);
     }
     if (sound) this.sfx.playProjectile(sound, 'Fire');
+    else if (w === WEAPONS.disintegrator) this.sfx.playAmberFire();
+    else if (w === WEAPONS.bruteForce) this.sfx.playShardFire();
     else this.sfx.play(w.splashDamage > 50 ? 'heavy' : 'shoot');
   }
 
@@ -984,6 +1016,10 @@ export class Combat {
           } else if (hit) this.vfx.burst(at, 0.2, p.def.color, 0.12);
         }
         if (p.trail) p.trail.setTransform(at); // the trail reaches the impact
+        if (p.def === WEAPONS.bruteForce && this.shardImpactSoundT <= 0) {
+          this.sfx.playShardImpact(at);
+          this.shardImpactSoundT = 0.05; // a volley of 15 shards breaking together is one crunch
+        }
         this.sfx.forgetProjectile(p.mesh);
         this.endTrail(p);
         this.vfx.remove(p.mesh);
@@ -1274,7 +1310,8 @@ export class Combat {
   }
 
   /**
-   * Enemy loot: a temporary pickup that drops to the ground and despawns after `lifetime` s.
+   * Enemy loot: a temporary pickup thrown from `at` (the enemy's center), falls to the ground under gravity,
+   * bounces and settles; collectible once landed, despawns after `lifetime` s.
    * 'ammo' with no weapon picks one you own that isn't full (or falls back to small health).
    */
   spawnDrop(at: THREE.Vector3, item: PickupDef['item'], weapon?: WeaponId, lifetime = 20) {
@@ -1283,13 +1320,102 @@ export class Combat {
       if (wanting.length) weapon = wanting[Math.floor(this.rng() * wanting.length)];
       else item = 'healthSmall';
     }
-    const hit = this.physics.raycast(at, { x: 0, y: -40, z: 0 }, this.groundMask);
-    const pos = hit ? new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z) : at.clone();
     const object = pickupVisual(item);
     object.scale.setScalar(0.8);
+    const itemNode = object.getObjectByName('item');
+    if (itemNode) itemNode.position.y = 0; // the drop's origin is the item's center
+    const pos = at.clone();
+    const angle = this.rng() * Math.PI * 2;
+    const kick = DROP_KICK[0] + this.rng() * (DROP_KICK[1] - DROP_KICK[0]);
+    const vel = new THREE.Vector3(
+      Math.cos(angle) * kick,
+      DROP_POP[0] + this.rng() * (DROP_POP[1] - DROP_POP[0]),
+      Math.sin(angle) * kick,
+    );
     object.position.copy(pos);
+    if (item === 'weapon' && weapon) this.attachWeaponModel(object, weapon, false);
     this.vfx.scene.add(object);
-    this.drops.push({ pos, item, weapon, expires: this.time + lifetime, object });
+    this.drops.push({ pos, vel, grounded: false, item, weapon, expires: this.time + lifetime, object, minY: pos.y - 100 });
+  }
+
+  /** Enemy loot ballistics in the fixed tick: gravity, wall stop, floor bounce and settling at rest height. */
+  private stepDrops(dt: number) {
+    for (const d of this.drops) {
+      if (d.grounded) continue;
+      const hx = d.vel.x * dt, hz = d.vel.z * dt;
+      if (hx !== 0 || hz !== 0) {
+        const hit = this.physics.raycast(d.pos, { x: hx, y: 0, z: hz }, this.groundMask);
+        if (hit) {
+          d.vel.x = 0;
+          d.vel.z = 0;
+        } else {
+          d.pos.x += hx;
+          d.pos.z += hz;
+        }
+      }
+      d.vel.y -= DROP_GRAVITY * dt;
+      const fall = d.vel.y * dt;
+      const reach = DROP_REST_HEIGHT + Math.max(0, -fall) + 0.2;
+      const hit = this.physics.raycast(d.pos, { x: 0, y: -reach, z: 0 }, this.groundMask);
+      if (hit) {
+        const restY = hit.point.y + DROP_REST_HEIGHT;
+        if (d.pos.y + fall <= restY) {
+          d.pos.y = restY;
+          if (-d.vel.y > DROP_BOUNCE_MIN) {
+            d.vel.y = -d.vel.y * DROP_BOUNCE;
+            d.vel.x *= 0.55;
+            d.vel.z *= 0.55;
+          } else {
+            d.vel.set(0, 0, 0);
+            d.grounded = true;
+          }
+        } else d.pos.y += fall;
+      } else {
+        d.pos.y += fall;
+        if (d.pos.y < d.minY) d.expires = Math.min(d.expires, 0); // fell out of the world
+      }
+      d.object.position.copy(d.pos);
+    }
+  }
+
+  /** Length (m) a weapon pickup's real gun model is shown at. */
+  private static readonly PICKUP_GUN_LENGTH = 1.0;
+
+  /**
+   * Replace a weapon pickup's placeholder capsule with the weapon's real gun model, centered on the `item`
+   * node. `upright` points the barrel at the ceiling. Idempotent; returns false while the model isn't loaded
+   * yet (the placeholder stays until then).
+   */
+  private attachWeaponModel(object: THREE.Object3D, weapon: WeaponId, upright: boolean): boolean {
+    const tag = `${weapon}:${upright ? 'up' : 'flat'}`;
+    if (object.userData.weaponModelTag === tag) return true;
+    const preview = this.weaponModel?.(weapon);
+    if (!preview) return false;
+    const item = object.getObjectByName('item');
+    if (!item) return false;
+    for (const child of item.children) child.visible = false; // placeholder capsule
+    const wrapper = new THREE.Group();
+    wrapper.name = 'weaponModel';
+    const model = preview.object;
+    wrapper.add(model);
+    wrapper.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(wrapper);
+    const center = box.getCenter(new THREE.Vector3());
+    model.position.sub(center);
+    wrapper.scale.setScalar(Combat.PICKUP_GUN_LENGTH / Math.max(preview.length, 0.01));
+    if (upright) wrapper.rotation.x = -Math.PI / 2; // barrel (+Z in the holder frame) -> +Y (ceiling)
+    item.add(wrapper);
+    object.userData.weaponModelTag = tag;
+    return true;
+  }
+
+  /** Attach real gun models to weapon pickups in loaded zones and to weapon drops (editor + gameplay). */
+  syncPickupModels() {
+    for (const { def, object } of this.world.entities()) {
+      if (def.type !== 'pickup' || def.item !== 'weapon' || !def.weapon || DISABLED_WEAPONS.has(def.weapon)) continue;
+      this.attachWeaponModel(object, def.weapon, def.upright);
+    }
+    for (const d of this.drops) if (d.item === 'weapon' && d.weapon) this.attachWeaponModel(d.object, d.weapon, false);
   }
 
   private removeDrop(i: number) {
@@ -1309,13 +1435,12 @@ export class Combat {
         this.removeDrop(i);
         continue;
       }
-      if (this.surfaceDistance(d.pos.clone().setY(d.pos.y + 0.6), feet, this.player.capsule) > 0.7) continue;
-      const msg = this.applyPickup({ item: d.item, weapon: d.weapon } as PickupDef);
-      if (!msg) continue;
-      this.hud.message(msg);
-      this.sfx.play('pickup');
+      if (!d.grounded) continue; // let it land before it can be picked up
+      if (this.surfaceDistance(d.pos, feet, this.player.capsule) > 0.7) continue;
+      if (!this.collectPickup({ item: d.item, weapon: d.weapon })) continue;
       this.removeDrop(i);
     }
+    const setFlags: string[] = [];
     for (const { key, def } of this.world.entities()) {
       if (def.type !== 'pickup') continue;
       if ((this.pickupReady.get(key) ?? 0) > this.time) continue;
@@ -1323,16 +1448,28 @@ export class Combat {
       if (def.item === 'weapon' && def.weapon && !this.devAllWeapons && this.owned.has(def.weapon)) continue;
       const item = new THREE.Vector3(def.position[0], def.position[1] + 0.8, def.position[2]);
       if (this.surfaceDistance(item, feet) > 0.6) continue;
-      const msg = this.applyPickup(def);
-      if (!msg) continue;
+      if (!this.collectPickup(def)) continue;
       // Weapon pickups are one-time: once taken they never respawn.
       this.pickupReady.set(key, def.item === 'weapon' ? Infinity : this.time + (def.respawn ?? PICKUP_RESPAWN[def.item]));
-      this.hud.message(msg);
-      this.sfx.play('pickup');
+      if (def.flag) setFlags.push(def.flag);
     }
+    // After the entity loop: setting a flag can rebuild conditional entities (`when`) in the world.
+    for (const flag of setFlags) this.onPickupFlag?.(flag);
   }
 
-  private applyPickup(def: PickupDef): string | null {
+  private collectPickup(def: Pick<PickupDef, 'item' | 'weapon'>): boolean {
+    const newWeapon = def.item === 'weapon' && def.weapon !== undefined && !this.owned.has(def.weapon);
+    const message = this.applyPickup(def);
+    if (!message) return false;
+    this.hud.message(message);
+    if (newWeapon) this.sfx.playWeaponPickup();
+    else if (def.item === 'armor' || def.item === 'armorShard' || def.item === 'heavyArmor') this.sfx.playArmorPickup();
+    else if (def.item === 'ammo' || def.item === 'weapon') this.sfx.playAmmoPickup(); // owned weapon adding reserves
+    else this.sfx.play('pickup'); // health placeholder until a health pickup take is approved
+    return true;
+  }
+
+  private applyPickup(def: Pick<PickupDef, 'item' | 'weapon'>): string | null {
     const h = this.health;
     switch (def.item) {
       case 'health': return h.heal(25, HEALTH_RULES.standardMax) ? '+25 health' : null;
@@ -1361,6 +1498,7 @@ export class Combat {
   // Render
 
   render(dt: number, camera: THREE.Camera) {
+    this.syncPickupModels();
     for (const { key, def, object } of this.world.entities()) {
       if (def.type === 'dummy') {
         const st = this.dummies.get(key);
@@ -1378,8 +1516,8 @@ export class Combat {
         const item = object.getObjectByName('item');
         if (item) {
           item.visible = ready && !owned && !(def.weapon && DISABLED_WEAPONS.has(def.weapon));
-          item.rotation.y += dt * 2;
-          item.position.y = 0.8 + Math.sin(this.time * 3) * 0.1;
+          item.rotation.y += dt * def.spinSpeed;
+          item.position.y = 0.8 + Math.sin(this.time * def.bobSpeed) * 0.1;
         }
       }
     }
@@ -1387,7 +1525,7 @@ export class Combat {
       const item = d.object.getObjectByName('item');
       if (item) {
         item.rotation.y += dt * 3;
-        item.position.y = 0.6 + Math.sin(this.time * 4) * 0.08;
+        item.position.y = d.grounded ? Math.sin(this.time * 4) * 0.06 : 0;
       }
       const left = d.expires - this.time;
       d.object.visible = left > 3 || Math.floor(left * 6) % 2 === 0; // blink before vanishing

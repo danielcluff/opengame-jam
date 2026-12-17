@@ -1,0 +1,1298 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model": "eleven_text_to_sound_v3",
+  "variations_per_cue": 3,
+  "generated_at": "2026-12-17T17:02:29+00:00",
+  "run_credits": 30.0,
+  "cues": [
+    {
+      "cue_id": "pad.launch",
+      "prompt": "A jump pad launches the player upward in a sci-fi game. A close, full, tactile lift: a firm rounded thump of air right underfoot opens into a warm rising tone and a smooth upward push, lifting away cleanly in about half a second. Grounded and satisfying, with a rich low-mid body, present and immediate rather than distant. No click, no harsh fizz, no metal, no cartoon boing, no voice or music.",
+      "parameters": {
+        "duration_seconds": 0.8,
+        "loop": false,
+        "prompt_influence": 0.85
+      },
+      "flow_id": "X7qJSLrYNL9ZICkkyI2Y",
+      "node_id": "PJXXp2G32zMVbF1rFGfx",
+      "run_credits": 3.0,
+      "comparison": "comparisons/pad.launch.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "pad.launch-A.wav",
+          "original": "original/pad.launch-A.mp3",
+          "wav_sha256": "5b9faea0aac141f030093b9a6093605b3c52a0458a10b9a2a5a17e12b23cc016",
+          "source_sha256": "1c070d9769b7e120be0c5841d05d149b7014c784c2a14c1ab057448d89f6cfab",
+          "generation_id": "46AKPWavqTSg3dzydjLD",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.66,
+            "channels": 1,
+            "integrated_lufs": -25.0,
+            "true_peak_dbtp": -7.8
+          },
+          "edit": {
+            "region_s": [
+              0.05088,
+              0.71088
+            ],
+            "highpass_hz": 55,
+            "lowpass_hz": 4500,
+            "eq_db": [
+              -6,
+              0,
+              2,
+              0,
+              -3,
+              -9
+            ],
+            "fade_in_s": 0.008,
+            "fade_out_s": 0.16,
+            "gain_db": -1.6
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "pad.launch-B.wav",
+          "original": "original/pad.launch-B.mp3",
+          "wav_sha256": "250e30a0d894659dde0b11a41c05e58ff402c1751cd3815f6a647a6e6601b5d0",
+          "source_sha256": "7801f158eba1fbe0187e15ad72a75dd3dc021624e730f7509c5a02b9e4856f29",
+          "generation_id": "QqITY37h52EWNsUaS1yd",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.66,
+            "channels": 1,
+            "integrated_lufs": -25.0,
+            "true_peak_dbtp": -7.9
+          },
+          "edit": {
+            "region_s": [
+              0.01896,
+              0.67896
+            ],
+            "highpass_hz": 55,
+            "lowpass_hz": 4500,
+            "eq_db": [
+              -6,
+              0,
+              2,
+              0,
+              -3,
+              -9
+            ],
+            "fade_in_s": 0.008,
+            "fade_out_s": 0.16,
+            "gain_db": -2.5
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "pad.launch-C.wav",
+          "original": "original/pad.launch-C.mp3",
+          "wav_sha256": "90252f5cb7182407f22b88425bdf3f46f269ace85f745769c3f48885481bb02c",
+          "source_sha256": "2a903c6d21a5f887fa9aa7f9762e9f3e4508c36fb7f32fb6b413d5512cf67e48",
+          "generation_id": "zZuaYsWgIYPX6xDlsVKp",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.66,
+            "channels": 1,
+            "integrated_lufs": -25.0,
+            "true_peak_dbtp": -9.1
+          },
+          "edit": {
+            "region_s": [
+              0.01896,
+              0.67896
+            ],
+            "highpass_hz": 55,
+            "lowpass_hz": 4500,
+            "eq_db": [
+              -6,
+              0,
+              2,
+              0,
+              -3,
+              -9
+            ],
+            "fade_in_s": 0.008,
+            "fade_out_s": 0.16,
+            "gain_db": -2.7
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "pickup.health",
+      "prompt": "A short health pickup in a sci-fi game. A soft, warm, rounded wooden-synth note steps gently up in pitch with a smooth mellow tone and a quick clean decay, about a third of a second. Warm, organic and understated, like a small reassuring nod. No sparkle, no glitter, no chimes, no glassy tinkles, no beeps, no voice, no echo.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.8
+      },
+      "flow_id": "CmSotBI5lVFiNF9nF7AR",
+      "node_id": "bGaW3XncARjdhEJ0Vsv9",
+      "run_credits": 3.0,
+      "comparison": "comparisons/pickup.health.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "pickup.health-A.wav",
+          "original": "original/pickup.health-A.mp3",
+          "wav_sha256": "546570da1f376d04351a33f400dc76b30f55e3bbf5b979844012c73e82f451b7",
+          "source_sha256": "8bd9632294757b9537fd20e950d653520c8e3d8e63176af6828851704a045b9e",
+          "generation_id": "rwfWf4k5pl1NX30eSYzN",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.34,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -9.9
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.34
+            ],
+            "highpass_hz": 70,
+            "lowpass_hz": 4500,
+            "eq_db": [
+              -5,
+              0,
+              0,
+              0,
+              -2.5,
+              -8
+            ],
+            "fade_in_s": 0.004,
+            "fade_out_s": 0.1,
+            "gain_db": -7.1
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "pickup.health-B.wav",
+          "original": "original/pickup.health-B.mp3",
+          "wav_sha256": "f3f15ed552efe8550dfc4a8a0af214036150b7842509d50959a1f22f5d74b548",
+          "source_sha256": "4b8a3ede072df52a951daf0fd7a9444f3a70662f15686ce33384855ad34b1e2a",
+          "generation_id": "dtqil48zW3VYHL1JBQRH",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.34,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -11.6
+          },
+          "edit": {
+            "region_s": [
+              0.03492,
+              0.37492
+            ],
+            "highpass_hz": 70,
+            "lowpass_hz": 4500,
+            "eq_db": [
+              -5,
+              0,
+              0,
+              0,
+              -2.5,
+              -8
+            ],
+            "fade_in_s": 0.004,
+            "fade_out_s": 0.1,
+            "gain_db": -6.2
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "pickup.health-C.wav",
+          "original": "original/pickup.health-C.mp3",
+          "wav_sha256": "b203fb2628a42a03fb85c094b530bfea45d1f036e34805baf6d3c8fc32043832",
+          "source_sha256": "1b6bc749d2b4e0170271ee435dd5ec425dc4f0ebf7172feba5dd2b87e3180ce8",
+          "generation_id": "xyvgeuJuUdYtIMHVyomb",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.34,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -8.7
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.34
+            ],
+            "highpass_hz": 70,
+            "lowpass_hz": 4500,
+            "eq_db": [
+              -5,
+              0,
+              0,
+              0,
+              -2.5,
+              -8
+            ],
+            "fade_in_s": 0.004,
+            "fade_out_s": 0.1,
+            "gain_db": -4.7
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "slide.catch",
+      "prompt": "The player drops into a slide across a slick synthetic floor. A quick, soft rubbery contact scuff opens into a silky low friction glide with a light airy sweep, like boots skimming fast over a polished floor. Sleek, clean and tactile, short and dry. No sudden stop, no harsh screech, no voice, music or echo.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.65
+      },
+      "flow_id": "n3qyggGzPLLYbCKJQdFI",
+      "node_id": "kNH2iJgIC3mKn7YQAMYZ",
+      "run_credits": 3.0,
+      "comparison": "comparisons/slide.catch.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "slide.catch-A.wav",
+          "original": "original/slide.catch-A.mp3",
+          "wav_sha256": "0eaf880693b69b3f1c3d799ff9ae4d007da04a7ce05d32ef24db09a8aad12a06",
+          "source_sha256": "c7971ac404e2f463887e4cca2f71a3f65793b6b8ee295fac97f48653766e0b97",
+          "generation_id": "QOc7US8HUCrcUSMD82bB",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.42,
+            "channels": 1,
+            "integrated_lufs": -27.2,
+            "true_peak_dbtp": -8.8
+          },
+          "edit": {
+            "region_s": [
+              0.03492,
+              0.45492
+            ],
+            "highpass_hz": 80,
+            "lowpass_hz": 6000,
+            "eq_db": [
+              -5,
+              0,
+              1,
+              0,
+              -2,
+              -7
+            ],
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.12,
+            "gain_db": 11.9
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "slide.catch-B.wav",
+          "original": "original/slide.catch-B.mp3",
+          "wav_sha256": "22656401ab507760d39d566b108a54c31355a94506c1538ce8cd9a11ac123ffb",
+          "source_sha256": "69ca64e3375cdff4aae355a2008ec62fbe25e7672bb1289b2359557d840aa498",
+          "generation_id": "8ckjarHan4I64Ewr8956",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.41714,
+            "channels": 1,
+            "integrated_lufs": -27.2,
+            "true_peak_dbtp": -5.0
+          },
+          "edit": {
+            "region_s": [
+              0.06286,
+              0.48
+            ],
+            "highpass_hz": 80,
+            "lowpass_hz": 6000,
+            "eq_db": [
+              -5,
+              0,
+              1,
+              0,
+              -2,
+              -7
+            ],
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.12,
+            "gain_db": 15.7
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "slide.catch-C.wav",
+          "original": "original/slide.catch-C.mp3",
+          "wav_sha256": "d917543cb2ca390f32e7b1b663fed3899a490a839c1733e4365900850f4f8493",
+          "source_sha256": "0c2fb06ecaa87f8ae56a509df979fb6876ad237fffa4c031d97404e9ec87b135",
+          "generation_id": "9OUTRb3F70KMaDAUA6ex",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.42,
+            "channels": 1,
+            "integrated_lufs": -27.2,
+            "true_peak_dbtp": -9.6
+          },
+          "edit": {
+            "region_s": [
+              0.04689,
+              0.46689
+            ],
+            "highpass_hz": 80,
+            "lowpass_hz": 6000,
+            "eq_db": [
+              -5,
+              0,
+              1,
+              0,
+              -2,
+              -7
+            ],
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.12,
+            "gain_db": 14.5
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "surf.impact",
+      "prompt": "The player hits a surf ramp hard at high speed. A tight, muffled, weighty impact: a firm rounded low thump with a short sagging pulse and a faint gritty granular edge, close and intimate, over in half a second. Solid, satisfying and dry, like a heavy cushioned landing onto energy. No bright sparkle, no high fizz, no metallic clang, no voice, music or echo.",
+      "parameters": {
+        "duration_seconds": 0.6,
+        "loop": false,
+        "prompt_influence": 0.7
+      },
+      "flow_id": "K9GAFd2oKlFy0MHgnWDY",
+      "node_id": "E4tZMEB2u1mCF2ev3tou",
+      "run_credits": 3.0,
+      "comparison": "comparisons/surf.impact.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "surf.impact-A.wav",
+          "original": "original/surf.impact-A.mp3",
+          "wav_sha256": "1efdca34579fa5070cd9ae0d45bbf9201f4902208c29dec772a8105d14389fd6",
+          "source_sha256": "b14b6cc178d20ed8479b7d5dff65b6451be27bc352c4036307012b036de22688",
+          "generation_id": "bODIdEjhp9PRH2ybbgNJ",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.5,
+            "channels": 1,
+            "integrated_lufs": -28.7,
+            "true_peak_dbtp": -5.0
+          },
+          "edit": {
+            "region_s": [
+              0.01497,
+              0.51497
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 4200,
+            "eq_db": [
+              -6,
+              0,
+              2,
+              0,
+              -3,
+              -10
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.13,
+            "gain_db": -3.7
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "surf.impact-B.wav",
+          "original": "original/surf.impact-B.mp3",
+          "wav_sha256": "eae7a30c4fa7be7df51bf7811e46dd7253a0ebff119974f97378f5398dd402c8",
+          "source_sha256": "cd7a9b9714384372ff898acaf0bc8ae2055d5b04b55e5bae640267ac55a47640",
+          "generation_id": "3FL0ubEVVbBAnKNwNBH7",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.5,
+            "channels": 1,
+            "integrated_lufs": -28.7,
+            "true_peak_dbtp": -9.2
+          },
+          "edit": {
+            "region_s": [
+              0.01497,
+              0.51497
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 4200,
+            "eq_db": [
+              -6,
+              0,
+              2,
+              0,
+              -3,
+              -10
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.13,
+            "gain_db": -7.7
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "surf.impact-C.wav",
+          "original": "original/surf.impact-C.mp3",
+          "wav_sha256": "289b28ac76e21f00c08f6846466f55e3dcdf7a1d0fdc4658ed40889a08771631",
+          "source_sha256": "755849bba24aa08fcd68cacd3e6148d94fdf384a55b5d1e936b814ce01035b82",
+          "generation_id": "eSkknFcb5xULgaHJvfxe",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.5,
+            "channels": 1,
+            "integrated_lufs": -28.7,
+            "true_peak_dbtp": -7.2
+          },
+          "edit": {
+            "region_s": [
+              0.07882,
+              0.57882
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 4200,
+            "eq_db": [
+              -6,
+              0,
+              2,
+              0,
+              -3,
+              -10
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.13,
+            "gain_db": -6.6
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "armor.hit",
+      "prompt": "An energy weapon bolt strikes a personal energy shield in a sci-fi game. A crisp, satisfying energy-on-energy hit: a bright quick electric zap that flares into a short smooth forcefield ripple, with a rounded synthetic pulse and a clean bright ping, over in a quarter second. Smooth, synthetic and clearly protective, never metallic. No trash can clank, no metal, no thud, no voice, music or echo.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "flow_id": "O1pPgXwKKSzy6sN4j3ms",
+      "node_id": "pxk7vNgjPxHGngCj1rTU",
+      "run_credits": 3.0,
+      "comparison": "comparisons/armor.hit.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "armor.hit-A.wav",
+          "original": "original/armor.hit-A.mp3",
+          "wav_sha256": "88f213ecaf65d5950014ca881ab3cc571d9ee99d4a11d7563e8831bf2d9baaa4",
+          "source_sha256": "f6629047b3d18e24ebd8199da9839497fa92fc51b6e42ecc0b84c3c5d629a723",
+          "generation_id": "Qkl0arcNRblSw3z2JbrQ",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.34,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -9.9
+          },
+          "edit": {
+            "region_s": [
+              0.01098,
+              0.35098
+            ],
+            "highpass_hz": 130,
+            "lowpass_hz": 9000,
+            "eq_db": [
+              -4,
+              0,
+              0,
+              0,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.0015,
+            "fade_out_s": 0.1,
+            "gain_db": 0.8
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "armor.hit-B.wav",
+          "original": "original/armor.hit-B.mp3",
+          "wav_sha256": "12f2cd3744f9ea43fd0d5c70c5f0350a641ae24838ad7da5d9eac6889cd57985",
+          "source_sha256": "b406b41b4b6c5f9fb0adc7c779faf086bfd0d087b9db536a87104029e29b3bb7",
+          "generation_id": "yeztphp73EQPtgWi4ZW3",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.34,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -9.1
+          },
+          "edit": {
+            "region_s": [
+              0.00299,
+              0.34299
+            ],
+            "highpass_hz": 130,
+            "lowpass_hz": 9000,
+            "eq_db": [
+              -4,
+              0,
+              0,
+              0,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.0015,
+            "fade_out_s": 0.1,
+            "gain_db": -0.9
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "armor.hit-C.wav",
+          "original": "original/armor.hit-C.mp3",
+          "wav_sha256": "9d0244fb3a5d8a9eb1417fd18447e42109b797ed9093ff8ae8cab4323ac84820",
+          "source_sha256": "e21d95a19325613beb096532260a7877051b519a7d4ed6bd08a2ff56be29814f",
+          "generation_id": "u6MqwKMqkyfhOr2sGRVt",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.34,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -11.5
+          },
+          "edit": {
+            "region_s": [
+              0.00698,
+              0.34698
+            ],
+            "highpass_hz": 130,
+            "lowpass_hz": 9000,
+            "eq_db": [
+              -4,
+              0,
+              0,
+              0,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.0015,
+            "fade_out_s": 0.1,
+            "gain_db": 0.6
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "amber.fire",
+      "prompt": "A sci-fi energy rifle fires one amber bolt. A punchy, strong shot with a warm chesty thump, a tight crisp electric snap and a short rising zing, full-bodied and confident, compact under a quarter second. Satisfying and powerful, not thin or weak, no voice, no reverb, no music.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.65
+      },
+      "flow_id": "t8WxViiof5k5ZUZPR0bE",
+      "node_id": "xUwDxsqpEAS37MigMI8v",
+      "run_credits": 3.0,
+      "comparison": "comparisons/amber.fire.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "amber.fire-A.wav",
+          "original": "original/amber.fire-A.mp3",
+          "wav_sha256": "c107672353102ad5985493f380bd10d974121fd77d4930864996f6fbb3f0c0e1",
+          "source_sha256": "41c188a34838dc662c2c4189728b35d26a4c4415db59214575d432fc50eda0bf",
+          "generation_id": "XD5fbeBlLtdaL2MGW9JE",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.22,
+            "channels": 1,
+            "integrated_lufs": -24.0,
+            "true_peak_dbtp": -5.8
+          },
+          "edit": {
+            "region_s": [
+              0.01098,
+              0.23098
+            ],
+            "highpass_hz": 45,
+            "lowpass_hz": 8000,
+            "eq_db": [
+              -4,
+              0,
+              2,
+              0,
+              0,
+              -3
+            ],
+            "fade_in_s": 0.001,
+            "fade_out_s": 0.05,
+            "gain_db": -3.5
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "amber.fire-B.wav",
+          "original": "original/amber.fire-B.mp3",
+          "wav_sha256": "55c574f55701aa15de7a4d1b8444acae24dbca007cf79a2a6de1ef617500465c",
+          "source_sha256": "25902f91e868d1514acb926d14db9eaaa5cc3c3a09cd9ace2f9069275c074a17",
+          "generation_id": "DH0k9FiTsaxJaUYONCgF",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.22,
+            "channels": 1,
+            "integrated_lufs": -24.0,
+            "true_peak_dbtp": -6.6
+          },
+          "edit": {
+            "region_s": [
+              0.01098,
+              0.23098
+            ],
+            "highpass_hz": 45,
+            "lowpass_hz": 8000,
+            "eq_db": [
+              -4,
+              0,
+              2,
+              0,
+              0,
+              -3
+            ],
+            "fade_in_s": 0.001,
+            "fade_out_s": 0.05,
+            "gain_db": -4.2
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "amber.fire-C.wav",
+          "original": "original/amber.fire-C.mp3",
+          "wav_sha256": "c3d9b35402a429c963f97148e07580e97ae0ac87c29d9e313694f740a9f6c4b4",
+          "source_sha256": "d0a13a9eff32541d5d8da368b3771e6e8418ffc5702fa68fa6eb2a3206906b5e",
+          "generation_id": "moGExViG7vmErEEPsGpK",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.22,
+            "channels": 1,
+            "integrated_lufs": -24.0,
+            "true_peak_dbtp": -6.4
+          },
+          "edit": {
+            "region_s": [
+              0.02694,
+              0.24694
+            ],
+            "highpass_hz": 45,
+            "lowpass_hz": 8000,
+            "eq_db": [
+              -4,
+              0,
+              2,
+              0,
+              0,
+              -3
+            ],
+            "fade_in_s": 0.001,
+            "fade_out_s": 0.05,
+            "gain_db": -4.4
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "amber.impact",
+      "prompt": "An amber energy bolt strikes a target in a sci-fi game. A short, bright, hot zap-crack with a quick sizzling fizzle: crisp, dry, compact and satisfying, like superheated light glancing off enamel, under a fifth of a second. Clean and sharp, not dull or boomy. No voice, no music, no room echo, no ringing.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.65
+      },
+      "flow_id": "3w6qQZRP0usAzWiR9uZF",
+      "node_id": "PyRD4LoPDelOQGtCiHsb",
+      "run_credits": 3.0,
+      "comparison": "comparisons/amber.impact.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "amber.impact-A.wav",
+          "original": "original/amber.impact-A.mp3",
+          "wav_sha256": "73d4400d7ebaf7f11467b50d0291918fd358ad8732fd6e334dafef32572bd70d",
+          "source_sha256": "81a058717472da52e30160394acc0f3e4c147dd9260299c22f5db6782290361e",
+          "generation_id": "BtkAOk29b86uKazK4WaN",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.24,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -7.2
+          },
+          "edit": {
+            "region_s": [
+              0.00299,
+              0.24299
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 9000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.001,
+            "fade_out_s": 0.05,
+            "gain_db": 0.4
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "amber.impact-B.wav",
+          "original": "original/amber.impact-B.mp3",
+          "wav_sha256": "a3991832a8bde1c5effd92afa5ba34d4244d27473e0ff6d922b71aecc84eb294",
+          "source_sha256": "d3cb3b906b7112b27320a5af386c6ee56ddb45b022bd935ada40e529eb799f7e",
+          "generation_id": "9twfnXRHjpBB7KQRfLBJ",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.24,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -6.3
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.24
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 9000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.001,
+            "fade_out_s": 0.05,
+            "gain_db": 4.7
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "amber.impact-C.wav",
+          "original": "original/amber.impact-C.mp3",
+          "wav_sha256": "f7e460d0c6200317acafb3fc44291f1420c85dba2671216b8bc3c0e9fe57acdf",
+          "source_sha256": "30d4cc127cc054f779b3ed20cc754e46e741d9231c0b1fbcc4baa8f1fde49ad5",
+          "generation_id": "dG32rYd7sjZDzkgG8BaI",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.24,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -8.2
+          },
+          "edit": {
+            "region_s": [
+              0.00299,
+              0.24299
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 9000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.001,
+            "fade_out_s": 0.05,
+            "gain_db": 2.7
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "shard.fire",
+      "prompt": "A thick slab of crystal bursts outward in a fan. Single broad pneumatic punch opening into a rough spray of glass splinters, quickly damped. Dry isolated game effect, no voice, music or room echo.",
+      "parameters": {
+        "duration_seconds": 0.7,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "flow_id": "OxCeRUMt35eIc6qhCI7x",
+      "node_id": "QD4ONUftbg7jZVg2MaaD",
+      "run_credits": 3.0,
+      "comparison": "comparisons/shard.fire.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "shard.fire-A.wav",
+          "original": "original/shard.fire-A.mp3",
+          "wav_sha256": "5e5a83b7a4a744b6dcac923dd750c964b78e7a90e26efdf0f30406597f6c73ac",
+          "source_sha256": "4fb11db4d1f81a9d2f50cd0f61172361241580b906fa5d8aa51fbb002a71c626",
+          "generation_id": "Dzo2E6Q50tQSzvmRmiEO",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.52,
+            "channels": 1,
+            "integrated_lufs": -26.8,
+            "true_peak_dbtp": -3.3
+          },
+          "edit": {
+            "region_s": [
+              0.09478,
+              0.61478
+            ],
+            "highpass_hz": 45,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.12,
+            "gain_db": -1.4
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "shard.fire-B.wav",
+          "original": "original/shard.fire-B.mp3",
+          "wav_sha256": "803eac4ed60344dc52134214da8d70817278bfcddb5396c54bdcc6ead7cb2aeb",
+          "source_sha256": "b9aef5e9454ca14a488444c064cafbe89abfffe74b279673e678c6c8455a4e0b",
+          "generation_id": "3cWM6iYqNVuDLFpGyhGG",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.52,
+            "channels": 1,
+            "integrated_lufs": -26.8,
+            "true_peak_dbtp": -3.4
+          },
+          "edit": {
+            "region_s": [
+              0.07084,
+              0.59084
+            ],
+            "highpass_hz": 45,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.12,
+            "gain_db": -0.6
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "shard.fire-C.wav",
+          "original": "original/shard.fire-C.mp3",
+          "wav_sha256": "1d906885c2d01cc5db41c15ec27fde9ffcab5960da5f165c1b4c979612f913cb",
+          "source_sha256": "451f984202972bcee972f97ecfe6f037de851e745739849ede5a23927ea1c4d7",
+          "generation_id": "dLssz1PAy2xAIBVAth0s",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.52,
+            "channels": 1,
+            "integrated_lufs": -26.8,
+            "true_peak_dbtp": -2.0
+          },
+          "edit": {
+            "region_s": [
+              0.1307,
+              0.6507
+            ],
+            "highpass_hz": 45,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.12,
+            "gain_db": 0.2
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "shard.skip",
+      "prompt": "One faceted splinter skips off polished steel with a bright little tick that bends down and flicks away. No final break. Dry isolated game effect, no voice, music or room echo.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "flow_id": "7pSyeLmQnQ6T8pLUyIu1",
+      "node_id": "ThJVtQ8TOpzd385uu7Ah",
+      "run_credits": 3.0,
+      "comparison": "comparisons/shard.skip.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "shard.skip-A.wav",
+          "original": "original/shard.skip-A.mp3",
+          "wav_sha256": "5b4d3183111215dbd7cbaae9680621b46dfa7143f1ac730bf9d264e5fcb2a306",
+          "source_sha256": "64f5149d0230bbc6f3285cbb58f6aec7f0e529c99a131bd6a779a289f939a9ad",
+          "generation_id": "QMTbYvXDXNl63gYYwJGX",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.26,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -4.3
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.26
+            ],
+            "highpass_hz": 120,
+            "lowpass_hz": 8500,
+            "eq_db": [
+              -4,
+              0,
+              0,
+              0,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.001,
+            "fade_out_s": 0.07,
+            "gain_db": 24.8
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "shard.skip-B.wav",
+          "original": "original/shard.skip-B.mp3",
+          "wav_sha256": "7e13aed8724d5e5a46dbea0f823b5e0b1a47f6aef89ae756ed5ee7eb8dadd4b8",
+          "source_sha256": "0091914644f3e8a76cfa25d3f39a01f4c02815a542840c1a6046e55ee5c1a778",
+          "generation_id": "mY2RZwD5nfURzukvfpnt",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.26,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -4.1
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.26
+            ],
+            "highpass_hz": 120,
+            "lowpass_hz": 8500,
+            "eq_db": [
+              -4,
+              0,
+              0,
+              0,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.001,
+            "fade_out_s": 0.07,
+            "gain_db": 19.1
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "shard.skip-C.wav",
+          "original": "original/shard.skip-C.mp3",
+          "wav_sha256": "011f62765e0811fabce35888d2279573232f8ca6c3234e725bee3479f20e28a4",
+          "source_sha256": "8ca1d4627b913e27de16b433993443344db64156f2f14493ce5bc5a1deedcdd7",
+          "generation_id": "BeM915nCpvmYRFROeshh",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.26,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -8.2
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.26
+            ],
+            "highpass_hz": 120,
+            "lowpass_hz": 8500,
+            "eq_db": [
+              -4,
+              0,
+              0,
+              0,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.001,
+            "fade_out_s": 0.07,
+            "gain_db": 16.8
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "shard.impact",
+      "prompt": "A tight handful of crystal slivers crumbles against a hard shell in a single brittle crunch. A few fine grains fall away. Fast and muted. Dry isolated game effect, no voice, music or room echo.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "flow_id": "BCtgJnJFoYkYKMFquphg",
+      "node_id": "h6ezCSuWa3sg7ns3vkVy",
+      "run_credits": 3.0,
+      "comparison": "comparisons/shard.impact.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "shard.impact-A.wav",
+          "original": "original/shard.impact-A.mp3",
+          "wav_sha256": "625c6c7ca353ffe509da8d362ccd6a0984d915bc3a56cd784b79b69a7472d638",
+          "source_sha256": "593210616a43f1132b663aa120d86ae9a3641ed1a3efa7941600e32ca44cdfad",
+          "generation_id": "E4WLa48IImntV4TGOfeV",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.32,
+            "channels": 1,
+            "integrated_lufs": -29.5,
+            "true_peak_dbtp": -5.7
+          },
+          "edit": {
+            "region_s": [
+              0.07084,
+              0.39084
+            ],
+            "highpass_hz": 60,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -5,
+              0,
+              1,
+              0,
+              -1,
+              -6
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.08,
+            "gain_db": 5.8
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "shard.impact-B.wav",
+          "original": "original/shard.impact-B.mp3",
+          "wav_sha256": "80f971fea15abd5b45ec8859f349a373950a7cd0bbb8cd8567c171376b0b9f8c",
+          "source_sha256": "8042dee90dd78536ea68b307f85f8c53b5c26ba50ac46a7185bfdc1c511fa74b",
+          "generation_id": "g06CCxCHK11asYp5sHEy",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.32,
+            "channels": 1,
+            "integrated_lufs": -29.5,
+            "true_peak_dbtp": -5.0
+          },
+          "edit": {
+            "region_s": [
+              0.01896,
+              0.33896
+            ],
+            "highpass_hz": 60,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -5,
+              0,
+              1,
+              0,
+              -1,
+              -6
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.08,
+            "gain_db": 7.4
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "shard.impact-C.wav",
+          "original": "original/shard.impact-C.mp3",
+          "wav_sha256": "17b9b01d86984e13e8b11652098f68d2346950c41f483610becb81d00edf797f",
+          "source_sha256": "f876c6da54b61d17ec655e36f24af8f9902cb3a7f288f51155023006bc0916bb",
+          "generation_id": "qjTjQMOf3T1FAHalgTMU",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.32,
+            "channels": 1,
+            "integrated_lufs": -29.5,
+            "true_peak_dbtp": -5.7
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.32
+            ],
+            "highpass_hz": 60,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -5,
+              0,
+              1,
+              0,
+              -1,
+              -6
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.08,
+            "gain_db": 11.1
+          },
+          "listened_by": null
+        }
+      ]
+    }
+  ],
+  "selections": {
+    "pad.launch": {
+      "status": "Closer, but wants a bigger punch at the start and a harder fall-off. New takes in blast-batch."
+    },
+    "pickup.health": {
+      "status": "Rejected (not liked). New direction in blast-batch."
+    },
+    "slide.catch": {
+      "take": "C",
+      "status": "Closest, but rough/harsh like sandpaper. Smoother takes in blast-batch."
+    },
+    "surf.impact": {
+      "status": "Resolved: use the saved Low Health Warning B (tone batch) sound for fast hard ramp hits.",
+      "wav": "../tone-batch/player.low-B.wav",
+      "trigger": "Fast hard landing onto a surf ramp (landSpeed >= 22 m/s); gentle ramp entry stays silent"
+    },
+    "armor.hit": {
+      "status": "Rejected (not liked). New direction in blast-batch."
+    },
+    "amber.fire": {
+      "take": "B",
+      "status": "In game",
+      "wav": "amber.fire-B.wav",
+      "trigger": "Each Disintegrator bolt launch"
+    },
+    "amber.impact": {
+      "take": "C",
+      "status": "Saved as a comparison take; another round in blast-batch."
+    },
+    "shard.fire": {
+      "status": "Rejected. Wants meatier Brute Force fire: a big shotgun / flat cannon blast. New takes in blast-batch."
+    },
+    "shard.skip": {
+      "status": "Rejected. Wants a crystal clink. New takes in blast-batch."
+    },
+    "shard.impact": {
+      "status": "Rejected. Wants a shattering crystal / rock sort of sound. New takes in blast-batch."
+    }
+  }
+}

@@ -7,15 +7,41 @@
 | Order | Work | Scope | What to check |
 | --- | --- | --- | --- |
 | P0A | [First playable set](effects.csv) | 29 effects, 4 of them loops | Can you tell when the boots catch, where a projectile is and what just happened to you? |
-| P0B | [Remaining gameplay](effects.csv) | 53 effects, 9 loops | Each active weapon, melee move, enemy warning, pickup family and the basin fight has a distinct sound. |
+| P0B | [Remaining gameplay](effects.csv) | 44 effects, 9 loops | Each active weapon, enemy warning, pickup family and the basin fight has a distinct sound. |
 | P1 | [World and interface](effects.csv) | 31 effects, 9 loops | Close your eyes in the clinic, chamber, hub, canyon and basin. Each should feel different. |
 | P2 | [Original synthwave score](music.csv) | 4 instrumentals totaling 6 min 50 s. Optional fifth adds 96 s. | Check transitions and loop seams while moving, talking and fighting. |
 | P3 | [Voice auditions and line list](dialogue.csv) | 12 audition reads selected from 146 script entries | Listen to the exchanges together. Record only the chosen script after it settles. |
-| Hold | [Optional or inactive effects](effects.csv) | 32 ideas | Revisit only when a scene, feature or listening test calls for them. |
+| Hold | [Optional or inactive effects](effects.csv) | 38 ideas | Revisit only when a scene, feature or listening test calls for them. |
 
 ## P0A · First listening pass
 
-The auditor shows one batch at a time, with ten cues and three options per cue. This batch has eight newly generated cues, three darker edits of Enemy Alert A, and the three former checkpoint takes repurposed as terminal cues. Checkpoints are silent. [Current auditions](auditions.html) · [Batch settings and sources](../../art/audio/feedback-batch/manifest.json)
+The auditor shows one batch at a time, with nine cues and three options per cue, plus a Saved sounds tab for earlier takes kept for later use. This batch revisits health pickup (clean soft two-note synth swell in calm major harmony), Disintegrator impact (bright electric snap with warm thump and sizzle), Brute Force shard skip (warm mid-tone glassy clink), Kill Process rail fire and impact (punchy energy discharges with scorching melt) and Memory Leak start and stop (pressurized bubbling gulp and squelchy sputter), and splits enemy fall into mechanical clinking debris and organic fleshy slapping pieces. [Current auditions](auditions.html) · [Batch settings and sources](../../art/audio/clink-batch/manifest.json) · [Saved sounds](../../art/audio/saved/manifest.json)
+
+Brute Force Fire B plays once per 15-shard volley (in the game). Slide Catch is dropped as not needed. Brute Force Shard Skip C is saved as the right direction for another pass. Health pickup, Disintegrator impact, Kill Process rail cues, Memory Leak cues and Enemy Fall go back for another round. [Vial-batch takes and feedback](../../art/audio/vial-batch/manifest.json) · [Saved sounds](../../art/audio/saved/manifest.json)
+
+Launch Pad A plays when a jump pad launches the player, Armor Hit A plays when armor absorbs a hit, and Brute Force Shard Impact C plays when shards shatter (one per 50 ms cluster). Health pickup, slide catch, Disintegrator impact, Brute Force shard fire and skip, and the Kill Process rail cues went back for another pass. [Blast-batch takes and feedback](../../art/audio/blast-batch/manifest.json)
+
+Disintegrator Fire B plays on every Disintegrator bolt, and the saved Low Health Warning B pulse is the fast hard surf-ramp impact (gentle ramp entry stays silent under the ride loop). Crisp-batch launch pad, health pickup, slide catch, armor hit and the Brute Force cues went back for another pass. [Crisp-batch takes and feedback](../../art/audio/crisp-batch/manifest.json)
+
+Surge-batch Disintegrator Fire takes A and B are saved for comparison while a new set is auditioned. Arena Clear, the gentle Surf Catch and Surf Release cues are dropped; gentle ramp entry stays silent while the ride loop plays. The fast Surf Impact takes were rejected and Low Health Warning B informed the new ramp-hit direction. Weapon Equip takes are held for review. Portal Cross was dropped: walking through portals is seamless and silent. Armor Pickup C and Ammo Pickup C remain in the game. [Surge-batch takes and feedback](../../art/audio/surge-batch/manifest.json) · [Spark-batch takes and feedback](../../art/audio/spark-batch/manifest.json)
+
+Armor Pickup C plays when armor is collected and Ammo Pickup C plays for ammo gain or an already-owned weapon adding reserves. Melee is out of the initial release, so all melee cues are on Hold. The remaining field-batch sounds return to audition. [Field-batch takes and feedback](../../art/audio/field-batch/manifest.json) · [Saved sounds](../../art/audio/saved/manifest.json)
+
+Player Rematerialization C plays when the player rematerializes at a checkpoint or respawn; A and B are saved. Empty Weapon B plays when the trigger is pulled with no ammo. Low Health Warning takes B and C from the shape pass are saved and the cue is retired to Hold. Heavy Landing was dropped, Weapon Holster reuses Weapon Equip, and Mechanical Destruction A–C are held for review. [Shape-batch takes and feedback](../../art/audio/shape-batch/manifest.json) · [Tone-batch feedback](../../art/audio/tone-batch/manifest.json).
+
+Crawler Steps B and C alternate on Bit Crawler footfalls and Death Onset A plays as the death pose begins. Weapon Equip B from that batch is the ammo pickup candidate. [Previous batch and selections](../../art/audio/signal-batch/manifest.json)
+
+Machine Warning B plays at the start of a mechanical attack windup. The earlier detection alert and the Spider's lock cue still mark their own events. [Previous batch and selections](../../art/audio/pulse-batch/manifest.json)
+
+Crawler Warning B and Walker Step A are in the game. Provisional Crawler Burst B plays on a completed fuse, and provisional Derez A plays as the player starts dissolving. The other mechanical steps and Rematerialization A are saved. [Previous batch and selections](../../art/audio/energy-batch/manifest.json)
+
+Door Opening C plays when the panels start moving, and fades on reversal. Rematerialization A from the previous batch is saved as an unassigned sound. [Previous batch and selections](../../art/audio/motion-batch/manifest.json)
+
+The three approved creature destruction takes rotate on crawler and seahorse deaths. [Creature destruction comparison](../../art/audio/organic-batch/comparisons/enemy.burst.biological.mp3) · [Previous batch and selections](../../art/audio/organic-batch/manifest.json)
+
+Weapon Pickup B, Player Hit Impact C and Hit Confirmation A are in the game. A lethal hit keeps the visual indicator. The three Sarah reactions remain archived for a later voice decision. [Previous batch and selections](../../art/audio/material-batch/manifest.json)
+
+Teleporter C plays once on a successful crossing. Terminal C plays on unlocked terminal use. The darker Enemy Alert A plays from the enemy that first notices the player. Checkpoints are silent. [Selections from the previous batch](../../art/audio/feedback-batch/manifest.json)
 
 Door Close C plays its impact as the door seats. Switch A plays on a successful switch interaction. [Previous batch and selected takes](../../art/audio/transit-batch/manifest.json)
 
@@ -51,7 +77,7 @@ Generated with ElevenLabs Sound Effects v3 via MCP. The quote with the 50% disco
 | Surf route | `teleport.pass`, `surf.hover`, `speed.wind`, `pad.launch`, `boost.enter` |
 | Terminals | `terminal.confirm` |
 | Hub armory | `pickup.weapon`, both three-part projectile families above |
-| Threat and result | `enemy.alert`, `crawler.fuse`, `enemy.burst`, `confirm.hit`, `confirm.kill`, `player.hurt`, `player.low` |
+| Threat and result | `enemy.alert`, `crawler.fuse`, `enemy.burst.mechanical`, `enemy.burst.biological`, `confirm.hit`, `player.hurt.voice`, `player.hurt.impact`, `player.low` |
 | Death and return | `death.snap`, `death.derez`, `respawn.form` |
 
 The P0A timings and eventual variation targets are in the [effects inventory](effects.csv). The jump shares the default footstep recording.

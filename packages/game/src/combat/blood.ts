@@ -88,6 +88,8 @@ interface Drop {
   life: number;
   max: number;
   spin: number;
+  /** Falling this far below the spawn point means it dropped out of the world. */
+  minY: number;
 }
 
 interface Splat {
@@ -196,7 +198,7 @@ export class BloodFx {
     for (let i = this.drops.length - 1; i >= 0; i--) {
       const d = this.drops[i];
       d.life -= dt;
-      if (d.life <= 0 || d.pos.y < -100) {
+      if (d.life <= 0 || d.pos.y < d.minY) {
         this.drops.splice(i, 1);
         continue;
       }
@@ -213,7 +215,7 @@ export class BloodFx {
 
   private addDrop(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, life: number) {
     if (this.drops.length >= bloodTuning.dropCapacity) this.drops.shift();
-    this.drops.push({ pos: new THREE.Vector3(x, y, z), vel: new THREE.Vector3(vx, vy, vz), size, life, max: life, spin: Math.random() * 6 });
+    this.drops.push({ pos: new THREE.Vector3(x, y, z), vel: new THREE.Vector3(vx, vy, vz), size, life, max: life, spin: Math.random() * 6, minY: y - 100 });
   }
 
   /** Purple blotches on the floor beneath `point`: a downward ray picks the real surface and its normal. */

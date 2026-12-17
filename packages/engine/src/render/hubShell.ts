@@ -54,7 +54,7 @@ function concrete() {
 
 // Hub outline: a triangle (apex south) centered on (500, 99.1) with its corners cut off.
 // Wall centerlines sit HUB_SIDE from the center, the cut corner faces (doors) HUB_CUT.
-const HUB_X = 500, HUB_Z = 99.1, HUB_SIDE = 81, HUB_CUT = 111;
+const HUB_X = 500, HUB_Z = 99.1, HUB_SIDE = 64.8, HUB_CUT = 88.8;
 // Half-width at world z: |x - 500| <= SIDE_0 + z/√3 (diagonal walls) and <= CUT_0 - z/√3 (cut faces).
 const SIDE_0 = (HUB_SIDE - HUB_Z / 2) / (Math.sqrt(3) / 2);
 const CUT_0 = (HUB_CUT + HUB_Z / 2) / (Math.sqrt(3) / 2);

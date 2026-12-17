@@ -236,6 +236,79 @@ export function setGlow(object: THREE.Object3D, hex: number, brightness: number)
   return object;
 }
 
+let sharedBeam: THREE.MeshBasicNodeMaterial | null = null;
+
+/**
+ * Additive hollow light shell (cylinder `beam`): a soft glow that brightens toward grazing edges (fresnel),
+ * writes no depth and leaves the middle clear so things inside (e.g. a weapon pickup) stay visible and
+ * catch a rim of light. One material; color × brightness from objectTint (`setGlow`).
+ */
+export function sharedBeamShellSurface() {
+  if (!sharedBeam) {
+    sharedBeam = new THREE.MeshBasicNodeMaterial();
+    sharedBeam.transparent = true;
+    sharedBeam.blending = THREE.AdditiveBlending;
+    sharedBeam.depthWrite = false;
+    sharedBeam.fog = false;
+    sharedBeam.colorNode = objectTint().mul(fresnel(3).mul(1.2).add(0.03));
+    sharedBeam.userData.shared = true;
+  }
+  return sharedBeam;
+}
+
+let sharedPanelCube: THREE.MeshStandardNodeMaterial | null = null;
+
+/**
+ * Garbage-overflow cube style "panels": dark tinted faces with a subtle glowing inset panel and bright
+ * glowing edges. Pattern is in object UV space so it moves with a physics crate; color via `setTint`/`setGlow`.
+ */
+export function sharedPanelCubeSurface() {
+  if (!sharedPanelCube) {
+    const m = new THREE.MeshStandardNodeMaterial();
+    const c = objectTint();
+    m.colorNode = mix(vec3(0.014, 0.016, 0.026), c, 0.05);
+    m.roughness = 0.35;
+    m.metalness = 0.4;
+    const f = uv();
+    const e = min(min(f.x, float(1).sub(f.x)), min(f.y, float(1).sub(f.y)));
+    const frame = float(1).sub(smoothstep(0.0, 0.022, abs(e.sub(0.16))));
+    const fill = smoothstep(0.15, 0.26, e).mul(0.1);
+    const edge = float(1).sub(smoothstep(0.0, 0.07, e)).mul(0.55);
+    (m as THREE.MeshStandardNodeMaterial).emissiveNode = c.mul(frame.mul(1.45).add(fill).add(edge));
+    m.userData.shared = true;
+    sharedPanelCube = m;
+  }
+  return sharedPanelCube;
+}
+
+let sharedHoloCube: THREE.MeshBasicNodeMaterial | null = null;
+
+/**
+ * Garbage-overflow cube style "hologram": additive, see-through scanlined glass with bright face borders and a
+ * fresnel rim. Drawn double-sided so faces overlap translucently; color × brightness via `setGlow`.
+ */
+export function sharedHoloCubeSurface() {
+  if (!sharedHoloCube) {
+    const m = new THREE.MeshBasicNodeMaterial();
+    m.transparent = true;
+    m.blending = THREE.AdditiveBlending;
+    m.depthWrite = false;
+    m.side = THREE.DoubleSide;
+    m.toneMapped = false;
+    const c = objectTint();
+    const f = uv();
+    const e = min(min(f.x, float(1).sub(f.x)), min(f.y, float(1).sub(f.y)));
+    const border = float(1).sub(smoothstep(0.0, 0.075, e));
+    const scan = sin(positionLocal.y.mul(24.0).add(positionLocal.x.mul(3.0)).sub(time.mul(2.2))).mul(0.5).add(0.5);
+    const sweep = sin(positionLocal.y.mul(4.0).sub(time.mul(1.1))).mul(0.5).add(0.5);
+    const rim = fresnel(2).mul(0.65);
+    m.colorNode = c.mul(border.mul(1.15).add(rim).add(scan.mul(0.14)).add(sweep.mul(0.05)).add(0.045));
+    m.userData.shared = true;
+    sharedHoloCube = m;
+  }
+  return sharedHoloCube;
+}
+
 /** Tuning for hologram windows (live: edit the uniforms' `.value`). */
 export const hologramLook = {
   /** Overall brightness of the pattern behind the glass. */

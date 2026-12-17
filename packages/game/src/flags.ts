@@ -89,7 +89,10 @@ export class Flags {
       tmp.set(p.x - def.position[0], p.y + (c.c1.y + c.c2.y) / 2 - def.position[1], p.z - def.position[2]).applyQuaternion(eulerQuat(def.rotation).invert());
       const [w, h, l] = def.size;
       const r = c.radius;
-      if (Math.abs(tmp.x) > w / 2 + r || Math.abs(tmp.y) > h / 2 + 0.9 || Math.abs(tmp.z) > l / 2 + r) continue;
+      if (def.shape === 'cylinder') {
+        // Vertical cylinder: diameter `size[0]`, height `size[1]` (rotation ignored)
+        if (Math.hypot(tmp.x, tmp.z) > w / 2 + r || Math.abs(tmp.y) > h / 2 + 0.9) continue;
+      } else if (Math.abs(tmp.x) > w / 2 + r || Math.abs(tmp.y) > h / 2 + 0.9 || Math.abs(tmp.z) > l / 2 + r) continue;
       now.add(key);
       if (!this.inside.has(key)) this.set(def.flag, def.value);
     }

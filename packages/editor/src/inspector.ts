@@ -83,7 +83,8 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
 
   for (const [key, prop] of Object.entries(schema.properties ?? {})) {
     if (key === 'type' || (key === 'skinColor' && def.type === 'enemy' && !supportsEnemySkin(def.enemy))) continue;
-    if ((key === 'texture' || key === 'drift') && def.type === 'surfRamp' && def.shader !== 'glass') continue; // glass only
+    if (key === 'texture' && def.type === 'surfRamp' && def.shader !== 'glass') continue; // glass only
+    if (key === 'drift' && def.type === 'surfRamp' && def.shader !== 'glass' && def.shader !== 'stream') continue; // glass/stream flow
     if (key === 'neonTexture' && def.type === 'surfRamp' && def.shader !== 'neon') continue; // neon only
     if (key === 'glow' && def.type === 'cylinder' && def.glass) continue;
     if (UNUSED[def.type]?.includes(key)) continue;
@@ -161,8 +162,8 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
         field.append(inherit);
       }
     } else if (prop.type === 'number' || prop.type === 'integer') {
-      const input = numberInput(value as number, prop);
-      input.onchange = () => commit(() => cb.patch(def.id, { [key]: Number(input.value) }));
+      const input = numberInput(value as number | undefined, prop);
+      input.onchange = () => commit(() => cb.patch(def.id, { [key]: input.value === '' ? undefined : Number(input.value) }));
       field.append(input);
     } else if (prop.type === 'boolean') {
       const input = document.createElement('input');
@@ -407,11 +408,11 @@ function textInput(v: string) {
   return i;
 }
 
-function numberInput(v: number, s: JsonSchema) {
+function numberInput(v: number | undefined, s: JsonSchema) {
   const i = document.createElement('input');
   i.type = 'number';
   i.step = s.type === 'integer' ? '1' : '0.1';
-  i.value = String(Math.round(v * 1000) / 1000);
+  i.value = v === undefined || !Number.isFinite(v) ? '' : String(Math.round(v * 1000) / 1000);
   const min = s.minimum ?? s.exclusiveMinimum;
   const max = s.maximum ?? s.exclusiveMaximum;
   if (min !== undefined && Math.abs(min) < 1e9) i.min = String(min);

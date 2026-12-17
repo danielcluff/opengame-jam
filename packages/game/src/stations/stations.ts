@@ -7,9 +7,10 @@
 // - Ammo vendor (service `ammo`): no UI. Using it restocks every owned weapon's finite ammo to maximum for free
 //   every time (the prompt shows the E key).
 // - Health station (service `medbay`): no UI. Using it restores health to full for free every time.
-// - Requisition (`currency`) is saved with the progress and granted by wave encounters (WaveSystem: an
-//   `enemyWave` cleared in the hub calls `grantCurrency(reward)`). It is not shown on the gameplay HUD, only on
-//   the armory terminal. Terminals are always present; a terminal's `unlockFlag` (e.g. `hub-cleared`) locks it
+// - Requisition (`currency`) is saved with the progress and granted by clearing the three hub gate areas (the
+//   objective tracker grants HUB_CLEAR_CURRENCY) and by wave encounters (WaveSystem: a cleared `enemyWave` calls
+//   `grantCurrency(reward)`). It is not shown on the gameplay HUD, only on the armory terminal. Terminals are
+//   always present; a terminal's `unlockFlag` (e.g. `hub-cleared`) locks it
 //   (no interaction, red prompt) until that flag is set. Once set it stays unlocked, so later hub fights can be
 //   broken up by retreating to restock / heal.
 
@@ -202,9 +203,10 @@ export class StationSystem {
     if (!inst || inst.def.type !== 'terminal') return false;
     if (this.isLocked(inst.def)) {
       this.combat.hud.message(`TERMINAL LOCKED · ${this.lockHint(inst.def)}`);
-      this.combat.sfx.play('empty');
+      this.combat.sfx.playEmpty();
       return true;
     }
+    this.combat.sfx.playTerminal();
     const first = this.activateIfNeeded(key, inst.def);
     if (inst.def.service === 'medbay') this.healToFull(first);
     else if (inst.def.service === 'ammo') this.restockAmmoAtVendor(first);
@@ -354,12 +356,9 @@ export class StationSystem {
       const gained: string[] = [];
       for (const id of ARMORY_FREE_WEAPONS) if (this.combat.giveWeapon(id)) gained.push(WEAPONS[id].name);
       this.combat.hud.message(gained.length ? `ARMORY ONLINE · ${gained.join(' + ')}` : 'ARMORY ONLINE');
-      this.combat.sfx.play('pickup');
     } else if (def.service === 'medbay') {
-      // The health station's own line/sound comes from healToFull (it combines with this on first use).
       this.combat.hud.message('HEALTH STATION ONLINE');
     } else {
-      // The ammo vendor's line/sound comes from restockAmmoAtVendor (combines with this on first use).
       this.combat.hud.message('AMMO VENDOR ONLINE');
     }
     const screen = this.world.get(key)?.object.getObjectByName('screen');
@@ -376,7 +375,7 @@ export class StationSystem {
     this.combat.giveWeapon(id);
     this.combat.select(id);
     this.combat.hud.message(`ACQUIRED · ${WEAPONS[id].name}`);
-    this.combat.sfx.play('pickup');
+    this.combat.sfx.playWeaponPickup();
     this.save();
     this.closeUI();
     return true;
@@ -387,10 +386,8 @@ export class StationSystem {
     const changed = this.combat.restockAmmo();
     if (changed) {
       this.combat.hud.message(first ? 'AMMO VENDOR ONLINE · AMMO RESTOCKED TO MAXIMUM' : 'AMMO RESTOCKED TO MAXIMUM');
-      this.combat.sfx.play('pickup');
     } else {
       this.combat.hud.message(first ? 'AMMO VENDOR ONLINE' : 'AMMO ALREADY FULL');
-      if (first) this.combat.sfx.play('pickup');
     }
   }
 
@@ -400,10 +397,8 @@ export class StationSystem {
     if (hp.hp < HEALTH_RULES.standardMax) {
       hp.hp = HEALTH_RULES.standardMax;
       this.combat.hud.message(first ? 'HEALTH STATION ONLINE · HEALTH RESTORED' : 'HEALTH RESTORED');
-      this.combat.sfx.play('pickup');
     } else {
       this.combat.hud.message(first ? 'HEALTH STATION ONLINE' : 'HEALTH ALREADY FULL');
-      if (first) this.combat.sfx.play('pickup');
     }
   }
 

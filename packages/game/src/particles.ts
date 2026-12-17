@@ -15,25 +15,66 @@ import * as THREE from 'three/webgpu';
 import { uniform, viewportDepthTexture } from 'three/tsl';
 import { normalizeEffect, type EffectDoc } from 'elate-particles';
 import { ParticleWorld, type ParticleEffect } from 'elate-particles/three';
-import { railFizzleTexture } from './combat/rail';
+import { RAIL_BASE_COLOR, RAIL_FIZZLE, RAIL_FX_COLORS, RAIL_IMPACT, railFizzleTexture, railFxIds, retintColor } from './combat/rail';
 import { bufferOverflowArcsTexture } from './combat/lightning';
 
 const files = import.meta.glob<unknown>('../../../content/effects/*.fx.json', { eager: true, import: 'default' });
 
-/** Every effect in content/effects, keyed by slug (file name without .fx.json). */
-export const EFFECT_DOCS: EffectDoc[] = Object.entries(files).map(([file, json]) =>
+const baseDocs: EffectDoc[] = Object.entries(files).map(([file, json]) =>
   normalizeEffect(json, { id: file.slice(file.lastIndexOf('/') + 1).replace(/\.fx\.json$/, '') }),
 );
 
+/** Walk a normalized effect doc, replacing every `#rrggbb` color stop with its re-tinted counterpart. */
+function recolorValue(value: unknown, color: number): unknown {
+  if (typeof value === 'string') return /^#[0-9a-f]{6}$/i.test(value) ? retintColor(value, color) : value;
+  if (Array.isArray(value)) return value.map((v) => recolorValue(v, color));
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) out[k] = recolorValue(v, color);
+    return out;
+  }
+  return value;
+}
+
+/** A copy of a rail particle effect, re-tinted to `color` (the fizzle's stepped texture gets a matching copy too). */
+function recolorRailDoc(base: EffectDoc, color: number, id: string, texture: string): EffectDoc {
+  const doc = recolorValue(base, color) as EffectDoc;
+  doc.id = id;
+  doc.name = `${base.name} (${color.toString(16).padStart(6, '0')})`;
+  for (const e of doc.emitters)
+    for (const r of e.renderers)
+      if (r.type === 'sprite' && r.texture === RAIL_FIZZLE) r.texture = texture;
+  return doc;
+}
+
+/**
+ * Every effect in content/effects, keyed by slug (file name without .fx.json), plus the color variants of the
+ * Kill Process fizzle/impact particles for every other rail color (the spider's crimson rail, combat/rail.ts).
+ */
+export const EFFECT_DOCS: EffectDoc[] = [...baseDocs];
+for (const color of RAIL_FX_COLORS) {
+  if (color === RAIL_BASE_COLOR) continue;
+  const ids = railFxIds(color);
+  for (const [baseId, variantId] of [[RAIL_FIZZLE, ids.fizzle], [RAIL_IMPACT, ids.impact]] as const) {
+    const base = baseDocs.find((d) => d.id === baseId);
+    if (base) EFFECT_DOCS.push(recolorRailDoc(base, color, variantId, ids.fizzle));
+  }
+}
+
 /**
  * Textures an effect can name instead of a URL. The rail's fizzle quads are drawn from a stepped square made in
- * code (combat/rail.ts), so its effect file says `"texture": "kill-process-fizzle"`; Buffer Overflow's arcs use
- * a jagged bolt atlas made in code (combat/lightning.ts, `"buffer-overflow-arcs"`).
+ * code (combat/rail.ts), so its effect file says `"texture": "kill-process-fizzle"`; each rail color variant has
+ * its own key (`"kill-process-fizzle-<rrggbb>"`). Buffer Overflow's arcs use a jagged bolt atlas made in code
+ * (combat/lightning.ts, `"buffer-overflow-arcs"`).
  */
 const proceduralTextures: Record<string, () => THREE.Texture> = {
-  'kill-process-fizzle': railFizzleTexture,
+  [RAIL_FIZZLE]: () => railFizzleTexture(RAIL_BASE_COLOR),
   'buffer-overflow-arcs': bufferOverflowArcsTexture,
 };
+for (const color of RAIL_FX_COLORS) {
+  if (color === RAIL_BASE_COLOR) continue;
+  proceduralTextures[railFxIds(color).fizzle] = () => railFizzleTexture(color);
+}
 const madeTextures = new Map<string, THREE.Texture>();
 const loader = new THREE.TextureLoader();
 

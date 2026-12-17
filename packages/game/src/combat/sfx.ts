@@ -8,8 +8,36 @@ const samples = {
   waterWalk: new URL('../../../../art/audio/current-batch/water.walk-A.wav', import.meta.url).href,
   waterRun: new URL('../../../../art/audio/current-batch/water.run-B-mix.wav', import.meta.url).href,
   landing: new URL('../../../../art/audio/current-batch/land.soft-C.wav', import.meta.url).href,
+  surfImpact: new URL('../../../../art/audio/tone-batch/player.low-B.wav', import.meta.url).href,
+  amberFire: new URL('../../../../art/audio/crisp-batch/amber.fire-B.wav', import.meta.url).href,
+  padLaunch: new URL('../../../../art/audio/blast-batch/pad.launch-A.wav', import.meta.url).href,
+  armorHit: new URL('../../../../art/audio/blast-batch/armor.hit-A.wav', import.meta.url).href,
+  shardFire: new URL('../../../../art/audio/vial-batch/shard.fire-B.wav', import.meta.url).href,
+  shardImpact: new URL('../../../../art/audio/blast-batch/shard.impact-C.wav', import.meta.url).href,
   doorClose: new URL('../../../../art/audio/transit-batch/door.close-C-contact.wav', import.meta.url).href,
+  doorOpen: new URL('../../../../art/audio/motion-batch/door.open-C.wav', import.meta.url).href,
   switchPress: new URL('../../../../art/audio/transit-batch/switch.press-A.wav', import.meta.url).href,
+  teleport: new URL('../../../../art/audio/feedback-batch/teleport.pass-C.wav', import.meta.url).href,
+  terminal: new URL('../../../../art/audio/transit-batch/checkpoint.set-C.wav', import.meta.url).href,
+  enemyAlert: new URL('../../../../art/audio/feedback-batch/enemy.alert-A.wav', import.meta.url).href,
+  machineWarning: new URL('../../../../art/audio/pulse-batch/enemy.warning-B.wav', import.meta.url).href,
+  weaponPickup: new URL('../../../../art/audio/material-batch/pickup.weapon-B.wav', import.meta.url).href,
+  weaponEmpty: new URL('../../../../art/audio/tone-batch/weapon.empty-B.wav', import.meta.url).href,
+  armorPickup: new URL('../../../../art/audio/field-batch/pickup.armor-C.wav', import.meta.url).href,
+  ammoPickup: new URL('../../../../art/audio/field-batch/pickup.ammo-C.wav', import.meta.url).href,
+  playerImpact: new URL('../../../../art/audio/material-batch/player.hurt.impact-C.wav', import.meta.url).href,
+  hitConfirm: new URL('../../../../art/audio/material-batch/confirm.hit-A.wav', import.meta.url).href,
+  creatureDownA: new URL('../../../../art/audio/organic-batch/enemy.burst.biological-A.wav', import.meta.url).href,
+  creatureDownB: new URL('../../../../art/audio/organic-batch/enemy.burst.biological-B.wav', import.meta.url).href,
+  creatureDownC: new URL('../../../../art/audio/organic-batch/enemy.burst.biological-C.wav', import.meta.url).href,
+  crawlerWarning: new URL('../../../../art/audio/energy-batch/crawler.fuse-B.wav', import.meta.url).href,
+  crawlerBurst: new URL('../../../../art/audio/energy-batch/crawler.blast-B.wav', import.meta.url).href,
+  walkerStep: new URL('../../../../art/audio/energy-batch/walker.step-A.wav', import.meta.url).href,
+  crawlerStepB: new URL('../../../../art/audio/signal-batch/crawler.step-B.wav', import.meta.url).href,
+  crawlerStepC: new URL('../../../../art/audio/signal-batch/crawler.step-C.wav', import.meta.url).href,
+  deathOnset: new URL('../../../../art/audio/signal-batch/death.snap-A.wav', import.meta.url).href,
+  respawn: new URL('../../../../art/audio/shape-batch/respawn.form-C.wav', import.meta.url).href,
+  playerDerez: new URL('../../../../art/audio/energy-batch/death.derez-A.wav', import.meta.url).href,
   packetFire: new URL('../../../../art/audio/first-pass/packet.fire.wav', import.meta.url).href,
   packetFlight: new URL('../../../../art/audio/first-pass/packet.flight.v5.wav', import.meta.url).href,
   packetImpact: new URL('../../../../art/audio/first-pass/packet.impact.wav', import.meta.url).href,
@@ -19,12 +47,13 @@ const samples = {
 };
 
 type Sample = keyof typeof samples;
+const creatureDownSamples = ['creatureDownA', 'creatureDownB', 'creatureDownC'] as const;
 export type ProjectileSound = 'packet' | 'buffer';
 type Loop = { source: AudioBufferSourceNode; gain: GainNode; level: number };
 type Spatial = { gain: GainNode; filter: BiquadFilterNode; pan: StereoPannerNode };
 type Flight = { kind: ProjectileSound; at: Vec3Like; loop?: Loop; spatial?: Spatial };
 
-export type SfxName = 'shoot' | 'heavy' | 'melee' | 'hit' | 'kill' | 'explode' | 'pickup' | 'hurt' | 'empty' | 'zap' | 'ricochet';
+export type SfxName = 'shoot' | 'heavy' | 'melee' | 'explode' | 'pickup' | 'zap' | 'ricochet';
 
 type Vec3Like = { x: number; y: number; z: number };
 
@@ -52,6 +81,9 @@ export class Sfx {
   private readonly loading = new Set<Sample>();
   private readonly beds = new Map<'hover' | 'breeze', Loop>();
   private readonly flights = new Map<object, Flight>();
+  private nextCreatureDownSample = 0;
+  private crawlerStepFlip = false;
+  private lastCrawlerStep = -1;
 
   /** Master volume (settings). */
   get volume() {
@@ -253,13 +285,142 @@ export class Sfx {
     if (this.master) this.startSample('switchPress', this.master, .68, false);
   }
 
+  /** Fast hard landing onto a surf ramp: the saved Low Health Warning B pulse. */
+  playSurfImpact() {
+    if (this.master) this.startSample('surfImpact', this.master, .78, false);
+  }
+
+  /** Jump pad launch: approved blast-batch take A. */
+  playPadLaunch() {
+    if (this.master) this.startSample('padLaunch', this.master, .78, false);
+  }
+
+  /** Armor absorbed a hit: approved blast-batch take A. */
+  playArmorHit() {
+    if (this.master) this.startSample('armorHit', this.master, .74, false);
+  }
+
+  /** Brute Force 15-shard volley fire: approved vial-batch take B. */
+  playShardFire() {
+    if (this.master) this.startSample('shardFire', this.master, .78, false);
+  }
+
+  /** Brute Force crystal shards shatter on contact: approved blast-batch take C. */
+  playShardImpact(at: Vec3Like) {
+    this.playWorldSample('shardImpact', at, .85);
+  }
+
+  /** Disintegrator bolt launch: approved crisp-batch take B. */
+  playAmberFire() {
+    if (this.master) this.startSample('amberFire', this.master, .72, false);
+  }
+
+  playTeleport() {
+    if (this.master) this.startSample('teleport', this.master, .82, false);
+  }
+
+  playTerminal() {
+    if (this.master) this.startSample('terminal', this.master, .72, false);
+  }
+
+  playWeaponPickup() {
+    if (this.master) this.startSample('weaponPickup', this.master, .72, false);
+  }
+
+  playArmorPickup() {
+    if (this.master) this.startSample('armorPickup', this.master, .78, false);
+  }
+
+  playAmmoPickup() {
+    if (this.master) this.startSample('ammoPickup', this.master, .74, false);
+  }
+
+  /** Trigger pulled with no ammo left, right before the automatic switch. */
+  playEmpty() {
+    if (this.master) this.startSample('weaponEmpty', this.master, .72, false);
+  }
+
+  playPlayerImpact(self: boolean) {
+    if (this.master) this.startSample('playerImpact', this.master, self ? .34 : .67, false);
+  }
+
+  playHitConfirm() {
+    if (this.master) this.startSample('hitConfirm', this.master, .72, false);
+  }
+
+  playEnemyAlert(at: Vec3Like) {
+    this.playWorldSample('enemyAlert', at, .82);
+  }
+
+  playMachineWarning(at: Vec3Like) {
+    this.playWorldSample('machineWarning', at, .85);
+  }
+
+  playCreatureDown(at: Vec3Like) {
+    for (let i = 0; i < creatureDownSamples.length; i++) {
+      const index = (this.nextCreatureDownSample + i) % creatureDownSamples.length;
+      if (this.playWorldSample(creatureDownSamples[index], at, .9)) {
+        this.nextCreatureDownSample = (index + 1) % creatureDownSamples.length;
+        return;
+      }
+    }
+  }
+
+  playCrawlerWarning(at: Vec3Like) {
+    const sample = this.playWorldSample('crawlerWarning', at, .9, 1.26);
+    return sample ? () => this.stopLoop(sample) : undefined;
+  }
+
+  playCrawlerBurst(at: Vec3Like) {
+    this.playWorldSample('crawlerBurst', at, 1);
+  }
+
+  playWalkerStep(at: Vec3Like) {
+    this.playWorldSample('walkerStep', at, .55);
+  }
+
+  /** Bit Crawler footfall: alternates the two approved takes, slightly detuned, at most one per 40 ms for a swarm. */
+  playCrawlerStep(at: Vec3Like) {
+    const now = this.ctx?.currentTime ?? 0;
+    if (now - this.lastCrawlerStep < .04) return;
+    this.crawlerStepFlip = !this.crawlerStepFlip;
+    const rate = .94 + Math.random() * .12;
+    if (this.playWorldSample(this.crawlerStepFlip ? 'crawlerStepB' : 'crawlerStepC', at, .5, rate)) this.lastCrawlerStep = now;
+  }
+
+  /** The instant the death pose begins, before the dissolve. */
+  playDeathOnset() {
+    if (this.master) this.startSample('deathOnset', this.master, .8, false);
+  }
+
+  /** Player rematerializes at a checkpoint or spawn (not on initial load). */
+  playRespawn() {
+    if (this.master) this.startSample('respawn', this.master, .78, false);
+  }
+
+  playPlayerDerez() {
+    if (!this.master) return;
+    const sample = this.startSample('playerDerez', this.master, .76, false);
+    return sample ? () => this.stopLoop(sample) : undefined;
+  }
+
   playDoorClose(at: Vec3Like) {
+    this.playWorldSample('doorClose', at, .85);
+  }
+
+  playDoorOpen(at: Vec3Like) {
+    const sample = this.playWorldSample('doorOpen', at, .75);
+    return sample ? () => this.stopLoop(sample) : undefined;
+  }
+
+  private playWorldSample(key: Sample, at: Vec3Like, gain: number, rate = 1) {
     const ctx = this.ctx;
-    if (!ctx || ctx.state !== 'running' || !this.buffers.has('doorClose') || this.distance(at) >= sfxTuning.maxDistance) return;
+    if (!ctx || ctx.state !== 'running' || !this.buffers.has(key) || this.distance(at) >= sfxTuning.maxDistance) return;
     const spatial = this.makeSpatial(ctx, at);
-    const sample = this.startSample('doorClose', spatial.gain, .85, false);
+    const sample = this.startSample(key, spatial.gain, gain, false, rate);
     if (sample) sample.source.addEventListener('ended', () => this.disconnectSpatial(spatial), { once: true });
     else this.disconnectSpatial(spatial);
+    return sample;
   }
 
   playProjectile(kind: ProjectileSound, phase: 'Fire' | 'Impact', at?: Vec3Like) {
@@ -384,12 +545,8 @@ export class Sfx {
       case 'shoot': tone('square', 900, 300, 0.05, 0.15); break;
       case 'heavy': noise(0.25, 0.6, 1200); tone('sawtooth', 220, 60, 0.2, 0.2); break;
       case 'melee': noise(0.12, 0.5, 3000); break;
-      case 'hit': tone('sine', 1400, 1400, 0.04, 0.25); break;
-      case 'kill': tone('sine', 900, 1800, 0.15, 0.3); break;
       case 'explode': noise(0.5, 0.9, 600); tone('sine', 120, 40, 0.4, 0.5); break;
       case 'pickup': tone('triangle', 600, 1200, 0.12, 0.25); break;
-      case 'hurt': tone('sawtooth', 300, 120, 0.15, 0.2); break;
-      case 'empty': tone('square', 200, 200, 0.04, 0.1); break;
       case 'zap': tone('sawtooth', 2000, 800, 0.06, 0.08); break;
       // A shard skipping off a wall: a short bright tick that falls away
       case 'ricochet': tone('triangle', 2600, 1300, 0.07, 0.1); noise(0.03, 0.08, 6000); break;

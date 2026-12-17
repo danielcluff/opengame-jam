@@ -224,11 +224,13 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `toonMaterial` and `pbrCharacterMaterial` read `userData.corrupt` as an additive magenta glow uniform. Warm-up draws
   `Vfx.leak` and a `LeakFx` decal, and clears `Combat.leak`.
   Enemies (`enemies/`): Bit Crawlers, Glitch Drones and Sentinels (they use the player's weapons: crimson = Buffer Overflow,
-  spider = a red Kill Process rail, Walker = Packet Burst; ground gunners in `GUNS`; a spider takes turns with the others: 1 s eye laser, aim locks, 1 s of orbs into the eye,
-  shot at the locked point, `enemies/rail-telegraph.ts`), kinematic spheres on collision category `ENEMY_CATEGORY`
+  spider = a red Kill Process rail, Walker = Packet Burst; ground gunners in `GUNS`; a spider takes turns with the others: its eye laser tracks the player for 1 s,
+  then charge orbs gather over a 0.5 s charge-up while tracking continues until aim locks halfway through (0.25 s before the shot), then the red rail beam replaces
+  the laser, `enemies/rail-telegraph.ts`; the rail's fizzle and impact particles are tinted to the shot color), kinematic spheres on collision category `ENEMY_CATEGORY`
   (player mover/camera use `NO_ENEMIES`). Combat hits anything registered via `combat.addTargets(provider)`.
   Spawner waves start unaware: they patrol (`enemySpawn.patrol` = a `waypoint` id, chained by `next`, or a `patrolVolume`)
-  or idle, until one notices the player (`aggro` m + line of sight, or hurt) and alerts its wave. Aware drones hold a point
+  or idle, until one notices the player (`aggro` m + line of sight, or hurt) and alerts its wave. Unset `aggro` defaults to
+  `enemyDetectRange` (`enemies.ts`: drones/crimson 50 m, spiders 45 m, walkers 40 m, others 25 m). Aware drones hold a point
   and drift slowly sideways under fire, fire 3-round Buffer Overflow plasma bursts (holding still, then sliding a few m), ease apart from each other and slide out of each other's line of fire (`enemyTuning.drone`). Tool/boss spawns start aware.
   Bosses (`bosses/`): parts model on one kinematic body (plates shield a core; broken plates become debris).
   Garbage Collector tuning in `gcTuning`. MCP: boss_state, boss_reset. Only `SHIPPED_BOSSES` (`bosses/creature.ts`:
@@ -293,6 +295,37 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   gates open, teleporters appear, triggers fire once met. A teleporter `target` of `zone/id` in an unloaded zone
   travels there. Saved in localStorage (`ogj-save-v1`): completed arenas,
   fired once-only triggers, the Ink story state. `?save=off` / `?save=new`. MCP: progress_state/set/reset.
+- Objective tracker (`packages/game/src/objectives.ts`, `ObjectiveTracker` + `#objective-tracker` DOM, hidden
+  with the HUD/menu/pause/dialogue/station/editor states): present from the first moment of play and driven by
+  saved custom flags. Stages: briefing → talk to the companion (Ink `hub_intro` trigger `intro-talk` sits at the
+  wake-chamber spawn and sets `met_companion`; `?story=off` treats the intro as seen) → travel → "Make your way to
+  Central Processing" (arriving on the hub's main platform sets `hub-arrived`) → clear → "Clear out Central
+  Processing" with one required sub-objective per gate area (Garbage Collection gate / Firewall gate / Access
+  Control gate, 3 gate drones + 1 ground-floor walker each; each enemy carries its own `clearFlag` and
+  `when: "!<flag>"`) plus the optional "Clear the rooftops" objective (3 rooftop walkers: front block, medbay
+  and armory roofs) → once all three gate areas are cleared `hub-cleared` is set, terminals unlock and
+  requisition +`HUB_CLEAR_CURRENCY` is granted → armory → "Arm yourself at the armory" (activating
+  `hub/armory-terminal` sets `hub-armed`) → head → "Head to Central Processing" (return to the central portal
+  sets `hub-central-arrived`) → siege → "Defend Central Processing" (portal-breach waves) → secured. The optional
+  rooftop objective stays listed until all three rooftop walkers are dead. Progress, UI and stage events are in
+  `__sandbox.objectives`; MCP `objectives_state` (also included in `progress_state`). `reset()` is called on
+  play/reset/travel/respawn as needed.
+- Hub placed enemies (`enemy` entities with `ai: "patrol"`, `activation: 300` so they all exist on entering the
+  hub; `syncPlaced` only spawns placed enemies in `world.current` zone): each gate area has 3 drones floating in
+  its `patrolVolume` (`hub-patrol-gc` south, `hub-patrol-fw` NE, `hub-patrol-ac` NW) plus a ground-floor walker
+  (`hub-gc-walker`, `hub-fw-walker`, `hub-ac-walker`); 3 rooftop walkers (`hub-roof-walker-{front,medbay,armory}`
+  — front block y24, medbay/armory roofs y72); and 6 ambient wall spiders (`hub-spider-{s-w,s-e,ne-e,ne-s,nw-w,nw-s}`,
+  group `hub-spiders`) mounted ON the building walls they sit beside. Wall spiders are not counted by objectives but
+  each has its own `clearFlag`, so a killed spider stays dead. The hub platform is 20% smaller horizontally (XZ
+  scaled 0.8 around (500, 99.1), heights unchanged; `hubShell.ts` `HUB_SIDE = 64.8`, `HUB_CUT = 88.8`), with all
+  zone geometry/positions scaled to match. Spiders can crawl on walls: `EnemyEntity.wallNormal` mounts a placed
+  spider on a surface (body center = contact + normal × radius, `Enemy.up`/`face`/`orient()` align the rig and
+  muzzle, `wallCrawl()` steps in the tangent plane and ray-seats against the wall; it crawls over corners/edges
+  onto adjacent faces/floors via `transitionWallSurface()` / `findEdgeSurface()` and aware spiders walk off and
+  drop into ground movement (`leaveWall()`), `wallPatrolGoal()` mills on the wall plane, `gunner()` crawls along
+  the wall toward the player and faces along it). `EnemySystem.onClearFlag` fires when every entity sharing a
+  `clearFlag` group is dead for good (`placedFlagCleared`, respawn 0); main sets the flag (saved). MCP
+  `enemies_state`/`enemies_clear`; editor shows placed enemies/patrol volumes normally.
 - Service terminals and hidden requisition (`packages/game/src/stations/`, `terminal` entity, hub):
   the player starts unarmed; a Disintegrator pickup in `wake-chamber` gives the infinite-ammo machine gun.
   Hub has three `terminal` entities (`armory-terminal` = weapons shop, `ammo-vendor` = free ammo restock beside it
@@ -320,32 +353,19 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `waveDelay` s later. Clearing the last wave sets the encounter's `flag` (saved) and grants `reward` requisition
   tokens (default 1); put `!flag` in `when` so a cleared encounter stays gone, and use `when` to gate later stages.
   An encounter with no spawners in wave 1 is dormant (future content). Unfinished encounters reset on death/travel
-  (`waves.reset()` alongside `enemies.reset()`); cleared flags persist forever. Hub stage 1: `hub-wave-initial`
-  (`when: "!hub-cleared hub-prewave-cleared"`, flag `hub-cleared`, activation 250 covers the whole hub, 3 waves of
-  Sentinel walkers/drones/spiders — 4, 5, 7 enemies, one spider delayed 2.5 s in wave 3; reward 1 token). Stage 2
-  placeholder: `hub-wave-after-gc` (`when: "hub-cleared garbage-collector-arena:done !hub-cleared-2"`, flag
-  `hub-cleared-2`, reward 1, no spawners yet: add wave-tagged `enemySpawn`s with `encounter: "hub-wave-after-gc"`).
-  Editor palette: Wave encounter (activation ring, per-wave bars). `__sandbox.waves`, MCP `waves_state`/`waves_reset`.
-- Hub pre-wave (placed `enemy` entities with `clearFlag: "hub-prewave-cleared"`, `when: "!hub-prewave-cleared"`,
-  `ai: "patrol"`, `activation: 300` so they all exist on entering the hub; `syncPlaced` only spawns placed enemies in
-  `world.current` zone): 4 rooftop walkers (`hub-pre-walker-{front,tower,medbay,armory}` — front block y24, tower
-  roof y102, medbay/armory roofs y72), 9 drones (3 per triangle-end gateway, floating in `hub-pre-patrol-{s,ne,nw}`
-  patrolVolumes around the south/NE/NW gateways), 6 spiders mounted ON the walls of the buildings they were moved
-  beside (`wallNormal`: front block west wall x486 and east wall x516 at y12, armory hub-facing wall z113.75 and back
-  wall z143.75 at y15, medbay hub-facing wall z116.25 and back wall z146.25 at y15; `position` = contact point on
-  the wall; aggro 14 so they stay separate from the gateway drones' fights, walkers aggro 20). Spiders can crawl on
-  walls: `EnemyEntity.wallNormal` mounts a placed spider on a surface (body center = contact + normal × radius,
-  `Enemy.up`/`face`/`orient()` align the rig and muzzle, `wallCrawl()` steps in the tangent plane and ray-seats
-  against the wall, stopping at edges/props, `wallPatrolGoal()` mills on the wall plane, `gunner()` crawls along
-  the wall toward the player and faces along it). `EnemySystem.onClearFlag` fires when every entity in a `clearFlag` group is dead
-  for good (`placedFlagCleared`, respawn 0); main sets the flag (saved) so they never respawn, then the wave
-  encounter unlocks and starts (activation 250). Dying before the pre-wave is cleared respawns it (waves reset the same
-  way); once `hub-prewave-cleared` is set it stays set. MCP `enemies_state`/`enemies_clear`; editor shows placed
-  enemies/patrol volumes normally.
+  (`waves.reset()` alongside `enemies.reset()`); cleared flags persist forever. Hub central portal breach:
+  `hub-wave-central` (`when: "hub-cleared hub-armed hub-central-arrived !hub-central-wave-cleared"`, flag
+  `hub-central-wave-cleared`, 2 waves, activation 80, startDelay 0.6, waveDelay 2, reward 0): its 9 spawners are
+  placed around the central portal (`hub-wc1-*` 3 drones + walker, `hub-wc2-*` 2 walkers + 2 drones + delayed
+  spider); `hub-central-arrived` is set by the objective tracker when the armed player returns within 10 m of
+  `hub/wake-portal-high`. Clearing it completes the tracker's final "secured" state. Editor palette: Wave
+  encounter (activation ring, per-wave bars). `__sandbox.waves`, MCP `waves_state`/`waves_reset`.
 - Flags and difficulty (`packages/game/src/flags.ts`, engine `zone/conditions.ts`): any entity's `when` ("hard",
   "!hard", "<zone>:done", "returnPath !hard": all terms must hold) decides whether it exists; unset = always. Flags:
   `normal`/`hard` (difficulty; for launch always Normal: `DIFFICULTY_CHOICE` off in flags.ts, no menu choice or prompt, Hard saves load as Normal; `?difficulty=` still switches it), `<zone>:done` (arena completed), custom ones set by
-  `flagTrigger` boxes or zone.json `completeFlags`. Saved in `ogj-save-v1` (`flags`, `difficulty`). Unmet entities are
+  `flagTrigger` volumes or zone.json `completeFlags` (`flagTrigger.shape`: `box` default, `size` = extents; or
+  `cylinder`, vertical, diameter `size[0]`, height `size[1]`; the arena's `collector-fight-start` is a 100 m cylinder).
+  Saved in `ogj-save-v1` (`flags`, `difficulty`). Unmet entities are
   `hidden` (no body, not drawn) via `World.setShown`, and `World.entities()`/`get()` skip them, so systems needn't check.
   Editor: toolbar "show: all/normal/hard" previews a difficulty (hidden rows dimmed; Play here switches the game to it).
   MCP: progress_set { flag, value } / { difficulty }.

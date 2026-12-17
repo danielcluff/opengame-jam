@@ -1104,6 +1104,7 @@
       "position": [-4600, 9, 0],
       "when": "collector-bowl-broken",
       "flag": "collector-fight",
+      "shape": "cylinder",
       "size": [100, 6, 100]
     },
     {

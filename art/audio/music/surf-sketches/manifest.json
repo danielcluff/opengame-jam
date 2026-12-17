@@ -1,0 +1,67 @@
+{
+  "cue": "music.surf",
+  "title": "Sunspill",
+  "provider": "ElevenLabs MCP",
+  "model": "eleven_music_v2_5",
+  "purpose": "Surf music style audition",
+  "quote_credits": 825.0,
+  "run_credits": 450.0,
+  "takes": [
+    {
+      "cue": "sunspill-a",
+      "label": "Sunspill A · Melodic outrun",
+      "prompt": "Original instrumental melodic outrun for a sci-fi game surf run across glowing ramps over an artificial sunset. 128 BPM, 4/4, A major. Begin on the first beat with springy octave analog bass, a clean punchy kick and airy offbeat chords. A silky sixteenth-note arpeggio drives forward. Let one broad, bright portamento synth melody emerge after four bars and glide over the groove. Warm, colorful, exhilarating, with open space above the bass for game sound. By the final two bars the lead clears and the opening groove continues for a loop edit. Smooth highs, no crash ending, filter riser, intro swell, vocals, humming, sound effects or fade-out.",
+      "settings": {
+        "duration_seconds": 30,
+        "lyrics_type": "instrumental",
+        "instrumental": true
+      },
+      "flow_id": "3n5EZSOHu3OazaBOXCnk",
+      "node_id": "URSoBfT41TzVUaWKe6VY",
+      "generation_id": "yFXhGrlLYoOLRvAn4tXF",
+      "quote_credits": 412.5,
+      "run_credits": 225.0,
+      "generation_price_credits": 224.95,
+      "source": "original/sunspill-a.mp3",
+      "source_sha256": "2d6db34ab025589284329c637073f44a81883cb99db65bda4439b469b61b25ce",
+      "source_codec": "mp3",
+      "source_duration_s": 30.08,
+      "source_integrated_lufs": -12.7,
+      "source_true_peak_dbtp": -0.0,
+      "audition": "sunspill-a.mp3",
+      "audition_sha256": "be3907e6921203ddc46e02d4bcfbc3e45135025f27ffe374e002462247c0f3c1",
+      "audition_integrated_lufs": -18.0,
+      "audition_true_peak_dbtp": -5.3,
+      "audition_gain_db": -5.3,
+      "listened_by": null
+    },
+    {
+      "cue": "sunspill-b",
+      "label": "Sunspill B · Open groove",
+      "prompt": "Original instrumental synthwave score for flowing continuously down a futuristic canyon on surf ramps. 128 BPM in 4/4, A major with suspended chords. Start on the first downbeat: a steady dry drum-machine groove and a broad, warm syncopated analog bass pattern. A restrained repeating synth figure and occasional rounded electric keys add lift, with a slow chord change halfway. Keep the lead sparse, percussion smooth, and dynamics even so the movement and weapon sounds have space. Sustain an effortless forward groove through the final bar and return to the opening chord color for a loop edit. No vocals, humming, long introduction, build-and-drop, sound effects, final chord or fade-out.",
+      "settings": {
+        "duration_seconds": 30,
+        "lyrics_type": "instrumental",
+        "instrumental": true
+      },
+      "flow_id": "JKhSVUjIg1Xj223krhN3",
+      "node_id": "HKukQPX8vAtR4wcDhwI8",
+      "generation_id": "KeiHzw6kJUCICNcepSWT",
+      "quote_credits": 412.5,
+      "run_credits": 225.0,
+      "generation_price_credits": 224.95,
+      "source": "original/sunspill-b.mp3",
+      "source_sha256": "0c53155a0f5c5a58500f085ae97e892a0c90bc55fb58101dc2be7ae632781e3f",
+      "source_codec": "mp3",
+      "source_duration_s": 30.0,
+      "source_integrated_lufs": -12.7,
+      "source_true_peak_dbtp": -0.6,
+      "audition": "sunspill-b.mp3",
+      "audition_sha256": "1b7ab06f069b3ecc2b8719c6b423952878e0f088ddac289fa5f169246aba6201",
+      "audition_integrated_lufs": -18.0,
+      "audition_true_peak_dbtp": -5.9,
+      "audition_gain_db": -5.3,
+      "listened_by": null
+    }
+  ]
+}
