@@ -1,7 +1,6 @@
-// Dev-overlay drawer for playing with the death sequence on /editor: pick one of the four poses and ten VFX styles,
-// play a single preview or auto-tour all styles / all poses, and choose a fixed camera angle for comparisons.
-// Selections are saved locally and are also what real deaths use while this panel is mounted (the /editor route);
-// normal game routes keep the plain defaults / URL params.
+// Dev-overlay drawer for playing with the death sequence on /editor: pick one of the four poses and the seven VFX
+// styles, play a single preview or auto-tour all styles / all poses, and choose a fixed camera angle for comparisons.
+// Selections are preview-only (saved locally); real deaths follow the killing weapon / hazard via kill-map.ts.
 //
 // The panel needs live game objects (start a death, orbit the camera, read the active beat), so it talks to main.ts
 // through DeathDebugHost. It owns only DOM, choices, persistence and the tour state machine.
@@ -87,7 +86,7 @@ export class DeathDebug {
     if (options.view) this.view = options.view;
   }
 
-  /** What a death should use (resolves random choices). */
+  /** What a preview should use (resolves random choices). */
   choose() {
     const pose = this.pose === 'random' ? pick(DEATH_POSE_IDS) : this.pose;
     const style = this.style === 'random' ? pick(DEATH_STYLE_IDS) : this.style;
@@ -206,10 +205,10 @@ export class DeathDebug {
     this.stopBtn = stopBtn;
     this.resetBtn = resetBtn;
 
-    // Tours: step through all ten styles with the chosen pose, or all four poses with the chosen style.
+    // Tours: step through every style with the chosen pose, or all four poses with the chosen style.
     const tours = document.createElement('div');
     tours.className = 'buttons';
-    const tourStylesBtn = button('tour styles', 'Play every VFX style in turn (10 beats)');
+    const tourStylesBtn = button('tour styles', 'Play every available VFX style in turn');
     tourStylesBtn.onclick = () => {
       tourStylesBtn.blur();
       this.toggleTour('styles');
@@ -410,8 +409,8 @@ export class DeathDebug {
       status = `next: ${nextPose} · ${nextStyle}${nextPose === 'random' || nextStyle === 'random' ? ' (random per beat)' : ''}`;
     } else {
       title = `death  ${this.pose} / ${this.style}`;
-      note = this.style === 'random' ? 'A random VFX style for every death; covers all ten equally.' : (getDeathStyle(this.style)?.blurb ?? '');
-      status = 'ready — also used for real deaths';
+      note = this.style === 'random' ? 'A random VFX style for every preview beat.' : (getDeathStyle(this.style)?.blurb ?? '');
+      status = 'preview only — real deaths follow the weapon';
     }
 
     if (title !== this.lastTitle) {
