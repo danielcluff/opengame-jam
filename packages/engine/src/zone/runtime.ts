@@ -352,7 +352,7 @@ export function terrainLines(lines: THREE.BufferGeometry, widthPx: number, color
   return setTint(fat, color);
 }
 
-const PORTAL_COLOR = 0x9d7bff;
+const PORTAL_COLOR = 0xff4de0;
 
 export function estimateEntityBounds(defs: Iterable<Entity>, out = new THREE.Box3()) {
   const tmp = new THREE.Box3();
@@ -1273,20 +1273,42 @@ export class ZoneRuntime {
         const outline = new THREE.Group();
         outline.userData.editorOnly = true;
         outline.visible = this._editorView;
+        // 50% opacity panel fill so the opening reads at a glance, with a thick, bright perimeter around it.
+        const panel = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, h),
+          cachedMat('portalPanel', () => new THREE.MeshBasicMaterial({ color: PORTAL_COLOR, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })),
+        );
+        panel.renderOrder = 1;
+        const perimeter = new LineSegments2(
+          new LineSegmentsGeometry().setPositions([
+            -w / 2, -h / 2, 0, w / 2, -h / 2, 0,
+            w / 2, -h / 2, 0, w / 2, h / 2, 0,
+            w / 2, h / 2, 0, -w / 2, h / 2, 0,
+            -w / 2, h / 2, 0, -w / 2, -h / 2, 0,
+          ]),
+          fatLineMaterial(5),
+        );
+        setTint(perimeter, PORTAL_COLOR).userData.tint.multiplyScalar(1.4);
+        perimeter.renderOrder = 2;
+        perimeter.raycast = () => {};
         // Arrow: a shaft through the panel (starting behind it) with a four-line head at the tip
         const len = Math.max(Math.min(w, h) * 0.6, 1.5);
         const head = len * 0.25;
         const tip = -len;
-        const pts = [
-          [-w / 2, -h / 2, 0], [w / 2, -h / 2, 0], [w / 2, -h / 2, 0], [w / 2, h / 2, 0], [w / 2, h / 2, 0], [-w / 2, h / 2, 0],
-          [-w / 2, h / 2, 0], [-w / 2, -h / 2, 0],
-          [0, 0, len * 0.4], [0, 0, tip],
-          [0, 0, tip], [head, 0, tip + head * 1.5], [0, 0, tip], [-head, 0, tip + head * 1.5],
-          [0, 0, tip], [0, head, tip + head * 1.5], [0, 0, tip], [0, -head, tip + head * 1.5],
-        ].flat();
-        const lineGeo = new THREE.BufferGeometry();
-        lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-        outline.add(new THREE.LineSegments(lineGeo, cachedMat('portalLine', () => new THREE.LineBasicMaterial({ color: PORTAL_COLOR, toneMapped: false }))));
+        const arrow = new LineSegments2(
+          new LineSegmentsGeometry().setPositions([
+            0, 0, len * 0.4, 0, 0, tip,
+            0, 0, tip, head, 0, tip + head * 1.5,
+            0, 0, tip, -head, 0, tip + head * 1.5,
+            0, 0, tip, 0, head, tip + head * 1.5,
+            0, 0, tip, 0, -head, tip + head * 1.5,
+          ]),
+          fatLineMaterial(3),
+        );
+        setTint(arrow, PORTAL_COLOR).userData.tint.multiplyScalar(1.4);
+        arrow.renderOrder = 2;
+        arrow.raycast = () => {};
+        outline.add(panel, perimeter, arrow);
         group.add(outline);
         return { def, object: place(group), shapes: [] };
       }
