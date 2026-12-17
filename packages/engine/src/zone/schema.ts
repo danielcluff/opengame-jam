@@ -364,8 +364,8 @@ export const SurfRampEntity = v.object({
   halfWidth: v.optional(v.pipe(v.number(), v.gtValue(0)), 5),
   angle: v.optional(v.pipe(v.number(), v.gtValue(0), v.ltValue(90)), 60),
   thickness: v.optional(v.pipe(v.number(), v.gtValue(0)), 1),
-  /** star only: number of points (ridges). */
-  tips: v.optional(v.pipe(v.number(), v.integer(), v.minValue(3), v.maxValue(12)), 4),
+  /** star only: number of points (ridges). Default 5 = a five-point star. */
+  tips: v.optional(v.pipe(v.number(), v.integer(), v.minValue(3), v.maxValue(12)), 5),
   /** star only: how far each face bows in toward the curve, as a fraction of the way from a straight edge to the curve (0 = straight). */
   pinch: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(0.9)), 0.35),
   /** skate = frictionless (slides keep speed, like skate floors). */

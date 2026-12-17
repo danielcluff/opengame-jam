@@ -187,6 +187,8 @@ export class Player {
   private rampShape = -1;
   /** This surf mode started on a surf ramp (not a steep box edge or wall): see surfEffect. */
   private rampSurf = false;
+  /** Touching an always-surf ramp face this tick (star streams): keeps surf mode on at any face angle. */
+  private alwaysSurfContact = false;
   /** Total speed and downward speed just before the last airborne tick (for landings). */
   private airSpeed = 0;
   private airFall = 0;
@@ -227,12 +229,15 @@ export class Player {
     private surfaceFriction: (shape: number) => number = () => 1,
     private mask = 0xffffffff,
     private isRamp: (shape: number) => boolean = () => false,
+    /** True for ramp shapes whose every face counts as surf contact regardless of angle (star streams). */
+    private isAlwaysSurf: (shape: number) => boolean = () => false,
   ) {}
 
   teleport(p: Vec3, v: Vec3 = { x: 0, y: 0, z: 0 }) {
     this.surfBlend = 0;
     this.surfEnding = false;
     this.sinceSurf = Infinity;
+    this.alwaysSurfContact = false;
     this.position = { ...p };
     this.prevPosition = { ...p };
     this.velocity = { ...v };
@@ -424,6 +429,14 @@ export class Player {
    */
   private updateSurfMode(dt: number) {
     const t = tuning;
+    if (this.alwaysSurfContact) {
+      // Star streams twist through every face angle: staying in contact keeps surf state on.
+      this.surfBlend = 1;
+      this.sinceSurf = 0;
+      this.surfEnding = false;
+      this.rampSurf = true;
+      return;
+    }
     if (this.state === 'surf') {
       this.surfBlend = 1;
       this.sinceSurf = 0;
@@ -614,7 +627,9 @@ export class Player {
     const probe = { x: this.position.x, y: this.position.y - t.groundProbe, z: this.position.z };
     let best: Vec3 | null = null;
     this.groundShape = -1;
+    this.alwaysSurfContact = false;
     for (const pl of this.physics.capsulePlanes(probe, this.capsule, this.mask)) {
+      if (pl.shape >= 0 && this.isAlwaysSurf(pl.shape)) this.alwaysSurfContact = true;
       if (pl.normal.y > 0.05 && (!best || pl.normal.y > best.y)) {
         best = pl.normal;
         this.groundShape = pl.shape;
@@ -623,6 +638,7 @@ export class Player {
     // Prefer the face normal straight below the capsule's bottom sphere. Contact planes on curved
     // meshes include tilted edge contacts from neighbouring triangles; a ray hits the actual face.
     const ray = this.centerGround();
+    if (ray && ray.shape >= 0 && this.isAlwaysSurf(ray.shape)) this.alwaysSurfContact = true;
     const centered = !!ray && ray.normal.y >= t.walkableNormalY;
     if (best && ray && ray.normal.y > 0.05) {
       best = ray.normal;
@@ -631,11 +647,12 @@ export class Player {
       const off = this.position.y - ray.point.y;
       if (wasGrounded && ray.normal.y > 0.99 && Math.abs(off) < 0.05) this.restOffset = off;
     }
+    const bestAlwaysSurf = this.groundShape >= 0 && this.isAlwaysSurf(this.groundShape);
     // Flat feet: the rounded bottom rolls off ledges and slides up box edges. A walkable top within the foot
     // circle holds us up like a cylinder would: stand on it, level (the capsule clears the edge there). Also when
     // the center is already past the edge but the round bottom still touches the corner: no dipping down it.
     // Not while surfing (a ramp's flat top or the floor beside it would end the run) or rising fast (jumps).
-    if ((!best || best.y < t.walkableNormalY || !centered) && this.surfBlend === 0 && this.velocity.y <= 1) {
+    if (!bestAlwaysSurf && (!best || best.y < t.walkableNormalY || !centered) && this.surfBlend === 0 && this.velocity.y <= 1) {
       const ledge = this.footSupport();
       if (ledge) {
         best = ledge.normal;
@@ -644,7 +661,8 @@ export class Player {
       }
     }
     const contactShape = this.groundShape;
-    if (!best || best.y < t.walkableNormalY) this.groundShape = -1;
+    const alwaysSurf = contactShape >= 0 && this.isAlwaysSurf(contactShape);
+    if (!best || best.y < t.walkableNormalY || alwaysSurf) this.groundShape = -1;
     // Q3 PM_GroundTrace "kickoff": moving away from the ground plane (jump, pad, rocket) means
     // airborne, even if the probe still touches it. Walking up a slope moves along the plane, not away.
     if (best && this.velocity.y > 0 && dot(this.velocity, best) > kickoff(this.velocity)) {
@@ -656,7 +674,7 @@ export class Player {
     if (!best) {
       this.state = 'air';
       this.groundNormal = null;
-    } else if (best.y >= t.walkableNormalY) {
+    } else if (best.y >= t.walkableNormalY && !alwaysSurf) {
       this.state = 'ground';
       this.groundNormal = best;
       // Landing: drop the part of the velocity going into the ground (no speed added). While

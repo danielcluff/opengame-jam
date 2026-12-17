@@ -7,8 +7,8 @@
 //   oneSided: one sloped slab; its high edge runs along the curve and it slopes down to `side`
 //   flat: top surface on the curve, `thickness` below (paths, skate lanes)
 //   ribbon: a thin strip centered on the curve, `thickness` thick; both faces are surfaces (data streams)
-//   star: a solid stream around the curve: `tips` points `halfWidth` out, joined by faces bowed in toward the
-//     curve by `pinch` (0 = straight edges, a square for 4 tips); every face is a surface (data streams)
+//   star: a solid stream around the curve: `tips` points `halfWidth` out (default 5, a star), joined by faces
+//     bowed in toward the curve by `pinch` (0 = straight edges); every face is a surface (data streams)
 //
 // Frozen twist (data streams): `twist` deg/m of arc length rolls the cross-section on top of the anchors' roll,
 // starting at `twistOffset`, so a ribbon becomes a corkscrew; `orbit` moves the cross-section off the curve along
@@ -254,7 +254,7 @@ const STAR_FACE_SEGMENTS = 8;
  * middle sits `pinch` of the way from the straight edge's middle in to the curve.
  */
 export function starOutline(p: Pick<SurfRampParams, 'halfWidth' | 'tips' | 'pinch'>): [number, number][] {
-  const n = Math.max(3, Math.min(12, Math.round(p.tips ?? 4)));
+  const n = Math.max(3, Math.min(12, Math.round(p.tips ?? 5)));
   const pinch = Math.max(0, Math.min(0.9, p.pinch ?? 0.35));
   const r = p.halfWidth;
   const tip = (k: number): [number, number] => {

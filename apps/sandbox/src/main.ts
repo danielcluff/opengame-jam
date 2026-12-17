@@ -157,7 +157,8 @@ async function main() {
   // ---------- player ----------
   // The player's mover and the camera ignore enemies (they're for weapons to hit, not to stand on)
   const player = new Player(physics, (shape) => (world.surfaceOf(shape)?.surface === 'skate' ? 0 : 1),
-    NO_ENEMIES, (shape) => world.surfaceOf(shape)?.surfRamp === true);
+    NO_ENEMIES, (shape) => world.surfaceOf(shape)?.surfRamp === true,
+    (shape) => world.surfaceOf(shape)?.alwaysSurf === true);
   const pads = new PadSystem(world, () => tuning.gravity);
   const doors = new DoorSystem(world); // sliding doors + wall switches (E)
   // Teleporters turn the view with the player (exit facing = entry facing relative to the teleporter)
