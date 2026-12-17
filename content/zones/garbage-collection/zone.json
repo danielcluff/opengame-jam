@@ -6,8 +6,8 @@
     "garbage-collector-arena"
   ],
   "bounds": {
-    "min": [-4556, -14, -10],
-    "max": [-4355, 34, 105]
+    "min": [-4630, -30, 270],
+    "max": [-4480, 320, 1500]
   },
   "grid": false,
   "ambient": {
