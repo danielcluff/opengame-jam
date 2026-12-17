@@ -141,6 +141,7 @@ export class MainMenu {
       const logo = el('img', 'mm-logo');
       logo.src = wordmark;
       logo.alt = this.title;
+      logo.draggable = false; // no click-drag of the logo image
       title.replaceChildren(logo);
     }
     this.panel.classList.toggle('mm-settings', screen === 'options');
@@ -397,8 +398,10 @@ function injectStyle() {
   styled = true;
   const style = document.createElement('style');
   style.textContent = `
-#main-menu { position: fixed; inset: 0; z-index: 45; display: none; }
+#main-menu { position: fixed; inset: 0; z-index: 45; display: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
 #main-menu.show { display: block; }
+#main-menu * { -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+#mm-click-resume, #mm-click-resume * { user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
 body.in-menu #hud, body.in-menu #help, body.in-menu #crosshair, body.in-menu #combat-hud { display: none; }
 body.in-menu #tutorial, body.in-menu #boss-bar, body.in-menu #interact-prompt { display: none !important; }
 #main-menu.mm-paused { background: rgba(2, 4, 10, 0.55); }
@@ -412,7 +415,8 @@ body.in-menu #tutorial, body.in-menu #boss-bar, body.in-menu #interact-prompt { 
   padding: 5vh min(4vw,72px) 5vh min(6.5vw,140px); display: flex; flex-direction: column; justify-content: safe center; gap: clamp(20px, 6vh, 72px);
   overflow-y: auto; background: linear-gradient(90deg, rgba(1,4,9,.92), rgba(1,4,9,.8) 53%, transparent); }
 .mm-title { margin: 0; color: #ebf4ff; font: 700 clamp(25px,3.8vw,63px)/1 Arial, sans-serif; letter-spacing: .075em; text-transform: uppercase; }
-.mm-logo { display: block; width: min(100%,clamp(205px,22vw,375px)); height: auto; aspect-ratio: 345 / 104; }
+.mm-logo { display: block; width: min(100%,clamp(205px,22vw,375px)); height: auto; aspect-ratio: 345 / 104;
+  pointer-events: none; -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
 .mm-body { display: flex; flex-direction: column; gap: clamp(3px,.8vh,10px); }
 .mm-heading { color: #b6d2e3; letter-spacing: .25em; text-transform: uppercase; margin-bottom: 8px; }
 .mm-item { all: unset; position: relative; cursor: pointer; display: flex; flex-direction: column; gap: 4px;
