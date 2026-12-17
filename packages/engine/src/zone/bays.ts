@@ -8,9 +8,14 @@
 // material/vertex layouts compile behind the loading screen.
 
 import * as THREE from 'three/webgpu';
+import { float, fract, sin, smoothstep, time, uv } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { setGlow, sharedGlowSurface, toonMaterial } from '../render/materials';
+import { objectTint, setGlow, setTint, sharedGlowSurface, toonMaterial } from '../render/materials';
 import { colorNumber, type Entity } from './schema';
+
+// TSL swizzles exceed TypeScript's union size limit; keep the scanline node graph loosely typed.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type N = any;
 
 export type TerminalDef = Extract<Entity, { type: 'terminal' }>;
 export type ServiceBayDef = Extract<Entity, { type: 'serviceBay' }>;
@@ -192,9 +197,9 @@ function drawBullets(ctx: CanvasRenderingContext2D, cx: number, cy: number, core
 
 function drawScreenTile(ctx: CanvasRenderingContext2D, top: number, kind: ScreenKind) {
   const cy = top + TILE_H / 2;
-  // Mid-luminance colors stay under the bloom threshold (0.35 linear): the labels read crisp instead of blooming
-  // into a blurry halo. Draw solid antialiased shapes with normal alpha blending (no shadowBlur / additive glare).
-  const core = kind === 'medbay' ? '#4ea97a' : '#d48635';
+  // Slightly above the bloom threshold: the labels stay crisp (solid antialiased shapes, normal alpha blending, no
+  // canvas shadowBlur) with just a small post-process halo instead of the old washed-out glow.
+  const core = kind === 'medbay' ? '#62c794' : '#e09a48';
   const label = kind === 'medbay' ? 'HEAL' : kind === 'armory' ? 'ARMORY' : 'RESTOCK';
   const iconHalf = kind === 'medbay' ? 132 : kind === 'armory' ? 126 : 90;
   const gap = 56;
@@ -250,6 +255,30 @@ function screenAssets() {
   });
   atlas = { mat, rows };
   return atlas;
+}
+
+let scanMaterial: THREE.MeshBasicNodeMaterial | null = null;
+
+/** Subtle scan band running down the terminal glass (top to bottom) over faint static scanlines. Tinted per terminal. */
+function screenScanMaterial() {
+  if (scanMaterial) return scanMaterial;
+  const m = new THREE.MeshBasicNodeMaterial();
+  m.transparent = true;
+  m.depthWrite = false;
+  m.blending = THREE.AdditiveBlending;
+  m.toneMapped = false;
+  const f: N = uv();
+  // uv.y = 0 at the bottom, 1 at the top; the band sweeps from 1 down to 0 once every ~4.5 s.
+  const bandCenter: N = float(1).sub(fract(time.mul(0.22)));
+  const band: N = smoothstep(0.085, 0.0, f.y.sub(bandCenter).abs());
+  // faint static horizontal scanlines + a little trailing glow under the band
+  const lines: N = sin(f.y.mul(330)).mul(0.5).add(0.5).mul(0.022);
+  const trail: N = smoothstep(0.28, 0.0, f.y.sub(bandCenter)).mul(float(0.028).add(lines));
+  const v: N = band.mul(0.2).add(trail).add(lines);
+  m.colorNode = objectTint().mul(v);
+  m.userData.shared = true;
+  scanMaterial = m;
+  return m;
 }
 
 function screenPlane(w: number, h: number, kind: ScreenKind) {
@@ -317,11 +346,19 @@ export function buildTerminalVisual(def: TerminalDef): THREE.Group {
   screen.name = 'screen';
   group.add(screen);
 
-  // glyph/text plane just in front of the glass
-  const glyph = screenPlane(1.46, 0.44, def.service);
+  // glyph/text plane fills the whole glass right up to the glowing border (no dark inner gap)
+  const glyph = screenPlane(1.54, 0.5, def.service);
   glyph.name = 'screen-glyph';
-  glyph.applyMatrix4(head.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.03, -0.212)));
+  glyph.applyMatrix4(head.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.03, -0.209)));
   group.add(glyph);
+
+  // subtle scan band sweeping down the glass, tinted with the terminal accent (fills the same screen area)
+  const scan = new THREE.Mesh(new THREE.PlaneGeometry(1.54, 0.5).rotateY(Math.PI), screenScanMaterial());
+  scan.name = 'screen-scan';
+  setTint(scan, accent);
+  scan.renderOrder = 2;
+  scan.applyMatrix4(head.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.03, -0.2125)));
+  group.add(scan);
 
   b.build(group);
   return group;
@@ -430,13 +467,37 @@ export function buildServiceBayVisual(def: ServiceBayDef): THREE.Group {
       // shelf + back glow
       b.box(4.05, 0.09, 0.56, STEEL, 2.78, y - 0.43, -0.34);
       b.box(3.55, 0.055, 0.05, accent, 2.78, y + 0.3, -0.225, { glow: 1.25 });
+      const shelfTop = y - 0.385;
       for (const x of cols) {
-        // ammo box body + lighter lid + three glowing bullet tips
-        b.box(0.62, 0.47, 0.34, 0x4a5d6d, x, y + 0.02, -0.36);
-        b.box(0.66, 0.1, 0.38, 0x6c8496, x, y + 0.23, -0.36);
-        for (let k = -1; k <= 1; k++) {
-          b.cyl(0.048, 0.048, 0.18, accent, x + 0.15, y + 0.02 + k * 0.12, -0.59, { rx: Math.PI / 2, glow: 1.6 }, 8);
+        // --- munitions container: chunky gunmetal can with a framed front recess, clip of brass rounds -----
+        const z = -0.35;
+        // skid, body, lid, latch band, carry handle
+        b.box(0.66, 0.06, 0.36, 0x17242d, x, shelfTop + 0.03, z);
+        b.box(0.62, 0.44, 0.34, 0x31434f, x, shelfTop + 0.28, z);
+        b.box(0.68, 0.08, 0.4, 0x4c6375, x, shelfTop + 0.54, z);
+        b.box(0.7, 0.03, 0.42, 0x1d2a33, x, shelfTop + 0.495, z);
+        for (const hx of [-0.14, 0.14]) b.box(0.06, 0.07, 0.14, 0x22323e, x + hx, shelfTop + 0.605, z);
+        b.box(0.34, 0.045, 0.08, 0x3b4f5e, x, shelfTop + 0.65, z);
+        // rugged frame around the recessed front face
+        b.box(0.54, 0.36, 0.03, 0x121d25, x, shelfTop + 0.28, -0.53);
+        b.box(0.64, 0.05, 0.055, 0x3b5060, x, shelfTop + 0.48, -0.54);
+        b.box(0.64, 0.05, 0.055, 0x3b5060, x, shelfTop + 0.08, -0.54);
+        for (const sx of [-0.3, 0.3]) b.box(0.05, 0.45, 0.055, 0x3b5060, x + sx, shelfTop + 0.28, -0.54);
+        // front latches
+        for (const sx of [-0.315, 0.315]) b.box(0.05, 0.12, 0.05, 0x6e8698, x + sx, shelfTop + 0.45, -0.535);
+        // left: stencilled plate, ribs and a small status strip
+        b.box(0.23, 0.2, 0.025, 0x566c7d, x - 0.155, shelfTop + 0.31, -0.55);
+        for (const ry of [0.245, 0.31, 0.375]) b.box(0.19, 0.024, 0.015, 0x22313c, x - 0.155, shelfTop + ry, -0.565);
+        b.box(0.19, 0.03, 0.015, accent, x - 0.155, shelfTop + 0.17, -0.55, { glow: 1.15 });
+        // right: dark clip well with three upright brass cartridges (casing, rim, tapered bullet tip)
+        b.box(0.27, 0.34, 0.025, 0x0a1218, x + 0.14, shelfTop + 0.28, -0.55);
+        for (const cx of [0.052, 0.14, 0.228]) {
+          b.cyl(0.028, 0.028, 0.16, 0xb57933, x + cx, shelfTop + 0.22, -0.57, {}, 12);
+          b.cyl(0.033, 0.033, 0.028, 0x8a5a24, x + cx, shelfTop + 0.15, -0.57, {}, 12);
+          b.cyl(0.004, 0.028, 0.085, accent, x + cx, shelfTop + 0.345, -0.57, { glow: 1.2 }, 12);
         }
+        // bottom retaining lip across the cartridges
+        b.box(0.3, 0.035, 0.045, 0x4c6375, x + 0.14, shelfTop + 0.115, -0.565);
       }
     }
     // lower service recess under the cabinet shelves
