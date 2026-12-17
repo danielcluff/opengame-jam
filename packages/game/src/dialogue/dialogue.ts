@@ -198,25 +198,23 @@ export class Dialogue {
 
   /**
    * Play the bark for a game event (`bark_<event>` knot), unless a conversation is running, a bark played
-   * recently, or this event barked within its cooldown (override with `cooldown` seconds). Returns the line
-   * played, or null.
+   * recently, or this event barked within its cooldown. Returns the line played, or null.
    */
-  bark(event: string, force = false, cooldown = dialogueTuning.barkCooldown): DialogueLine | null {
-    return this.barkKnot(`bark_${event}`, event, force, false, cooldown);
+  bark(event: string, force = false): DialogueLine | null {
+    return this.barkKnot(`bark_${event}`, event, force);
   }
 
   /**
-   * Play any knot as a bark. `key` is what the per-event cooldown is tracked by (default
-   * `dialogueTuning.barkCooldown`, override with `cooldown` seconds). `force` ignores the cooldowns
+   * Play any knot as a bark. `key` is what the per-event cooldown is tracked by. `force` ignores the cooldowns
    * (and a running conversation); `forcePrompt` makes `prompt()` calls inside it re-show finished prompts.
    */
-  barkKnot(knot: string, key = knot, force = false, forcePrompt = false, cooldown = dialogueTuning.barkCooldown): DialogueLine | null {
+  barkKnot(knot: string, key = knot, force = false, forcePrompt = false): DialogueLine | null {
     this.barkRan = false;
     if (!this.has(knot)) return null;
     if (!force) {
       if (this.active) return null;
       if (this.time - this.lastBark < dialogueTuning.barkGap) return null;
-      if (this.time - (this.barkAt.get(key) ?? -Infinity) < cooldown) return null;
+      if (this.time - (this.barkAt.get(key) ?? -Infinity) < dialogueTuning.barkCooldown) return null;
     }
     const s = this.story;
     s.SwitchFlow('barks');

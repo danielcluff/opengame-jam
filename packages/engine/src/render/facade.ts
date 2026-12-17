@@ -1,16 +1,26 @@
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
-  abs, attribute, cameraPosition, dot, float, floor, fract, fwidth, min, mix, normalLocal,
-  normalWorld, positionWorld, sin, smoothstep, time, uv, vec2, vec3,
+  abs, attribute, cameraPosition, dot, float, floor, fract, fwidth, min, mix, normalLocal, normalWorldGeometry,
+  normalWorld, positionWorld, sin, smoothstep, time, uv, vec2, vec3, vertexColor,
 } from 'three/tsl';
 import { gridLines, objectTint, setTint } from './materials';
+import { hubMetalColor } from './hubMetal';
 
 const rowHeight = 6;
 const storyHeight = rowHeight / 2;
 const unit = new THREE.BoxGeometry();
-const office = new THREE.MeshBasicMaterial({ vertexColors: true });
-office.userData.shared = true;
+let office: THREE.MeshBasicNodeMaterial | undefined;
+/** Office building slabs (vertex-coloured model) with wet metal decking on their roof tops. */
+function officeMaterial() {
+  if (!office) {
+    office = new THREE.MeshBasicNodeMaterial();
+    const up = smoothstep(0.45, 0.8, normalWorldGeometry.y);
+    office.colorNode = mix(vertexColor().rgb, hubMetalColor(), up);
+    office.userData.shared = true;
+  }
+  return office;
+}
 let glass: THREE.MeshBasicNodeMaterial | undefined;
 
 // Batch the slabs, window bays and piers into one opaque draw per box.
@@ -135,6 +145,7 @@ function officeGeometry({ width, height, depth }: THREE.BoxGeometry['parameters'
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.setIndex(indices);
+  geo.computeVertexNormals(); // roof tops use the normal in the shared node material
   return geo;
 }
 
@@ -168,7 +179,7 @@ function glassGeometry({ width, height, depth }: THREE.BoxGeometry['parameters']
 }
 
 export function facadeMesh(geo: THREE.BoxGeometry, color: number, id: string, rows: number[] = []) {
-  const mesh = new THREE.Mesh(officeGeometry(geo.parameters, id, rows), office);
+  const mesh = new THREE.Mesh(officeGeometry(geo.parameters, id, rows), officeMaterial());
   const skin = glassGeometry(geo.parameters, rows);
   if (skin) {
     glass ??= createGlass();

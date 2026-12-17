@@ -607,8 +607,6 @@ export class EnemySystem {
   deathFx?: EnemyDeathFx;
   /** A placed-enemy `clearFlag` group was wiped out (all its `enemy` entities killed). Main sets the flag. */
   onClearFlag?: (flag: string) => void;
-  /** One or more hostile enemies just went from unaware to alerted (the player noticed/attacked them). */
-  onAggro?: () => void;
   /** See-through portals enemies and their bolts pass through. */
   portals?: PortalIndex;
   /** Counters for tests and tuning. */
@@ -1457,7 +1455,7 @@ export class EnemySystem {
     if (e.friendly) return;
     if (!e.aware && !e.frozen) this.combat.sfx.playEnemyAlert(e.pos);
     const wake = (o: Enemy) => {
-      if (o.friendly || o.aware || o.frozen) return false;
+      if (o.friendly || o.aware || o.frozen) return;
       // Spiders fire as soon as they are in range; flyers get a short, staggered first shot.
       if (flies(o.kind)) o.fireT = this.flyerEngageDelay(o.id, o.pos, o.spawner);
       else if (o.kind === 'spider') o.fireT = 0;
@@ -1465,11 +1463,9 @@ export class EnemySystem {
       o.aware = true;
       o.anchor.copy(o.pos);
       o.goal = null;
-      return true;
     };
-    let alerted = wake(e);
-    if (e.spawner) for (const o of this.enemies.values()) if (o.spawner === e.spawner && wake(o)) alerted = true;
-    if (alerted) this.onAggro?.();
+    wake(e);
+    if (e.spawner) for (const o of this.enemies.values()) if (o.spawner === e.spawner) wake(o);
   }
 
   /** Short first-shot delay for a flyer, offset for nearby or same-group flyers already aware. */

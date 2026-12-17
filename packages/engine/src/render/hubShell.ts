@@ -7,6 +7,7 @@ import {
   vec3,
 } from 'three/tsl';
 import type { Entity } from '../zone/schema';
+import { hubMetalColor, sharedHubFloorSurface } from './hubMetal';
 
 type Box = Extract<Entity, { type: 'box' }>;
 // TSL swizzles on computed nodes exceed TypeScript's union size limit.
@@ -46,8 +47,13 @@ function concrete() {
     .mul(float(1).add(bevel.mul(0.32).sub(joint.mul(0.76)).mul(fade)));
   const view: N = abs(cameraPosition.sub(positionWorld).normalize().y);
   const sheen: N = float(1).sub(view).pow(4).mul(0.42);
-  m.colorNode = vec3(0.072, 0.109, 0.136).mul(tone.add(sheen))
+  const stoneCol: N = vec3(0.072, 0.109, 0.136).mul(tone.add(sheen))
     .mul(abs(normalWorld.y).mul(0.68).add(0.32));
+  // Horizontal tops (building roofs, gate/door tops, platforms): dark reflective metal decking. Downward faces
+  // (the underside of the hub): pure black, no texture.
+  const up: N = smoothstep(0.45, 0.8, normalWorldGeometry.y);
+  const down: N = smoothstep(0.15, 0.55, normalWorldGeometry.y.negate());
+  m.colorNode = mix(mix(stoneCol, hubMetalColor(), up), vec3(0, 0, 0), down);
   m.userData.shared = true;
   return m;
 }
@@ -283,7 +289,7 @@ export function hubCylinder(def: Extract<Entity, { type: 'cylinder' | 'prism' }>
 export function hubShell(def: Box, geo: THREE.BoxGeometry) {
   if (def.group === 'ceiling') return new THREE.Group();
   if (isShield(def)) return fence(def);
-  if (def.group === 'floor') return new THREE.Mesh(deck(def), slab ??= concrete());
+  if (def.group === 'floor') return new THREE.Mesh(deck(def), sharedHubFloorSurface());
   // Gate buildings: platform, stairs, building (not their light strips).
   if (def.group?.startsWith('gate-') && def.glow === 0 && !def.facade) return new THREE.Mesh(geo, slab ??= concrete());
   if (def.group === 'entry' || def.id.endsWith('-sill') || /^door-\w+-(floor|wall-l|wall-r|roof|end)$/.test(def.id)) {
