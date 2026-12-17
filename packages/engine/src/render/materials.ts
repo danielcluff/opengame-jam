@@ -295,6 +295,10 @@ export function sharedHoloCubeSurface() {
     m.depthWrite = false;
     m.side = THREE.DoubleSide;
     m.toneMapped = false;
+    // Cubes rest on floors/platforms: bias the coplanar bottom face forward so it doesn't z-fight and flicker.
+    m.polygonOffset = true;
+    m.polygonOffsetFactor = -2;
+    m.polygonOffsetUnits = -2;
     const c = objectTint();
     const f = uv();
     const e = min(min(f.x, float(1).sub(f.x)), min(f.y, float(1).sub(f.y)));

@@ -1019,6 +1019,8 @@ export class Combat {
         if (p.def === WEAPONS.bruteForce && this.shardImpactSoundT <= 0) {
           this.sfx.playShardImpact(at);
           this.shardImpactSoundT = 0.05; // a volley of 15 shards breaking together is one crunch
+        } else if (p.def === WEAPONS.disintegrator) {
+          this.sfx.playAmberImpact(at);
         }
         this.sfx.forgetProjectile(p.mesh);
         this.endTrail(p);
@@ -1071,7 +1073,8 @@ export class Combat {
       this.particles.spawn(def.bounceImpact, { position: p.pos.clone(), rotation: q });
     }
     if (this.ricochetSoundT <= 0) {
-      this.sfx.play('ricochet', p.pos);
+      if (p.def === WEAPONS.bruteForce) this.sfx.playShardSkip(p.pos);
+      else this.sfx.play('ricochet', p.pos);
       this.ricochetSoundT = 0.05; // a burst of 15 shards skipping together is one sound
     }
     return true;
@@ -1465,7 +1468,7 @@ export class Combat {
     if (newWeapon) this.sfx.playWeaponPickup();
     else if (def.item === 'armor' || def.item === 'armorShard' || def.item === 'heavyArmor') this.sfx.playArmorPickup();
     else if (def.item === 'ammo' || def.item === 'weapon') this.sfx.playAmmoPickup(); // owned weapon adding reserves
-    else this.sfx.play('pickup'); // health placeholder until a health pickup take is approved
+    else this.sfx.playHealthPickup(); // health, healthSmall, megaHealth
     return true;
   }
 

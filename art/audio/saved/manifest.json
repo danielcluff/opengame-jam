@@ -2,6 +2,28 @@
   "note": "Takes kept from earlier audition batches. Nothing here is wired into the game unless noted; pick any take to use later.",
   "entries": [
     {
+      "id": "rail-impact-backup",
+      "title": "Kill Process rail impact · backup take",
+      "note": "Squirt-batch take A was kind of okay; kept to revisit after another round is auditioned (a fresh set is in the current batch).",
+      "takes": [
+        {
+          "label": "A",
+          "wav": "squirt-batch/rail.impact-A.wav"
+        }
+      ]
+    },
+    {
+      "id": "mover-low-loop",
+      "title": "Mover drive · low health warning B looped",
+      "note": "Seamless loop edit of saved Low Health Warning B (tone batch), repeated four times to audition as the mover-in-motion drive against the Mover Run takes.",
+      "takes": [
+        {
+          "label": "LOOP",
+          "wav": "saved/mover.low-loop.wav"
+        }
+      ]
+    },
+    {
       "id": "disintegrator-surge",
       "title": "Disintegrator fire · kept takes",
       "note": "Surge-batch takes A and B, kept while a new set of fire takes is auditioned (a fresh set is in the current batch).",

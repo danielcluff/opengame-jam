@@ -1,0 +1,334 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model_id": "eleven_v4",
+  "batch": "player-01",
+  "generated_at": "2026-12-17T19:45:35+00:00",
+  "run_credits": 200.0,
+  "line": {
+    "speaker": "You (player)",
+    "text": "Did I miss my stop?",
+    "direction": "Groggy. A real question before the room comes into focus.",
+    "source": "docs/audio/dialogue.csv · audition_order 2 · draft.wake_chamber.02",
+    "prompt": "[groggy, half-awake] Did I miss my stop?"
+  },
+  "processing": {
+    "loudness_target_lufs": -19.0,
+    "true_peak_cap_dbtp": -1.5,
+    "trim_threshold_db": -45,
+    "fade_in_s": 0.005,
+    "fade_out_s": 0.015,
+    "note": "All voice clips trimmed to speech, mono 44.1 kHz 16-bit, matched to one integrated loudness."
+  },
+  "voices": [
+    {
+      "index": "01",
+      "name": "Sarah",
+      "slug": "sarah",
+      "category": "premade",
+      "description": "Young adult woman with a confident, warm, mature quality and a reassuring, professional tone.",
+      "note": "Premade · young · American · the casting brief’s starting pick.",
+      "voice_id": "EXAVITQu4vr4xnSDxMaL",
+      "wav": "01-sarah.wav",
+      "original": "original/01-sarah.mp3",
+      "wav_sha256": "52648cef25d8656af3a531dc15ffa777d7b715109d9e4145da2715f0cf35dc0b",
+      "source_sha256": "6dfad8a42ab9053c4361151ca1750d29bb4e60e6b0fa87847f0155d39b804c74",
+      "generation_id": "oTpSNkvXKjtaUuorCRS2",
+      "flow_id": "uALMGjESEr1Jb0iWFMWp",
+      "node_id": "WTGYQjZKhsDODS44OxHJ",
+      "generation_price_credits": 20.0,
+      "measurements": {
+        "duration_s": 2.12,
+        "channels": 1,
+        "integrated_lufs": -19.0,
+        "true_peak_dbtp": -5.6
+      },
+      "edit": {
+        "trim_start_s": 0.01,
+        "trim_end_s": 2.13,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 8.1,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "02",
+      "name": "Jessica",
+      "slug": "jessica",
+      "category": "premade",
+      "description": "Young and popular, playful American female voice, bright and warm, perfect for trendy content.",
+      "note": "Premade · young · American · playful, bright, warm.",
+      "voice_id": "cgSgspJ2msm6clMCkdW9",
+      "wav": "02-jessica.wav",
+      "original": "original/02-jessica.mp3",
+      "wav_sha256": "a9ac2b8e5419a3410b5aeb45f9f49dc40a50054d41476f65ebdf4ceb2ca6bc9e",
+      "source_sha256": "e2b2fb998b19a43396406c471f04892201b2bae8e684067f8b12581bdad40884",
+      "generation_id": "HSWpKJZned7fbrQ77qlJ",
+      "flow_id": "uALMGjESEr1Jb0iWFMWp",
+      "node_id": "g9BkzT4hi1st5RDt3ak7",
+      "generation_price_credits": 20.0,
+      "measurements": {
+        "duration_s": 2.0,
+        "channels": 1,
+        "integrated_lufs": -19.0,
+        "true_peak_dbtp": -5.5
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.0,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 11.7,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "03",
+      "name": "Chloe",
+      "slug": "chloe",
+      "category": "professional",
+      "description": "A natural, energetic American female voice in her late 20s with an approachable, girl-next-door charm.",
+      "note": "Professional · young · American · bright, relatable.",
+      "voice_id": "1RgOAZT1cscKjTFOVVW6",
+      "wav": "03-chloe.wav",
+      "original": "original/03-chloe.mp3",
+      "wav_sha256": "0d63564872a4d682b8415e13f79e17a379d5347747eef24643dcad287684276d",
+      "source_sha256": "3fc89cf0d032ea333da1bd2faaa4cbac805187273b954906640cf1f7f28bc3ca",
+      "generation_id": "f640fG7YCJN7Bus49OW4",
+      "flow_id": "uALMGjESEr1Jb0iWFMWp",
+      "node_id": "7lBhM03ZwMEbYz45aE9G",
+      "generation_price_credits": 20.0,
+      "measurements": {
+        "duration_s": 2.09,
+        "channels": 1,
+        "integrated_lufs": -19.0,
+        "true_peak_dbtp": -5.3
+      },
+      "edit": {
+        "trim_start_s": 0.15,
+        "trim_end_s": 2.24,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 10.5,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "04",
+      "name": "Michelle",
+      "slug": "michelle",
+      "category": "professional",
+      "description": "Warm, conversational American voice for thoughtful, spontaneous conversation and storytelling.",
+      "note": "Professional · young · American · warm, real best friend.",
+      "voice_id": "gwrS2WAgS7ryu6j7RpXm",
+      "wav": "04-michelle.wav",
+      "original": "original/04-michelle.mp3",
+      "wav_sha256": "081b11a07214fc3b2346846362b1437425d8b981e733838cdbb26410d6da2884",
+      "source_sha256": "fa950c7d7778b769aa9a0eaa0f958a061da98cdab8e1a1a40bd4bb316887ba67",
+      "generation_id": "BgbDXbIOvhKe53kQyQXb",
+      "flow_id": "uALMGjESEr1Jb0iWFMWp",
+      "node_id": "AYoKrcnkiw7Yg4YQ3um0",
+      "generation_price_credits": 20.0,
+      "measurements": {
+        "duration_s": 2.05,
+        "channels": 1,
+        "integrated_lufs": -19.0,
+        "true_peak_dbtp": -5.6
+      },
+      "edit": {
+        "trim_start_s": 0.03,
+        "trim_end_s": 2.08,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 10.8,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "05",
+      "name": "Mia (Warm)",
+      "slug": "mia-warm",
+      "category": "professional",
+      "description": "Warm, confident African American woman in her early 30s with a smooth, clear American voice.",
+      "note": "Professional · early 30s · American · warm, confident.",
+      "voice_id": "zMpLkQsoxcWvAn6fKm5M",
+      "wav": "05-mia-warm.wav",
+      "original": "original/05-mia-warm.mp3",
+      "wav_sha256": "3a35207e1b72e926052ce73a278bae877f6df1991ee35cc78e0e3d9caff77cd6",
+      "source_sha256": "6d09291b0dbd7b84ddc358a6fd26aeddee558505c07e16d706ae1ddd2798c790",
+      "generation_id": "6mKb2LjyNvHVmVbf3v2h",
+      "flow_id": "uALMGjESEr1Jb0iWFMWp",
+      "node_id": "6Hhz1lp0bmINaYuqsjEi",
+      "generation_price_credits": 20.0,
+      "measurements": {
+        "duration_s": 2.72,
+        "channels": 1,
+        "integrated_lufs": -19.0,
+        "true_peak_dbtp": -3.7
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.72,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 22.2,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "06",
+      "name": "Sloane",
+      "slug": "sloane",
+      "category": "professional",
+      "description": "Energetic, friendly, conversational American female voice.",
+      "note": "Professional · young · American · friendly, conversational.",
+      "voice_id": "lrfe24jkwfbITko9bwYN",
+      "wav": "06-sloane.wav",
+      "original": "original/06-sloane.mp3",
+      "wav_sha256": "ecb674ab620d2bdf3099300034897236fb8271f9bba6853baf293a4cb1323a7d",
+      "source_sha256": "2413a5e18b626a7126666aa7bba94d0675f7a258a7ed4255ca478dd9d1fff3c5",
+      "generation_id": "diD42waHOd2qR8LW4KtD",
+      "flow_id": "uALMGjESEr1Jb0iWFMWp",
+      "node_id": "grO3d7z3ABAl15ivcN0N",
+      "generation_price_credits": 20.0,
+      "measurements": {
+        "duration_s": 1.87,
+        "channels": 1,
+        "integrated_lufs": -19.0,
+        "true_peak_dbtp": -5.3
+      },
+      "edit": {
+        "trim_start_s": 0.13,
+        "trim_end_s": 2.0,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 8.0,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "07",
+      "name": "Krysti",
+      "slug": "krysti",
+      "category": "professional",
+      "description": "Warm, expressive American female voice with playful wit and natural conversational delivery.",
+      "note": "Professional · American · warm, expressive, dry wit.",
+      "voice_id": "uTwFpJfcJ2BPrjaTIqlc",
+      "wav": "07-krysti.wav",
+      "original": "original/07-krysti.mp3",
+      "wav_sha256": "e493a26e6d46c071a4050e6e1dcb67b1e1e9b90d00c5fdb162a9f61dabb8f83d",
+      "source_sha256": "82c9b8391f8141e6d2ecf8c9b1396fd169451c4a3483b09d7e6bdde5bc56c286",
+      "generation_id": "aLzNitqvui8Sve0KCqjt",
+      "flow_id": "uALMGjESEr1Jb0iWFMWp",
+      "node_id": "J2T5kjbnEQbWTkc7R5x9",
+      "generation_price_credits": 20.0,
+      "measurements": {
+        "duration_s": 1.87,
+        "channels": 1,
+        "integrated_lufs": -19.0,
+        "true_peak_dbtp": -5.2
+      },
+      "edit": {
+        "trim_start_s": 0.13,
+        "trim_end_s": 2.0,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 9.5,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "08",
+      "name": "Nya",
+      "slug": "nya",
+      "category": "professional",
+      "description": "A warm, smooth, naturally expressive female American voice with a clear, inviting tone.",
+      "note": "Professional · young · African American · warm, smooth, expressive.",
+      "voice_id": "himC1tMkC8kwMzzibjH2",
+      "wav": "08-nya.wav",
+      "original": "original/08-nya.mp3",
+      "wav_sha256": "0b7b76dcff85f1941ae3abee78df21d7a8b235165131e9d7f5e75a99a0edbbb3",
+      "source_sha256": "4caa555c9ba35c0231c819a2ddb0782a6fb9fe2525431f3c4c8f05a8b2ebdc3c",
+      "generation_id": "ydZc4KLyVeTTaAuqteH2",
+      "flow_id": "uALMGjESEr1Jb0iWFMWp",
+      "node_id": "to6LXG8ihfxXXOJ9a5Uk",
+      "generation_price_credits": 20.0,
+      "measurements": {
+        "duration_s": 2.0,
+        "channels": 1,
+        "integrated_lufs": -19.0,
+        "true_peak_dbtp": -2.4
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.0,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 11.1,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "09",
+      "name": "Julie",
+      "slug": "julie",
+      "category": "professional",
+      "description": "A warm, calm, approachable American female voice with a natural conversational tone.",
+      "note": "Professional · young · American · calm precision, grounded.",
+      "voice_id": "MYaUHY9dHqSH3OMyhKwN",
+      "wav": "09-julie.wav",
+      "original": "original/09-julie.mp3",
+      "wav_sha256": "537e2aa5dc84ff9170d229ed421f6b6dd2f70525e007b3b83750d87ca3722780",
+      "source_sha256": "490e9e2040cb2546fad91bf0bff10a43cb846f866ceb7867d91184efba149aa9",
+      "generation_id": "OgtV9JZcx6tYFhKG9kOW",
+      "flow_id": "uALMGjESEr1Jb0iWFMWp",
+      "node_id": "aFgvajMbKogLyfUy8W1l",
+      "generation_price_credits": 20.0,
+      "measurements": {
+        "duration_s": 2.0,
+        "channels": 1,
+        "integrated_lufs": -19.0,
+        "true_peak_dbtp": -4.7
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.0,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 9.4,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "10",
+      "name": "Mary",
+      "slug": "mary",
+      "category": "professional",
+      "description": "Northeast US — warm and engaging presenter and educator voice. Engaging and conversational.",
+      "note": "Professional · young · American (Northeast) · warm, engaging.",
+      "voice_id": "pp21kgdBvMyqnWg2wM1C",
+      "wav": "10-mary.wav",
+      "original": "original/10-mary.mp3",
+      "wav_sha256": "75c17c24cc93b70ecb55e483b04ca91b698fd078737d413dafe7a0bcdadec916",
+      "source_sha256": "60fd7de351719f9a29b6b39ea0766a471ea0780cec656ecef6b4f304e6be1aea",
+      "generation_id": "u1AR6o4gULT86bqdqzXZ",
+      "flow_id": "uALMGjESEr1Jb0iWFMWp",
+      "node_id": "nLVBGOE5YR5LJeRimZin",
+      "generation_price_credits": 20.0,
+      "measurements": {
+        "duration_s": 2.07,
+        "channels": 1,
+        "integrated_lufs": -19.0,
+        "true_peak_dbtp": -4.8
+      },
+      "edit": {
+        "trim_start_s": 0.05,
+        "trim_end_s": 2.12,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 10.0,
+        "trim_threshold_db": -45
+      }
+    }
+  ]
+}

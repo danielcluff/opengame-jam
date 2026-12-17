@@ -243,6 +243,8 @@ export interface ShatterOptions {
   density?: number;
   /** Spark ('fragment-fizzle') when a piece fizzles out (default true). */
   spark?: boolean;
+  /** Called the first time each piece lands hard enough to bounce after falling. */
+  onPieceLand?: (at: THREE.Vector3) => void;
   /** Called once every piece of this shatter is gone. */
   onGone?: () => void;
 }
@@ -260,6 +262,9 @@ interface Piece {
   pull?: Pull;
   mass: number;
   spark: boolean;
+  onPieceLand?: (at: THREE.Vector3) => void;
+  prevVy?: number;
+  landed?: boolean;
   group: { left: number; onGone?: () => void };
 }
 
@@ -371,7 +376,7 @@ export class FractureSystem {
       this.scene.add(mesh);
       this.pieces.push({
         body, mesh, scale, age: 0, life: life * (0.85 + Math.random() * 0.3), fizzle: o.fizzle ?? fractureTuning.fizzle,
-        shrink: o.shrink ?? 0.5, killY: o.killY ?? -Infinity, pull: o.pull, mass: o.pull ? this.physics.getMass(body) : 0, spark: o.spark ?? true, group,
+        shrink: o.shrink ?? 0.5, killY: o.killY ?? -Infinity, pull: o.pull, mass: o.pull ? this.physics.getMass(body) : 0, spark: o.spark ?? true, onPieceLand: o.onPieceLand, group,
       });
     }
     this.stats.shattered++;
@@ -427,6 +432,15 @@ export class FractureSystem {
     for (let i = this.pieces.length - 1; i >= 0; i--) {
       const p = this.pieces[i];
       p.age += dt;
+      if (p.onPieceLand && !p.landed) {
+        const v = this.physics.getLinearVelocity(p.body);
+        // A fall that suddenly slows or bounces: the piece hit a surface (floor or wall).
+        if (p.prevVy !== undefined && p.prevVy < -1.0 && v.y > p.prevVy + 1.0) {
+          p.landed = true;
+          p.onPieceLand(p.mesh.position.clone());
+        }
+        p.prevVy = v.y;
+      }
       if (p.pull) {
         const at = p.mesh.position;
         const d = this.p.set(at.x - p.pull.center.x, 0, at.z - p.pull.center.z);

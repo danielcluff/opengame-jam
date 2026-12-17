@@ -42,3 +42,5 @@ export * from './death/death-fx';
 export * from './death/player-death';
 export * from './death/kill-map';
 export * from './death/enemy-death-fx';
+export * from './cutscene/poses';
+export * from './cutscene/wake';

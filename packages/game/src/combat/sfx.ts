@@ -10,9 +10,14 @@ const samples = {
   landing: new URL('../../../../art/audio/current-batch/land.soft-C.wav', import.meta.url).href,
   surfImpact: new URL('../../../../art/audio/tone-batch/player.low-B.wav', import.meta.url).href,
   amberFire: new URL('../../../../art/audio/crisp-batch/amber.fire-B.wav', import.meta.url).href,
+  amberImpact: new URL('../../../../art/audio/clink-batch/amber.impact-B.wav', import.meta.url).href,
   padLaunch: new URL('../../../../art/audio/blast-batch/pad.launch-A.wav', import.meta.url).href,
   armorHit: new URL('../../../../art/audio/blast-batch/armor.hit-A.wav', import.meta.url).href,
   shardFire: new URL('../../../../art/audio/vial-batch/shard.fire-B.wav', import.meta.url).href,
+  shardSkip: new URL('../../../../art/audio/clink-batch/shard.skip-A.wav', import.meta.url).href,
+  organicFallA: new URL('../../../../art/audio/clink-batch/enemy.fall.organic-A.wav', import.meta.url).href,
+  organicFallB: new URL('../../../../art/audio/clink-batch/enemy.fall.organic-B.wav', import.meta.url).href,
+  organicFallC: new URL('../../../../art/audio/clink-batch/enemy.fall.organic-C.wav', import.meta.url).href,
   shardImpact: new URL('../../../../art/audio/blast-batch/shard.impact-C.wav', import.meta.url).href,
   doorClose: new URL('../../../../art/audio/transit-batch/door.close-C-contact.wav', import.meta.url).href,
   doorOpen: new URL('../../../../art/audio/motion-batch/door.open-C.wav', import.meta.url).href,
@@ -25,6 +30,7 @@ const samples = {
   weaponEmpty: new URL('../../../../art/audio/tone-batch/weapon.empty-B.wav', import.meta.url).href,
   armorPickup: new URL('../../../../art/audio/field-batch/pickup.armor-C.wav', import.meta.url).href,
   ammoPickup: new URL('../../../../art/audio/field-batch/pickup.ammo-C.wav', import.meta.url).href,
+  healthPickup: new URL('../../../../art/audio/clink-batch/pickup.health-A.wav', import.meta.url).href,
   playerImpact: new URL('../../../../art/audio/material-batch/player.hurt.impact-C.wav', import.meta.url).href,
   hitConfirm: new URL('../../../../art/audio/material-batch/confirm.hit-A.wav', import.meta.url).href,
   creatureDownA: new URL('../../../../art/audio/organic-batch/enemy.burst.biological-A.wav', import.meta.url).href,
@@ -48,6 +54,7 @@ const samples = {
 
 type Sample = keyof typeof samples;
 const creatureDownSamples = ['creatureDownA', 'creatureDownB', 'creatureDownC'] as const;
+const organicFallSamples = ['organicFallA', 'organicFallB', 'organicFallC'] as const;
 export type ProjectileSound = 'packet' | 'buffer';
 type Loop = { source: AudioBufferSourceNode; gain: GainNode; level: number };
 type Spatial = { gain: GainNode; filter: BiquadFilterNode; pan: StereoPannerNode };
@@ -310,9 +317,25 @@ export class Sfx {
     this.playWorldSample('shardImpact', at, .85);
   }
 
+  /** Brute Force shard skips off a surface: approved clink-batch take A. */
+  playShardSkip(at: Vec3Like) {
+    this.playWorldSample('shardSkip', at, .8, .95 + Math.random() * .1);
+  }
+
+  /** Organic enemy piece lands on the floor: approved clink-batch takes A/B/C, randomized with slight pitch variation. */
+  playOrganicFall(at: Vec3Like) {
+    const index = Math.floor(Math.random() * organicFallSamples.length);
+    this.playWorldSample(organicFallSamples[index], at, .82, .93 + Math.random() * .14);
+  }
+
   /** Disintegrator bolt launch: approved crisp-batch take B. */
   playAmberFire() {
     if (this.master) this.startSample('amberFire', this.master, .72, false);
+  }
+
+  /** Disintegrator bolt hit: approved clink-batch take B. */
+  playAmberImpact(at: Vec3Like) {
+    this.playWorldSample('amberImpact', at, .85);
   }
 
   playTeleport() {
@@ -333,6 +356,11 @@ export class Sfx {
 
   playAmmoPickup() {
     if (this.master) this.startSample('ammoPickup', this.master, .74, false);
+  }
+
+  /** Health vial pickup: clink-batch take A was adopted as the final health pickup sound. */
+  playHealthPickup() {
+    if (this.master) this.startSample('healthPickup', this.master, .76, false);
   }
 
   /** Trigger pulled with no ammo left, right before the automatic switch. */

@@ -2034,9 +2034,9 @@
     {
       "id": "wake-portal-high",
       "type": "portal",
-      "position": [500.6, 2, 80.02],
+      "position": [500.6, 2, 80.5],
       "rotation": [90, 0, 0],
-      "size": [16, 16],
+      "size": [20, 20],
       "target": "wake-portal-low",
       "oneWay": true
     },
@@ -2044,8 +2044,8 @@
       "id": "box",
       "group": "group",
       "type": "box",
-      "position": [500.4, -77.558, 192.444],
-      "size": [12.8, 1, 6.4],
+      "position": [500.5, -77.558, 215.78],
+      "size": [16, 1, 8],
       "color": "#737373",
       "hologram": true,
       "hologramTopOnly": true
@@ -2054,8 +2054,8 @@
       "id": "armory-to-ramp-2",
       "group": "group",
       "type": "portal",
-      "position": [500.4, -74.058, 195.244],
-      "size": [4.8, 4.8],
+      "position": [500.5, -74.058, 219.28],
+      "size": [6, 6],
       "target": "wake-chamber/armory-to-ramp",
       "oneWay": true
     },
@@ -2063,24 +2063,24 @@
       "id": "checkpoint",
       "group": "group",
       "type": "checkpoint",
-      "position": [500.384, -75.162, 194.244],
+      "position": [500.48, -75.162, 218.03],
       "rotation": [0, 90, 0],
       "spawn": "checkpoint-spawn",
-      "size": [3.2, 4, 12.8]
+      "size": [4, 4, 16]
     },
     {
       "id": "checkpoint-spawn",
       "group": "group",
       "type": "checkpointSpawn",
-      "position": [500.4, -77.058, 192.244]
+      "position": [500.5, -77.058, 215.53]
     },
     {
       "id": "ramp-boost",
       "group": "group",
       "type": "rampBoost",
-      "position": [500.4, -90.948, 166.126],
+      "position": [500.5, -78.275, 182.637],
       "ramp": "surf-ramp",
-      "to": 46.228,
+      "to": 57.75,
       "speed": 75,
       "color": 16711935
     },
@@ -2088,11 +2088,11 @@
       "id": "surf-ramp",
       "group": "group",
       "type": "surfRamp",
-      "position": [500.4, -105.5, 167.02],
+      "position": [500.5, -105.5, 184],
       "points": [
-        { "p": [0, 14, 22.2], "in": [0, 0, 24.066], "out": [0, 0, -24.066] },
-        { "p": [0, 27.25, -65], "in": [0, -11.25, 14.734], "out": [0, 11.25, -14.734] },
-        { "p": [0, 81.5, -93.8], "in": [0, -25, 1.2], "out": [0, 25, -1.2] }
+        { "p": [0, 14, 27.75], "in": [0, 0, 30.083], "out": [0, 0, -30.083] },
+        { "p": [0, 27.25, -81.25], "in": [0, -11.25, 18.417], "out": [0, 11.25, -18.417] },
+        { "p": [0, 81.5, -117.25], "in": [0, -25, 1.5], "out": [0, 25, -1.5] }
       ],
       "halfWidth": 10,
       "angle": 55,
@@ -2104,7 +2104,7 @@
       "type": "portal",
       "position": [500.6, -3.75, 80.02],
       "rotation": [90, 0, 0],
-      "size": [16, 16],
+      "size": [20, 20],
       "target": "wake-portal-high"
     },
     {
@@ -2118,8 +2118,8 @@
       "name": "Portal perimeter light",
       "group": "wake-portal",
       "type": "box",
-      "position": [492.48, -3.82, 80.02],
-      "size": [0.24, 0.14, 16],
+      "position": [490.3, -3.82, 80.02],
+      "size": [0.3, 0.14, 20.6],
       "color": "#20e0ff",
       "glow": 4,
       "solid": false
@@ -2129,8 +2129,8 @@
       "name": "Portal perimeter light",
       "group": "wake-portal",
       "type": "box",
-      "position": [508.72, -3.82, 80.02],
-      "size": [0.24, 0.14, 16],
+      "position": [510.90000000000003, -3.82, 80.02],
+      "size": [0.3, 0.14, 20.6],
       "color": "#20e0ff",
       "glow": 4,
       "solid": false
@@ -2140,8 +2140,8 @@
       "name": "Portal perimeter light",
       "group": "wake-portal",
       "type": "box",
-      "position": [500.6, -3.82, 71.9],
-      "size": [16.48, 0.14, 0.24],
+      "position": [500.6, -3.82, 69.72],
+      "size": [20.6, 0.14, 0.3],
       "color": "#20e0ff",
       "glow": 4,
       "solid": false
@@ -2151,8 +2151,8 @@
       "name": "Portal perimeter light",
       "group": "wake-portal",
       "type": "box",
-      "position": [500.6, -3.82, 88.14],
-      "size": [16.48, 0.14, 0.24],
+      "position": [500.6, -3.82, 90.32],
+      "size": [20.6, 0.14, 0.3],
       "color": "#20e0ff",
       "glow": 4,
       "solid": false
@@ -2162,11 +2162,11 @@
       "name": "Companion: final hub ascent",
       "group": "group",
       "type": "dialogueTrigger",
-      "position": [500.4, -73.95800000000001, 192.444],
+      "position": [500.5, -73.95800000000001, 215.78],
       "knot": "hub_bottom_arrival",
       "mode": "bark",
       "force": true,
-      "size": [12.8, 8, 8]
+      "size": [16, 8, 10]
     },
     {
       "id": "return-pad",

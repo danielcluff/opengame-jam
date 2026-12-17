@@ -52,196 +52,236 @@ footer{padding-block:20px 36px;color:var(--muted);display:flex;flex-wrap:wrap;ga
 </header>
 <main>
 <div class="tabs" role="tablist" aria-label="Audio pages">
-  <button type="button" class="tab" role="tab" id="tab-auditions" aria-controls="panel-auditions" aria-selected="true">Auditions · 9 cues</button>
-  <button type="button" class="tab" role="tab" id="tab-saved" aria-controls="panel-saved" aria-selected="false">Saved sounds · 7</button>
+  <button type="button" class="tab" role="tab" id="tab-auditions" aria-controls="panel-auditions" aria-selected="true">Auditions · 10 cues</button>
+  <button type="button" class="tab" role="tab" id="tab-saved" aria-controls="panel-saved" aria-selected="false">Saved sounds · 9</button>
 </div>
 <div class="status">
   <p id="status" role="status">Ready to play</p>
   <button id="stop" type="button" disabled>Stop</button>
 </div>
 <div class="grid" id="panel-auditions" role="tabpanel" aria-labelledby="tab-auditions">
-  <article id="pickup.health">
-    <h2>Health pickup</h2>
-    <p>New direction: clean soft two-note synth swell blooming upward in calm major harmony.</p>
-    <div class="takes">
-      <div class="take">
-        <button type="button" data-cue="pickup.health" data-label="A" data-src="../../art/audio/clink-batch/pickup.health-A.wav" aria-label="Play Health pickup, take A">A</button>
-        <a href="../../art/audio/clink-batch/pickup.health-A.wav" download aria-label="Download Health pickup, take A">WAV</a>
-      </div>
-      <div class="take">
-        <button type="button" data-cue="pickup.health" data-label="B" data-src="../../art/audio/clink-batch/pickup.health-B.wav" aria-label="Play Health pickup, take B">B</button>
-        <a href="../../art/audio/clink-batch/pickup.health-B.wav" download aria-label="Download Health pickup, take B">WAV</a>
-      </div>
-      <div class="take">
-        <button type="button" data-cue="pickup.health" data-label="C" data-src="../../art/audio/clink-batch/pickup.health-C.wav" aria-label="Play Health pickup, take C">C</button>
-        <a href="../../art/audio/clink-batch/pickup.health-C.wav" download aria-label="Download Health pickup, take C">WAV</a>
-      </div>
-    </div>
-    <button type="button" class="compare" data-cue="pickup.health" data-label="A, B, C" data-src="../../art/audio/clink-batch/comparisons/pickup.health.mp3" data-starts="0.055,1.355,2.655" aria-label="Compare all three health pickup takes">Compare A / B / C</button>
-    <details><summary>Generation prompt</summary><p>A soothing restorative pickup in a sci-fi game, like lifting a small vial of glowing tonic. A clean, soft, warm two-note synth swell that blooms gently upward in a calm major harmony, smooth and creamy with a soft rounded attack, settling peacefully in half a second. Restorative and pleasant, no squishy or wet sounds, no cartoon bloops, no beeps, no sparkle, no glass tinkles, no voice, no echo.</p></details>
-  </article>
-  <article id="amber.impact">
-    <h2>Disintegrator impact</h2>
-    <p>New direction: punchy bright electric snap, short warm thump and quick sizzling fizzle.</p>
-    <div class="takes">
-      <div class="take">
-        <button type="button" data-cue="amber.impact" data-label="A" data-src="../../art/audio/clink-batch/amber.impact-A.wav" aria-label="Play Disintegrator impact, take A">A</button>
-        <a href="../../art/audio/clink-batch/amber.impact-A.wav" download aria-label="Download Disintegrator impact, take A">WAV</a>
-      </div>
-      <div class="take">
-        <button type="button" data-cue="amber.impact" data-label="B" data-src="../../art/audio/clink-batch/amber.impact-B.wav" aria-label="Play Disintegrator impact, take B">B</button>
-        <a href="../../art/audio/clink-batch/amber.impact-B.wav" download aria-label="Download Disintegrator impact, take B">WAV</a>
-      </div>
-      <div class="take">
-        <button type="button" data-cue="amber.impact" data-label="C" data-src="../../art/audio/clink-batch/amber.impact-C.wav" aria-label="Play Disintegrator impact, take C">C</button>
-        <a href="../../art/audio/clink-batch/amber.impact-C.wav" download aria-label="Download Disintegrator impact, take C">WAV</a>
-      </div>
-    </div>
-    <button type="button" class="compare" data-cue="amber.impact" data-label="A, B, C" data-src="../../art/audio/clink-batch/comparisons/amber.impact.mp3" data-starts="0.055,1.355,2.655" aria-label="Compare all three disintegrator impact takes">Compare A / B / C</button>
-    <details><summary>Generation prompt</summary><p>An amber energy bolt hits a target in a sci-fi game. A punchy, solid energy hit: a sharp bright electric snap with a short warm thump and a quick sizzling fizzle fading out, compact under a quarter second. Clear, satisfying and powerful, like a small burst of hot light. No thin buzz, no voice, no music, no echo, no ringing.</p></details>
-  </article>
-  <article id="shard.skip">
-    <h2>Brute Force shard skip</h2>
-    <p>New direction: solid glassy clink with a clear warm mid-tone ring off hard stone.</p>
-    <div class="takes">
-      <div class="take">
-        <button type="button" data-cue="shard.skip" data-label="A" data-src="../../art/audio/clink-batch/shard.skip-A.wav" aria-label="Play Brute Force shard skip, take A">A</button>
-        <a href="../../art/audio/clink-batch/shard.skip-A.wav" download aria-label="Download Brute Force shard skip, take A">WAV</a>
-      </div>
-      <div class="take">
-        <button type="button" data-cue="shard.skip" data-label="B" data-src="../../art/audio/clink-batch/shard.skip-B.wav" aria-label="Play Brute Force shard skip, take B">B</button>
-        <a href="../../art/audio/clink-batch/shard.skip-B.wav" download aria-label="Download Brute Force shard skip, take B">WAV</a>
-      </div>
-      <div class="take">
-        <button type="button" data-cue="shard.skip" data-label="C" data-src="../../art/audio/clink-batch/shard.skip-C.wav" aria-label="Play Brute Force shard skip, take C">C</button>
-        <a href="../../art/audio/clink-batch/shard.skip-C.wav" download aria-label="Download Brute Force shard skip, take C">WAV</a>
-      </div>
-    </div>
-    <button type="button" class="compare" data-cue="shard.skip" data-label="A, B, C" data-src="../../art/audio/clink-batch/comparisons/shard.skip.mp3" data-starts="0.055,1.355,2.655" aria-label="Compare all three brute force shard skip takes">Compare A / B / C</button>
-    <details><summary>Generation prompt</summary><p>A crystal shard ricochets off a hard wall in a sci-fi game. A quick, solid glassy clink with a clear warm mid-tone ring: like a thick crystal chip bouncing once off stone, defined and weighty, over in a quarter second. Present and resonant in the mids, not tiny or thin or chirpy. No long ring, no voice, no music, no echo.</p></details>
-  </article>
   <article id="rail.fire">
     <h2>Kill Process rail fire</h2>
-    <p>New direction: immediate punchy blast — sharp electric snap, deep thump and bright crackling discharge.</p>
+    <p>Smoother, refined railgun zap: piercing electric zing and tight punch without grit or harsh coarseness.</p>
     <div class="takes">
       <div class="take">
-        <button type="button" data-cue="rail.fire" data-label="A" data-src="../../art/audio/clink-batch/rail.fire-A.wav" aria-label="Play Kill Process rail fire, take A">A</button>
-        <a href="../../art/audio/clink-batch/rail.fire-A.wav" download aria-label="Download Kill Process rail fire, take A">WAV</a>
+        <button type="button" data-cue="rail.fire" data-label="A" data-src="../../art/audio/beam-batch/rail.fire-A.wav" aria-label="Play Kill Process rail fire, take A">A</button>
+        <a href="../../art/audio/beam-batch/rail.fire-A.wav" download aria-label="Download Kill Process rail fire, take A">WAV</a>
       </div>
       <div class="take">
-        <button type="button" data-cue="rail.fire" data-label="B" data-src="../../art/audio/clink-batch/rail.fire-B.wav" aria-label="Play Kill Process rail fire, take B">B</button>
-        <a href="../../art/audio/clink-batch/rail.fire-B.wav" download aria-label="Download Kill Process rail fire, take B">WAV</a>
+        <button type="button" data-cue="rail.fire" data-label="B" data-src="../../art/audio/beam-batch/rail.fire-B.wav" aria-label="Play Kill Process rail fire, take B">B</button>
+        <a href="../../art/audio/beam-batch/rail.fire-B.wav" download aria-label="Download Kill Process rail fire, take B">WAV</a>
       </div>
       <div class="take">
-        <button type="button" data-cue="rail.fire" data-label="C" data-src="../../art/audio/clink-batch/rail.fire-C.wav" aria-label="Play Kill Process rail fire, take C">C</button>
-        <a href="../../art/audio/clink-batch/rail.fire-C.wav" download aria-label="Download Kill Process rail fire, take C">WAV</a>
+        <button type="button" data-cue="rail.fire" data-label="C" data-src="../../art/audio/beam-batch/rail.fire-C.wav" aria-label="Play Kill Process rail fire, take C">C</button>
+        <a href="../../art/audio/beam-batch/rail.fire-C.wav" download aria-label="Download Kill Process rail fire, take C">WAV</a>
       </div>
     </div>
-    <button type="button" class="compare" data-cue="rail.fire" data-label="A, B, C" data-src="../../art/audio/clink-batch/comparisons/rail.fire.mp3" data-starts="0.055,1.355,2.655" aria-label="Compare all three kill process rail fire takes">Compare A / B / C</button>
-    <details><summary>Generation prompt</summary><p>A sci-fi railgun fires a single powerful energy discharge. An immediate, punchy blast: a sharp electric snap and deep powerful thump, cracking outward with a bright sizzling discharge that settles quickly, all over in half a second. Tight, forceful and exciting, like a charged lightning cannon. No thin whine, no long tail, no voice, no music, no metallic clank.</p></details>
+    <button type="button" class="compare" data-cue="rail.fire" data-label="A, B, C" data-src="../../art/audio/beam-batch/comparisons/rail.fire.mp3" data-starts="0.055,1.355,2.655" aria-label="Compare all three kill process rail fire takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>A sci-fi railgun fires a piercing energy beam in the style of a classic arena shooter. One sharp, clean electric zap: a bright powerful discharge with a smooth ringing high-energy zing and a tight punch, a taut shimmering hum trailing off quickly, over in half a second. Piercing, electric and iconic, but smooth and refined, not harsh, not coarse, not gritty or noisy. No voice, no music, no mechanical clank.</p></details>
   </article>
   <article id="rail.impact">
     <h2>Kill Process rail impact</h2>
-    <p>New direction: heavy punchy hit with bright crack, low-mid thump and scorching melt.</p>
+    <p>Another round of the crisp piercing electric impact; squirt-batch A is saved as backup.</p>
     <div class="takes">
       <div class="take">
-        <button type="button" data-cue="rail.impact" data-label="A" data-src="../../art/audio/clink-batch/rail.impact-A.wav" aria-label="Play Kill Process rail impact, take A">A</button>
-        <a href="../../art/audio/clink-batch/rail.impact-A.wav" download aria-label="Download Kill Process rail impact, take A">WAV</a>
+        <button type="button" data-cue="rail.impact" data-label="A" data-src="../../art/audio/beam-batch/rail.impact-A.wav" aria-label="Play Kill Process rail impact, take A">A</button>
+        <a href="../../art/audio/beam-batch/rail.impact-A.wav" download aria-label="Download Kill Process rail impact, take A">WAV</a>
       </div>
       <div class="take">
-        <button type="button" data-cue="rail.impact" data-label="B" data-src="../../art/audio/clink-batch/rail.impact-B.wav" aria-label="Play Kill Process rail impact, take B">B</button>
-        <a href="../../art/audio/clink-batch/rail.impact-B.wav" download aria-label="Download Kill Process rail impact, take B">WAV</a>
+        <button type="button" data-cue="rail.impact" data-label="B" data-src="../../art/audio/beam-batch/rail.impact-B.wav" aria-label="Play Kill Process rail impact, take B">B</button>
+        <a href="../../art/audio/beam-batch/rail.impact-B.wav" download aria-label="Download Kill Process rail impact, take B">WAV</a>
       </div>
       <div class="take">
-        <button type="button" data-cue="rail.impact" data-label="C" data-src="../../art/audio/clink-batch/rail.impact-C.wav" aria-label="Play Kill Process rail impact, take C">C</button>
-        <a href="../../art/audio/clink-batch/rail.impact-C.wav" download aria-label="Download Kill Process rail impact, take C">WAV</a>
+        <button type="button" data-cue="rail.impact" data-label="C" data-src="../../art/audio/beam-batch/rail.impact-C.wav" aria-label="Play Kill Process rail impact, take C">C</button>
+        <a href="../../art/audio/beam-batch/rail.impact-C.wav" download aria-label="Download Kill Process rail impact, take C">WAV</a>
       </div>
     </div>
-    <button type="button" class="compare" data-cue="rail.impact" data-label="A, B, C" data-src="../../art/audio/clink-batch/comparisons/rail.impact.mp3" data-starts="0.055,1.355,2.655" aria-label="Compare all three kill process rail impact takes">Compare A / B / C</button>
-    <details><summary>Generation prompt</summary><p>A railgun energy beam strikes a target in a sci-fi game. A heavy, punchy impact with searing melting heat: a sharp bright crack and firm low-mid thump, followed by a short sizzling, scorching melt that fades quickly, compact under half a second. Powerful, hot and clear. No thin tick, no voice, no music, no long echo.</p></details>
+    <button type="button" class="compare" data-cue="rail.impact" data-label="A, B, C" data-src="../../art/audio/beam-batch/comparisons/rail.impact.mp3" data-starts="0.055,1.355,2.655" aria-label="Compare all three kill process rail impact takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>A railgun beam hits a target in a sci-fi game. A sharp electric impact: a crisp bright crack and brief sizzling zap with a short ringing flicker, compact and punchy, over in a third of a second. Clean, smooth and piercing, not harsh or coarse, not a dull thud. No voice, no music, no long echo.</p></details>
   </article>
-  <article id="leak.start">
-    <h2>Memory Leak start</h2>
-    <p>New direction: pressurized wet bubbling gulp with a bright fizzing electric tear.</p>
+  <article id="leak.stream">
+    <h2>Memory Leak stream loop</h2>
+    <p>New loop: continuous pressurized corrosive spray, dense wet rush with soft fizzing static. · seamless loop</p>
     <div class="takes">
       <div class="take">
-        <button type="button" data-cue="leak.start" data-label="A" data-src="../../art/audio/clink-batch/leak.start-A.wav" aria-label="Play Memory Leak start, take A">A</button>
-        <a href="../../art/audio/clink-batch/leak.start-A.wav" download aria-label="Download Memory Leak start, take A">WAV</a>
+        <button type="button" data-cue="leak.stream" data-label="A" data-src="../../art/audio/beam-batch/leak.stream-A.wav" aria-label="Play Memory Leak stream loop, take A">A</button>
+        <a href="../../art/audio/beam-batch/leak.stream-A.wav" download aria-label="Download Memory Leak stream loop, take A">WAV</a>
       </div>
       <div class="take">
-        <button type="button" data-cue="leak.start" data-label="B" data-src="../../art/audio/clink-batch/leak.start-B.wav" aria-label="Play Memory Leak start, take B">B</button>
-        <a href="../../art/audio/clink-batch/leak.start-B.wav" download aria-label="Download Memory Leak start, take B">WAV</a>
+        <button type="button" data-cue="leak.stream" data-label="B" data-src="../../art/audio/beam-batch/leak.stream-B.wav" aria-label="Play Memory Leak stream loop, take B">B</button>
+        <a href="../../art/audio/beam-batch/leak.stream-B.wav" download aria-label="Download Memory Leak stream loop, take B">WAV</a>
       </div>
       <div class="take">
-        <button type="button" data-cue="leak.start" data-label="C" data-src="../../art/audio/clink-batch/leak.start-C.wav" aria-label="Play Memory Leak start, take C">C</button>
-        <a href="../../art/audio/clink-batch/leak.start-C.wav" download aria-label="Download Memory Leak start, take C">WAV</a>
+        <button type="button" data-cue="leak.stream" data-label="C" data-src="../../art/audio/beam-batch/leak.stream-C.wav" aria-label="Play Memory Leak stream loop, take C">C</button>
+        <a href="../../art/audio/beam-batch/leak.stream-C.wav" download aria-label="Download Memory Leak stream loop, take C">WAV</a>
       </div>
     </div>
-    <button type="button" class="compare" data-cue="leak.start" data-label="A, B, C" data-src="../../art/audio/clink-batch/comparisons/leak.start.mp3" data-starts="0.055,1.355,2.655" aria-label="Compare all three memory leak start takes">Compare A / B / C</button>
-    <details><summary>Generation prompt</summary><p>A sci-fi corruption sprayer starts firing a stream of hot liquid energy. A pressurized wet coughing burst as a thick stream sputters to life: a short low bubbly gulp with a bright electric fizzing tear, compact under half a second. Energetic, wet and sharp, no voice, no music, no room echo.</p></details>
+    <button type="button" class="compare" data-cue="leak.stream" data-label="A, B, C" data-src="../../art/audio/beam-batch/comparisons/leak.stream.mp3" data-starts="0.055,4.605,9.155" aria-label="Compare all three memory leak stream loop takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>A continuous pressurized spray of thick corrosive liquid energy pouring out in a steady stream, like a dense wet silky rush mixed with softly fizzing electric static underneath. Smooth, steady and fluid, seamless loop with no onset, ending, pulses, fixed whistle, voices or music.</p></details>
   </article>
-  <article id="leak.stop">
-    <h2>Memory Leak stop</h2>
-    <p>New direction: quick wet squelchy pinch and bubbling sputter dying into a tiny puff of static.</p>
+  <article id="leak.splat">
+    <h2>Memory Leak splat</h2>
+    <p>New cue: gooey hot blob splats with a sticky bubbling squelch and crackling sizzle burn.</p>
     <div class="takes">
       <div class="take">
-        <button type="button" data-cue="leak.stop" data-label="A" data-src="../../art/audio/clink-batch/leak.stop-A.wav" aria-label="Play Memory Leak stop, take A">A</button>
-        <a href="../../art/audio/clink-batch/leak.stop-A.wav" download aria-label="Download Memory Leak stop, take A">WAV</a>
+        <button type="button" data-cue="leak.splat" data-label="A" data-src="../../art/audio/beam-batch/leak.splat-A.wav" aria-label="Play Memory Leak splat, take A">A</button>
+        <a href="../../art/audio/beam-batch/leak.splat-A.wav" download aria-label="Download Memory Leak splat, take A">WAV</a>
       </div>
       <div class="take">
-        <button type="button" data-cue="leak.stop" data-label="B" data-src="../../art/audio/clink-batch/leak.stop-B.wav" aria-label="Play Memory Leak stop, take B">B</button>
-        <a href="../../art/audio/clink-batch/leak.stop-B.wav" download aria-label="Download Memory Leak stop, take B">WAV</a>
+        <button type="button" data-cue="leak.splat" data-label="B" data-src="../../art/audio/beam-batch/leak.splat-B.wav" aria-label="Play Memory Leak splat, take B">B</button>
+        <a href="../../art/audio/beam-batch/leak.splat-B.wav" download aria-label="Download Memory Leak splat, take B">WAV</a>
       </div>
       <div class="take">
-        <button type="button" data-cue="leak.stop" data-label="C" data-src="../../art/audio/clink-batch/leak.stop-C.wav" aria-label="Play Memory Leak stop, take C">C</button>
-        <a href="../../art/audio/clink-batch/leak.stop-C.wav" download aria-label="Download Memory Leak stop, take C">WAV</a>
+        <button type="button" data-cue="leak.splat" data-label="C" data-src="../../art/audio/beam-batch/leak.splat-C.wav" aria-label="Play Memory Leak splat, take C">C</button>
+        <a href="../../art/audio/beam-batch/leak.splat-C.wav" download aria-label="Download Memory Leak splat, take C">WAV</a>
       </div>
     </div>
-    <button type="button" class="compare" data-cue="leak.stop" data-label="A, B, C" data-src="../../art/audio/clink-batch/comparisons/leak.stop.mp3" data-starts="0.055,1.355,2.655" aria-label="Compare all three memory leak stop takes">Compare A / B / C</button>
-    <details><summary>Generation prompt</summary><p>A sci-fi liquid energy stream shuts off. A quick wet squelchy pinch and a soft bubbling sputter that dies out in a little puff of static, under a third of a second. Clean and compact, no voice, no music, no room echo.</p></details>
+    <button type="button" class="compare" data-cue="leak.splat" data-label="A, B, C" data-src="../../art/audio/beam-batch/comparisons/leak.splat.mp3" data-starts="0.055,1.355,2.655" aria-label="Compare all three memory leak splat takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>A gooey blob of hot charged liquid splashes onto a hard floor in a sci-fi game. A thick, wet splat with a sticky bubbling squelch, followed by a short crackling sizzle as it burns into the surface, over in half a second. Goopy, hot and distinct. No voice, no music, no room echo.</p></details>
+  </article>
+  <article id="mover.run">
+    <h2>Mover drive loop</h2>
+    <p>New mover loop (replaces the stop sound): gentle soft low hum with calm rhythmic pulse, like a muted drive in motion. · seamless loop</p>
+    <div class="takes">
+      <div class="take">
+        <button type="button" data-cue="mover.run" data-label="A" data-src="../../art/audio/beam-batch/mover.run-A.wav" aria-label="Play Mover drive loop, take A">A</button>
+        <a href="../../art/audio/beam-batch/mover.run-A.wav" download aria-label="Download Mover drive loop, take A">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="mover.run" data-label="B" data-src="../../art/audio/beam-batch/mover.run-B.wav" aria-label="Play Mover drive loop, take B">B</button>
+        <a href="../../art/audio/beam-batch/mover.run-B.wav" download aria-label="Download Mover drive loop, take B">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="mover.run" data-label="C" data-src="../../art/audio/beam-batch/mover.run-C.wav" aria-label="Play Mover drive loop, take C">C</button>
+        <a href="../../art/audio/beam-batch/mover.run-C.wav" download aria-label="Download Mover drive loop, take C">WAV</a>
+      </div>
+    </div>
+    <button type="button" class="compare" data-cue="mover.run" data-label="A, B, C" data-src="../../art/audio/beam-batch/comparisons/mover.run.mp3" data-starts="0.055,4.005,7.955" aria-label="Compare all three mover drive loop takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>A platform gliding smoothly on a magnetic rail, moving continuously. A gentle, soft, muffled low electronic hum with a calm subtle rhythmic pulse, warm and unobtrusive, like a quiet muted energy drive in motion. Steady seamless loop, constant level, no onset, ending, pauses, voices or music.</p></details>
+  </article>
+  <article id="ember.fire">
+    <h2>Emberclaw beam fire loop</h2>
+    <p>New loop: huge sweeping high-energy molten torrent, sustained and flowing. · seamless loop</p>
+    <div class="takes">
+      <div class="take">
+        <button type="button" data-cue="ember.fire" data-label="A" data-src="../../art/audio/beam-batch/ember.fire-A.wav" aria-label="Play Emberclaw beam fire loop, take A">A</button>
+        <a href="../../art/audio/beam-batch/ember.fire-A.wav" download aria-label="Download Emberclaw beam fire loop, take A">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="ember.fire" data-label="B" data-src="../../art/audio/beam-batch/ember.fire-B.wav" aria-label="Play Emberclaw beam fire loop, take B">B</button>
+        <a href="../../art/audio/beam-batch/ember.fire-B.wav" download aria-label="Download Emberclaw beam fire loop, take B">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="ember.fire" data-label="C" data-src="../../art/audio/beam-batch/ember.fire-C.wav" aria-label="Play Emberclaw beam fire loop, take C">C</button>
+        <a href="../../art/audio/beam-batch/ember.fire-C.wav" download aria-label="Download Emberclaw beam fire loop, take C">WAV</a>
+      </div>
+    </div>
+    <button type="button" class="compare" data-cue="ember.fire" data-label="A, B, C" data-src="../../art/audio/beam-batch/comparisons/ember.fire.mp3" data-starts="0.055,3.905,7.755" aria-label="Compare all three emberclaw beam fire loop takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>A huge high-energy molten beam sweeping continuously across an arena, like a roaring torrent of superheated plasma: a massive smooth rushing surge of bright burning energy, powerful and sustained, sweeping and flowing steadily. Seamless loop, constant level, no onset, ending, cough, voice or music.</p></details>
+  </article>
+  <article id="ember.impact">
+    <h2>Emberclaw beam impact</h2>
+    <p>New cue: searing molten beam strikes steel with a bubbling melt and crackling burn.</p>
+    <div class="takes">
+      <div class="take">
+        <button type="button" data-cue="ember.impact" data-label="A" data-src="../../art/audio/beam-batch/ember.impact-A.wav" aria-label="Play Emberclaw beam impact, take A">A</button>
+        <a href="../../art/audio/beam-batch/ember.impact-A.wav" download aria-label="Download Emberclaw beam impact, take A">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="ember.impact" data-label="B" data-src="../../art/audio/beam-batch/ember.impact-B.wav" aria-label="Play Emberclaw beam impact, take B">B</button>
+        <a href="../../art/audio/beam-batch/ember.impact-B.wav" download aria-label="Download Emberclaw beam impact, take B">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="ember.impact" data-label="C" data-src="../../art/audio/beam-batch/ember.impact-C.wav" aria-label="Play Emberclaw beam impact, take C">C</button>
+        <a href="../../art/audio/beam-batch/ember.impact-C.wav" download aria-label="Download Emberclaw beam impact, take C">WAV</a>
+      </div>
+    </div>
+    <button type="button" class="compare" data-cue="ember.impact" data-label="A, B, C" data-src="../../art/audio/beam-batch/comparisons/ember.impact.mp3" data-starts="0.055,1.355,2.655" aria-label="Compare all three emberclaw beam impact takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>A molten energy beam strikes steel in a sci-fi game. A searing, sizzling impact of intense heat: a sharp hot crack followed by a short bubbling melt and crackling burn, like steel heating and melting under a burning beam, compact under half a second. Hot, scorching and clear. No voice, no music, no long echo.</p></details>
   </article>
   <article id="enemy.fall.mechanical">
     <h2>Mechanical enemy fall</h2>
-    <p>New cue: small rigid metal and ceramic robot pieces clink, bounce and settle on the floor.</p>
+    <p>New direction: one solid, round metallic clink of a heavy machine part bouncing once and settling.</p>
     <div class="takes">
       <div class="take">
-        <button type="button" data-cue="enemy.fall.mechanical" data-label="A" data-src="../../art/audio/clink-batch/enemy.fall.mechanical-A.wav" aria-label="Play Mechanical enemy fall, take A">A</button>
-        <a href="../../art/audio/clink-batch/enemy.fall.mechanical-A.wav" download aria-label="Download Mechanical enemy fall, take A">WAV</a>
+        <button type="button" data-cue="enemy.fall.mechanical" data-label="A" data-src="../../art/audio/beam-batch/enemy.fall.mechanical-A.wav" aria-label="Play Mechanical enemy fall, take A">A</button>
+        <a href="../../art/audio/beam-batch/enemy.fall.mechanical-A.wav" download aria-label="Download Mechanical enemy fall, take A">WAV</a>
       </div>
       <div class="take">
-        <button type="button" data-cue="enemy.fall.mechanical" data-label="B" data-src="../../art/audio/clink-batch/enemy.fall.mechanical-B.wav" aria-label="Play Mechanical enemy fall, take B">B</button>
-        <a href="../../art/audio/clink-batch/enemy.fall.mechanical-B.wav" download aria-label="Download Mechanical enemy fall, take B">WAV</a>
+        <button type="button" data-cue="enemy.fall.mechanical" data-label="B" data-src="../../art/audio/beam-batch/enemy.fall.mechanical-B.wav" aria-label="Play Mechanical enemy fall, take B">B</button>
+        <a href="../../art/audio/beam-batch/enemy.fall.mechanical-B.wav" download aria-label="Download Mechanical enemy fall, take B">WAV</a>
       </div>
       <div class="take">
-        <button type="button" data-cue="enemy.fall.mechanical" data-label="C" data-src="../../art/audio/clink-batch/enemy.fall.mechanical-C.wav" aria-label="Play Mechanical enemy fall, take C">C</button>
-        <a href="../../art/audio/clink-batch/enemy.fall.mechanical-C.wav" download aria-label="Download Mechanical enemy fall, take C">WAV</a>
+        <button type="button" data-cue="enemy.fall.mechanical" data-label="C" data-src="../../art/audio/beam-batch/enemy.fall.mechanical-C.wav" aria-label="Play Mechanical enemy fall, take C">C</button>
+        <a href="../../art/audio/beam-batch/enemy.fall.mechanical-C.wav" download aria-label="Download Mechanical enemy fall, take C">WAV</a>
       </div>
     </div>
-    <button type="button" class="compare" data-cue="enemy.fall.mechanical" data-label="A, B, C" data-src="../../art/audio/clink-batch/comparisons/enemy.fall.mechanical.mp3" data-starts="0.055,1.355,2.655" aria-label="Compare all three mechanical enemy fall takes">Compare A / B / C</button>
-    <details><summary>Generation prompt</summary><p>Mechanical enemy debris clinking on a hard floor in a sci-fi game. Small rigid metal and ceramic pieces clatter and bounce: short, crisp, hollow clinks and light ticks, dry and clean, like broken robot parts dropping and settling over about half a second. Individual clear clinking sounds, no explosion, no voice, no music, no reverb.</p></details>
+    <button type="button" class="compare" data-cue="enemy.fall.mechanical" data-label="A, B, C" data-src="../../art/audio/beam-batch/comparisons/enemy.fall.mechanical.mp3" data-starts="0.055,1.355,2.655" aria-label="Compare all three mechanical enemy fall takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>A small metal machine part drops onto a solid floor and bounces once in a sci-fi game. One clear, round, metallic clink, like a heavy bolt or steel bracket striking concrete, followed by a smaller settling tick, under a third of a second. Solid, hard and weighty, not thin or tinny. No explosion, voice, music or echo.</p></details>
   </article>
-  <article id="enemy.fall.organic">
-    <h2>Organic enemy fall</h2>
-    <p>New cue: one wet, meaty, squishy flesh piece slaps onto the floor.</p>
+  <article id="spider.step">
+    <h2>Spider step</h2>
+    <p>New direction: quick sharp light metallic tap with a tiny hollow settle, like a pointed steel foot.</p>
     <div class="takes">
       <div class="take">
-        <button type="button" data-cue="enemy.fall.organic" data-label="A" data-src="../../art/audio/clink-batch/enemy.fall.organic-A.wav" aria-label="Play Organic enemy fall, take A">A</button>
-        <a href="../../art/audio/clink-batch/enemy.fall.organic-A.wav" download aria-label="Download Organic enemy fall, take A">WAV</a>
+        <button type="button" data-cue="spider.step" data-label="A" data-src="../../art/audio/beam-batch/spider.step-A.wav" aria-label="Play Spider step, take A">A</button>
+        <a href="../../art/audio/beam-batch/spider.step-A.wav" download aria-label="Download Spider step, take A">WAV</a>
       </div>
       <div class="take">
-        <button type="button" data-cue="enemy.fall.organic" data-label="B" data-src="../../art/audio/clink-batch/enemy.fall.organic-B.wav" aria-label="Play Organic enemy fall, take B">B</button>
-        <a href="../../art/audio/clink-batch/enemy.fall.organic-B.wav" download aria-label="Download Organic enemy fall, take B">WAV</a>
+        <button type="button" data-cue="spider.step" data-label="B" data-src="../../art/audio/beam-batch/spider.step-B.wav" aria-label="Play Spider step, take B">B</button>
+        <a href="../../art/audio/beam-batch/spider.step-B.wav" download aria-label="Download Spider step, take B">WAV</a>
       </div>
       <div class="take">
-        <button type="button" data-cue="enemy.fall.organic" data-label="C" data-src="../../art/audio/clink-batch/enemy.fall.organic-C.wav" aria-label="Play Organic enemy fall, take C">C</button>
-        <a href="../../art/audio/clink-batch/enemy.fall.organic-C.wav" download aria-label="Download Organic enemy fall, take C">WAV</a>
+        <button type="button" data-cue="spider.step" data-label="C" data-src="../../art/audio/beam-batch/spider.step-C.wav" aria-label="Play Spider step, take C">C</button>
+        <a href="../../art/audio/beam-batch/spider.step-C.wav" download aria-label="Download Spider step, take C">WAV</a>
       </div>
     </div>
-    <button type="button" class="compare" data-cue="enemy.fall.organic" data-label="A, B, C" data-src="../../art/audio/clink-batch/comparisons/enemy.fall.organic.mp3" data-starts="0.055,1.355,2.655" aria-label="Compare all three organic enemy fall takes">Compare A / B / C</button>
-    <details><summary>Generation prompt</summary><p>Fleshy organic enemy pieces landing on a hard floor in a sci-fi game. A wet, meaty, squishy slap: soft flesh slapping solid ground with a short squelching splat, thick and heavy, compact under a third of a second. Gross and tactile, one distinct piece landing, no voice, no music, no echo.</p></details>
+    <button type="button" class="compare" data-cue="spider.step" data-label="A, B, C" data-src="../../art/audio/beam-batch/comparisons/spider.step.mp3" data-starts="0.055,1.355,2.655" aria-label="Compare all three spider step takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>A spider-like metal robot takes one quick step on a hard floor in a sci-fi game. A sharp light metallic tap followed by a tiny hollow settle, nimble and precise, like a pointed steel foot planting, under a quarter second. Crisp, clean and dry. No voice, no music, no echo.</p></details>
+  </article>
+  <article id="ember.wake">
+    <h2>Emberclaw wake</h2>
+    <p>New cue: giant machine-creature rises from the basin with a deep shell groan and rough hot bellow.</p>
+    <div class="takes">
+      <div class="take">
+        <button type="button" data-cue="ember.wake" data-label="A" data-src="../../art/audio/beam-batch/ember.wake-A.wav" aria-label="Play Emberclaw wake, take A">A</button>
+        <a href="../../art/audio/beam-batch/ember.wake-A.wav" download aria-label="Download Emberclaw wake, take A">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="ember.wake" data-label="B" data-src="../../art/audio/beam-batch/ember.wake-B.wav" aria-label="Play Emberclaw wake, take B">B</button>
+        <a href="../../art/audio/beam-batch/ember.wake-B.wav" download aria-label="Download Emberclaw wake, take B">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="ember.wake" data-label="C" data-src="../../art/audio/beam-batch/ember.wake-C.wav" aria-label="Play Emberclaw wake, take C">C</button>
+        <a href="../../art/audio/beam-batch/ember.wake-C.wav" download aria-label="Download Emberclaw wake, take C">WAV</a>
+      </div>
+    </div>
+    <button type="button" class="compare" data-cue="ember.wake" data-label="A, B, C" data-src="../../art/audio/beam-batch/comparisons/ember.wake.mp3" data-starts="0.055,2.105,4.155" aria-label="Compare all three emberclaw wake takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>A giant machine-creature rises from a basin. A deep resonant shell groan opens into a rough hot bellow with bubbles breaking at its edge. Nonverbal, no human quality. Dry isolated game effect, no voice, music or room echo.</p></details>
   </article>
 </div>
 <div class="grid" id="panel-saved" role="tabpanel" aria-labelledby="tab-saved" hidden>
+  <article id="saved-rail-impact-backup">
+    <h2>Kill Process rail impact · backup take</h2>
+    <p>Squirt-batch take A was kind of okay; kept to revisit after another round is auditioned (a fresh set is in the current batch).</p>
+    <div class="takes saved-takes">
+      <div class="take">
+        <button type="button" data-cue="saved-rail-impact-backup" data-label="A" data-src="../../art/audio/squirt-batch/rail.impact-A.wav" aria-label="Play Kill Process rail impact · backup take, take A">A</button>
+        <a href="../../art/audio/squirt-batch/rail.impact-A.wav" download aria-label="Download Kill Process rail impact · backup take, take A">WAV</a>
+      </div>
+    </div>
+  </article>
+  <article id="saved-mover-low-loop">
+    <h2>Mover drive · low health warning B looped</h2>
+    <p>Seamless loop edit of saved Low Health Warning B (tone batch), repeated four times to audition as the mover-in-motion drive against the Mover Run takes.</p>
+    <div class="takes saved-takes">
+      <div class="take">
+        <button type="button" data-cue="saved-mover-low-loop" data-label="LOOP" data-src="../../art/audio/saved/mover.low-loop.wav" aria-label="Play Mover drive · low health warning B looped, take LOOP">LOOP</button>
+        <a href="../../art/audio/saved/mover.low-loop.wav" download aria-label="Download Mover drive · low health warning B looped, take LOOP">WAV</a>
+      </div>
+    </div>
+  </article>
   <article id="saved-disintegrator-surge">
     <h2>Disintegrator fire · kept takes</h2>
     <p>Surge-batch takes A and B, kept while a new set of fire takes is auditioned (a fresh set is in the current batch).</p>
@@ -334,7 +374,7 @@ footer{padding-block:20px 36px;color:var(--muted);display:flex;flex-wrap:wrap;ga
   </article>
 </div>
 </main>
-<footer><a href="README.md">Audio plan</a><a href="effects.csv">Effects inventory</a><a href="../../art/audio/clink-batch/manifest.json">Generation settings</a><a href="../../art/audio/saved/manifest.json">Saved sounds list</a></footer>
+<footer><a href="README.md">Audio plan</a><a href="effects.csv">Effects inventory</a><a href="../../art/audio/beam-batch/manifest.json">Generation settings</a><a href="../../art/audio/saved/manifest.json">Saved sounds list</a></footer>
 <script>
 const player = new Audio();
 const status = document.getElementById('status');

@@ -86,10 +86,11 @@ Companion: Looks like this one's broken, we should still take him out.
 Companion: This is the final one. The hub is up ahead, right through that hole in the ceiling.
 -> DONE
 
-// ---- Hub: first conversation (dialogueTrigger at the hub spawn) ----
+// ---- Wake chamber: first conversation (the opening cutscene sits her up and drops straight into it; the
+// wake-chamber intro-talk dialogueTrigger also starts it as a fallback) ----
 === hub_intro ===
 ~ met_companion = true
-Companion: You're awake. Good. Don't try to move too fast, your mind is still loading.
+Companion: Oh, you're finally here. Don't try to move too fast, your mind is still loading.
 Companion: You're in the Boot Sector. Everything you see is running on their machine. Including you.
 * [Who are you?] Who are you? Where am I really?
     ~ asked_who = true

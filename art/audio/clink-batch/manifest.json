@@ -1130,5 +1130,47 @@
         }
       ]
     }
-  ]
+  ],
+  "selections": {
+    "pickup.health": {
+      "take": "A",
+      "status": "Pretty good; kept as backup. Another round based on this sound in squirt-batch."
+    },
+    "amber.impact": {
+      "take": "B",
+      "status": "In game",
+      "wav": "amber.impact-B.wav",
+      "trigger": "Disintegrator amber bolt connects"
+    },
+    "shard.skip": {
+      "take": "A",
+      "status": "In game",
+      "wav": "shard.skip-A.wav",
+      "trigger": "Brute Force shard skip cluster (50 ms throttle)"
+    },
+    "rail.fire": {
+      "status": "Rejected. Wants something closer to the Quake railgun. New takes in squirt-batch."
+    },
+    "rail.impact": {
+      "status": "Rejected. Wants something closer to the Quake railgun. New takes in squirt-batch."
+    },
+    "leak.start": {
+      "status": "Rejected. Wants a playful Super Soaker commercial sort of sound. New takes in squirt-batch."
+    },
+    "leak.stop": {
+      "status": "Rejected. Wants a playful Super Soaker commercial sort of sound. New takes in squirt-batch."
+    },
+    "enemy.fall.mechanical": {
+      "status": "Rejected. New direction in squirt-batch: one crisp metal clink per piece."
+    },
+    "enemy.fall.organic": {
+      "takes": [
+        "A",
+        "B",
+        "C"
+      ],
+      "status": "In game",
+      "trigger": "Organic enemy pieces land on the floor; takes randomized with slight pitch variation"
+    }
+  }
 }

@@ -1289,12 +1289,15 @@ export class EnemySystem {
     visual.updateMatrixWorld(true);
     const away = e.pos.clone().sub(this.player.position).setY(0);
     const origin = e.pos.clone().addScaledVector(away.lengthSq() > 1e-6 ? away.normalize() : away, -0.8);
+    const organic = kind === 'crawler' || kind === 'seahorse';
+    const onPieceLand = organic ? (at: THREE.Vector3) => this.combat.sfx.playOrganicFall(at) : undefined;
     if (overkill >= overkillFor(this.profile(kind).hp)) {
       const set = this.fractureSet(kind, fractureTuning.overkillPieces);
       if (set) {
         fx.shatter(set, space.matrixWorld, material, look.core, {
           origin, speed: look.speed, velocity: e.vel.clone().multiplyScalar(0.5),
           life: look.life, fizzle: look.fizzle, shrink: look.shrink,
+          onPieceLand,
           onGone: override ? releaseOverride : undefined,
         });
       } else releaseOverride();
@@ -1325,6 +1328,7 @@ export class EnemySystem {
           debrisAdopted = true;
           fx.shatter(set, space.matrixWorld, material, look.core, {
             origin: at.clone().setY(at.y - 0.5), speed: look.burstSpeed, life: look.life, fizzle: look.fizzle, shrink: look.shrink,
+            onPieceLand,
             onGone: override ? releaseOverride : undefined,
           });
         } else releaseOverride();

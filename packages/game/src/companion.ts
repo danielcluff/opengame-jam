@@ -109,6 +109,9 @@ type Mode = 'idle' | 'waiting' | 'moving';
 
 const tmp = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
+const MODEL_X = new THREE.Vector3(1, 0, 0);
+const MODEL_YAW_Q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+const tiltQ = new THREE.Quaternion();
 const tmp2 = new THREE.Vector3();
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -123,7 +126,11 @@ export class Companion {
   mode: Mode = 'idle';
   /** Current fade (0 = solid). */
   fade = 0;
+  /** Extra pitch in the model's own frame (rad): the opening cutscene tilts it to face the top-down camera. */
+  tilt = 0;
+  private tiltNow = 0;
   private model = new THREE.Group();
+  private holder: THREE.Group | null = null;
   private meshes: THREE.Mesh[] = [];
   private hold: { pos: THREE.Vector3; yaw: number } | null = null;
   private placed = false;
@@ -198,6 +205,7 @@ export class Companion {
     // Same charcoal ink outline as the player; the hulls share flash/fade state updates through `this.meshes`.
     const outlines = addCharacterOutlines(gltf.scene, { color: PLAYER_OUTLINE_COLOR });
     this.meshes.push(...outlines);
+    this.holder = holder;
     this.model.add(holder);
   }
 
@@ -213,6 +221,12 @@ export class Companion {
   /** Conversation: float to `pos` (root) facing `yaw`. */
   park(pos: THREE.Vector3, yaw: number) {
     this.hold = { pos: pos.clone(), yaw };
+  }
+
+  /** Set the extra model pitch (rad); `immediate` skips the smoothing (cut between shots). */
+  setTilt(angle: number, immediate = false) {
+    this.tilt = angle;
+    if (immediate) this.tiltNow = angle;
   }
 
   /** Back to following the player (it stays where it is until the player wanders off). */
@@ -409,6 +423,9 @@ export class Companion {
     // Bonk wobble: a quick decaying rock about the hit's axis
     this.bonkLeft = Math.max(0, this.bonkLeft - dt);
     const wob = this.bonkLeft > 0 ? Math.sin((0.6 - this.bonkLeft) * 28) * 0.45 * (this.bonkLeft / 0.6) : 0;
+    this.tiltNow = dt > 0 ? THREE.MathUtils.damp(this.tiltNow, this.tilt, 7, dt) : this.tiltNow;
+    // Tilt about the model's middle (the holder is centered on it), keeping the base yaw inside the tilt.
+    this.holder?.quaternion.copy(tiltQ.setFromAxisAngle(MODEL_X, this.tiltNow)).multiply(MODEL_YAW_Q);
     this.model.quaternion.setFromAxisAngle(this.bonkAxis, wob);
     this.talkLeft = Math.max(0, this.talkLeft - dt);
     const flash = this.talkLeft > 0 ? 0.12 + 0.12 * Math.sin(this.t * 22) : 0;

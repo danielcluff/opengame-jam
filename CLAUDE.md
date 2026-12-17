@@ -283,6 +283,20 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   (pause the game, wheel UI) and barks (`bark_<event>`, own Ink flow, no pause); `dialogueTrigger` entities start
   knots; `BarkEvents` turns game events into barks. MCP: story_check, dialogue_state/start/step/bark/set. `?story=off`
   disables triggers.
+  Opening cutscene (`packages/game/src/cutscene/`: `wake.ts` director, `poses.ts` procedural rig poses): a new game
+  (menu → New game, or dev `?cutscene=1`, e.g. `?zone=wake-chamber&cutscene=1&menu=off&save=off&story=off`; `?cutscene=0`
+  skips it) fades in from black (`#cutscene-fade`) on a straight top-down shot of the wake-chamber bed with her
+  lying horizontally (head +Z, `wakeLie`), companion tilted to face the camera (`companion.setTilt`), cuts to a
+  diagonal shot from halfway up the room (north-west of the bed) as she sits up (`wakeLift` torso lift via Hips +
+  `wakeSwivel` about world up to the west edge), then starts `hub_intro` ("Oh, you're finally here…") with the
+  companion parked in front of her seated self (`ConversationStage.eyeOverride` = seated eye, view yaw west), and
+  finally blends her standing at the floor spot beside the bed facing the door (south) as the conversation camera
+  blends back. Simulation/input/pause are held while `WakeCutscene.blocking`; avatar pose is
+  `PlayerAvatar.updateCutscene` (Idle base + `applyWakePose`; `resetPoseState()` on exit); companion is released and
+  snapped beside her on finish. `wakeCutsceneTuning` holds timings/camera; `__sandbox.cutscene` +
+  `__sandbox.wakeLayout()` + `.preview(layout, {shot, sit, look, stand, fade})` hold a frame for tuning. New-game
+  spawn (`wake-chamber` zone.json `spawn`) is the floor beside the bed (498.77, -563.5, 121.9); the `intro-talk`
+  trigger is marked fired when the cutscene starts `hub_intro`.
   Companion (`companion.ts`): the Sentinel model (`art/characters/companion-sentinel-game.glb`, imported with `?url`, `load()`ed before the warm-up, material from `pbrCharacterMaterial`) that lazily keeps company in a ring around the player (waits
   before following, keeps pace on the move and up/down with lifts and falls, sidesteps out of the view center only
   while the player is busy: moving or attacked in the last `busyMemory` s (`noteAttack()`), dithers out when it
@@ -317,8 +331,11 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   — front block y24, medbay/armory roofs y72); and 6 ambient wall spiders (`hub-spider-{s-w,s-e,ne-e,ne-s,nw-w,nw-s}`,
   group `hub-spiders`) mounted ON the building walls they sit beside. Wall spiders are not counted by objectives but
   each has its own `clearFlag`, so a killed spider stays dead. The hub platform is 20% smaller horizontally (XZ
-  scaled 0.8 around (500, 99.1), heights unchanged; `hubShell.ts` `HUB_SIDE = 64.8`, `HUB_CUT = 88.8`), with all
-  zone geometry/positions scaled to match. Spiders can crawl on walls: `EnemyEntity.wallNormal` mounts a placed
+  scaled 0.8 around (500, 99.1), heights unchanged; `hubShell.ts` `HUB_SIDE = 64.8`, `HUB_CUT = 88.8`), with the
+  main hub zone geometry/positions scaled to match except the lower entry group beneath the hub (`group: "group"`:
+  `surf-ramp`/`ramp-boost`, platform `box`, `armory-to-ramp-2` portal, checkpoint/spawn, `hub-bottom-speech`),
+  which keeps its original pre-shrink coordinates/sizes to stay aligned with the wake-chamber portal. Spiders can
+  crawl on walls: `EnemyEntity.wallNormal` mounts a placed
   spider on a surface (body center = contact + normal × radius, `Enemy.up`/`face`/`orient()` align the rig and
   muzzle, `wallCrawl()` steps in the tangent plane and ray-seats against the wall; it crawls over corners/edges
   onto adjacent faces/floors via `transitionWallSurface()` / `findEdgeSurface()` and aware spiders walk off and

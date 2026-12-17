@@ -7,7 +7,7 @@
 | Order | Work | Scope | What to check |
 | --- | --- | --- | --- |
 | P0A | [First playable set](effects.csv) | 29 effects, 4 of them loops | Can you tell when the boots catch, where a projectile is and what just happened to you? |
-| P0B | [Remaining gameplay](effects.csv) | 44 effects, 9 loops | Each active weapon, enemy warning, pickup family and the basin fight has a distinct sound. |
+| P0B | [Remaining gameplay](effects.csv) | 41 effects, 10 loops | Each active weapon, enemy warning, pickup family and the basin fight has a distinct sound. |
 | P1 | [World and interface](effects.csv) | 31 effects, 9 loops | Close your eyes in the clinic, chamber, hub, canyon and basin. Each should feel different. |
 | P2 | [Original synthwave score](music.csv) | 4 instrumentals totaling 6 min 50 s. Optional fifth adds 96 s. | Check transitions and loop seams while moving, talking and fighting. |
 | P3 | [Voice auditions and line list](dialogue.csv) | 12 audition reads selected from 146 script entries | Listen to the exchanges together. Record only the chosen script after it settles. |
@@ -15,7 +15,11 @@
 
 ## P0A · First listening pass
 
-The auditor shows one batch at a time, with nine cues and three options per cue, plus a Saved sounds tab for earlier takes kept for later use. This batch revisits health pickup (clean soft two-note synth swell in calm major harmony), Disintegrator impact (bright electric snap with warm thump and sizzle), Brute Force shard skip (warm mid-tone glassy clink), Kill Process rail fire and impact (punchy energy discharges with scorching melt) and Memory Leak start and stop (pressurized bubbling gulp and squelchy sputter), and splits enemy fall into mechanical clinking debris and organic fleshy slapping pieces. [Current auditions](auditions.html) · [Batch settings and sources](../../art/audio/clink-batch/manifest.json) · [Saved sounds](../../art/audio/saved/manifest.json)
+The auditor shows one batch at a time, with ten cues and three options per cue, plus a Saved sounds tab for earlier takes kept for later use. This batch revisits Kill Process rail fire and impact (smoother, refined piercing energy), Mechanical Enemy Fall (one solid round metal clink) and Spider Step (a quick pointed steel tap), and adds a looped Memory Leak stream with a gooey burning splat, a gentle Mover Drive loop (while moving only), and an Emberclaw beam fire loop with sizzling molten-steel impact plus its wake. [Current auditions](auditions.html) · [Batch settings and sources](../../art/audio/beam-batch/manifest.json) · [Saved sounds](../../art/audio/saved/manifest.json)
+
+Health Pickup A from the clink batch is now the final health pickup sound in the game; none of the squirt-batch health takes were kept. Rail Impact A is saved as a backup for a later round. Memory Leak drops its start and stop cues in favor of the loop spray and splat; Mover Stop is dropped for the moving loop. Kill Process fire, Emberclaw fire and impact, Mechanical Enemy Fall and Spider Step went back for another pass. [Squirt-batch takes and feedback](../../art/audio/squirt-batch/manifest.json)
+
+Disintegrator Impact B plays when an amber bolt connects, Brute Force Shard Skip A plays on grazing shard skips, and organic Enemy Fall takes A, B and C randomize on organic debris landings. Slide Catch stays dropped. Health Pickup A was later adopted as the final health pickup sound; Kill Process, Memory Leak and Mechanical Enemy Fall went back for another pass. [Clink-batch takes and feedback](../../art/audio/clink-batch/manifest.json)
 
 Brute Force Fire B plays once per 15-shard volley (in the game). Slide Catch is dropped as not needed. Brute Force Shard Skip C is saved as the right direction for another pass. Health pickup, Disintegrator impact, Kill Process rail cues, Memory Leak cues and Enemy Fall go back for another round. [Vial-batch takes and feedback](../../art/audio/vial-batch/manifest.json) · [Saved sounds](../../art/audio/saved/manifest.json)
 

@@ -56,6 +56,9 @@ export class ConversationStage {
   side = 1;
   /** Collision mask for the camera probe and the companion's line of sight. */
   mask = 0xffffffff;
+  /** When set, where the player's eyes are for framing (the opening cutscene seats her on the bed away from the
+   * logical standing spot). Cleared for normal conversations. */
+  eyeOverride: THREE.Vector3 | null = null;
   private talking = false;
   private blend = 1;
   private blendDur = 1;
@@ -75,7 +78,7 @@ export class ConversationStage {
   /** Conversation started: park the companion in front of the player and start blending in. */
   begin(feet: Vec3, viewYaw: number) {
     const t = convCameraTuning;
-    const eye = new THREE.Vector3(feet.x, feet.y + t.playerEye, feet.z);
+    const eye = this.eyeOverride ? this.eyeOverride.clone() : new THREE.Vector3(feet.x, feet.y + t.playerEye, feet.z);
     // First clear spot, trying straight ahead (where the player looks), then fanning out
     let spot: THREE.Vector3 | null = null;
     let yaw = viewYaw;
@@ -139,7 +142,8 @@ export class ConversationStage {
       }
       return;
     }
-    this.a.set(feet.x, feet.y + t.playerEye, feet.z);
+    if (this.eyeOverride) this.a.copy(this.eyeOverride);
+    else this.a.set(feet.x, feet.y + t.playerEye, feet.z);
     this.companion.head(this.b);
     if (line !== this.lastLine) {
       this.lastLine = line;

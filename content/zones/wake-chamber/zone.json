@@ -848,7 +848,7 @@
     {
       "id": "spawn",
       "type": "spawn",
-      "position": [500, -561.95, 123]
+      "position": [498.77, -563.5, 121.9]
     },
     {
       "id": "door-jamb-w",
@@ -6661,7 +6661,7 @@
       "when": "!drone-room-cleared",
       "enemy": "drone",
       "ai": "patrol",
-      "aggro": 50,
+      "aggro": 17,
       "activation": 100,
       "clearFlag": "drone-room-cleared"
     },
@@ -6675,7 +6675,7 @@
       "when": "!drone-room-cleared",
       "enemy": "drone",
       "ai": "patrol",
-      "aggro": 50,
+      "aggro": 17,
       "activation": 100,
       "clearFlag": "drone-room-cleared"
     },

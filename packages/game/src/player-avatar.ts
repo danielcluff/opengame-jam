@@ -11,6 +11,8 @@ import { createHairMaterial, hairLook } from './hair';
 import { deathSample, type DeathUniforms } from './death/dissolve';
 import { DEFAULT_TELEPORT_STYLE, getTeleportStyle, TELEPORT_STYLES, teleportSkinSample, type TeleportSkinUniforms, type TeleportStyleId } from './teleport-skin';
 import { applyDeathPose, deathSnap, getDeathPose, type DeathPoseId, type DeathRig } from './death/poses';
+import { applyWakePose, wakeSwivel, type WakeRig } from './cutscene/poses';
+import type { WakeAvatarPose } from './cutscene/wake';
 import { getDeathStyle, type DeathStyle } from './death/styles';
 import type { DeathFrame, DeathSample } from './death/death-fx';
 import modelUrl from '../../../art/characters/character-assembly-39-game.glb?url';
@@ -423,6 +425,13 @@ export class PlayerAvatar {
   private teleportAge = 0;
   private teleportDuration = 0;
   private deathRig!: DeathRig;
+  private wakeRig!: WakeRig;
+  private wakeTime = 0;
+  private readonly wakeLie = new THREE.Quaternion();
+  private readonly wakeSeat = new THREE.Quaternion();
+  private readonly wakeStand = new THREE.Quaternion();
+  private readonly wakeVec = new THREE.Vector3();
+  private readonly wakeVec2 = new THREE.Vector3();
   private deathSampleDefs: DeathSampleDef[] = [];
   private deathMeshes: THREE.Mesh[] = [];
   private outlineMeshes: THREE.Mesh[] = [];
@@ -529,6 +538,12 @@ export class PlayerAvatar {
       neck: this.neck, head: this.head, shoulders: this.arms, upperArms: this.upperArms, elbows: this.elbows,
       thighs: this.surf.legs.map(l => l.thigh), shins: this.surf.legs.map(l => l.shin),
     };
+    this.wakeRig = {
+      ...this.deathRig,
+      feet: this.surf.legs.map(l => l.foot),
+    };
+    // Lying on her back, head toward +Z, face up: local +Y -> +Z, +Z -> +Y, +X -> -X.
+    this.wakeLie.setFromAxisAngle(Y, Math.PI).multiply(new THREE.Quaternion().setFromAxisAngle(X, -Math.PI / 2));
     this.mixer = new THREE.AnimationMixer(scene);
     for (const clip of animations) {
       // The GLB keys just one target. Keep the additional surf channels independent.
@@ -955,6 +970,102 @@ export class PlayerAvatar {
     if (this.hairOn === hairLook.enabled) return;
     this.hairOn = hairLook.enabled;
     for (const h of this.hairSwap) h.mesh.material = this.hairOn ? h.holo : h.base;
+  }
+
+  /** Zero the live locomotion smoothing so normal animation restarts at rest after a cutscene. */
+  resetPoseState() {
+    this.speed = 0;
+    this.lean = 0;
+    this.crouch = 0;
+    this.carry = 0;
+    this.moveYaw = 0;
+    this.surfFacing = 0;
+    this.hipEase = 0;
+    this.slide = 0;
+    this.slidePhase = 0;
+    this.slideRecovery = 0;
+    this.slideTurn = 0;
+    this.slideHeading = 0;
+    this.jump = 0;
+    this.airReach = 0;
+    this.rise = 0;
+    this.plunge = 0;
+    this.airTime = 0;
+    this.descent = 0;
+    this.tuck = 0;
+    this.landTime = 1;
+    this.impact = 0;
+    this.lateral = 0;
+    this.longitudinal = 0;
+    this.phase = 0;
+    this.airAnchor = null;
+    this.supportLift = 0;
+    this.launched = false;
+    this.breath = 0;
+    this.surf.clear();
+    this.light.surf.value = 0;
+    this.light.impact.value = 0;
+    this.first = true;
+    for (const outline of this.outlineMeshes) outline.visible = true;
+  }
+
+  /**
+   * Opening-cutscene animation (packages/game/src/cutscene/wake.ts): lying on her back on the bed, sitting up on
+   * its edge and standing up at the root. Replaces update() while the cutscene is running.
+   */
+  updateCutscene(dt: number, p: WakeAvatarPose) {
+    this.syncHair();
+    for (const outline of this.outlineMeshes) outline.visible = true;
+    // Neutral Idle base, then the procedural wake pose on top.
+    for (const { bone, q, p: pos } of this.keyed) {
+      bone.quaternion.copy(q);
+      bone.position.copy(pos);
+    }
+    for (const action of this.clips.values()) action.setEffectiveWeight(0);
+    this.sample('Idle', this.breath, 1);
+    this.drape.fill(0);
+    this.thumb[0] = 0;
+    this.mixer.update(0);
+    for (const { bone, q, p: pos } of this.keyed) {
+      q.copy(bone.quaternion);
+      pos.copy(bone.position);
+    }
+    this.breath = (this.breath + dt / 3) % 1;
+    this.wakeTime += dt;
+    applyWakePose(this.wakeRig, { sit: p.sit, look: p.look, standing: p.stand, time: p.time });
+    this.drape.fill(0);
+    this.thumb[0] = 0;
+
+    // Figure frame: lying on her back (head toward +Z, +X her left), swivelled about world up as she swings round
+    // to sit on the west edge (facing the companion). The torso lift itself comes from the Hips bone in applyWakePose.
+    const swivel = wakeSwivel(p.sit);
+    this.wakeSeat.setFromAxisAngle(Y, p.seatedYaw * swivel).multiply(this.wakeLie);
+    // Standing upright facing the standing yaw (south, toward the door).
+    this.wakeStand.setFromAxisAngle(Y, p.standYaw + Math.PI);
+    this.root.updateMatrixWorld(true);
+    this.figure.position.set(0, 0, 0);
+    this.figure.quaternion.copy(this.wakeSeat);
+    this.figure.updateMatrixWorld(true);
+    this.hips.getWorldPosition(this.wakeVec);
+    // Local offset of the hips from root (root has identity rotation/scale), then the figure origin that puts
+    // the hips at the world target.
+    this.wakeVec.sub(this.root.position);
+    this.wakeVec2.copy(p.hip).sub(this.root.position).sub(this.wakeVec);
+    const k = THREE.MathUtils.clamp(p.stand, 0, 1);
+    const sx = this.wakeVec2.x,
+      sy = this.wakeVec2.y,
+      sz = this.wakeVec2.z;
+    // Standing anchor in root-local space (mover half height = 0.9, figure faces yaw + PI).
+    this.figure.position.set(sx * (1 - k), sy * (1 - k) - 0.9 * k, sz * (1 - k));
+    if (k > 0) {
+      // Smoothly turn from the seated figure frame to the standing frame while rising.
+      const turn = k * k * (3 - 2 * k);
+      this.figure.quaternion.slerpQuaternions(this.wakeSeat, this.wakeStand, turn);
+    }
+    this.figure.updateMatrixWorld(true);
+    this.skirt.update(dt, ZERO_VELOCITY, 0, 0, 0, 0, 0);
+    this.root.updateMatrixWorld(true);
+    this.root.worldToLocal(this.socket.getWorldPosition(this.hand));
   }
 
   /** True while a teleport arrival shell is playing. */

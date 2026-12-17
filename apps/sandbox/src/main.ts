@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, ObjectiveTracker, TeleportFx, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
+import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
 import { hair, loadHair, setHairHealth } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -39,6 +39,13 @@ async function main() {
   // Dev tooling, created at the end of main(); declared first because the render loop reads them.
   let editor: Editor | undefined;
   let bridge: DevBridge | undefined;
+  /** Opening cutscene (wake chamber): set up after the dialogue system exists; read by the tick/render loop. */
+  let cutscene: WakeCutscene | null = null;
+  // ?cutscene=1 forces the opening cutscene on any start (dev preview, e.g. ?zone=wake-chamber&cutscene=1);
+  // ?cutscene=0 / ?cutscene=off skips it for a new game.
+  const cutsceneParam = params.get('cutscene');
+  const cutsceneForced = !editorRoute && (cutsceneParam === '1' || cutsceneParam === 'on');
+  const cutsceneOff = cutsceneParam === '0' || cutsceneParam === 'off';
 
   // OpenGame SDK: on opengame.gg it talks to the page around the game (pause, mute, players); elsewhere it resolves
   // with no services. og.ready() after the first frame the player can control: OpenGame times "playable" from it.
@@ -413,7 +420,7 @@ async function main() {
   addEventListener('keydown', blockAlt, true);
   addEventListener('keyup', blockAlt, true);
   addEventListener('keydown', (e) => {
-    if (editor?.active || dialogue.active || stations.uiOpen) return; // conversations / terminals own the keyboard
+    if (editor?.active || dialogue.active || stations.uiOpen || cutscene?.blocking) return; // conversations / terminals / cutscene own the keyboard
     keys.add(e.code);
     if (e.code === 'KeyR') {
       respawn();
@@ -443,7 +450,7 @@ async function main() {
     if (!(e.target as Element | null)?.closest?.('input, textarea, [contenteditable]')) e.preventDefault();
   });
   canvas.addEventListener('mousedown', (e) => {
-    if (editor?.active || dialogue.active || stations.uiOpen) return; // conversations / terminals take clicks on their own UI
+    if (editor?.active || dialogue.active || stations.uiOpen || cutscene?.blocking) return; // conversations / terminals / cutscene take clicks on their own UI
     combat.sfx.unlock();
     if (document.pointerLockElement !== canvas) return void canvas.requestPointerLock();
     if (e.button === 0) {
@@ -470,7 +477,7 @@ async function main() {
   canvas.addEventListener(
     'wheel',
     (e) => {
-      if (editor?.active || document.pointerLockElement !== canvas) return;
+      if (editor?.active || cutscene?.blocking || document.pointerLockElement !== canvas) return;
       const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
       // /editor only: the wheel zooms the gameplay camera in (up) and out (down) instead of cycling weapons;
       // 0 = the normal, farthest distance, 1 = closest. Weapons stay on the number hotkeys.
@@ -509,7 +516,7 @@ async function main() {
     if (document.pointerLockElement === canvas && (menu?.pausedOpen || menu?.waiting)) menu.hide();
   });
   addEventListener('mousemove', (e) => {
-    if (document.pointerLockElement === canvas && !editor?.active && !dying) rig.look(e.movementX, e.movementY);
+    if (document.pointerLockElement === canvas && !editor?.active && !dying && !cutscene?.blocking) rig.look(e.movementX, e.movementY);
   });
 
   function readInput(): Input {
@@ -533,6 +540,7 @@ async function main() {
   let lastJumpOrLanding = -Infinity;
   /** `live`: real play (scripted runs and benchmarks don't advance the tutorial or touch its save). */
   function tick(input: Input, live = false) {
+    if (cutscene?.blocking) return; // the opening cutscene freezes the simulation
     simulationSeconds += TICK;
     if (dying) {
       if (deathFalling) {
@@ -629,6 +637,7 @@ async function main() {
       post.render(editor.camera);
       return;
     }
+    cutscene?.update(lastFrameDt); // opening cutscene timeline / fade (before the avatar is posed)
     world.syncDynamics(simulationSeconds);
     props.render();
     fracture.render();
@@ -649,12 +658,16 @@ async function main() {
     }
     // Free look (camera.ts turnBody): the body follows the camera only while a move key is held, aiming or attacking
     const engaged = !!scripted || firing || aiming || meleePress || BODY_KEYS.some((k) => keys.has(k));
-    rig.turnBody(lastFrameDt, dyingNow ? false : engaged);
+    rig.turnBody(lastFrameDt, dyingNow || !!cutscene?.blocking ? false : engaged);
     // The gun aims where the body faces: the camera's aim once turned, where she last faced during free look
     aimDir.set(0, 0, -1).applyEuler(aimEuler.set(rig.bodyPitch, rig.bodyYaw, 0));
     const equipped = combat.stowed ? null : combat.current;
+    const wakePose = cutscene?.pose ?? null;
     if (dyingNow) {
       heldGun.update(null, aimDir, avatar.hand, simulationSeconds); // stow the gun while she comes apart
+    } else if (wakePose) {
+      avatar.updateCutscene(lastFrameDt, wakePose); // opening cutscene: lying / sitting up / standing
+      heldGun.update(null, aimDir, avatar.hand, simulationSeconds);
     } else {
       const footPlant = avatar.update(lastFrameDt, player, rig.bodyYaw, rig.bodyPitch, heldGun.supportLift(equipped), !!dialogue.active || !!traveling);
       if (audioActive && footPlant && simulationSeconds - lastJumpOrLanding > .10) {
@@ -684,6 +697,7 @@ async function main() {
       camera.updateProjectionMatrix();
     }
     stage.render(lastFrameDt, ip, dialogue.current?.line ?? null, dialogue.playerName); // conversation camera
+    cutscene?.renderCamera(camera); // opening cutscene shots (top-down / diagonal; no-op during the conversation)
     // While the camera arm reaches through a portal, the companion (in the player's frame) judges the view from the
     // camera carried back to the player's side
     companion.update(lastFrameDt, ip, rig.yaw, rig.through ? throughCamera(camera, rig.through) : camera, player.velocity);
@@ -844,9 +858,10 @@ async function main() {
   dialogueUI.onChoose = (i) => dialogue.choose(i);
   dialogue.onActiveChange = (on, knot) => {
     document.body.classList.toggle('talking', on);
-    if (on) stage.begin(player.position, rig.yaw);
+    if (on) stage.begin(player.position, cutscene?.active ? cutscene.dialogueViewYaw : rig.yaw);
     else {
       stage.end();
+      cutscene?.onDialogueEnd(knot); // opening conversation over: stand up and hand control back
       if (playing) void canvas.requestPointerLock()?.catch?.(() => undefined); // back to looking (refused: pause menu)
       saveStory(knot ? `dialogue:${knot}` : undefined); // conversation ended: autosave at its story checkpoint
     }
@@ -1004,6 +1019,31 @@ async function main() {
     tutorial.begin();
     if (combat.armed) tutorial.begin(WEAPON_START);
   };
+  // Opening cutscene (wake chamber): fade in on the bed, sit up, first conversation (hub_intro), stand up.
+  // It owns the tutorial start while it runs (onFinished), and marks the wake-chamber intro trigger as fired
+  // so walking out of the conversation doesn't replay it.
+  cutscene = new WakeCutscene({
+    player,
+    avatar,
+    companion,
+    camera,
+    rig,
+    stage,
+    dialogue,
+    overlay: document.getElementById('cutscene-fade')!,
+    knot: 'hub_intro',
+    startDialogue: (knot) => {
+      if (!storyOn || dialogue.active || !dialogue.has(knot)) return false;
+      for (const { key, def } of world.entities()) {
+        if (def.type === 'dialogueTrigger' && def.knot === knot && key.startsWith(`${world.current?.id}/`)) triggers.fired.add(key);
+      }
+      return dialogue.start(knot);
+    },
+    onFinished: () => {
+      keys.clear();
+      beginTutorial();
+    },
+  });
   // The first weapon picked up teaches firing, switching, melee and holstering; picking one up autosaves at its story checkpoint.
   combat.onWeaponGained = (id, first) => {
     if (first) tutorial.begin(WEAPON_START);
@@ -1086,6 +1126,9 @@ async function main() {
   /** Play a save slot: everything resets to that save (or to a new game in it), then you continue at its saved checkpoint. */
   async function play(slot: number, newDifficulty?: Difficulty) {
     const newGame = newDifficulty !== undefined;
+    // Opening cutscene on a new game: cover everything in black before the menu closes / the zone loads.
+    const wantCutscene = newGame && !cutsceneOff;
+    if (wantCutscene) cutscene?.prepare();
     combat.sfx.unlock();
     menu?.hide();
     playing = true;
@@ -1126,8 +1169,14 @@ async function main() {
     combat.resetLoadout((saved?.weapons ?? []) as WeaponId[]); // a new game: unarmed
     // A new game writes its initial save at the starting spawn (the first save point).
     if (newGame) progress.save();
-    beginTutorial();
     objectives.reset();
+    if (wantCutscene && cutscene?.start(readWakeLayout(world))) {
+      keys.clear();
+      firing = aiming = false; // the opening cutscene owns the tutorial start (onFinished)
+    } else {
+      if (wantCutscene) cutscene?.abort();
+      beginTutorial();
+    }
   }
   /** Quit (pause menu): back to the main menu over its own scene, as at startup. Nothing is saved. */
   function quitToMenu() {
@@ -1159,7 +1208,7 @@ async function main() {
   }
   /** Esc in game (or the mouse let go): the pause menu over the paused game. Not on /editor (the editor's Esc). */
   pause = () => {
-    if (!menu || menu.open || menu.waiting || !gameReady || editor?.active || dialogue.active || stations.uiOpen || traveling) return false;
+    if (!menu || menu.open || menu.waiting || !gameReady || editor?.active || dialogue.active || stations.uiOpen || traveling || cutscene?.blocking) return false;
     keys.clear();
     firing = aiming = false;
     menu.showPause();
@@ -1259,7 +1308,9 @@ async function main() {
   document.getElementById('loading')!.classList.add('done');
   gameReady = true;
   if (menuOn && menu) menu.show();
-  else {
+  else if (cutsceneForced && cutscene?.start(readWakeLayout(world))) {
+    keys.clear(); // dev preview: ?zone=wake-chamber&cutscene=1
+  } else {
     askDifficulty();
     beginTutorial(); // the start sequence (skips prompts finished in the save)
   }
@@ -1288,7 +1339,7 @@ async function main() {
     // per frame (companion, enemies, effects): they get no time
     const frozen = hostPaused || !!menu?.open || !!menu?.waiting || stations.uiOpen;
     if (frozen) lastFrameDt = 0;
-    if (dialogue.active || traveling || frozen) acc = 0; // conversations pause the game; so do loading a zone and the host page
+    if (dialogue.active || traveling || frozen || cutscene?.blocking) acc = 0; // conversations / cutscene pause the game; so do loading a zone and the host page
     if (editor?.active) {
       acc = 0; // simulation paused while editing
       editor.update(frameDt);
@@ -1297,7 +1348,7 @@ async function main() {
       tick(readInput(), true);
       acc -= TICK;
     }
-    const audioActive = !document.hidden && !frozen && !dialogue.active && !traveling &&
+    const audioActive = !document.hidden && !frozen && !dialogue.active && !traveling && !cutscene?.blocking &&
       !editor?.active && !dying && !difficultyPrompt.classList.contains('show') && !stations.uiOpen;
     const hover = audioActive && player.surfEffect ? (player.state === 'surf' ? 1 : 0.25) : 0;
     // Wind: squared ramp so low speeds stay quiet, capped at 50% of the old top volume.
@@ -1753,6 +1804,11 @@ async function main() {
       neonLook,
       toonLook,
       // Player death preview: __sandbox.death.play(pose, style) starts a death beat; .state() reports it.
+      get cutscene() {
+        return cutscene;
+      },
+      wakeCutsceneTuning,
+      wakeLayout: () => readWakeLayout(world),
       teleportFx,
       death: {
         poses: DEATH_POSE_IDS,
