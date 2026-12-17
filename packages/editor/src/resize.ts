@@ -1,9 +1,10 @@
 // Resize handles: a small cube on each face of the selected entity's box. Drag one to move that face; the
 // opposite face stays put. Alt: both faces move (resize around the center). Ctrl: no snapping (default snaps
-// sizes to 0.25 m). Teleporters are always cubes, so any handle resizes all three axes.
+// sizes to 0.25 m).
 //
 // Supported: box, cylinder (height), door, crate (dynamicBox), accel zone,
-// dialogue trigger, kill plane (width and length), teleporter. Surf ramps use their own pen tool.
+// dialogue trigger, kill plane (width and length). Teleporters are not resizable (their scale is internal).
+// Surf ramps use their own pen tool.
 
 import * as THREE from 'three/webgpu';
 import { eulerQuat, type Entity } from '@game/engine';
@@ -16,7 +17,6 @@ interface SizeSpec {
   max: THREE.Vector3;
   /** Axes with handles. */
   axes: Axis[];
-  uniform?: boolean;
   minSize: number;
   /** Fields for a new local box (the position is set by the caller). */
   fields(min: THREE.Vector3, max: THREE.Vector3): Record<string, unknown>;
@@ -81,18 +81,6 @@ export function sizeSpec(def: Entity): SizeSpec | null {
         minSize: 1,
         fields: (a, b) => ({ size: [r3(b.x - a.x), r3(b.z - a.z)] }),
         origin: (a, b) => center(a, b).setY(0),
-      };
-    }
-    case 'teleporter': {
-      const s = def.size;
-      return {
-        min: v(-s / 2, 0, -s / 2),
-        max: v(s / 2, s, s / 2),
-        axes: [0, 1, 2],
-        uniform: true,
-        minSize: 1.5,
-        fields: (a, b) => ({ size: r3(b.x - a.x) }),
-        origin: (a, b) => center(a, b).setY(a.y),
       };
     }
     default:
@@ -278,8 +266,6 @@ export class ResizeHandles {
     };
     const dragged = both ? 'center' : handle.sign > 0 ? 'min' : 'max';
     resizeAxis(a, size, dragged);
-    if (spec.uniform)
-      for (const k of [0, 1, 2] as Axis[]) if (k !== a) resizeAxis(k, size, k === 1 ? 'min' : 'center'); // cubes stand on their base
 
     // New origin: the old box's frame, moved to where the new box's origin point lands
     const originLocal = spec.origin(min, max);

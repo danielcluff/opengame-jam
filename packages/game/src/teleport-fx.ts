@@ -31,9 +31,9 @@ import { objectTint, setTint } from '@game/engine';
 type N = any;
 
 const MAX_BURSTS = 4;
-const CUBES_PER_BURST = 72;
-/** Longest possible burst (max delay + max life). */
-export const TELEPORT_SWIRL_DURATION = 1.3;
+const CUBES_PER_BURST = 64;
+/** Longest possible burst (max delay + max life): 2.5 s. */
+export const TELEPORT_SWIRL_DURATION = 2.5;
 
 /** Shared effect clock (only advances with TeleportFx.update, so it freezes with the game). */
 const swirlTime = uniform(0);
@@ -65,16 +65,17 @@ export function sharedTeleportSwirlSurface() {
   const age: N = swirlTime.sub(b.x).sub(s.z);
   const t: N = clamp(age.div(b.y), 0.0, 1.0);
   const live: N = step(0.0, age).mul(float(1.0).sub(step(b.y, age)));
-  const e: N = float(1).sub(float(1).sub(t).mul(float(1).sub(t))); // ease-out 0..1
+  const inv: N = float(1).sub(t);
+  const e: N = float(1).sub(inv.mul(inv).mul(inv)); // ease-out cubic 0..1: spreads out quickly, then swirls
   const radius: N = mix(o.x, o.y, e);
-  const ang: N = o.z.add(o.w.mul(age).mul(float(1).sub(t.mul(0.35))));
+  const ang: N = o.z.add(o.w.mul(age).mul(float(1).sub(t.mul(0.3))));
   const sway: N = s.w;
   const cx: N = cos(ang).mul(radius).add(sin(age.mul(9.0).add(b.w.mul(31.0))).mul(sway));
   const cy: N = s.x.add(s.y.mul(e)).add(sin(age.mul(7.0).add(b.w.mul(17.0))).mul(sway.mul(0.6)));
   const cz: N = sin(ang).mul(radius).add(cos(age.mul(8.0).add(b.w.mul(23.0))).mul(sway));
   const center: N = vec3(cx, cy, cz);
-  const grow: N = smoothstep(0.0, 0.14, t).mul(0.6).add(0.4);
-  const shrink: N = float(1).sub(smoothstep(0.7, 1.0, t));
+  const grow: N = smoothstep(0.0, 0.08, t).mul(0.6).add(0.4);
+  const shrink: N = float(1).sub(smoothstep(0.78, 1.0, t));
   const scale: N = live.mul(grow).mul(shrink);
   // Tumble around the cube's vertical axis (b.w picks the spin speed and sign per cube).
   const spin: N = b.w.mul(6.283).add(age.mul(b.w.sub(0.5).mul(5.0)));
@@ -95,8 +96,8 @@ export function sharedTeleportSwirlSurface() {
   const level: N = mix(float(0.28), float(0.95), b.z).mul(twinkle);
   m.colorNode = baseCol.mul(face).mul(level).add(hotCol.mul(rim.mul(0.9)).mul(level.add(0.18)));
 
-  const fadeIn: N = smoothstep(0.0, 0.06, t);
-  const fadeOut: N = float(1).sub(smoothstep(0.55, 1.0, t));
+  const fadeIn: N = smoothstep(0.0, 0.04, t);
+  const fadeOut: N = float(1).sub(smoothstep(0.72, 1.0, t));
   m.opacityNode = live.mul(fadeIn).mul(fadeOut).mul(mix(float(0.62), float(0.94), b.z)).clamp(0.0, 1.0);
 
   swirlSurface = m;
@@ -135,22 +136,32 @@ function makeSwirlSlot(cubes: number): SwirlSlot {
   return { group, mesh, burstAttr, orbitAttr, spawnAttr, cubeAttr, until: 0 };
 }
 
+/** Golden angle: successive cubes are well spread around the orbit instead of clumping. */
+const GOLDEN_ANGLE = 2.399963229728653;
+
 function fillSwirl(slot: SwirlSlot, size: number, start: number, color: number, rnd: () => number) {
   const s = size;
   const cubes = slot.mesh.count;
   setTint(slot.mesh, color);
   const dir = rnd() < 0.5 ? 1 : -1;
+  // Per-burst offsets keep successive bursts different while every burst stays evenly spread.
+  const offA = rnd() * Math.PI * 2;
+  const offR = rnd();
+  const offY = rnd();
   for (let i = 0; i < cubes; i++) {
-    const delay = rnd() * 0.16;
-    const dur = 0.72 + rnd() * 0.38;
-    const cube = s * (0.032 + rnd() * 0.065);
-    const r0 = s * (0.08 + rnd() * 0.26);
-    const r1 = Math.min(s * 0.68, r0 + s * (0.14 + rnd() * 0.3));
-    const angle = rnd() * Math.PI * 2;
-    const speed = dir * (1.8 + rnd() * 2.2);
-    const y0 = s * (0.03 + rnd() * 0.5);
-    const rise = s * (0.12 + rnd() * 0.42);
-    const wobble = s * (0.012 + rnd() * 0.03);
+    const delay = rnd() * 0.32;
+    const dur = 1.48 + rnd() * 0.66; // max 0.32 + 2.14 = 2.46 s
+    const cube = s * (0.03 + rnd() * 0.06);
+    // Stratified wide orbit around the pad/tower: from outside the tower base out past the ring.
+    const rf = (i / cubes + offR) % 1;
+    const r0 = s * (0.46 + rf * 0.44);
+    const r1 = Math.min(s * 1.25, r0 + s * (0.12 + rnd() * 0.24));
+    const angle = offA + i * GOLDEN_ANGLE + rnd() * 0.1;
+    const speed = dir * (1.3 + rnd() * 1.7);
+    const yf = (i * 0.61803398875 + offY) % 1;
+    const y0 = s * (0.04 + yf * 0.72);
+    const rise = s * (0.08 + rnd() * 0.24);
+    const wobble = s * (0.012 + rnd() * 0.028);
     const bright = 0.4 + rnd() * 0.6;
     const seed = rnd();
     slot.burstAttr.setXYZW(i, start, dur, bright, seed);
@@ -213,7 +224,7 @@ export class TeleportFx {
       ),
     );
     fillSwirl(slot, pad.size, now, pad.color, rng(this.seed++ * 7919 + Math.round(pad.position[0] * 13 + pad.position[2] * 7)));
-    slot.until = now + TELEPORT_SWIRL_DURATION;
+    slot.until = now + TELEPORT_SWIRL_DURATION + 0.05;
     slot.group.visible = true;
   }
 

@@ -50,11 +50,12 @@ const LABELS: Record<string, string> = {
 const UNUSED: Record<string, string[]> = {
   mover: ['rotation'], // its path is in world axes
   rampBoost: ['position', 'rotation'], // it lives on its ramp: from/to and the viewport handles place it
+  teleporter: ['size'], // internal pad scale, not exposed in the editor
 };
 
 /** Per entity type overrides (same key, different meaning). */
 const TYPE_LABELS: Record<string, Record<string, string>> = {
-  teleporter: { oneWay: 'one way (exit only; only the white ring shows in game)', size: 'size (pad scale, m; trigger is a smaller central column)', target: 'target (id or zone/id)', requires: 'requires (zone ids)', requiresCount: 'requires N arenas' },
+  teleporter: { oneWay: 'one way (exit only; only the white ring shows in game)', target: 'target (id or zone/id)', requires: 'requires (zone ids)', requiresCount: 'requires N arenas' },
   checkpoint: { spawn: 'spawn (checkpointSpawn id)' },
   gate: { requires: 'requires (zone ids)', requiresCount: 'requires N arenas' },
   dialogueTrigger: { requires: 'requires (zone ids)', requiresCount: 'requires N arenas' },

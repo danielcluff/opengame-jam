@@ -796,6 +796,7 @@ export const DialogueTriggerEntity = v.object({
 export const TeleporterEntity = v.object({
   ...base,
   type: v.literal('teleporter'),
+  /** Internal pad scale (not exposed in the editor; teleporters cannot be resized there). */
   size: v.optional(v.pipe(v.number(), v.minValue(1.5), v.maxValue(50)), 3),
   target: v.optional(v.string(), ''),
   /** Exit only: you come out of it, but walking in does nothing. In game only its white floor ring is drawn (no hologram); the editor shows the whole pad. */
