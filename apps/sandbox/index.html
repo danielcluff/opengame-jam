@@ -10,10 +10,6 @@
       canvas { display: block; width: 100%; height: 100%; }
       #hud { position: fixed; top: 10px; left: 10px; white-space: pre; pointer-events: none; text-shadow: 0 0 6px #0ff; }
       #help { position: fixed; bottom: 10px; left: 10px; color: #6aa; pointer-events: none; }
-      #flash { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; opacity: 0;
-        background: radial-gradient(transparent 40%, rgba(255, 0, 60, 0.45)); color: #ff4060; font-size: 28px;
-        letter-spacing: 0.4em; text-transform: uppercase; text-shadow: 0 0 12px #f04; }
-      #flash.show { animation: flash 1.2s ease-out; }
       #difficulty { position: fixed; inset: 0; z-index: 40; display: none; place-items: center; background: rgba(3, 4, 10, 0.82);
         color: #9ff; text-align: center; letter-spacing: 0.3em; text-transform: uppercase; text-shadow: 0 0 10px #0ff; }
       #difficulty.show { display: grid; }
@@ -24,7 +20,6 @@
       #difficulty button[data-difficulty='hard'] { color: #fcd; border-color: #f2a; box-shadow: 0 0 12px rgba(255, 30, 140, 0.4); }
       #difficulty button[data-difficulty='hard']:hover { background: rgba(110, 0, 60, 0.6); }
       #difficulty small { display: block; margin-top: 18px; color: #4a8; letter-spacing: 0.1em; text-transform: none; text-shadow: none; }
-      @keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
       body.talking #crosshair, body.talking #help, body.talking #combat-hud,
       body.stowed #crosshair,
       body.editing #combat-hud,
@@ -49,7 +44,6 @@
     <div id="hud">loading…</div>
     <div id="loading"><div>Loading<small id="loading-step">starting</small></div></div>
     <div id="crosshair"></div>
-    <div id="flash"></div>
     <div id="difficulty"><div>Choose difficulty<div class="choices"><button data-difficulty="normal">Normal</button><button data-difficulty="hard">Hard</button></div><small>Hard makes both the enemies and the platforming harder. Saved with your progress.</small></div></div>
     <div id="help">click to capture mouse · WASD move · space jump (hold to bhop) · alt/option walk · shift crouch (slide when running) · LMB fire · 1-6 / wheel weapons · F melee · V swap melee · G stow · RMB spawn box · R reset · H hitboxes · ` editor · strafe into the steep ramps to surf</div>
     <script type="module" src="./src/main.ts"></script>

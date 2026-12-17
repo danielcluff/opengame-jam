@@ -85,7 +85,7 @@ The player beat freezes the simulation for roughly **1.1–1.6 s**:
 
 1. **Pain pose** (`0.42–0.46 s`): the avatar snaps from the frozen live pose into the chosen pain pose; the gun stows and the camera eases in (`zoom` → `rig.dolly`).
 2. **Derez** (`0.44–0.72 s`): the skinned character dissolves via its mask and `DeathFx` spawns debris + layers at the dissolve start.
-3. **Tail** (`0.28–0.45 s`): respawn with the tinted reason flash; leftover debris keeps drifting/fading.
+3. **Tail** (`0.28–0.45 s`): respawn; leftover debris keeps drifting/fading.
 
 Total: `pose.duration + style.dissolve + style.tail`. The simulation is paused in `tick()` while `dying`; `PlayerDeath.update` advances per rendered frame, so menus/host pause hold it. `R`, teleporting, MCP respawn or zone reload cancels immediately (`PlayerDeath.cancel`, clearing leftovers). Style durations (`dissolve + tail`): Cube Collapse 0.98 s, Void Uplift 1.16 s, Glitch Tear 0.80 s, Bit Burn 1.17 s, Signal Lost 0.72 s, Stack Overflow 1.00 s, Memory Shard 0.97 s.
 
@@ -93,7 +93,7 @@ Total: `pose.duration + style.dissolve + style.tail`. The simulation is paused i
 
 The temporary dev-overlay drawers (speed fx, hair and death) have been removed. Death previews and the mapping are still available from the console:
 
-- `__sandbox.death.play('shortcircuit', 'memory-shard')` — start a preview death with an explicit pose/style. Omitted pose/style use the URL/default choice. Optional 4th argument `quiet = true` skips the full-screen reason flash and companion respawn bark; the default (`false`) shows them.
+- `__sandbox.death.play('shortcircuit', 'memory-shard')` — start a preview death with an explicit pose/style. Omitted pose/style use the URL/default choice. Optional 4th argument `quiet = true` skips the companion respawn bark; the default (`false`) plays it.
 - `__sandbox.death.cancel()` — abort the preview and respawn immediately. `__sandbox.death.poses` / `.styles` — the available ids (7 styles, including unassigned Glitch Tear).
 - `__sandbox.death.state()` / `__sandbox.death.fx()` — player beat and debris/layer state.
 - `__sandbox.death.enemyFx()` — active enemy death bursts (`{ motes, byStyle }`).

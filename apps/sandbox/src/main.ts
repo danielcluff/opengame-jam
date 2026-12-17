@@ -178,8 +178,7 @@ async function main() {
   pads.portals = portals;
   rig.portals = portals;
   let deaths = 0;
-  const flash = document.getElementById('flash')!;
-  /** Player died (kill plane, own rockets, ...): respawn with a fresh loadout and a short flash. */
+  /** Player died (kill plane, own rockets, ...): respawn with a fresh loadout. */
   const die = (reason = 'you fell') => {
     deaths++;
     respawn();
@@ -189,10 +188,6 @@ async function main() {
     bosses.reset(); // and a fresh boss fight
     props.reset(); // broken crates come back, spawned boxes go
     barks.respawned();
-    flash.textContent = reason;
-    flash.classList.remove('show');
-    void flash.offsetWidth; // restart the CSS animation
-    flash.classList.add('show');
   };
   // Companion: lazily keeps company in a ring around the player; conversations stage it (dialogue/stage.ts)
   const companion = new Companion(physics, NO_ENEMIES);
