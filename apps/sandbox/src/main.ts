@@ -880,6 +880,7 @@ async function main() {
   const storyOn = params.get('story') !== 'off';
   const triggers = new DialogueTriggers(world, player, dialogue);
   const barks = new BarkEvents(dialogue, player, combat, bosses);
+  enemies.onAggro = () => barks.aggroed();
   world.on((e) => {
     if (e.kind !== 'entered') return;
     triggers.clearRoomHint(); // a room hint belongs to the zone it fired in
