@@ -55,13 +55,32 @@ All ten live in `packages/game/src/death/styles.ts` (metadata + mask twins) and 
 
 ## Trying them
 
+### The `/editor` death drawer
+
+On the dev `/editor` route, press backquote to close the editor fly camera so the top-right dev overlay is visible; the collapsible **`death`** drawer sits under **`speed fx`** and **`hair`**. If the page loaded directly into the editor, press backquote to go back to play mode — the drawers are hidden only while the fly camera is active.
+
+- **pose** — `Random` (default; one of the four per death) or a fixed pose: Backlash, Gut Fold, Short Circuit, Void Pull.
+- **style** — `Random` or any of the ten VFX. The note under the select describes the current style; during a preview/tour it switches to the active style's description.
+- **play** — starts a single preview with the selected pose/style right where the character is standing. Preview deaths are *quiet* (no full-screen reason flash, no companion respawn bark) and use the fixed camera view below.
+- **stop** — aborts the current preview/tour and respawns.
+- **reset** — back to `pose: Random`, `style: Cube Collapse`, `view: free camera`.
+- **tour styles** — plays all ten VFX styles in order (10 beats) using the chosen pose; with pose `Random`, each beat picks a random pose. The button turns into `■ tour styles` while running.
+- **tour poses** — plays all four poses in order with the chosen style (or a random style per beat when style is `Random`); `■ tour poses` while running. Tours wait 700 ms between beats and stop by themselves after the last one.
+- **view** — `free camera` (leave the camera wherever you orbit it), `behind`, `3/4 front`, `front`, `side`. The fixed views orbit the camera around the character's current facing, are applied before every preview/tour beat, and are restored on respawn so a tour is watched from the same angle each time. In free-camera mode you can drag the mouse to orbit and then press play — the camera stays there through the beat. Moving normally still turns the character to the camera; the fixed view is a preview aid.
+- The title shows the selection (`death  backlash / cube-collapse`), or the active beat during a preview/tour; the status line shows `playing…`, the next tour step, or `ready — also used for real deaths`.
+- **Selections are live settings:** while the drawer exists (`/editor` route), real deaths use the selected pose/style (including `Random`), and they are saved in localStorage `ogj-death-debug-v1` (open state in `ogj-death-debug-v1:open`). Other routes and builds keep the normal defaults and do not read this storage. `?deathPose=` / `?deathStyle=` seed the drawer for that session, with the same precedence as before. Opening the editor fly camera (`body.editing`) stops any running tour/preview; leaving it leaves the selections in place.
+- Buttons and selects are blurred after use so Space/typing stay game inputs.
+
+### Other ways
+
 - In dev (`__sandbox`):
-  - `__sandbox.death.play('shortcircuit', 'glitch-tear')` — start a death beat with a specific pose/style (omit args for defaults).
+  - `__sandbox.death.play('shortcircuit', 'glitch-tear')` — start a death beat with a specific pose/style (omit args for defaults). Optional 4th argument `quiet = true` skips the reason flash/bark (the drawer uses this).
   - `__sandbox.death.state()` / `__sandbox.death.fx()` — sequence and debris/layer state.
+  - `__sandbox.death.panel()` — drawer state (`pose`, `style`, `view`, `tour`, `tourIndex`, `playing`, `open`), or `null` off `/editor`.
   - `__sandbox.death.cancel()` — abort and respawn immediately.
   - `__sandbox.death.poses` / `.styles` — the id lists.
 - URL params for a preview build:
   - `?zone=movement-test&deathPose=voidpull&deathStyle=void-uplift`
   - `?zone=movement-test&deathStyle=random` picks a random style each death; `deathPose=random` is the default behaviour.
   - Invalid ids log a dev warning and fall back to defaults.
-- `PlayerAvatar.updateDeath(t, dt, player)` and `PlayerDeath` are exported from `@game/game`; `main.ts` wires `die` → `startDeath` → `PlayerDeath.update` → `finishDeath` → `respawn`.
+- `PlayerAvatar.updateDeath(t, dt, player)`, `PlayerDeath` and `DeathDebug` are exported from `@game/game`; `main.ts` wires `die` → `startDeath` → `PlayerDeath.update` → `finishDeath` → `respawn`, and the drawer's host to the same `startDeath` / `respawn` / camera rig. `DeathDebug` owns only DOM, persistence and the tour state machine (`packages/game/src/death/debug-panel.ts`).
