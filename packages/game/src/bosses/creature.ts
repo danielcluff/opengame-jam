@@ -2,12 +2,12 @@ import * as THREE from 'three/webgpu';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { absorbedDamage } from '../combat/health';
 import { BodyType } from '@game/box3d-wasm';
-import { eulerQuat, bossNames, type Entity, type BossKind } from '@game/engine';
+import { addCharacterOutlines, eulerQuat, isCharacterOutline, bossNames, type Entity, type BossKind, type BossProfile } from '@game/engine';
 import type { BossSystem } from './bosses';
-import { assets, warmModel } from '../assets';
-import clawUrl from '../../../../art/characters/emberclaw-leviathan-game.glb?url';
+import { assets, warmModel, type GLTF } from '../assets';
+import clawUrl from '../../../../art/characters/emberclaw-leviathan-boss-game.glb?url';
 
-type CreatureKind = Exclude<BossKind, 'garbageCollector'>;
+export type CreatureKind = Exclude<BossKind, 'garbageCollector'>;
 type BossDef = Extract<Entity, { type: 'boss' }>;
 /**
  * Dev-only URL of a model that isn't shipped. Not an import (and not a literal `new URL(…)`), so builds don't
@@ -23,6 +23,10 @@ const devModel = (file: string) => (import.meta.env.DEV ? new URL('../../../../a
 export const SHIPPED_BOSSES: ReadonlySet<BossKind> = new Set<BossKind>(['emberclawLeviathan']);
 export const bossShipped = (kind: BossKind) => SHIPPED_BOSSES.has(kind);
 
+/** Deep ember ink for the creature bosses' outlines, bolder than a humanoid's. */
+export const BOSS_OUTLINE_COLOR = 0x3d1d10;
+export const BOSS_OUTLINE_WIDTH = 1.55;
+
 export const creatureProfiles = {
   neonThornburst: { url: devModel('neon-thornburst-game.glb'), scale: 5, lift: 3.9, radius: 1.9, hp: 900, color: 0xff48da, speed: 0 },
   celestialManta: { url: devModel('celestial-manta-game.glb'), scale: 7, lift: 4.5, radius: 2.4, hp: 1100, color: 0x80ffdf, speed: 4 },
@@ -37,66 +41,113 @@ export async function creaturePreview(kind: CreatureKind) {
   const held = assets.acquire(creatureProfiles[kind].url);
   const gltf = await held.gltf.catch((error) => (held.release(), Promise.reject(error)));
   const root = new THREE.Group();
-  root.add(clone(gltf.scene));
+  const model = clone(gltf.scene);
+  addCharacterOutlines(model, { color: BOSS_OUTLINE_COLOR, widthScale: BOSS_OUTLINE_WIDTH });
+  root.add(model);
   return { root, clips: gltf.animations, dispose: () => {
-    root.traverse(o => { if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose(); });
+    root.traverse(o => { if (o instanceof THREE.SkinnedMesh && !isCharacterOutline(o)) o.skeleton.dispose(); });
     setTimeout(held.release, 500); // after any frame still drawing it
   } };
 }
 
+/** A hittable piece of a boss: a physics shape on the boss body plus its HP. */
+export interface BossPart {
+  id: string;
+  kind: 'core' | 'plate' | 'eye' | 'flesh' | 'claw';
+  hp: number;
+  max: number;
+  /** Physics shape id, or -1 for a part that is only an HP pool / not yet exposed. */
+  shape: number;
+  /** Extra physics shapes that belong to this part (e.g. the walkable deck cells of a shell plate). */
+  shapes?: number[];
+  /** Local offset from the boss origin (rotates with the boss). */
+  local: THREE.Vector3;
+  radius: number;
+  alive: boolean;
+  flash?: number;
+  corrupt?: number;
+}
+
 export class CreatureBoss {
-  phase: 'dormant' | 'phase1' | 'defeated' = 'dormant';
-  readonly coreExposed = true;
+  phase: 'dormant' | 'phase1' | 'phase2' | 'defeated' = 'dormant';
+  get coreExposed(): boolean { return true; }
   readonly pos: THREE.Vector3;
   readonly root = new THREE.Group();
-  readonly parts;
+  parts: BossPart[] = [];
   readonly maxHp: number;
   armor: number;
   readonly profile;
   readonly ready: Promise<void>;
-  private body: number;
-  private mixer?: THREE.AnimationMixer;
-  private actions = new Map<string, THREE.AnimationAction>();
-  private clip: 'Idle' | 'Attack' = 'Idle';
-  private cooldown = 1;
-  private attacking = 0;
-  private disposed = false;
-  private releaseModel: () => void;
+  protected body: number;
+  protected stats: BossProfile;
+  protected model?: THREE.Group;
+  protected mixer?: THREE.AnimationMixer;
+  protected actions = new Map<string, THREE.AnimationAction>();
+  protected clip: 'Idle' | 'Attack' = 'Idle';
+  protected cooldown = 1;
+  protected attacking = 0;
+  protected time = 0;
+  protected disposed = false;
+  protected releaseModel: () => void;
 
-  constructor(readonly id: string, public def: BossDef, kind: CreatureKind, private sys: BossSystem) {
+  constructor(readonly id: string, public def: BossDef, kind: CreatureKind, protected sys: BossSystem) {
     const base = creatureProfiles[kind];
-    const stats = sys.profile(kind);
+    const stats = this.stats = sys.profile(kind);
     const scale = stats.scale ?? 1;
     const p = this.profile = { ...base, scale: base.scale * scale, lift: base.lift * scale, radius: stats.radius ?? base.radius };
     this.pos = new THREE.Vector3(...def.position);
     this.root.name = 'boss:' + id;
     this.root.quaternion.copy(eulerQuat(def.rotation));
     this.body = sys.physics.createBody(BodyType.Kinematic, this.pos);
-    const local = new THREE.Vector3(0, p.lift, 0);
-    const shape = sys.physics.addSphere(this.body, p.radius, { category: 0x8, density: 0 }, local);
     this.maxHp = stats.hp;
     this.armor = stats.armor;
-    this.parts = [{ id: id + ':core', kind: 'core' as const, local, hp: stats.hp, shape, radius: p.radius, alive: true }];
+    this.buildParts();
     sys.scene.add(this.root);
     this.sync();
     const held = assets.acquire(base.url); // the model can't be freed while this boss exists
     this.releaseModel = held.release;
     this.ready = held.gltf.then(async gltf => {
       if (this.disposed) return;
-      const model = clone(gltf.scene);
+      const model = clone(gltf.scene) as THREE.Group;
       model.scale.multiplyScalar(p.scale);
       model.position.y += p.lift;
       model.rotation.y += Math.PI;
+      addCharacterOutlines(model, { color: BOSS_OUTLINE_COLOR, widthScale: BOSS_OUTLINE_WIDTH });
+      this.model = model;
+      this.prepareModel(model, gltf); // clone materials etc. before shaders compile
       await warmModel(model); // compile its shaders in the background before it shows
       if (this.disposed) return;
       this.root.add(model);
+      this.root.updateMatrixWorld(true);
+      this.setupModel(model, gltf);
       this.mixer = new THREE.AnimationMixer(model);
       for (const clip of gltf.animations) this.actions.set(clip.name, this.mixer.clipAction(clip));
       this.actions.get(this.clip)?.play();
     }).catch(error => console.error('Could not load ' + bossNames[kind], error));
   }
 
+  /** Default single-sphere body (generic creature bosses). Emberclaw replaces this with its own part table. */
+  protected buildParts() {
+    const p = this.profile;
+    const local = new THREE.Vector3(0, p.lift, 0);
+    const shape = this.sys.physics.addSphere(this.body, p.radius, { category: 0x8, density: 0 }, local);
+    this.parts = [{ id: this.id + ':core', kind: 'core', hp: this.stats.hp, max: this.stats.hp, shape, local, radius: p.radius, alive: true, flash: 0, corrupt: 0 }];
+  }
+
+  /** Called once the model is cloned and scaled, before its shaders are warmed. */
+  protected prepareModel(_model: THREE.Group, _gltf: GLTF) {}
+  /** Called after the model is added to the root and its world matrices are current. Shapes built from vertices go here. */
+  protected setupModel(_model: THREE.Group, _gltf: GLTF) {}
+
   get hp() { return this.parts[0].hp; }
+
+  /** Whether shots can hurt this part right now (false: it blocks like a wall, or is hidden). */
+  targetable(p: BossPart) { return p.alive && this.phase !== 'defeated'; }
+
+  /** The living part that owns a physics shape (primary or extra deck shapes), if any. */
+  partOfShape(shape: number): BossPart | undefined {
+    return this.parts.find((p) => p.alive && (p.shape === shape || p.shapes?.includes(shape)));
+  }
 
   partWorld(p: { local: THREE.Vector3 }) {
     return p.local.clone().applyQuaternion(this.root.quaternion).add(this.pos);
@@ -125,18 +176,22 @@ export class CreatureBoss {
     this.actions.get(clip)?.reset().fadeIn(0.15).play();
   }
 
-  tick(dt: number) {
-    if (this.phase === 'defeated' || !this.mixer) return;
-    if (this.phase === 'dormant') {
-      this.phase = 'phase1';
-      this.sys.combat.hud.message(bossNames[this.def.boss]);
-    }
+  protected awake() {
+    this.phase = 'phase1';
+    this.sys.combat.hud.message(bossNames[this.def.boss]);
+  }
+
+  /**
+   * Simple creature behaviour: turn to the player, creep close, fire a bolt on a cooldown. Emberclaw overrides
+   * this with its own attack set (claw slams, laser, shell slams, adds); it reuses the same awake/chase skeleton.
+   */
+  protected chaseAndShoot(dt: number, holdDistance: number, shootFrom = this.parts[0]) {
     const player = this.sys.player.position;
     const delta = new THREE.Vector3(player.x - this.pos.x, 0, player.z - this.pos.z);
     const distance = delta.length();
     if (distance > 0.01) this.face(delta);
-    if (distance > 9) {
-      this.pos.addScaledVector(delta.normalize(), Math.min(this.sys.profile(this.def.boss).speed * dt, distance - 9));
+    if (distance > holdDistance) {
+      this.pos.addScaledVector(delta.normalize(), Math.min(this.sys.profile(this.def.boss).speed * dt, distance - holdDistance));
       const limit = this.def.arenaRadius;
       if (limit !== undefined) {
         const [x, , z] = this.def.position;
@@ -149,14 +204,21 @@ export class CreatureBoss {
     this.cooldown -= dt;
     this.attacking -= dt;
     if (this.cooldown <= 0) {
-      const origin = this.partWorld(this.parts[0]);
+      const origin = this.partWorld(shootFrom);
       const aim = new THREE.Vector3(player.x, player.y + 0.9, player.z).sub(origin).normalize();
-      this.sys.enemies.fireBolt(origin.addScaledVector(aim, this.profile.radius + 0.4), aim.multiplyScalar(18), this.profile.color);
+      this.sys.enemies.fireBolt(origin.addScaledVector(aim, shootFrom.radius + 0.4), aim.multiplyScalar(18), this.profile.color);
       const [min, max] = this.sys.profile(this.def.boss).cooldown ?? [3, 3];
       this.cooldown = min + Math.random() * (max - min);
       this.attacking = 1.25;
     }
     this.play(this.attacking > 0 ? 'Attack' : 'Idle');
+  }
+
+  tick(dt: number) {
+    if (this.phase === 'defeated' || !this.mixer) return;
+    this.time += dt;
+    if (this.phase === 'dormant') this.awake();
+    this.chaseAndShoot(dt, 0.3 * this.profile.scale);
   }
 
   hurt(id: string, amount: number, dot = false) {
@@ -170,7 +232,7 @@ export class CreatureBoss {
     if (p.hp === 0) {
       p.alive = false;
       this.phase = 'defeated';
-      this.sys.combat.vfx.burst(this.partWorld(p), p.radius * 2, this.profile.color, 0.6);
+      this.sys.combat.vfx.burst(this.partWorld(p), this.profile.radius * 2, this.profile.color, 0.6);
       this.dispose();
       this.sys.onDefeated?.(this.id);
     }
@@ -184,7 +246,7 @@ export class CreatureBoss {
     this.disposed = true;
     this.mixer?.stopAllAction();
     if (this.mixer) this.mixer.uncacheRoot(this.mixer.getRoot());
-    this.root.traverse(o => { if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose(); });
+    this.root.traverse(o => { if (o instanceof THREE.SkinnedMesh && !isCharacterOutline(o)) o.skeleton.dispose(); });
     this.root.removeFromParent();
     this.sys.physics.destroyBody(this.body);
     this.releaseModel();

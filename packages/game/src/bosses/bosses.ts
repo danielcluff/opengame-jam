@@ -11,7 +11,8 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
-import { bossShipped, CreatureBoss, creaturePreview, creatureProfiles, creatureUrl } from './creature';
+import { bossShipped, CreatureBoss, creaturePreview, creatureProfiles, creatureUrl, type BossPart } from './creature';
+import { EmberclawBoss } from './emberclaw';
 import type { AssetProvider } from '../assets';
 import { parseBossProfile, type BossProfile, type BossKind, bossNames, parseEntity, type Entity, type ZoneSet } from '@game/engine';
 import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
@@ -117,6 +118,15 @@ class GarbageCollector {
 
   get coreExposed() {
     return this.parts.every((p) => p.kind === 'core' || !p.alive);
+  }
+
+  /** Plates are targets while alive; the core is a target once every plate is gone. */
+  targetable(p: BossPart) {
+    return p.alive && (p.kind === 'plate' || this.coreExposed);
+  }
+
+  partOfShape(shape: number) {
+    return this.parts.find((p) => p.alive && p.shape === shape);
   }
 
   private build() {
@@ -489,7 +499,11 @@ export class BossSystem {
       }
       if (!cur || (cur.def !== def && JSON.stringify(cur.def) !== JSON.stringify(def))) {
         cur?.dispose();
-        const boss = def.boss === 'garbageCollector' ? new GarbageCollector(key, def, this) : new CreatureBoss(key, def, def.boss, this);
+        const boss = def.boss === 'garbageCollector'
+          ? new GarbageCollector(key, def, this)
+          : def.boss === 'emberclawLeviathan'
+            ? new EmberclawBoss(key, def, this)
+            : new CreatureBoss(key, def, def.boss, this);
         this.bosses.set(key, boss);
         this.patrols.delete(key);
         if (def.ai === 'patrol') this.patrols.set(key, this.enemies.bossPatrol(key, def.patrol, boss.pos, def.boss !== 'celestialManta'));
@@ -590,7 +604,7 @@ export class BossSystem {
         for (const b of this.bosses.values()) {
           if (b.phase === 'defeated' || (b.phase === 'dormant' && b.def.ai !== 'patrol')) continue;
           for (const p of b.parts) {
-            if (!p.alive || (p.kind === 'core' && !b.coreExposed)) continue;
+            if (p.shape < 0 || !b.targetable(p)) continue;
             out.push({
               id: p.id,
               center: () => b.partWorld(p),
@@ -601,12 +615,13 @@ export class BossSystem {
         }
         return out;
       },
-      // Armored core (and dormant bosses) return null: shots stop there like hitting a wall
+      // Parts that can't be hurt right now (armored core, claws, torso, shell of a dormant boss) return null:
+      // shots stop there like hitting a wall
       shapeOwner: (shape) => {
         for (const b of this.bosses.values()) {
           if (b.phase === 'defeated' || (b.phase === 'dormant' && b.def.ai !== 'patrol')) continue;
-          const p = b.parts.find((x) => x.shape === shape && x.alive);
-          if (p && (p.kind === 'plate' || b.coreExposed)) return p.id;
+          const p = b.partOfShape(shape);
+          if (p && b.targetable(p)) return p.id;
         }
         return null;
       },
@@ -662,7 +677,8 @@ body.editing #boss-bar { display: none !important; }`;
     const active = [...this.bosses.values()].find((b) => b.phase === 'phase1' || b.phase === 'phase2');
     this.bar.style.display = active ? 'block' : 'none';
     if (!active) return;
-    (this.bar.querySelector('.name') as HTMLElement).textContent = `${bossNames[active.def.boss].toUpperCase()}${active.phase === 'phase2' ? ' · CORE EXPOSED' : ''}`;
+    const exposed = active.def.boss === 'emberclawLeviathan' ? ' · SHELL BROKEN' : ' · CORE EXPOSED';
+    (this.bar.querySelector('.name') as HTMLElement).textContent = `${bossNames[active.def.boss].toUpperCase()}${active.phase === 'phase2' ? exposed : ''}`;
     (this.bar.querySelector('.fill') as HTMLElement).style.width = `${(active.hp / active.maxHp) * 100}%`;
     const plates = this.bar.querySelector('.plates') as HTMLElement;
     const ps = active.parts.filter((p) => p.kind === 'plate');
