@@ -9,8 +9,10 @@
 //
 // Saved in localStorage, in one of SLOTS save slots (`ogj-save-v1:<slot>`; the last one played is `ogj-save-last`):
 // completed arenas, fired once-only dialogue triggers, the Ink story state (choices, flags, which lines played),
-// finished tutorial prompts, flags and difficulty, and the zone to continue in. `?save=off` plays without loading or
-// saving; `?save=new` starts the current slot over.
+// finished tutorial prompts, flags and difficulty, the respawn checkpoint, the zone to continue in, and the
+// character's weapons/currency/stations. Progress is written at checkpoints (checkpoints.ts): reaching one saves
+// the full snapshot there, and continuing loads it (respawning at that checkpoint). `?save=off` plays without
+// loading or saving; `?save=new` starts the current slot over.
 
 import type { Difficulty, Entity, ZoneSet } from '@game/engine';
 
@@ -26,8 +28,10 @@ export interface SaveData {
   /** Custom flags that are set (flags.ts); difficulty once chosen. */
   flags?: string[];
   difficulty?: Difficulty;
-  /** Zone to continue in (the last one entered that has a spawn). */
+  /** Zone to continue in (the zone of the last saved checkpoint, or the start zone for a new game). */
   zone?: string;
+  /** Key of the checkpoint to respawn at when loading ("<zone>/<id>"); absent = the zone's spawn. */
+  checkpoint?: string;
   /** Weapons picked up (ids); a new game starts unarmed. */
   weapons?: string[];
   /** Hidden requisition currency granted by tasks (stations/armory). */
@@ -51,7 +55,7 @@ export class Progress {
   /** Loaded save (for restoring the story and triggers), or null. */
   loaded: SaveData | null = null;
   /** Gathers the rest of the save (story state, fired triggers) when saving. */
-  collect?: () => Partial<Pick<SaveData, 'fired' | 'story' | 'tutorial' | 'flags' | 'difficulty' | 'zone' | 'weapons' | 'currency' | 'stations'>>;
+  collect?: () => Partial<Pick<SaveData, 'fired' | 'story' | 'tutorial' | 'flags' | 'difficulty' | 'zone' | 'checkpoint' | 'weapons' | 'currency' | 'stations'>>;
   /** An arena was just completed. */
   onComplete?: (zone: string) => void;
   lastSaved = 0;
@@ -108,19 +112,17 @@ export class Progress {
     return (r.requires ?? []).every((z) => this.completed.has(z)) && this.completed.size >= (r.requiresCount ?? 0);
   }
 
-  /** Mark an arena completed. Returns true the first time. Saves. */
+  /** Mark an arena completed. Returns true the first time. Persisted at the next checkpoint save. */
   complete(zone: string) {
     if (this.completed.has(zone)) return false;
     this.completed.add(zone);
     this.onComplete?.(zone);
-    this.save();
     return true;
   }
 
   /** Forget a completion (dev / tools). */
   uncomplete(zone: string) {
     this.completed.delete(zone);
-    this.save();
   }
 
   save() {
@@ -161,7 +163,7 @@ function read(key: string): SaveData | null {
     const d = JSON.parse(raw) as SaveData;
     if (!d || d.version !== 1 || !Array.isArray(d.completed)) return null;
     const difficulty = (d.difficulty as string) === 'easy' ? 'normal' : d.difficulty; // renamed
-    return { ...d, difficulty, fired: d.fired ?? [], story: d.story ?? null, tutorial: d.tutorial ?? [], currency: Math.max(0, Math.floor(d.currency ?? 0)), stations: d.stations ?? [] };
+    return { ...d, difficulty, fired: d.fired ?? [], story: d.story ?? null, tutorial: d.tutorial ?? [], currency: Math.max(0, Math.floor(d.currency ?? 0)), stations: d.stations ?? [], checkpoint: typeof d.checkpoint === 'string' && d.checkpoint ? d.checkpoint : undefined };
   } catch {
     return null;
   }

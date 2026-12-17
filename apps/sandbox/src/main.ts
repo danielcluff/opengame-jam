@@ -859,7 +859,6 @@ async function main() {
     if (on) stage.begin(player.position, rig.yaw);
     else {
       stage.end();
-      progress.save(); // choices and story flags
       if (playing) void canvas.requestPointerLock()?.catch?.(() => undefined); // back to looking (refused: pause menu)
     }
     if (on) {
@@ -893,7 +892,6 @@ async function main() {
   // Tutorial control prompts (keycap + label; packages/game/src/tutorial). ?tutorial=off hides them.
   const tutorial = new Tutorial();
   tutorial.enabled = params.get('tutorial') !== 'off';
-  tutorial.onFinish = () => progress.save();
   // Ink: ~ prompt("id") (at a place: shows at once; `force` re-shows a finished prompt on death replays)
   dialogue.onPrompt = (id, force) => tutorial.show(id, force ?? false, true);
   // Flags decide which entities exist (`when`): difficulty, completed arenas, custom flags (packages/game/src/flags.ts)
@@ -908,10 +906,10 @@ async function main() {
   if (difficultyParam === 'normal' || difficultyParam === 'hard') flags.setDifficulty(difficultyParam);
   flags.apply();
   respawn(); // the start zone's spawn may depend on the difficulty
-  flags.onChange = () => progress.save();
   // Hub service terminals: hidden requisition currency, armory and med station UIs. Always present; `unlockFlag`
   // (hub-cleared) locks them until the first hub clear, then they stay usable through later hub fights.
-  const stations = new StationSystem(world, combat, heldGun, () => progress.save(), (flag) => flags.has(flag));
+  // Progress (including station/currency changes) is saved at checkpoints only.
+  const stations = new StationSystem(world, combat, heldGun, () => {}, (flag) => flags.has(flag));
   stations.onUIOpen = () => {
     keys.clear();
     firing = aiming = false;
@@ -922,7 +920,6 @@ async function main() {
   };
   stations.onUIClose = () => {
     document.body.classList.remove('station-open');
-    progress.save();
     if (playing) void canvas.requestPointerLock()?.catch?.(() => undefined);
   };
   // Placed pre-wave enemies (`enemy` entities with `clearFlag`: `when: "!hub-prewave-cleared"`): when the last one
@@ -948,17 +945,23 @@ async function main() {
       combat.sfx.play('pickup');
     },
   });
-  progress.collect = () => ({
-    fired: [...triggers.fired],
-    story: dialogue.saveState(),
-    tutorial: [...tutorial.finished],
-    flags: [...flags.custom],
-    difficulty: flags.chosen ? flags.difficulty : undefined,
-    zone: world.checkpoint?.id ?? world.current?.id, // continue here (the last zone entered with a spawn)
-    weapons: combat.devAllWeapons ? progress.loaded?.weapons : [...combat.owned], // a dev loadout isn't saved
-    currency: stations.currency,
-    stations: [...stations.activated],
-  });
+  progress.collect = () => {
+    const checkpoint = checkpoints.savedKey();
+    return {
+      fired: [...triggers.fired],
+      story: dialogue.saveState(),
+      tutorial: [...tutorial.finished],
+      flags: [...flags.custom],
+      difficulty: flags.chosen ? flags.difficulty : undefined,
+      zone: checkpoint ? checkpoint.slice(0, checkpoint.indexOf('/')) : (world.checkpoint?.id ?? world.current?.id),
+      checkpoint,
+      weapons: combat.devAllWeapons ? progress.loaded?.weapons : [...combat.owned], // a dev loadout isn't saved
+      currency: stations.currency,
+      stations: [...stations.activated],
+    };
+  };
+  // Checkpoints are the save points: reaching one writes the full character/progress snapshot (and its respawn point).
+  checkpoints.onReached = () => progress.save();
   if (progress.loaded) {
     if (progress.loaded.story) dialogue.loadState(progress.loaded.story);
     for (const k of progress.loaded.fired) triggers.fired.add(k);
@@ -971,10 +974,9 @@ async function main() {
     tutorial.begin();
     if (combat.armed) tutorial.begin(WEAPON_START);
   };
-  // The first weapon picked up teaches firing, switching, melee and holstering; weapons are saved
+  // The first weapon picked up teaches firing, switching, melee and holstering; weapons are saved at checkpoints
   combat.onWeaponGained = (_id, first) => {
     if (first) tutorial.begin(WEAPON_START);
-    progress.save();
   };
   dialogue.set('completedArenas', progress.count);
   progress.onComplete = (zone) => {
@@ -1045,31 +1047,36 @@ async function main() {
   // ---------- main menu and game sessions ----------
   // The menu (packages/game/src/menu) shows over its own 3D scene; the game waits behind it, paused and not drawn.
   let menuScene = menuOn ? new MenuScene() : null;
-  /** Play a save slot: everything resets to that save (or to a new game in it), then you continue where it was. */
+  /** Play a save slot: everything resets to that save (or to a new game in it), then you continue at its saved checkpoint. */
   async function play(slot: number, newDifficulty?: Difficulty) {
+    const newGame = newDifficulty !== undefined;
     combat.sfx.unlock();
     menu?.hide();
     playing = true;
     void canvas.requestPointerLock()?.catch?.(() => undefined); // the menu click: capture the mouse now (refused: pause menu)
     // The menu scene stays loaded (not drawn in game), its pipelines compiled, so quitting shows it at once
-    progress.use(slot, newDifficulty !== undefined);
+    progress.use(slot, newGame);
+    const saved = progress.loaded;
     flags.reset();
     dialogue.resetState();
     triggers.reset();
     tutorial.reset();
     stations.reset();
-    flags.load(progress.loaded);
-    if (progress.loaded) {
-      if (progress.loaded.story) dialogue.loadState(progress.loaded.story);
-      for (const k of progress.loaded.fired) triggers.fired.add(k);
-      for (const id of progress.loaded.tutorial) tutorial.finished.add(id);
+    flags.load(saved);
+    if (saved) {
+      if (saved.story) dialogue.loadState(saved.story);
+      for (const k of saved.fired) triggers.fired.add(k);
+      for (const id of saved.tutorial) tutorial.finished.add(id);
     }
-    stations.load(progress.loaded);
+    stations.load(saved);
     dialogue.set('completedArenas', progress.count);
     if (newDifficulty) flags.setDifficulty(newDifficulty);
+    const savedZone = saved?.zone ?? (saved?.checkpoint ? saved.checkpoint.slice(0, saved.checkpoint.indexOf('/')) : START_ZONE);
     traveling = true;
+    let loaded = false;
     try {
-      await travelTo(progress.loaded?.zone ?? START_ZONE);
+      await travelTo(savedZone);
+      loaded = true;
     } catch (err) {
       console.error('[menu] could not load the saved zone, starting over at the start zone', err);
       await travelTo(START_ZONE);
@@ -1077,9 +1084,12 @@ async function main() {
       traveling = false;
     }
     flags.apply();
+    // Continue at the checkpoint the save was written at (the zone's spawn for older saves / a new game).
+    checkpoints.restore(loaded ? saved?.checkpoint : undefined);
     respawn();
-    combat.resetLoadout((progress.loaded?.weapons ?? []) as WeaponId[]); // a new game: unarmed
-    progress.save();
+    combat.resetLoadout((saved?.weapons ?? []) as WeaponId[]); // a new game: unarmed
+    // A new game writes its initial save at the starting spawn (the first save point).
+    if (newGame) progress.save();
     beginTutorial();
   }
   /** Quit (pause menu): back to the main menu over its own scene, as at startup. Nothing is saved. */
@@ -1133,11 +1143,7 @@ async function main() {
           // Esc on the pause menu: the menu goes away at once; browsers never capture the mouse on Esc, so
           // "Click to resume" waits for the click (no capture attempt: a late one made the menu linger or bounce)
           resume: (byKey) => (byKey && document.pointerLockElement !== canvas ? menu!.waitForClick() : void resumeGame()),
-          save: () => {
-            if (!progress.persist) return 'Saving is off (?save=off)';
-            progress.save();
-            return `Saved to slot ${progress.slot}`;
-          },
+          save: () => (progress.persist ? 'Progress saves at checkpoints' : 'Saving is off (?save=off)'),
           quit: quitToMenu,
         },
         settings,
@@ -1506,11 +1512,13 @@ async function main() {
       .on('progress.set', ({ zone: id, completed, flag, value, difficulty }) => {
         if (difficulty) flags.setDifficulty(difficulty);
         if (flag) flags.set(flag, value ?? true);
-        if (!id) return { ...progress.state(), flags: flags.state() };
-        if (completed === false) progress.uncomplete(id), flags.apply();
-        else progress.complete(id);
-        dialogue.set('completedArenas', progress.count);
-        bosses.reset(); // a completed arena's boss goes away, an uncompleted one comes back
+        if (id) {
+          if (completed === false) progress.uncomplete(id), flags.apply();
+          else progress.complete(id);
+          dialogue.set('completedArenas', progress.count);
+          bosses.reset(); // a completed arena's boss goes away, an uncompleted one comes back
+        }
+        progress.save(); // explicit dev tool change (gameplay saves at checkpoints)
         return { ...progress.state(), flags: flags.state() };
       })
       .on('assets.state', () => assets.state())
@@ -1543,6 +1551,7 @@ async function main() {
         const inst = key ? world.get(key) : [...world.entities()].find((e) => e.def.type === 'terminal') ?? null;
         if (!inst || inst.def.type !== 'terminal') throw new Error(`No terminal "${key ?? ''}"`);
         stations.use(inst.key);
+        progress.save(); // explicit dev tool change (gameplay saves at checkpoints)
         return stations.state();
       })
       .on('tutorial.state', () => tutorial.state())

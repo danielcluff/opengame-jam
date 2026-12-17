@@ -1,8 +1,8 @@
-// Checkpoints (zone entities): walking into a `checkpoint` box makes it the active one, and dying respawns
-// the player at its linked `checkpointSpawn` (or `spawn`). The last checkpoint walked through wins.
-// Zones with their own `spawn` are checkpoints too (World.checkpoint, set when entering one): a checkpoint
-// entity only counts while the zone checkpoint is still the one it was reached under, so walking on into
-// the next zone with a spawn goes back to that zone's spawn, and coming back restores it.
+// Checkpoints (zone entities): walking into a `checkpoint` box makes it the active one, saves the game
+// (`onReached`), and dying or reloading respawns the player at its linked `checkpointSpawn` (or `spawn`). The
+// last checkpoint walked through wins. Zones with their own `spawn` are checkpoints too (World.checkpoint, set
+// when entering one): a checkpoint entity only counts while the zone checkpoint is still the one it was reached
+// under, so walking on into the next zone with a spawn goes back to that zone's spawn, and coming back restores it.
 
 import * as THREE from 'three/webgpu';
 import { eulerQuat, type Entity, type World } from '@game/engine';
@@ -17,7 +17,7 @@ export class Checkpoints {
   active: { key: string; zoneCheckpoint: string | null } | null = null;
   private inside = new Set<string>();
   private warned = new Set<string>();
-  /** A new checkpoint became active (HUD notice). */
+  /** A new checkpoint became active (save point: main saves progress there). */
   onReached?: (key: string) => void;
 
   constructor(
@@ -60,6 +60,23 @@ export class Checkpoints {
   reset() {
     this.active = null;
     this.inside.clear();
+  }
+
+  /** Restore a saved checkpoint key ("<zone>/<id>") after its zone loaded. False if it doesn't apply. */
+  restore(key?: string | null) {
+    this.reset();
+    if (!key) return false;
+    const slash = key.indexOf('/');
+    if (slash <= 0 || key.slice(0, slash) !== this.world.current?.id) return false;
+    const def = this.defOf(key);
+    if (def?.type !== 'checkpoint' || !this.spawnOf(key, def)) return false;
+    this.active = { key, zoneCheckpoint: this.zoneCheckpoint() };
+    return true;
+  }
+
+  /** Key of the active checkpoint when it is a valid respawn point (what gets saved with progress). */
+  savedKey(): string | undefined {
+    return this.spawnPoint() ? this.active!.key : undefined;
   }
 
   state() {
