@@ -674,11 +674,11 @@ body.editing #boss-bar { display: none !important; }`;
       });
     }
     // Health bar for the first awake boss
-    const active = [...this.bosses.values()].find((b) => b.phase === 'phase1' || b.phase === 'phase2');
+    const active = [...this.bosses.values()].find((b) => b.phase === 'phase1' || b.phase === 'phase2' || b.phase === 'phase3');
     this.bar.style.display = active ? 'block' : 'none';
     if (!active) return;
-    const exposed = active.def.boss === 'emberclawLeviathan' ? ' · SHELL BROKEN' : ' · CORE EXPOSED';
-    (this.bar.querySelector('.name') as HTMLElement).textContent = `${bossNames[active.def.boss].toUpperCase()}${active.phase === 'phase2' ? exposed : ''}`;
+    const tag = active instanceof CreatureBoss ? active.hudSuffix() : active.phase === 'phase2' ? ' · CORE EXPOSED' : '';
+    (this.bar.querySelector('.name') as HTMLElement).textContent = `${bossNames[active.def.boss].toUpperCase()}${tag}`;
     (this.bar.querySelector('.fill') as HTMLElement).style.width = `${(active.hp / active.maxHp) * 100}%`;
     const plates = this.bar.querySelector('.plates') as HTMLElement;
     const ps = active.parts.filter((p) => p.kind === 'plate');
@@ -696,6 +696,7 @@ body.editing #boss-bar { display: none !important; }`;
       position: b.pos.toArray().map((n) => +n.toFixed(2)),
       parts: b.parts.map((p) => ({ id: p.id, kind: p.kind, hp: Math.round(p.hp), alive: p.alive })),
       stats: { ...this.stats },
+      ...(b instanceof CreatureBoss ? b.extraState() : {}),
     }));
   }
 }

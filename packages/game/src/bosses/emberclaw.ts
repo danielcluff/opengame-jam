@@ -2,27 +2,38 @@
 // glowing eye in its head (the model's own eye) and two invulnerable claws that shield it from the front.
 //
 // Parts (all shapes ride the boss's one kinematic body; coordinates below are boss-root local, already scaled):
-//   core        HP pool of the creature (the flesh / eye damage feeds it). Not a shape.
+//   core        HP pool of the creature (only the eye and flesh damage feed it). Not a shape.
 //   shell1..5   walkable shell decks: each plate is a grid of sloped slab hulls following the top of its ShellN
 //               mesh (so the player can stand and walk on the carapace), all mapped to that plate part. Each
 //               plate has its own HP pool; breaking it hides its mesh, destroys every slab and exposes the
 //               flesh sphere underneath. There is no separate convex shell collider: the slabs are the shell's
-//               hitboxes too, so looking and standing on the shell always agree.
-//   flesh1..5   weak sphere under each plate. Only targetable while that plate is broken; 1.5x damage. The
-//               player can stand on it, but it burns them while they do (fleshBurn).
-//   eye         weak sphere on the crab's own glowing eye in the head; always targetable; 1.25x damage.
+//               hitboxes too, so looking and standing on the shell always agree. Only heavy single hits
+//               (> armorMinHit) hurt plates: light weapons bounce off the shell.
+//   flesh1..5   soft tissue under each plate. Only targetable while that plate is broken; regular damage, or
+//               double once every plate is gone (fleshBrokenMult). The player can stand on it, but it burns
+//               them while they do (fleshBurn).
+//   eye         critical spot on the crab's own glowing eye in the head: 2x damage from all weapons. Total
+//               damage dealt through the eye is capped at eyeCapFraction of the core's max HP; once reached
+//               the crab covers its eye with a claw (eyeCovered: no longer targetable, shots stop on it).
 //               Doubles as the laser-beam origin (Part.local).
 //   claw1..2    boxes over the pincers. Invulnerable blockers: shots stop on them with no damage.
 //   body        torso sphere (not a part): blocks shots. A rider on any shape of this boss is carried with it
 //               as it creeps and turns.
 //
-// The attack set for the full fight (claw slams, sweeping laser, shell slams at 66/33/0%, escalating adds) is
-// built on top of these parts; this file currently creeps toward the player and spits bolts from the eye.
+// Attacks: the boss never fires projectiles. It creeps toward the player and picks between:
+//   beam   charge 0.9 s (thin aiming line from the eye to the ground at the player's feet), then the beam
+//          fires and its aimed point climbs from the ground up to the player's locked chest point, lingering
+//          there briefly; standing in the beam ticks damage.
+//   swipe  when the player is within reach: telegraphed wind-up (alternating pincers), then a swipe across the
+//          front on that claw's side — damage + knockback if the player is still in it.
+// While the player stands on the crab it does neither: instead it spawns crawlers on the shell near them and an
+// extra seahorse, and regular 10 s waves (crawlers + seahorses) scale with the HP phase (100-66, 66-33, 33-0).
 
 import * as THREE from 'three/webgpu';
 import { BOSS_CATEGORY, type BossSystem } from './bosses';
 import { CreatureBoss, type BossPart } from './creature';
 import { isCharacterOutline, type Entity } from '@game/engine';
+import { NO_ENEMIES, closestSegmentSegment } from '../enemies/enemies';
 import type { GLTF } from '../assets';
 
 type BossDef = Extract<Entity, { type: 'boss' }>;
@@ -33,9 +44,60 @@ export const emberclawTuning = {
    *  sphere radius around it; scaled by the model scale. The laser beam also starts from this point. */
   eyeRaw: [0, -0.315, 0.042] as [number, number, number],
   eyeRadiusRaw: 0.085,
-  /** Damage multipliers on the core pool. */
-  eyeMult: 1.25,
-  fleshMult: 1.5,
+  /** Damage multipliers on the core pool. The eye is the critical spot (2x) and at most eyeCapFraction of
+   *  the core's max HP can be dealt through it before the crab covers its eye with a claw. Soft tissue under a
+   *  broken plate takes regular damage, doubled once every plate is gone (fleshBrokenMult). */
+  eyeMult: 2.0,
+  fleshMult: 1.0,
+  fleshBrokenMult: 2.0,
+  eyeCapFraction: 1 / 3,
+  /** Single hits at or below this (machine gun 10, shotgun pellets 15, plasma 20, flame ticks) bounce off the
+   *  shell plates: only heavy hits (railgun, rockets, melee) break armor. Weak spots take any weapon. */
+  armorMinHit: 20,
+  attacks: {
+    firstDelay: 2.4,
+    delay: [3.5, 5.5] as [number, number],
+    /** Chance to swipe (rather than fire the beam) when the player is inside swipe reach. */
+    swipeChance: 0.55,
+  },
+  beam: {
+    charge: 0.9, // thin aiming line from the eye to the ground at the player's feet
+    sweep: 0.8, // aimed point climbs from the ground up to the player's locked chest point
+    hold: 0.9, // then lingers on that locked point
+    radius: 0.75, // damage radius around the beam line (m)
+    tick: 0.25, // seconds between damage ticks while the player is in the beam
+    damage: 10, // per tick
+  },
+  swipe: {
+    telegraph: 1.1,
+    active: 0.25,
+    recover: 0.35,
+    damage: 32,
+    knockback: 14,
+    up: 7,
+    /** Swipe volume in boss-local horizontal space, × model scale: forward from 0.15 to `reach`; on the
+     *  swiping claw's side from sideMin (past the centerline) to sideMax; only below maxHeight. */
+    reach: 1.12,
+    sideMin: -0.12,
+    sideMax: 0.72,
+    maxHeight: 0.55,
+  },
+  adds: {
+    waveEvery: 10,
+    /** Regular waves by fight phase (HP above 66% / 33% / 0%): crawlers + seahorses. */
+    waves: [
+      { crawlers: 2, seahorses: 1 },
+      { crawlers: 4, seahorses: 2 },
+      { crawlers: 8, seahorses: 3 },
+    ],
+    /** While the player stands on the shell: crawlers on the deck near them, plus an extra seahorse. */
+    topCrawlersEvery: 2,
+    topCrawlers: 2,
+    topSeahorsesEvery: 5,
+    topSeahorses: 1,
+    /** Spawn ring radius around the boss (× model scale) for regular-wave crawlers and seahorses. */
+    spawnRing: { crawlers: 0.6, seahorses: 0.9 },
+  },
   /** Claw hit boxes in raw model units: X ranges of the two pincers, shared Y (front) and Z (height) ranges. */
   clawX: [[0.15, 0.61], [-0.61, -0.15]] as [number, number][],
   clawY: [-0.94, -0.42] as [number, number],
@@ -98,6 +160,10 @@ interface EmberPart extends BossPart {
 }
 
 const FLASH = new THREE.Color(0xffe2b0);
+const UP_Y = new THREE.Vector3(0, 1, 0);
+/** Everything except the crab's own colliders (beam clipping rays). Computed lazily: BOSS_CATEGORY lives in
+ *  bosses.ts, which imports this module (reading it at module top level would hit the import cycle's TDZ). */
+const notBossMask = () => (0xffffffff ^ BOSS_CATEGORY) >>> 0;
 
 export class EmberclawBoss extends CreatureBoss {
   declare parts: EmberPart[];
@@ -107,9 +173,57 @@ export class EmberclawBoss extends CreatureBoss {
   declare private torsoShape: number;
   declare private legShapes: number[];
   private burnT = 0;
+  // ---- fight mechanics ----
+  /** Core HP already taken through the eye (capped at maxHp * eyeCapFraction). */
+  private eyeDamage = 0;
+  private eyeCovered = false;
+  private attackMode: 'idle' | 'beam' | 'swipe' = 'idle';
+  private attackStage: 'charge' | 'fire' | 'windup' | 'swing' | 'recover' = 'charge';
+  /** Seconds until the next attack starts. */
+  private attackT = 2.4;
+  private attackClock = 0;
+  private swipeSide: 1 | -1 = 1;
+  private swipeHit = false;
+  private beamGround = new THREE.Vector3();
+  private beamChest = new THREE.Vector3();
+  /** World-space end of the beam this tick (ground point while charging, swept/clipped point while firing). */
+  private beamTip = new THREE.Vector3();
+  private beamTickT = 0;
+  private beamGroup = new THREE.Group();
+  private beamOuter!: THREE.Mesh;
+  private beamCore!: THREE.Mesh;
+  private beamGeom!: THREE.CylinderGeometry;
+  private waveT = 10;
+  private topCrawlerT = 1.2;
+  private topSeahorseT = 2.5;
+  /** Counters for tests and tuning (BossSystem.state() → stats). */
+  fightStats = { beams: 0, beamHits: 0, swipes: 0, swipeHits: 0, crawlers: 0, seahorses: 0, topCrawlers: 0, topSeahorses: 0 };
 
   constructor(id: string, def: BossDef, sys: BossSystem) {
     super(id, def, 'emberclawLeviathan', sys);
+    // Beam visuals (world space, shown only while the beam attack runs): an additive glowing cylinder + core.
+    this.beamGeom = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true);
+    const beamMat = (color: number, opacity: number) =>
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+    this.beamOuter = new THREE.Mesh(this.beamGeom, beamMat(0xffb347, 0.85));
+    this.beamCore = new THREE.Mesh(this.beamGeom, beamMat(0xfff3d0, 1));
+    for (const m of [this.beamOuter, this.beamCore]) {
+      m.frustumCulled = false;
+      m.visible = false;
+      m.renderOrder = 5;
+    }
+    this.beamGroup.add(this.beamOuter, this.beamCore);
+    this.beamGroup.visible = false;
+    this.sys.scene.add(this.beamGroup);
+  }
+
+  protected override awake() {
+    super.awake();
+    const t = emberclawTuning;
+    this.attackT = t.attacks.firstDelay;
+    this.waveT = t.adds.waveEvery;
+    this.topCrawlerT = 1.2;
+    this.topSeahorseT = 2.5;
   }
 
   protected override buildParts() {
@@ -326,7 +440,57 @@ export class EmberclawBoss extends CreatureBoss {
       const plate = this.plate((p as EmberPart).plate ?? 0);
       return !!plate && !plate.alive;
     }
-    return p.kind === 'plate' || p.kind === 'eye';
+    if (p.kind === 'eye') return !this.eyeCovered;
+    return p.kind === 'plate';
+  }
+
+  /** Every shell plate is gone (the soft tissue under them then takes double damage). */
+  get shellBroken() {
+    return this.parts.every((p) => p.kind !== 'plate' || !p.alive);
+  }
+
+  /** 1: HP above 66%, 2: above 33%, 3: at or below 33%. */
+  get fightPhase() {
+    return this.phase === 'phase3' ? 3 : this.phase === 'phase2' ? 2 : 1;
+  }
+
+  override hudSuffix() {
+    return this.eyeCovered ? ' · EYE COVERED' : this.shellBroken ? ' · SHELL BROKEN' : '';
+  }
+
+  override extraState() {
+    return {
+      eyeCovered: this.eyeCovered,
+      eyeDamage: Math.round(this.eyeDamage),
+      shellBroken: this.shellBroken,
+      attack: this.attackMode === 'idle' ? 'idle' : `${this.attackMode}:${this.attackStage}`,
+      fight: { ...this.fightStats },
+    };
+  }
+
+  private updatePhase() {
+    if (this.phase === 'dormant' || this.phase === 'defeated') return;
+    const f = this.parts[0].hp / Math.max(1, this.parts[0].max);
+    const next: 'phase1' | 'phase2' | 'phase3' = f > 2 / 3 ? 'phase1' : f > 1 / 3 ? 'phase2' : 'phase3';
+    if (this.phase !== next) {
+      this.phase = next;
+      if (next !== 'phase1') this.sys.combat.hud.message(next === 'phase2' ? 'EMBERCLAW ENRAGED' : 'EMBERCLAW CRITICAL');
+    }
+  }
+
+  private isShellShape(shape: number) {
+    if (shape < 0) return false;
+    for (const p of this.parts) if (p.kind === 'plate' && p.alive && (p.shape === shape || p.shapes?.includes(shape))) return true;
+    return false;
+  }
+
+  /** The eye has taken its full third of the core pool: a claw comes up over it (no longer targetable). */
+  private coverEye() {
+    if (this.eyeCovered) return;
+    this.eyeCovered = true;
+    const at = this.partWorld(this.eye);
+    this.sys.combat.hud.message('EYE COVERED — BREAK THE SHELL');
+    this.sys.combat.sfx.play('heavy', at);
   }
 
   private plate(i: number) {
@@ -363,32 +527,42 @@ export class EmberclawBoss extends CreatureBoss {
     // The ground the player is standing on this tick (set by Player.tick just before BossSystem.tick).
     // A rider on any of the boss's shapes is carried along with its move and turn below.
     const riding = this.ownsShape(player.groundShape);
-
-    // Turn toward the player (smoothly), creep closer while farther than the hold distance, spit bolts.
-    // Attack set still the shared skeleton for now.
+    const onShell = this.isShellShape(player.groundShape);
     const dx = feet.x - this.pos.x, dz = feet.z - this.pos.z;
     const dist = Math.hypot(dx, dz);
-    // A player standing on the crab doesn't make it spin to face them (it turns only when they're off it).
-    if (!riding && dist > 0.01) {
-      const want = Math.atan2(-dx, -dz);
-      const diff = Math.atan2(Math.sin(want - this.root.rotation.y), Math.cos(want - this.root.rotation.y));
-      this.root.rotation.y += THREE.MathUtils.clamp(diff, -t.turnRate * dt, t.turnRate * dt);
-    }
-    const hold = t.holdScale * this.profile.scale;
-    if (dist > hold) {
-      const step = Math.min(this.sys.profile(this.def.boss).speed * dt, dist - hold);
-      this.pos.x += (dx / dist) * step;
-      this.pos.z += (dz / dist) * step;
-      const limit = this.def.arenaRadius;
-      if (limit !== undefined) {
-        const [ax, , az] = this.def.position;
-        const ox = this.pos.x - ax, oz = this.pos.z - az;
-        const len = Math.hypot(ox, oz);
-        if (len > limit) {
-          this.pos.x = ax + (ox / len) * limit;
-          this.pos.z = az + (oz / len) * limit;
+
+    // A player standing on the crab is safe from its attacks: any wind-up is cancelled and it holds still.
+    if (riding && this.attackMode !== 'idle') this.endAttack();
+
+    if (this.attackMode === 'idle') {
+      // Turn toward the player (smoothly) and creep closer while farther than the hold distance.
+      if (!riding && dist > 0.01) {
+        const want = Math.atan2(-dx, -dz);
+        const diff = Math.atan2(Math.sin(want - this.root.rotation.y), Math.cos(want - this.root.rotation.y));
+        this.root.rotation.y += THREE.MathUtils.clamp(diff, -t.turnRate * dt, t.turnRate * dt);
+      }
+      const hold = t.holdScale * this.profile.scale;
+      if (!riding && dist > hold) {
+        const step = Math.min(this.sys.profile(this.def.boss).speed * dt, dist - hold);
+        this.pos.x += (dx / dist) * step;
+        this.pos.z += (dz / dist) * step;
+        const limit = this.def.arenaRadius;
+        if (limit !== undefined) {
+          const [ax, , az] = this.def.position;
+          const ox = this.pos.x - ax, oz = this.pos.z - az;
+          const len = Math.hypot(ox, oz);
+          if (len > limit) {
+            this.pos.x = ax + (ox / len) * limit;
+            this.pos.z = az + (oz / len) * limit;
+          }
         }
       }
+      if (!riding) {
+        this.attackT -= dt;
+        if (this.attackT <= 0) this.chooseAttack(dist);
+      }
+    } else {
+      this.stepAttack(dt);
     }
     this.sync();
 
@@ -404,20 +578,241 @@ export class EmberclawBoss extends CreatureBoss {
     // Landing on a leg or a pincer doesn't let you stand there: bounce up and outward off it instead.
     if (this.isLimbShape(player.groundShape)) this.limbBounce();
 
-    this.cooldown -= dt;
-    this.attacking -= dt;
-    if (this.cooldown <= 0 && !riding) {
-      const eye = this.eye;
-      const origin = this.partWorld(eye);
-      const aim = new THREE.Vector3(feet.x, feet.y + 0.9, feet.z).sub(origin).normalize();
-      this.sys.enemies.fireBolt(origin.addScaledVector(aim, eye.radius + 0.4), aim.multiplyScalar(18), this.profile.color);
-      const [min, max] = this.sys.profile(this.def.boss).cooldown ?? [3, 3];
-      this.cooldown = min + Math.random() * (max - min);
-      this.attacking = 1.25;
-    }
-    this.play(this.attacking > 0 ? 'Attack' : 'Idle');
-
+    this.updatePhase();
+    this.updateAdds(dt, onShell);
+    this.play(this.attackMode !== 'idle' ? 'Attack' : 'Idle');
     this.burnTick(dt);
+    this.updateBeam();
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Attacks: beam (eye laser) and claw swipe
+
+  private chooseAttack(dist: number) {
+    const t = emberclawTuning;
+    const reach = t.swipe.reach * this.profile.scale;
+    if (dist <= reach + 4 && Math.random() < t.attacks.swipeChance) this.startSwipe();
+    else this.startBeam();
+  }
+
+  private endAttack() {
+    this.attackMode = 'idle';
+    this.attackStage = 'charge';
+    this.attackClock = 0;
+    this.beamGroup.visible = false;
+    const [min, max] = emberclawTuning.attacks.delay;
+    this.attackT = min + Math.random() * (max - min);
+  }
+
+  private startBeam() {
+    this.attackMode = 'beam';
+    this.attackStage = 'charge';
+    this.attackClock = 0;
+    this.beamTickT = 0;
+    // Lock the ground point at the player's feet now; the beam will climb from there to the chest point.
+    const p = this.sys.player.position;
+    this.beamGround.set(p.x, p.y - 0.15, p.z);
+    this.beamChest.set(p.x, p.y + 1.1, p.z);
+    this.beamTip.copy(this.beamGround);
+    const eye = this.partWorld(this.eye);
+    this.sys.combat.sfx.play('zap', eye);
+    this.fightStats.beams++;
+    this.beamGroup.visible = true;
+  }
+
+  private startSwipe() {
+    this.attackMode = 'swipe';
+    this.attackStage = 'windup';
+    this.attackClock = 0;
+    this.swipeSide = -this.swipeSide as 1 | -1; // alternate pincers
+    this.swipeHit = false;
+    this.fightStats.swipes++;
+    this.beamGroup.visible = false;
+  }
+
+  private stepAttack(dt: number) {
+    const t = emberclawTuning;
+    this.attackClock += dt;
+    if (this.attackMode === 'beam') {
+      const b = t.beam;
+      const eye = this.partWorld(this.eye);
+      if (this.attackStage === 'charge') {
+        this.beamTip.copy(this.beamGround);
+        if (this.attackClock >= b.charge) {
+          this.attackStage = 'fire';
+          this.attackClock = 0;
+          this.beamTickT = 0;
+          this.sys.combat.sfx.play('heavy', eye);
+        }
+        return;
+      }
+      // Fire: the aimed point sweeps from the ground point up to the chest point, then lingers there.
+      const k = Math.min(1, this.attackClock / b.sweep);
+      const ease = k * k * (3 - 2 * k);
+      const aimPoint = k < 1 ? new THREE.Vector3().lerpVectors(this.beamGround, this.beamChest, ease) : this.beamChest;
+      // Clip the beam at arena geometry (never at the crab's own shapes).
+      const dir = aimPoint.clone().sub(eye);
+      const len = dir.length();
+      const hit = len > 1e-3 ? this.sys.physics.raycast(eye, dir, notBossMask()) : null;
+      if (hit) this.beamTip.copy(eye).addScaledVector(dir, hit.fraction);
+      else this.beamTip.copy(aimPoint);
+      // Damage ticks: the player's capsule against the beam segment from the eye to its tip.
+      this.beamTickT -= dt;
+      const p = this.sys.player.position;
+      const onBeam = new THREE.Vector3(), onPlayer = new THREE.Vector3();
+      closestSegmentSegment(eye, this.beamTip, new THREE.Vector3(p.x, p.y + 0.35, p.z), new THREE.Vector3(p.x, p.y + 1.5, p.z), onBeam, onPlayer);
+      if (onBeam.distanceTo(onPlayer) <= b.radius + 0.35 && this.beamTickT <= 0) {
+        this.beamTickT = b.tick;
+        this.fightStats.beamHits++;
+        this.sys.combat.damagePlayer(b.damage, false, 'cut down by the Emberclaw beam', onPlayer.clone());
+      }
+      if (this.attackClock >= b.sweep + b.hold) this.endAttack();
+    } else if (this.attackMode === 'swipe') {
+      const s = t.swipe;
+      if (this.attackStage === 'windup') {
+        // The crab holds still and does NOT track during the wind-up: the swipe lands on the front volume
+        // where it was facing, so stepping past the centerline to the other side (or backing out of reach)
+        // during the telegraph dodges it.
+        if (this.attackClock >= s.telegraph) {
+          this.attackStage = 'swing';
+          this.attackClock = 0;
+          this.swipeHit = false;
+          this.sys.combat.sfx.play('heavy', this.pos);
+        }
+      } else if (this.attackStage === 'swing') {
+        if (!this.swipeHit && this.swipeTouchesPlayer()) {
+          this.swipeHit = true;
+          this.fightStats.swipeHits++;
+          this.swipeHitPlayer();
+        }
+        if (this.attackClock >= s.active) {
+          this.attackStage = 'recover';
+          this.attackClock = 0;
+        }
+      } else if (this.attackStage === 'recover') {
+        if (this.attackClock >= s.recover) this.endAttack();
+      }
+    }
+  }
+
+  /** Is the player in the swiping claw's hit volume (boss-local forward/side box on that claw's side)? */
+  private swipeTouchesPlayer() {
+    const t = emberclawTuning.swipe, s = this.profile.scale;
+    const p = this.sys.player.position;
+    const dx = p.x - this.pos.x, dz = p.z - this.pos.z;
+    const yaw = this.root.rotation.y;
+    const fwd = -dx * Math.sin(yaw) - dz * Math.cos(yaw); // forward distance (local -Z)
+    const lat = dx * Math.cos(yaw) - dz * Math.sin(yaw); // lateral distance (local +X)
+    if (fwd < 0.15 * s || fwd > t.reach * s) return false;
+    if (p.y - this.pos.y > t.maxHeight * s) return false; // up on the shell/surfing above the swipe
+    const side = lat * this.swipeSide;
+    return side >= t.sideMin * s && side <= t.sideMax * s;
+  }
+
+  private swipeHitPlayer() {
+    const t = emberclawTuning.swipe;
+    const player = this.sys.player;
+    const p = player.position, v = player.velocity;
+    let ox = p.x - this.pos.x, oz = p.z - this.pos.z;
+    const len = Math.hypot(ox, oz) || 1;
+    ox /= len;
+    oz /= len;
+    v.x += ox * t.knockback;
+    v.z += oz * t.knockback;
+    v.y = Math.max(v.y, t.up);
+    const at = new THREE.Vector3(p.x, p.y + 0.8, p.z);
+    this.sys.combat.damagePlayer(t.damage, false, "crushed by the Emberclaw's claw", at);
+    this.sys.combat.vfx.burst(at, 1.5, 0xffb060, 0.3);
+  }
+
+  /** Point the beam meshes from the eye to this tick's beam tip (thin aiming line while charging, thick beam firing). */
+  private updateBeam() {
+    if (this.attackMode !== 'beam') {
+      this.beamGroup.visible = false;
+      return;
+    }
+    const eye = this.partWorld(this.eye);
+    const tip = this.beamTip;
+    const len = Math.max(0.05, eye.distanceTo(tip));
+    const dir = tip.clone().sub(eye).divideScalar(len);
+    const mid = eye.clone().addScaledVector(dir, len * 0.5);
+    const q = new THREE.Quaternion().setFromUnitVectors(UP_Y, dir);
+    const charging = this.attackStage === 'charge';
+    const r = charging ? 0.12 : emberclawTuning.beam.radius * 0.8;
+    const pulse = 0.5 + 0.5 * Math.sin(this.time * 34);
+    const outer = this.beamOuter, core = this.beamCore;
+    outer.visible = true;
+    outer.position.copy(mid);
+    outer.quaternion.copy(q);
+    outer.scale.set(r, len, r);
+    (outer.material as THREE.MeshBasicMaterial).opacity = charging ? 0.25 + 0.25 * pulse : 0.85;
+    core.visible = !charging;
+    if (!charging) {
+      core.position.copy(mid);
+      core.quaternion.copy(q);
+      core.scale.set(r * 0.45, len, r * 0.45);
+    }
+    this.beamGroup.visible = true;
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Adds: regular waves scale with the HP phase; standing on the shell brings crawlers + a seahorse
+
+  private updateAdds(dt: number, onShell: boolean) {
+    const t = emberclawTuning.adds;
+    if (onShell) {
+      this.topCrawlerT -= dt;
+      if (this.topCrawlerT <= 0) {
+        this.topCrawlerT = t.topCrawlersEvery;
+        this.spawnTopCrawlers(t.topCrawlers);
+      }
+      this.topSeahorseT -= dt;
+      if (this.topSeahorseT <= 0) {
+        this.topSeahorseT = t.topSeahorsesEvery;
+        this.spawnSeahorses(t.topSeahorses);
+        this.fightStats.topSeahorses += t.topSeahorses;
+      }
+      return;
+    }
+    this.waveT -= dt;
+    if (this.waveT <= 0) {
+      this.waveT = t.waveEvery;
+      const w = t.waves[Math.min(t.waves.length - 1, this.fightPhase - 1)];
+      this.spawnCrawlers(w.crawlers);
+      this.spawnSeahorses(w.seahorses);
+    }
+  }
+
+  private spawnCrawlers(count: number) {
+    if (count <= 0) return;
+    const at = new THREE.Vector3(this.pos.x, this.pos.y, this.pos.z);
+    this.sys.enemies.spawn('crawler', at, count, emberclawTuning.adds.spawnRing.crawlers * this.profile.scale);
+    this.fightStats.crawlers += count;
+  }
+
+  private spawnSeahorses(count: number) {
+    if (count <= 0) return;
+    const at = new THREE.Vector3(this.pos.x, this.pos.y, this.pos.z);
+    this.sys.enemies.spawn('seahorse', at, count, emberclawTuning.adds.spawnRing.seahorses * this.profile.scale);
+    this.fightStats.seahorses += count;
+  }
+
+  /** Crawlers on the shell deck around the player, a few metres away on walkable slabs. */
+  private spawnTopCrawlers(count: number) {
+    const feet = this.sys.player.position;
+    for (let n = 0; n < count; n++) {
+      for (let tries = 0; tries < 10; tries++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 6 + Math.random() * 6;
+        const x = feet.x + Math.cos(a) * r, z = feet.z + Math.sin(a) * r;
+        const hit = this.sys.physics.raycast({ x, y: feet.y + 20, z }, { x: 0, y: -28, z: 0 }, NO_ENEMIES);
+        if (!hit || !this.isShellShape(hit.shape)) continue;
+        if (Math.abs(hit.point.y - feet.y) > 5) continue; // stay on the player's plate, not another one far below
+        this.sys.enemies.spawn('crawler', new THREE.Vector3(x, hit.point.y, z), 1, 0, null, { exact: true });
+        this.fightStats.topCrawlers++;
+        break;
+      }
+    }
   }
 
   /** Standing on exposed flesh hurts: damage in ticks while the player's ground shape is an exposed flesh sphere. */
@@ -436,10 +831,14 @@ export class EmberclawBoss extends CreatureBoss {
   }
 
   override hurt(id: string, amount: number, dot = false) {
-    if (this.phase !== 'phase1' && this.phase !== 'phase2') return null;
+    if (this.phase === 'dormant' || this.phase === 'defeated') return null;
     const part = this.parts.find((p) => p.id === id);
     if (!part || !part.alive || !this.targetable(part)) return null;
+    const t = emberclawTuning;
+    const core = this.parts[0];
     if (part.kind === 'plate') {
+      // Light single hits (<= armorMinHit) bounce off the shell: only heavy weapons break armor.
+      if (amount <= t.armorMinHit) return null;
       const dealt = Math.min(amount, part.hp);
       part.hp -= amount;
       if (!dot) part.flash = 0.08;
@@ -450,9 +849,36 @@ export class EmberclawBoss extends CreatureBoss {
       this.breakPlate(part);
       return { dealt, killed: true };
     }
-    if (part.kind === 'eye' || part.kind === 'flesh') {
-      const mult = part.kind === 'eye' ? emberclawTuning.eyeMult : emberclawTuning.fleshMult;
-      const core = this.parts[0];
+    if (part.kind === 'eye') {
+      // Critical spot: double damage from every weapon, capped at eyeCapFraction of the core pool. Once the
+      // cap is reached the crab covers its eye with a claw.
+      const cap = core.max * t.eyeCapFraction;
+      const room = cap - this.eyeDamage;
+      if (room <= 1e-6) {
+        this.coverEye();
+        return null;
+      }
+      const dealt = Math.min(amount * t.eyeMult, room, core.hp);
+      core.hp -= dealt;
+      this.eyeDamage += dealt;
+      if (!dot) {
+        part.flash = 0.08;
+        core.flash = 0.12;
+      } else {
+        part.corrupt = Math.max(part.corrupt ?? 0, 3);
+      }
+      if (this.eyeDamage >= cap - 1e-6) this.coverEye();
+      if (core.hp <= 0) {
+        core.hp = 0;
+        this.defeat();
+        return { dealt, killed: true };
+      }
+      this.updatePhase();
+      return { dealt, killed: false };
+    }
+    if (part.kind === 'flesh') {
+      // Soft tissue: regular weapon damage; double once every shell plate is gone.
+      const mult = this.shellBroken ? t.fleshBrokenMult : t.fleshMult;
       const dmg = amount * mult;
       const dealt = Math.min(dmg, core.hp);
       core.hp -= dmg;
@@ -467,6 +893,7 @@ export class EmberclawBoss extends CreatureBoss {
         this.defeat();
         return { dealt, killed: true };
       }
+      this.updatePhase();
       return { dealt, killed: false };
     }
     return null;
@@ -498,10 +925,8 @@ export class EmberclawBoss extends CreatureBoss {
     }
     this.sys.combat.vfx.burst(world, Math.max(2.5, plate.radius * 0.5), 0xff8a4a, 0.45);
     this.sys.combat.sfx.play('explode', world);
-    const allGone = this.parts.every((p) => p.kind !== 'plate' || !p.alive);
-    if (allGone) {
-      this.phase = 'phase2';
-      this.sys.combat.hud.message('SHELL BROKEN — HIT THE FLESH');
+    if (this.shellBroken) {
+      this.sys.combat.hud.message('SHELL DESTROYED — SOFT TISSUE ×2');
     } else {
       this.sys.combat.hud.message('SHELL PLATE BROKEN');
     }
@@ -509,6 +934,7 @@ export class EmberclawBoss extends CreatureBoss {
 
   private defeat() {
     this.phase = 'defeated';
+    this.endAttack();
     const at = this.partWorld(this.parts[0]);
     this.sys.combat.vfx.burst(at, this.profile.radius * 4, 0xff7a3a, 0.8);
     this.sys.combat.sfx.play('explode', at);
@@ -519,6 +945,10 @@ export class EmberclawBoss extends CreatureBoss {
 
   override dispose() {
     if (this.disposed) return;
+    this.beamGroup.removeFromParent();
+    this.beamGeom?.dispose();
+    (this.beamOuter?.material as THREE.Material | undefined)?.dispose();
+    (this.beamCore?.material as THREE.Material | undefined)?.dispose();
     for (const p of this.parts) for (const m of p.materials ?? [p.material]) m?.dispose();
     this.fleshMaterial?.dispose();
     super.dispose();

@@ -69,7 +69,7 @@ export interface BossPart {
 }
 
 export class CreatureBoss {
-  phase: 'dormant' | 'phase1' | 'phase2' | 'defeated' = 'dormant';
+  phase: 'dormant' | 'phase1' | 'phase2' | 'phase3' | 'defeated' = 'dormant';
   get coreExposed(): boolean { return true; }
   readonly pos: THREE.Vector3;
   readonly root = new THREE.Group();
@@ -148,6 +148,12 @@ export class CreatureBoss {
   partOfShape(shape: number): BossPart | undefined {
     return this.parts.find((p) => p.alive && (p.shape === shape || p.shapes?.includes(shape)));
   }
+
+  /** Extra text after the boss's name on its HUD bar (" · CORE EXPOSED" for a phase-2 creature by default). */
+  hudSuffix(): string { return this.phase === 'phase2' ? ' · CORE EXPOSED' : ''; }
+
+  /** Extra fields merged into BossSystem.state() / MCP boss_state for this boss. */
+  extraState(): Record<string, unknown> { return {}; }
 
   partWorld(p: { local: THREE.Vector3 }) {
     return p.local.clone().applyQuaternion(this.root.quaternion).add(this.pos);
