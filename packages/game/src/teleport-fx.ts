@@ -31,9 +31,9 @@ import { objectTint, setTint } from '@game/engine';
 type N = any;
 
 const MAX_BURSTS = 4;
-const CUBES_PER_BURST = 64;
-/** Longest possible burst (max delay + max life): 2 s. */
-export const TELEPORT_SWIRL_DURATION = 2.0;
+const CUBES_PER_BURST = 60;
+/** Longest possible burst (max delay + max life): 1.2 s. */
+export const TELEPORT_SWIRL_DURATION = 1.2;
 
 /** Shared effect clock (only advances with TeleportFx.update, so it freezes with the game). */
 const swirlTime = uniform(0);
@@ -74,8 +74,9 @@ export function sharedTeleportSwirlSurface() {
   const cy: N = s.x.add(s.y.mul(e)).add(sin(age.mul(7.0).add(b.w.mul(17.0))).mul(sway.mul(0.6)));
   const cz: N = sin(ang).mul(radius).add(cos(age.mul(8.0).add(b.w.mul(23.0))).mul(sway));
   const center: N = vec3(cx, cy, cz);
-  const grow: N = smoothstep(0.0, 0.08, t).mul(0.6).add(0.4);
-  const shrink: N = float(1).sub(smoothstep(0.8, 1.0, t));
+  const grow: N = smoothstep(0.0, 0.09, t).mul(0.6).add(0.4);
+  // Shrink all the way to zero while the cube fades out.
+  const shrink: N = float(1).sub(smoothstep(0.55, 1.0, t));
   const scale: N = live.mul(grow).mul(shrink);
   // Tumble around the cube's vertical axis (b.w picks the spin speed and sign per cube).
   const spin: N = b.w.mul(6.283).add(age.mul(b.w.sub(0.5).mul(5.0)));
@@ -97,7 +98,7 @@ export function sharedTeleportSwirlSurface() {
   m.colorNode = baseCol.mul(face).mul(level).add(hotCol.mul(rim.mul(0.9)).mul(level.add(0.18)));
 
   const fadeIn: N = smoothstep(0.0, 0.04, t);
-  const fadeOut: N = float(1).sub(smoothstep(0.76, 1.0, t));
+  const fadeOut: N = float(1).sub(smoothstep(0.62, 1.0, t));
   m.opacityNode = live.mul(fadeIn).mul(fadeOut).mul(mix(float(0.62), float(0.94), b.z)).clamp(0.0, 1.0);
 
   swirlSurface = m;
@@ -136,33 +137,37 @@ function makeSwirlSlot(cubes: number): SwirlSlot {
   return { group, mesh, burstAttr, orbitAttr, spawnAttr, cubeAttr, until: 0 };
 }
 
-/** Golden angle: successive cubes are well spread around the orbit instead of clumping. */
-const GOLDEN_ANGLE = 2.399963229728653;
+/** Spiral layout: 3 arms wrapping 2 full turns from the floor to above the player's head. */
+const SPIRAL_ARMS = 3;
+const SPIRAL_TURNS = 2.0;
 
 function fillSwirl(slot: SwirlSlot, size: number, start: number, color: number, rnd: () => number) {
   const s = size;
   const cubes = slot.mesh.count;
+  const perArm = Math.max(1, Math.floor(cubes / SPIRAL_ARMS));
   setTint(slot.mesh, color);
   const dir = rnd() < 0.5 ? 1 : -1;
-  // Per-burst offsets keep successive bursts different while every burst stays evenly spread.
+  // Per-burst offsets keep successive bursts different while every burst stays an even spiral.
   const offA = rnd() * Math.PI * 2;
-  const offR = rnd();
-  const offY = rnd();
+  // One orbital speed per burst (tiny per-cube variation) so the spiral arms stay readable as they wrap around.
+  const spinBase = dir * (2.2 + rnd() * 0.6);
   for (let i = 0; i < cubes; i++) {
-    const delay = rnd() * 0.25;
-    const dur = 1.45 + rnd() * 0.3; // max 0.25 + 1.75 = 2.0 s
-    const cube = s * (0.03 + rnd() * 0.06);
-    // Stratified wide orbit around the pad/tower: from outside the tower base out past the ring.
-    const rf = (i / cubes + offR) % 1;
-    const r0 = s * (0.46 + rf * 0.44);
-    const r1 = Math.min(s * 1.25, r0 + s * (0.12 + rnd() * 0.24));
-    const angle = offA + i * GOLDEN_ANGLE + rnd() * 0.1;
-    const speed = dir * (1.4 + rnd() * 1.8);
-    // Stratified by height too: a full column from near the floor to above the player's head.
-    const yf = (i * 0.61803398875 + offY) % 1;
-    const y0 = s * (0.02 + yf * 0.7);
-    const rise = s * (0.03 + rnd() * 0.12);
-    const wobble = s * (0.012 + rnd() * 0.028);
+    const arm = i % SPIRAL_ARMS;
+    const j = Math.floor(i / SPIRAL_ARMS);
+    const u = Math.min(1, (j + 0.5) / perArm); // 0 = low end of the spiral, 1 = high end
+    const delay = rnd() * 0.15;
+    const dur = 0.88 + rnd() * 0.17; // max 0.15 + 1.05 = 1.2 s
+    const cube = s * (0.026 + rnd() * 0.055);
+    // Wide outward-expanding orbit: low cubes close in, high cubes wider out past the ring.
+    const jitterR = (rnd() - 0.5) * 0.07;
+    const r0 = s * Math.max(0.42, 0.46 + u * 0.42 + jitterR);
+    const r1 = Math.min(s * 1.3, r0 + s * (0.12 + rnd() * 0.24));
+    const angle = offA + arm * ((Math.PI * 2) / SPIRAL_ARMS) + u * (Math.PI * 2 * SPIRAL_TURNS) + (rnd() - 0.5) * 0.14;
+    const speed = spinBase * (0.93 + rnd() * 0.14);
+    // Height follows the spiral from just above the floor to above the player's head, with a little scatter.
+    const y0 = s * Math.max(0.02, 0.02 + u * 0.8 + (rnd() - 0.5) * 0.05);
+    const rise = s * (0.04 + rnd() * 0.14);
+    const wobble = s * (0.014 + rnd() * 0.03);
     const bright = 0.4 + rnd() * 0.6;
     const seed = rnd();
     slot.burstAttr.setXYZW(i, start, dur, bright, seed);
