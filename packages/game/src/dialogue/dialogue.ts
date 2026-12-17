@@ -52,8 +52,8 @@ export class Dialogue {
   /** Knot of the running conversation, or null. */
   active: string | null = null;
   current: { line: DialogueLine; choices: DialogueChoice[] | null } | null = null;
-  /** Called when a conversation starts (true) or ends (false): the game pauses and frees the mouse. */
-  onActiveChange?: (active: boolean) => void;
+  /** Called when a conversation starts (true, null) or ends (false, the knot it ran): pause/free mouse, autosave. */
+  onActiveChange?: (active: boolean, knot: string | null) => void;
   /** Called after a bark plays (the companion's visor pulses). */
   onBark?: (line: DialogueLine) => void;
   /** Ink called `prompt("id")` (EXTERNAL in main.ink): show a tutorial control prompt (`force`: show it again even if finished). */
@@ -132,7 +132,7 @@ export class Dialogue {
     this.story.ChoosePathString(knot);
     this.active = knot;
     this.stats.conversations++;
-    this.onActiveChange?.(true);
+    this.onActiveChange?.(true, knot);
     this.next();
     return true;
   }
@@ -186,10 +186,11 @@ export class Dialogue {
   /** End the running conversation (also used to skip). */
   end() {
     if (!this.active) return;
+    const knot = this.active;
     this.active = null;
     this.current = null;
     this.view.close();
-    this.onActiveChange?.(false);
+    this.onActiveChange?.(false, knot);
   }
 
   // ---------------------------------------------------------------------------------------------

@@ -438,13 +438,18 @@ export const CrusherEntity = v.object({
  * it becomes the active checkpoint: from then on dying respawns them at its `spawn` (the id of a
  * `checkpointSpawn` or `spawn` in the same zone), facing that spawn's direction. The last checkpoint walked
  * through wins. Entering another zone with its own `spawn` goes back to that zone's spawn until a checkpoint
- * there is reached.
+ * there is reached. A story checkpoint sets `story` (space-separated event keys, e.g. "weapon:disintegrator
+ * dialogue:hub_intro flag:hub-cleared arena:garbage-collector-arena"): it is never triggered by walking through
+ * (`size` is then only the editor marker) — it activates, saves and becomes the respawn point when one of its
+ * events fires in this zone.
  */
 export const CheckpointEntity = v.object({
   ...base,
   type: v.literal('checkpoint'),
   spawn: v.optional(v.string(), ''),
   size: v.optional(v.tuple([v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0))]), () => [6, 4, 6]),
+  /** Story checkpoint: event keys that activate it instead of walking through (blank = a normal walk-in checkpoint). */
+  story: v.optional(v.pipe(v.string(), v.regex(/^[A-Za-z0-9_.:-]+(?:\s+[A-Za-z0-9_.:-]+)*$/, 'space-separated event keys (letters, digits, _ . : -)'))),
 });
 
 /**

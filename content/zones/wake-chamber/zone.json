@@ -5471,6 +5471,16 @@
       "position": [535.744, -83, -8.265],
       "size": [10, 1, 10],
       "color": "#1b2630"
+    },
+    {
+      "id": "story-checkpoint-armory",
+      "name": "Story checkpoint: Disintegrator picked up",
+      "group": "armory",
+      "type": "checkpoint",
+      "position": [648, -52.5, -43],
+      "story": "weapon:disintegrator flag:wake-armed flag:armory-broken-drone",
+      "spawn": "checkpoint-6-spawn",
+      "size": [4, 4, 4]
     }
   ]
 }

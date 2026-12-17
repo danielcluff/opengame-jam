@@ -287,6 +287,8 @@ export type ZoneChange =
 const PATROL_COLOR = 0xffaa33;
 /** Editor color of checkpoints and checkpoint spawns. */
 const CHECKPOINT_COLOR = 0x40ff90;
+/** Editor color of story checkpoints (event-triggered). */
+const STORY_CHECKPOINT_COLOR = 0xffb840;
 /** Editor color of flag triggers. */
 const FLAG_TRIGGER_COLOR = 0x40a0ff;
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -1375,8 +1377,8 @@ export class ZoneRuntime {
       }
       case 'checkpoint':
       case 'flagTrigger': {
-        // Editor-only: the trigger volume (green checkpoint, blue flag trigger)
-        const color = def.type === 'checkpoint' ? CHECKPOINT_COLOR : FLAG_TRIGGER_COLOR;
+        // Editor-only: the trigger volume (green checkpoint, amber story checkpoint, blue flag trigger)
+        const color = def.type === 'checkpoint' ? (def.story ? STORY_CHECKPOINT_COLOR : CHECKPOINT_COLOR) : FLAG_TRIGGER_COLOR;
         const [w, h, l] = def.size;
         const box = new THREE.BoxGeometry(w, h, l);
         const group = new THREE.Group();

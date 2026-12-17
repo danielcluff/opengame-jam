@@ -30,6 +30,8 @@ export class Flags {
   onChange?: () => void;
   /** Called for a live flag change before conditional geometry is rebuilt. */
   onSet?: (flag: string, value: boolean) => void;
+  /** Called after a custom flag changed and the world was updated (story checkpoints / autosave). */
+  onFlagSet?: (flag: string, value: boolean) => void;
 
   constructor(
     private world: World,
@@ -56,6 +58,7 @@ export class Flags {
     else this.custom.delete(flag);
     this.onSet?.(flag, value);
     this.changed();
+    this.onFlagSet?.(flag, value);
   }
 
   setDifficulty(d: Difficulty) {

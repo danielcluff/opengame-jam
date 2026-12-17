@@ -1148,6 +1148,15 @@
       "segments": 120,
       "color": "#727580",
       "union": "arrival"
+    },
+    {
+      "id": "story-checkpoint-arena",
+      "name": "Story checkpoint: Garbage Collector Arena",
+      "type": "checkpoint",
+      "position": [-4600, 1.5, 103],
+      "story": "flag:collector-bowl-broken flag:collector-fight arena:garbage-collector-arena",
+      "spawn": "spawn",
+      "size": [4, 4, 4]
     }
   ]
 }

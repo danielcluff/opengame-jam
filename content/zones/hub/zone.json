@@ -2300,6 +2300,15 @@
       "type": "weaponDisplay",
       "position": [549.48, 31.86, 119.2],
       "weapon": "bufferOverflow"
+    },
+    {
+      "id": "story-checkpoint-hub",
+      "name": "Story checkpoint: Hub story",
+      "type": "checkpoint",
+      "position": [472.75, 1.25, 11.25],
+      "story": "dialogue:hub_intro dialogue:hub_after_arena_1 flag:hub-prewave-cleared flag:hub-cleared flag:hub-cleared-2 station",
+      "spawn": "spawn",
+      "size": [4, 4, 4]
     }
   ]
 }

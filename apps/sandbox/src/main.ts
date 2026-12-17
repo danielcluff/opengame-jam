@@ -818,12 +818,13 @@ async function main() {
   const dialogue = new Dialogue(storyJson, dialogueUI);
   dialogueUI.onAdvance = () => dialogue.advance();
   dialogueUI.onChoose = (i) => dialogue.choose(i);
-  dialogue.onActiveChange = (on) => {
+  dialogue.onActiveChange = (on, knot) => {
     document.body.classList.toggle('talking', on);
     if (on) stage.begin(player.position, rig.yaw);
     else {
       stage.end();
       if (playing) void canvas.requestPointerLock()?.catch?.(() => undefined); // back to looking (refused: pause menu)
+      saveStory(knot ? `dialogue:${knot}` : undefined); // conversation ended: autosave at its story checkpoint
     }
     if (on) {
       keys.clear();
@@ -856,6 +857,7 @@ async function main() {
   // Tutorial control prompts (keycap + label; packages/game/src/tutorial). ?tutorial=off hides them.
   const tutorial = new Tutorial();
   tutorial.enabled = params.get('tutorial') !== 'off';
+  tutorial.onFinish = (id) => saveStory(`tutorial:${id}`);
   // Ink: ~ prompt("id") (at a place: shows at once; `force` re-shows a finished prompt on death replays)
   dialogue.onPrompt = (id, force) => tutorial.show(id, force ?? false, true);
   // Flags decide which entities exist (`when`): difficulty, completed arenas, custom flags (packages/game/src/flags.ts)
@@ -865,6 +867,7 @@ async function main() {
   const movers = new MoverSystem(world, physics, (f) => flags.has(f), NO_ENEMIES); // moving platforms / triggered geometry
   doors.movers = movers;
   flags.onSet = (flag, value) => { if (value) shatterBowls(world, combat, flag, fracture); };
+  flags.onFlagSet = (flag) => saveStory(`flag:${flag}`);
   flags.load(progress.loaded);
   const difficultyParam = params.get('difficulty');
   if (difficultyParam === 'normal' || difficultyParam === 'hard') flags.setDifficulty(difficultyParam);
@@ -872,8 +875,8 @@ async function main() {
   respawn(); // the start zone's spawn may depend on the difficulty
   // Hub service terminals: hidden requisition currency, armory and med station UIs. Always present; `unlockFlag`
   // (hub-cleared) locks them until the first hub clear, then they stay usable through later hub fights.
-  // Progress (including station/currency changes) is saved at checkpoints only.
-  const stations = new StationSystem(world, combat, heldGun, () => {}, (flag) => flags.has(flag));
+  // Station and currency changes autosave at the zone's story checkpoint (if any).
+  const stations = new StationSystem(world, combat, heldGun, () => saveStory('station'), (flag) => flags.has(flag));
   stations.onUIOpen = () => {
     keys.clear();
     firing = aiming = false;
@@ -884,6 +887,7 @@ async function main() {
   };
   stations.onUIClose = () => {
     document.body.classList.remove('station-open');
+    saveStory('station');
     if (playing) void canvas.requestPointerLock()?.catch?.(() => undefined);
   };
   // Placed pre-wave enemies (`enemy` entities with `clearFlag`: `when: "!hub-prewave-cleared"`): when the last one
@@ -924,8 +928,16 @@ async function main() {
       stations: [...stations.activated],
     };
   };
-  // Checkpoints are the save points: reaching one writes the full character/progress snapshot (and its respawn point).
-  checkpoints.onReached = () => progress.save();
+  /**
+   * Autosave now. With an `event` key (dialogue end, weapon pickup, flag/arena change, station use), activate the
+   * current zone's story checkpoint that lists it first — so the save respawns there — then write the snapshot.
+   * Reaching a walk-in checkpoint also saves through here.
+   */
+  function saveStory(event?: string) {
+    if (event) checkpoints.activateStory(event);
+    progress.save();
+  }
+  checkpoints.onReached = () => saveStory();
   if (progress.loaded) {
     if (progress.loaded.story) dialogue.loadState(progress.loaded.story);
     for (const k of progress.loaded.fired) triggers.fired.add(k);
@@ -938,14 +950,16 @@ async function main() {
     tutorial.begin();
     if (combat.armed) tutorial.begin(WEAPON_START);
   };
-  // The first weapon picked up teaches firing, switching, melee and holstering; weapons are saved at checkpoints
-  combat.onWeaponGained = (_id, first) => {
+  // The first weapon picked up teaches firing, switching, melee and holstering; picking one up autosaves at its story checkpoint.
+  combat.onWeaponGained = (id, first) => {
     if (first) tutorial.begin(WEAPON_START);
+    saveStory(`weapon:${id}`);
   };
   dialogue.set('completedArenas', progress.count);
   progress.onComplete = (zone) => {
     dialogue.set('completedArenas', progress.count);
     flags.arenaCompleted(zone); // <zone>:done and the zone's completeFlags
+    saveStory(`arena:${zone}`); // autosave at the arena's story checkpoint
   };
   /** New game without a chosen difficulty: ask (Normal / Hard). With ?save=off it stays normal, no prompt. */
   const difficultyPrompt = document.getElementById('difficulty')!;
@@ -1107,7 +1121,11 @@ async function main() {
           // Esc on the pause menu: the menu goes away at once; browsers never capture the mouse on Esc, so
           // "Click to resume" waits for the click (no capture attempt: a late one made the menu linger or bounce)
           resume: (byKey) => (byKey && document.pointerLockElement !== canvas ? menu!.waitForClick() : void resumeGame()),
-          save: () => (progress.persist ? 'Progress saves at checkpoints' : 'Saving is off (?save=off)'),
+          save: () => {
+            if (!progress.persist) return 'Saving is off (?save=off)';
+            saveStory();
+            return `Saved to slot ${progress.slot}`;
+          },
           quit: quitToMenu,
         },
         settings,

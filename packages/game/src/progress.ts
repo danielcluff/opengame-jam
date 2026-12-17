@@ -10,8 +10,9 @@
 // Saved in localStorage, in one of SLOTS save slots (`ogj-save-v1:<slot>`; the last one played is `ogj-save-last`):
 // completed arenas, fired once-only dialogue triggers, the Ink story state (choices, flags, which lines played),
 // finished tutorial prompts, flags and difficulty, the respawn checkpoint, the zone to continue in, and the
-// character's weapons/currency/stations. Progress is written at checkpoints (checkpoints.ts): reaching one saves
-// the full snapshot there, and continuing loads it (respawning at that checkpoint). `?save=off` plays without
+// character's weapons/currency/stations. Progress is written when reaching a checkpoint, or when a story event
+// fires (checkpoints.ts story checkpoints: dialogue end, weapon pickup, flag/arena change) — both save the full
+// snapshot and its respawn point. Continuing loads it (respawning at that checkpoint). `?save=off` plays without
 // loading or saving; `?save=new` starts the current slot over.
 
 import type { Difficulty, Entity, ZoneSet } from '@game/engine';

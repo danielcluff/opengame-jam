@@ -1,6 +1,8 @@
 // Checkpoints (zone entities): walking into a `checkpoint` box makes it the active one, saves the game
 // (`onReached`), and dying or reloading respawns the player at its linked `checkpointSpawn` (or `spawn`). The
-// last checkpoint walked through wins. Zones with their own `spawn` are checkpoints too (World.checkpoint, set
+// last checkpoint walked through wins. Story checkpoints (`story` set on the entity) are never triggered by
+// walking: activateStory(event) turns one on when its story event fires (dialogue end, weapon pickup, flag or
+// arena change), and it saves there too. Zones with their own `spawn` are checkpoints too (World.checkpoint, set
 // when entering one): a checkpoint entity only counts while the zone checkpoint is still the one it was reached
 // under, so walking on into the next zone with a spawn goes back to that zone's spawn, and coming back restores it.
 
@@ -30,7 +32,7 @@ export class Checkpoints {
     const c = this.player.capsule;
     const now = new Set<string>();
     for (const { key, def } of this.world.entities()) {
-      if (def.type !== 'checkpoint') continue;
+      if (def.type !== 'checkpoint' || def.story) continue;
       // Capsule center in checkpoint space, against the box grown by the capsule (as dialogue triggers)
       tmp.set(p.x - def.position[0], p.y + (c.c1.y + c.c2.y) / 2 - def.position[1], p.z - def.position[2]).applyQuaternion(eulerQuat(def.rotation).invert());
       const [w, h, l] = def.size;
@@ -77,6 +79,25 @@ export class Checkpoints {
   /** Key of the active checkpoint when it is a valid respawn point (what gets saved with progress). */
   savedKey(): string | undefined {
     return this.spawnPoint() ? this.active!.key : undefined;
+  }
+
+  /**
+   * Activate the story checkpoint in the player's current zone whose `story` lists `event` (space-separated keys).
+   * Never triggered by walking; returns the new active key, or null if this zone has no matching story checkpoint.
+   */
+  activateStory(event?: string): string | null {
+    if (!event) return null;
+    const zone = this.world.current?.id;
+    if (!zone) return null;
+    for (const { key, def } of this.world.entities()) {
+      if (def.type !== 'checkpoint' || !def.story) continue;
+      if (!key.startsWith(`${zone}/`)) continue;
+      if (!def.story.split(/\s+/).includes(event)) continue;
+      if (!this.spawnOf(key, def)) continue;
+      this.active = { key, zoneCheckpoint: this.zoneCheckpoint() };
+      return key;
+    }
+    return null;
   }
 
   state() {
