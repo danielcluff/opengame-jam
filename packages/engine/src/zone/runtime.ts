@@ -19,6 +19,7 @@ import { facadeMesh } from '../render/facade';
 import { RAIL_GLOW, sharedGlassSurface } from '../render/glass';
 import { setFogVolume, sharedFogVolumeMaterial } from '../render/fogVolume';
 import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, hologramDepthCopy, sharedNeonSurface, toonMaterial } from '../render/materials';
+import { buildJumpPadVisual } from '../render/jumpPad';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
 import { colorNumber, parseEntity, parseZone, parseZoneBackdrop, parseZoneSky, type Entity, type Zone, type ZoneSky } from './schema';
 import { hollowGeometry, hollowInner, hollowSlabs } from './hollow';
@@ -572,7 +573,12 @@ export class ZoneRuntime {
   }
   set editorView(on: boolean) {
     this._editorView = on;
-    for (const { object, hidden } of this.entities.values()) if (!hidden) object.traverse((o) => o.userData.editorOnly && (o.visible = on));
+    for (const { object, hidden } of this.entities.values())
+      if (!hidden)
+        object.traverse((o) => {
+          if (o.userData.editorOnly) o.visible = on;
+          else if (o.userData.gameOnly) o.visible = !on;
+        });
     this.showRails();
     if (this.patrolLinks) this.patrolLinks.visible = on;
   }
@@ -1280,10 +1286,10 @@ export class ZoneRuntime {
       }
       case 'jumpPad': {
         const color = colorNumber(def.color);
-        const group = new THREE.Group();
-        group.add(new THREE.Mesh(new THREE.CylinderGeometry(def.radius, def.radius, 0.2, 32), cachedMat(`pad:${color}`, () => new THREE.MeshBasicMaterial({ color }))));
-        // Trajectory preview (world space → local, since the group is placed at the pad)
+        // Launch velocity drives the pad's arrow direction and count; the same arc gives the editor's dotted line.
         const v = jumpPadLaunch(def, p, this.gravity);
+        const group = buildJumpPadVisual({ mode: def.mode, radius: def.radius, color, launch: v, rotation: q, editorView: this._editorView });
+        // Trajectory preview (editor only; world space → local, since the group is placed at the pad)
         const pts: THREE.Vector3[] = [];
         const tEnd = (2 * v.y) / this.gravity + 2;
         // Target mode ends at the target's height; the others a little below the pad
@@ -1294,8 +1300,11 @@ export class ZoneRuntime {
           if (falling && w.y < endY) break;
           pts.push(w.sub(p).applyQuaternion(q.clone().invert()));
         }
-        group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), cachedMat(`padArc:${color}`, () => new THREE.LineDashedMaterial({ color, dashSize: 0.5, gapSize: 0.4 }))));
-        (group.children[1] as THREE.Line).computeLineDistances();
+        const arc = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), cachedMat(`padArc:${color}`, () => new THREE.LineDashedMaterial({ color, dashSize: 0.5, gapSize: 0.4 })));
+        arc.computeLineDistances();
+        arc.userData.editorOnly = true;
+        arc.visible = this._editorView;
+        group.add(arc);
         return { def, object: place(group), shapes: [] };
       }
       case 'accelZone': {

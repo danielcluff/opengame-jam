@@ -9,6 +9,7 @@ export * from './world';
 export * from './render/post';
 export * from './render/speedFx';
 export * from './render/materials';
+export * from './render/jumpPad';
 export * from './render/glass';
 export * from './render/fogVolume';
 export * from './zone/water';

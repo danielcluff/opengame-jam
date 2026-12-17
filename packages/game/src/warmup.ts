@@ -30,6 +30,7 @@ import {
   sunMaterial,
   sharedHologramSurface,
   hologramDepthCopy,
+  buildJumpPadVisual,
   sharedNeonSurface,
   sharedWaterMaterial,
   sharedFogVolumeMaterial,
@@ -159,6 +160,11 @@ export function buildWarmup(s: WarmupSystems): () => void {
   add(setGlow(new THREE.Mesh(box, sharedHologramSurface()), 0xffffff, 1)).add(hologramDepthCopy());
   add(new THREE.Mesh(triGeo, sharedWaterMaterial()));
   add(setFogVolume(new THREE.Mesh(box, sharedFogVolumeMaterial()), fogDef)); // fog volumes
+  // Jump pads: vertical and ramp bodies, plus the holographic arrow stack (shared arrow material)
+  const padVertical = add(buildJumpPadVisual({ mode: 'vertical', radius: 1.5, color: 0xffffff, launch: new THREE.Vector3(0, 25, 0), rotation: new THREE.Quaternion(), editorView: false }));
+  padVertical.position.x -= 2;
+  const padRamp = add(buildJumpPadVisual({ mode: 'angled', radius: 1.5, color: 0xffffff, launch: new THREE.Vector3(0, 20, -20), rotation: new THREE.Quaternion(), editorView: false }));
+  padRamp.position.x += 2;
 
   // Translucent double-sided volumes (accel zones) with plain edge lines
   const vol = add(new THREE.Mesh(box, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));
