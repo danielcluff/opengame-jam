@@ -1,13 +1,11 @@
 // The real-world clinic is deliberately separate from the playable digital world.
 // All positions are in metres. +Y is up from the bed, -Z is towards the head.
 import * as THREE from 'three/webgpu';
+import { addCharacterOutlines } from '@game/engine';
 import {
   dot,
   fract,
   mix,
-  normalViewGeometry,
-  normalWorldGeometry,
-  positionViewDirection,
   pass,
   rtt,
   screenCoordinate,
@@ -27,8 +25,20 @@ import lilyUrl from '../../../../art/characters/clinic-lily.glb?url';
 import { assets } from '../assets';
 import { CUFF_MM, makeClinic } from './clinic';
 import { clinicProbe } from './finishes';
+import { disposeLilyTextures, lilyMaterial } from './lily';
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+// Move the locks resting on the shoulders with the shirt at their shared seam.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const shoulderLift = (p: any): any =>
+  smoothstep(0.08, 0.23, p.y)
+    .mul(smoothstep(0, 0.2, p.x.abs()).oneMinus())
+    .mul(smoothstep(-0.59, -0.46, p.z))
+    .mul(smoothstep(-0.4, -0.11, p.z).oneMinus());
+// Ink lines for the menu scene (engine character outlines): near-black, thin.
+const OUTLINE_COLOR = 0x030305;
+const CHARACTER_OUTLINE_WIDTH = 0.85;
+const HARDWARE_OUTLINE_WIDTH = 0.65;
 // Each pair of positions is one slow dolly. Cut between shots, never fly
 // across the bed. A separate focus mark lets the lens favour a small detail.
 const shots = [
@@ -103,7 +113,7 @@ export class MenuScene {
   private edge = new THREE.SpotLight(0xbad9ff, 1.04, 2.8, 0.62, 0.9);
   private fill = new THREE.PointLight(0xc7dafa, 0.147, 2.45);
   private rim = new THREE.SpotLight(0xe6f2ff, 1.25, 2.6, 0.67, 0.88);
-  private characterMaterials: THREE.MeshStandardNodeMaterial[] = [];
+  private characterMaterials: THREE.MeshPhysicalNodeMaterial[] = [];
   private post?: ReturnType<MenuScene['makePost']>;
 
   constructor() {
@@ -113,6 +123,8 @@ export class MenuScene {
     this.scene.environment = clinicProbe();
     this.scene.environmentIntensity = 0.35;
     this.scene.add(this.clinic.hardware);
+    // Ink-line outline on the clinic hardware too (cables, table, frame and walls).
+    addCharacterOutlines(this.clinic.hardware, { color: OUTLINE_COLOR, widthScale: HARDWARE_OUTLINE_WIDTH });
     this.key.position.set(1.03, 0.71, -0.912);
     this.key.target.position.set(0, 0.11, -0.475);
     this.key.castShadow = true;
@@ -146,33 +158,22 @@ export class MenuScene {
     character.traverse((part) => {
       if (!(part instanceof THREE.Mesh)) return;
       const source = part.material as THREE.MeshStandardMaterial;
-      const material = new THREE.MeshStandardNodeMaterial({
-        name: source.name,
-        map: source.map,
-        color: source.color.clone().multiplyScalar(0.72),
-        vertexColors: true,
-        roughness: source.roughness,
-      });
-      if (source.name === 'Hair') {
-        const grazing = dot(normalViewGeometry, positionViewDirection).saturate().oneMinus().pow(4);
-        const backlit = smoothstep(0.05, 0.85, normalWorldGeometry.z.negate());
-        material.emissiveNode = vec3(0.32, 0.5, 0.78).mul(grazing).mul(backlit);
-      }
-      // Move the locks resting on the shoulders with the shirt at their shared seam.
+      const material = lilyMaterial(source.name);
       if (source.name === 'Cotton' || source.name === 'Hair') {
-        const p = positionLocal;
-        const lift = smoothstep(0.08, 0.23, p.y)
-          .mul(smoothstep(0, 0.2, p.x.abs()).oneMinus())
-          .mul(smoothstep(-0.59, -0.46, p.z))
-          .mul(smoothstep(-0.4, -0.11, p.z).oneMinus());
-        material.positionNode = p.add(vec3(0, lift.mul(this.breath), 0));
+        material.positionNode = positionLocal.add(vec3(0, shoulderLift(positionLocal).mul(this.breath), 0));
       }
       this.characterMaterials.push(material);
       part.material = material;
     });
+    // Ink line on the whole character (skin, face, hair and shirt), following the breath shift.
+    addCharacterOutlines(character, {
+      color: OUTLINE_COLOR,
+      widthScale: CHARACTER_OUTLINE_WIDTH,
+      displace: () => (p) => p.add(vec3(0, shoulderLift(p).mul(this.breath), 0)),
+    });
     this.scene.add(character);
     this.scene.traverse((o) => {
-      if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
+      if (o instanceof THREE.Mesh && !o.userData.characterOutline) o.castShadow = o.receiveShadow = true;
     });
   }
 
@@ -214,6 +215,11 @@ export class MenuScene {
     const film = rtt(vec4(display.rgb.add(grain.mul(0.015)), 1));
     pipeline.outputNode = fxaa(film);
     return { view, glow, pipeline, aspect, film, soft, spread, light };
+  }
+
+  /** Jump the looping shot list to a given time (QA; the clock keeps running from there). */
+  seek(seconds: number) {
+    this.time = ((seconds % duration) + duration) % duration;
   }
 
   update(dt: number, aspect: number) {
@@ -268,6 +274,7 @@ export class MenuScene {
   dispose() {
     this.model.release();
     this.characterMaterials.forEach((material) => material.dispose());
+    disposeLilyTextures();
     this.key.shadow.dispose();
     this.scene.environment?.dispose();
     const textures = new Set<THREE.Texture>();
