@@ -1581,17 +1581,13 @@ export class ZoneRuntime {
         return { def, object: place(group), shapes: [] };
       }
       case 'door': {
-        // Two panels (neon, lit meeting edges) on one static body; setDoor() slides them and their colliders
+        // Two panels (neon) on one static body; setDoor() slides them and their colliders
         const color = colorNumber(def.color);
-        const light = colorNumber(def.lightColor);
         const [w, h, th] = def.size;
         const group = new THREE.Group();
         for (const side of [-1, 1]) {
           const panel = this.withEdges(new THREE.Mesh(new THREE.BoxGeometry(w / 2 + DOOR_OVERLAP, h, th), this.material(color)), color);
           panel.name = side < 0 ? 'panel-l' : 'panel-r';
-          const seam = setGlow(new THREE.Mesh(new THREE.BoxGeometry(0.05, h * 0.92, th + 0.02), sharedGlowSurface()), light, 3) as THREE.Mesh;
-          seam.position.x = -side * (w / 4 + DOOR_OVERLAP / 2 - 0.12); // near the meeting edge
-          panel.add(seam);
           group.add(panel);
         }
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
