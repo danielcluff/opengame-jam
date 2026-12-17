@@ -348,21 +348,17 @@ export const CurvePoint = v.object({
  * profile "oneSided": a single sloped slab (only one surfable face), `side` says which side of the
  *   curve direction it faces; the high edge runs along the curve, `thickness` is the slab depth.
  * profile "flat": strip with its top surface on the curve, `thickness` deep.
- * profile "halfpipe": U channel with its floor on the curve: `halfWidth` to each lip, curved
- *   transitions of radius `depth` (walls are as tall as `depth`), `thickness` shell.
  */
 export const SurfRampEntity = v.object({
   ...base,
   type: v.literal('surfRamp'),
   points: v.pipe(v.array(CurvePoint), v.minLength(2)),
-  profile: v.optional(v.picklist(['surf', 'oneSided', 'flat', 'halfpipe']), 'surf'),
+  profile: v.optional(v.picklist(['surf', 'oneSided', 'flat']), 'surf'),
   /** oneSided only: which side (relative to the curve direction) the surfable face is on. */
   side: v.optional(v.picklist(['left', 'right']), 'left'),
   halfWidth: v.optional(v.pipe(v.number(), v.gtValue(0)), 5),
   angle: v.optional(v.pipe(v.number(), v.gtValue(0), v.ltValue(90)), 60),
   thickness: v.optional(v.pipe(v.number(), v.gtValue(0)), 1),
-  /** halfpipe only: wall height and transition radius. */
-  depth: v.optional(v.pipe(v.number(), v.gtValue(0)), 4),
   /** skate = frictionless (slides keep speed, like skate floors). */
   surface: v.optional(v.picklist(['default', 'skate']), 'default'),
   /** Skate surfaces: light pulses travel from the first point to the last (forward) or back (reverse). */

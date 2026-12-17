@@ -6,7 +6,6 @@
 //   surf: base on the curve, wedge rising to a ridge (both sides surfable at `angle`)
 //   oneSided: one sloped slab; its high edge runs along the curve and it slopes down to `side`
 //   flat: top surface on the curve, `thickness` below (paths, skate lanes)
-//   halfpipe: U channel (flat floor on the curve, quarter-circle walls of radius `depth`)
 //
 // Closed loops: one more segment runs from the last anchor back to the first, the swept rings join
 // around the seam (shared vertices, so normals are smooth there) and there are no end caps.
@@ -23,9 +22,8 @@ export interface CurvePointDef {
 
 export interface SurfRampParams {
   points: CurvePointDef[];
-  profile: 'surf' | 'oneSided' | 'flat' | 'halfpipe';
+  profile: 'surf' | 'oneSided' | 'flat';
   side: 'left' | 'right';
-  depth: number;
   halfWidth: number;
   angle: number;
   thickness: number;
@@ -170,40 +168,17 @@ export function sampleCurve(points: CurvePointDef[], resolution: number, closed 
   return samples;
 }
 
-/** Halfpipe inner surface, left lip down the wall, across the floor and up to the right lip. Walls are quarter circles. */
-function halfpipeInner(p: Pick<SurfRampParams, 'halfWidth' | 'depth'>): [number, number][] {
-  const hw = p.halfWidth;
-  const r = Math.min(p.depth, hw);
-  const d = p.depth;
-  const arc = (cx: number, from: number, to: number) => {
-    const pts: [number, number][] = [];
-    const n = Math.max(6, Math.round(r * 2));
-    for (let i = 0; i <= n; i++) {
-      const a = THREE.MathUtils.degToRad(from + ((to - from) * i) / n);
-      pts.push([cx + Math.cos(a) * r, r + Math.sin(a) * r]);
-    }
-    return pts;
-  };
-  const pts: [number, number][] = [];
-  if (d > r) pts.push([-hw, d]); // straight wall above the transition
-  pts.push(...arc(-hw + r, 180, 270));
-  pts.push(...arc(hw - r, 270, 360));
-  if (d > r) pts.push([hw, d]);
-  return pts.filter((q, i) => i === 0 || Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) > 1e-4);
-}
-
 /**
  * The surface you ride on, in (right, up) cross-section coordinates: one polyline, ordered so each edge's outward
  * normal is (-dy, dx) (pointing off the surface into the air). surf: both slopes over the ridge (`faces` picks one
- * side); oneSided: its slope; flat: the top; halfpipe: the inside of the U.
+ * side); oneSided: its slope; flat: the top.
  */
 export function rideSurface(
-  p: Pick<SurfRampParams, 'profile' | 'side' | 'halfWidth' | 'angle' | 'depth'>,
+  p: Pick<SurfRampParams, 'profile' | 'side' | 'halfWidth' | 'angle'>,
   faces: 'both' | 'left' | 'right' = 'both',
 ): [number, number][] {
   const hw = p.halfWidth;
   if (p.profile === 'flat') return [[-hw, 0], [hw, 0]];
-  if (p.profile === 'halfpipe') return halfpipeInner(p);
   const h = hw * Math.tan(THREE.MathUtils.degToRad(p.angle));
   if (p.profile === 'oneSided') return p.side === 'left' ? [[-hw, 0], [0, h]] : [[0, h], [hw, 0]];
   if (faces === 'left') return [[-hw, 0], [0, h]];
@@ -221,15 +196,6 @@ function profilePoints(p: SurfRampParams): [number, number][] {
       [hw, -p.thickness],
       [-hw, -p.thickness],
     ];
-  }
-  if (p.profile === 'halfpipe') {
-    // Clockwise loop: outer-left lip -> inner wall down -> floor -> inner wall up -> outer-right
-    // lip -> down the outside -> along the bottom -> back up. Walls are quarter circles.
-    const t = p.thickness;
-    const d = p.depth;
-    const pts: [number, number][] = [[-hw - t, d], ...halfpipeInner(p), [hw + t, d], [hw + t, -t], [-hw - t, -t]];
-    // drop duplicates (zero-length edges where the arcs meet a flat floor of width 0)
-    return pts.filter((q, i) => i === 0 || Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) > 1e-4);
   }
   const h = hw * Math.tan(THREE.MathUtils.degToRad(p.angle));
   if (p.profile === 'oneSided') {
@@ -281,7 +247,7 @@ export function buildSurfRamp(p: SurfRampParams) {
       ci.push(a, b, b2, a, b2, a2);
     }
   }
-  // Caps: triangulate the profile (it can be concave, e.g. a halfpipe U) and wind each cap outward.
+  // Caps: triangulate the profile and wind each cap outward.
   // For our clockwise profiles a triangle with negative 2D cross product faces +T (forward).
   const capTris = THREE.ShapeUtils.triangulateShape(prof.map(([x, y]) => new THREE.Vector2(x, y)), []);
   const cross2 = (a: number, b: number, c: number) =>
@@ -295,7 +261,7 @@ export function buildSurfRamp(p: SurfRampParams) {
     }
   }
 
-  // --- render: smooth across gentle bends of the profile (halfpipe arcs), sharp at corners ---
+  // --- render: smooth across gentle bends of the profile, sharp at corners ---
   const sharp = prof.map((_, k) => {
     const prev = prof[(k - 1 + K) % K],
       cur = prof[k],

@@ -130,7 +130,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
   // (position, normal, flow, uv), terrain and water (non-indexed position, normal)
   const curve = buildSurfRamp({
     points: [{ p: [0, 0, 0], in: [0, 0, 0], out: [0, 0, 0], roll: 0 }, { p: [0, 0, -2], in: [0, 0, 0], out: [0, 0, 0], roll: 0 }],
-    profile: 'flat', side: 'left', depth: 1, halfWidth: 1, angle: 45, thickness: 0.2, resolution: 1,
+    profile: 'flat', side: 'left', halfWidth: 1, angle: 45, thickness: 0.2, resolution: 1,
   });
   geo(curve.render);
   add(new THREE.Mesh(curve.render, sharedNeonSurface()));

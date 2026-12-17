@@ -495,10 +495,8 @@
         { "p": [-4471, 16.6, 13], "in": [11.667, 1.333, 0], "out": [-11.667, -1.333, 0] },
         { "p": [-4506, 12.2, 13], "in": [11.667, 1.467, 0] }
       ],
-      "profile": "halfpipe",
       "halfWidth": 4.2,
       "thickness": 0.4,
-      "depth": 1.4,
       "surface": "skate",
       "texture": "waves",
       "drift": 1.4,
