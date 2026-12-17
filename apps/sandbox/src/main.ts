@@ -359,7 +359,7 @@ async function main() {
   // Teleporter arrival: selectable player shell style + a swirl of pixel cubes around the exit pad.
   const savedTpStyle = (() => {
     try {
-      return localStorage.getItem('ogj-teleport-style-v1');
+      return localStorage.getItem('ogj-teleport-style-v2');
     } catch {
       return null;
     }
@@ -371,7 +371,7 @@ async function main() {
   const playTeleportPreview = (id: TeleportStyleId) => {
     teleportStyle = id;
     try {
-      localStorage.setItem('ogj-teleport-style-v1', id);
+      localStorage.setItem('ogj-teleport-style-v2', id);
     } catch {
       /* storage blocked: session-only choice */
     }

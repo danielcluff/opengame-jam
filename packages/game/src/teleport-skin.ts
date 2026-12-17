@@ -76,7 +76,7 @@ export type TeleportStyleId = (typeof TELEPORT_STYLES)[number]['id'];
 export const TELEPORT_STYLE_IDS: readonly TeleportStyleId[] = TELEPORT_STYLES.map((s) => s.id);
 
 /** Default style until changed in the preview panel (saved in localStorage). */
-export const DEFAULT_TELEPORT_STYLE: TeleportStyleId = 'phase-ripple';
+export const DEFAULT_TELEPORT_STYLE: TeleportStyleId = 'ember-burn';
 
 export function getTeleportStyle(id: string | null | undefined): (typeof TELEPORT_STYLES)[number] | undefined {
   return TELEPORT_STYLES.find((s) => s.id === id);
