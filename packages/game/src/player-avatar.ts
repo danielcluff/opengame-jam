@@ -9,7 +9,7 @@ import { TwoBoneIK } from './two-bone-ik';
 import { SkirtSim } from './skirt';
 import { createHairMaterial, hairLook } from './hair';
 import { deathSample, type DeathUniforms } from './death/dissolve';
-import { teleportSkinSample, TELEPORT_SKIN_DURATION, type TeleportSkinUniforms } from './teleport-skin';
+import { DEFAULT_TELEPORT_STYLE, getTeleportStyle, TELEPORT_STYLES, teleportSkinSample, type TeleportSkinUniforms, type TeleportStyleId } from './teleport-skin';
 import { applyDeathPose, deathSnap, getDeathPose, type DeathPoseId, type DeathRig } from './death/poses';
 import { getDeathStyle, type DeathStyle } from './death/styles';
 import type { DeathFrame, DeathSample } from './death/death-fx';
@@ -414,12 +414,14 @@ export class PlayerAvatar {
     edge: uniform(0.06),
     bias: uniform(0.14),
   };
-  // Teleport shell (see teleport-skin.ts): uniform shared by every player material, driven per frame in update().
+  // Teleport shell (see teleport-skin.ts): uniforms shared by every player material, driven per frame in update().
   private readonly teleportU: TeleportSkinUniforms = {
-    t: uniform(TELEPORT_SKIN_DURATION),
+    t: uniform(1),
+    mode: uniform(0),
     color: uniform(new THREE.Color(0xff6e12)),
   };
-  private teleportAge = TELEPORT_SKIN_DURATION;
+  private teleportAge = 0;
+  private teleportDuration = 0;
   private deathRig!: DeathRig;
   private deathSampleDefs: DeathSampleDef[] = [];
   private deathMeshes: THREE.Mesh[] = [];
@@ -955,19 +957,30 @@ export class PlayerAvatar {
     for (const h of this.hairSwap) h.mesh.material = this.hairOn ? h.holo : h.base;
   }
 
-  /** Start the orange voxel-shell teleport effect on the player's materials. */
-  teleportEffect(color = 0xff6e12) {
+  /** True while a teleport arrival shell is playing. */
+  get teleporting() {
+    return this.teleportAge < this.teleportDuration;
+  }
+
+  /** Start the teleport arrival shell on the player's materials (style id from TELEPORT_STYLES). */
+  teleportEffect(color = 0xff6e12, style: TeleportStyleId = DEFAULT_TELEPORT_STYLE) {
+    const def = getTeleportStyle(style) ?? TELEPORT_STYLES[0];
     this.teleportAge = 0;
+    this.teleportDuration = def.duration;
     this.teleportU.t.value = 0;
+    this.teleportU.mode.value = Math.max(0, TELEPORT_STYLES.findIndex((s) => s.id === def.id));
     this.teleportU.color.value.setHex(color);
   }
 
   update(dt: number, player: Player, yaw: number, pitch: number, supportLift: number | null, stopped: boolean) {
     this.syncHair();
-    if (this.teleportAge < TELEPORT_SKIN_DURATION) {
-      this.teleportAge = Math.min(TELEPORT_SKIN_DURATION, this.teleportAge + (stopped ? 0 : dt));
-      this.teleportU.t.value = this.teleportAge;
+    if (this.teleportAge < this.teleportDuration) {
+      this.teleportAge = Math.min(this.teleportDuration, this.teleportAge + (stopped ? 0 : dt));
+      this.teleportU.t.value = Math.min(1, this.teleportAge / this.teleportDuration);
     }
+    // The ink outlines would hang around the partially materialized body; hide them during the shell.
+    const teleporting = this.teleporting;
+    for (const outline of this.outlineMeshes) outline.visible = !teleporting;
     const half = (player.capsule.c2.y + player.capsule.radius) / 2;
     this.figure.position.y = -half;
     const speed = stopped ? 0 : player.horizontalSpeed;

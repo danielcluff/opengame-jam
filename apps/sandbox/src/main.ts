@@ -6,11 +6,12 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, HUB_CLEAR_FLAG, HUB_PREWAVE_FLAG, TeleportFx, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
+import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, HUB_CLEAR_FLAG, HUB_PREWAVE_FLAG, TeleportFx, TELEPORT_STYLES, DEFAULT_TELEPORT_STYLE, getTeleportStyle, type TeleportStyleId, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
 import { hair, loadHair, setHairHealth } from '@game/game';
 import type { Editor } from '@game/editor';
 import { og } from '@opengamehq/sdk';
+import { createTeleportStylePanel, type TeleportStylePanel } from './teleport-panel';
 
 const TICK = 1 / 120;
 const hud = document.getElementById('hud')!;
@@ -355,13 +356,48 @@ async function main() {
   // Enemy death bursts (same styles, lighter pooled FX): EnemySystem picks the style from the killing weapon.
   const enemyDeathFx = new EnemyDeathFx(scene);
   enemies.deathFx = enemyDeathFx;
-  // Teleporter arrival: orange voxel shell on the player + a swirl of pixel cubes around the exit pad.
+  // Teleporter arrival: selectable player shell style + a swirl of pixel cubes around the exit pad.
+  const savedTpStyle = (() => {
+    try {
+      return localStorage.getItem('ogj-teleport-style-v1');
+    } catch {
+      return null;
+    }
+  })();
+  let teleportStyle: TeleportStyleId = getTeleportStyle(params.get('tpStyle'))?.id ?? getTeleportStyle(savedTpStyle)?.id ?? DEFAULT_TELEPORT_STYLE;
+  let tpPreviewLoop = false;
+  let tpPreviewCooldown = 0;
+  let tpPanel: TeleportStylePanel | null = null;
+  const playTeleportPreview = (id: TeleportStyleId) => {
+    teleportStyle = id;
+    try {
+      localStorage.setItem('ogj-teleport-style-v1', id);
+    } catch {
+      /* storage blocked: session-only choice */
+    }
+    tpPanel?.setSelected(id);
+    const def = getTeleportStyle(id) ?? TELEPORT_STYLES[0];
+    tpPreviewCooldown = def.duration + 0.45;
+    avatar.teleportEffect(0xff6e12, id);
+  };
   const teleporterArrived = (exit: { position: [number, number, number]; rotation: [number, number, number]; size: number; color?: number | string }) => {
     const color = colorNumber(exit.color ?? 0xff6e12);
     teleportFx.burst({ position: exit.position, rotation: exit.rotation, size: exit.size * TELEPORT_VISUAL_SCALE, color });
-    avatar.teleportEffect(color);
+    avatar.teleportEffect(color, teleportStyle);
+    tpPreviewCooldown = Math.max(tpPreviewCooldown, 0.9);
   };
   pads.onTeleporter = (_exitKey, exitDef) => teleporterArrived(exitDef);
+  if (import.meta.env.DEV) {
+    tpPanel = createTeleportStylePanel(teleportStyle, tpPreviewLoop, {
+      onSelect: playTeleportPreview,
+      onLoop: (on) => {
+        tpPreviewLoop = on;
+        if (on) tpPreviewCooldown = 0.05;
+      },
+    });
+    document.body.append(tpPanel.root);
+    tpPanel.root.hidden = true; // shown by the render loop once the game is playing and not in a menu/editor
+  }
   // Sense-of-speed overlays (speedfx.ts): saved choices (can be changed via __sandbox.speedFx / MCP tuning_set)
   const speedFx = new SpeedFx(avatar.trail);
   scene.add(speedFx.group);
@@ -1209,6 +1245,13 @@ async function main() {
     if (editor?.active) {
       acc = 0; // simulation paused while editing
       editor.update(frameDt);
+    }
+    // Dev teleport-style preview panel: visible while playing (not in menus/editor/conversation); Loop replays it.
+    const tpPanelVisible = !!tpPanel && !frozen && !editor?.active && !dialogue.active && !traveling && !dying;
+    if (tpPanel) tpPanel.root.hidden = !tpPanelVisible;
+    if (tpPreviewLoop && tpPanelVisible) {
+      tpPreviewCooldown -= frameDt;
+      if (tpPreviewCooldown <= 0 && !avatar.teleporting) playTeleportPreview(teleportStyle);
     }
     while (acc >= TICK) {
       tick(readInput(), true);

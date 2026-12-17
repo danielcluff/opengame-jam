@@ -32,8 +32,8 @@ type N = any;
 
 const MAX_BURSTS = 4;
 const CUBES_PER_BURST = 64;
-/** Longest possible burst (max delay + max life): 2.5 s. */
-export const TELEPORT_SWIRL_DURATION = 2.5;
+/** Longest possible burst (max delay + max life): 2 s. */
+export const TELEPORT_SWIRL_DURATION = 2.0;
 
 /** Shared effect clock (only advances with TeleportFx.update, so it freezes with the game). */
 const swirlTime = uniform(0);
@@ -75,7 +75,7 @@ export function sharedTeleportSwirlSurface() {
   const cz: N = sin(ang).mul(radius).add(cos(age.mul(8.0).add(b.w.mul(23.0))).mul(sway));
   const center: N = vec3(cx, cy, cz);
   const grow: N = smoothstep(0.0, 0.08, t).mul(0.6).add(0.4);
-  const shrink: N = float(1).sub(smoothstep(0.78, 1.0, t));
+  const shrink: N = float(1).sub(smoothstep(0.8, 1.0, t));
   const scale: N = live.mul(grow).mul(shrink);
   // Tumble around the cube's vertical axis (b.w picks the spin speed and sign per cube).
   const spin: N = b.w.mul(6.283).add(age.mul(b.w.sub(0.5).mul(5.0)));
@@ -97,7 +97,7 @@ export function sharedTeleportSwirlSurface() {
   m.colorNode = baseCol.mul(face).mul(level).add(hotCol.mul(rim.mul(0.9)).mul(level.add(0.18)));
 
   const fadeIn: N = smoothstep(0.0, 0.04, t);
-  const fadeOut: N = float(1).sub(smoothstep(0.72, 1.0, t));
+  const fadeOut: N = float(1).sub(smoothstep(0.76, 1.0, t));
   m.opacityNode = live.mul(fadeIn).mul(fadeOut).mul(mix(float(0.62), float(0.94), b.z)).clamp(0.0, 1.0);
 
   swirlSurface = m;
@@ -149,18 +149,19 @@ function fillSwirl(slot: SwirlSlot, size: number, start: number, color: number, 
   const offR = rnd();
   const offY = rnd();
   for (let i = 0; i < cubes; i++) {
-    const delay = rnd() * 0.32;
-    const dur = 1.48 + rnd() * 0.66; // max 0.32 + 2.14 = 2.46 s
+    const delay = rnd() * 0.25;
+    const dur = 1.45 + rnd() * 0.3; // max 0.25 + 1.75 = 2.0 s
     const cube = s * (0.03 + rnd() * 0.06);
     // Stratified wide orbit around the pad/tower: from outside the tower base out past the ring.
     const rf = (i / cubes + offR) % 1;
     const r0 = s * (0.46 + rf * 0.44);
     const r1 = Math.min(s * 1.25, r0 + s * (0.12 + rnd() * 0.24));
     const angle = offA + i * GOLDEN_ANGLE + rnd() * 0.1;
-    const speed = dir * (1.3 + rnd() * 1.7);
+    const speed = dir * (1.4 + rnd() * 1.8);
+    // Stratified by height too: a full column from near the floor to above the player's head.
     const yf = (i * 0.61803398875 + offY) % 1;
-    const y0 = s * (0.04 + yf * 0.72);
-    const rise = s * (0.08 + rnd() * 0.24);
+    const y0 = s * (0.02 + yf * 0.7);
+    const rise = s * (0.03 + rnd() * 0.12);
     const wobble = s * (0.012 + rnd() * 0.028);
     const bright = 0.4 + rnd() * 0.6;
     const seed = rnd();

@@ -3,6 +3,7 @@ export * from './player-avatar';
 export * from './skirt';
 export * from './pads';
 export * from './teleport-fx';
+export * from './teleport-skin';
 export * from './doors';
 export * from './stations';
 export * from './waves';
