@@ -4,7 +4,7 @@
 // The editor shows the whole world: every zone's boundary (geometry + 10 m gutter) is drawn, zones near
 // the editor camera stream in, and it edits one zone at a time (host.zone()). Clicking an entity in another
 // zone or picking one in the toolbar switches; selecting the zone itself (outliner top row) moves or
-// rotates all of it with the gizmo. Save writes every zone with unsaved edits.
+// rotates all of it with the gizmo. Save writes only the zone being edited.
 
 import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
@@ -1278,7 +1278,7 @@ export class Editor {
     if (this.history.redo()) this.toast('Redo');
   }
 
-  /** Save the edited zone, plus any other loaded zone with unsaved edits. */
+  /** Save only the zone being edited (other zones with unsaved edits stay dirty until you switch to them). */
   async save() {
     if (this.saving) return;
     this.saving = true;
@@ -1291,10 +1291,8 @@ export class Editor {
   }
 
   private async saveChanges() {
-    // The edited zone, plus every other zone with unsaved edits (loaded or streamed out)
-    const edit = this.host.zone();
-    const loaded = new Map(this.allZones().map((z) => [z.id, z]));
-    const ids = [edit.id, ...[...this.dirtyZones].filter((id) => id !== edit.id)];
+    // Only the edited zone: never write other zones (an external edit or another editor session may own them)
+    const zoneId = this.host.zone().id;
     const saved: string[] = [];
     const revision = this.enemyRevision;
     if (this.host.enemies && revision !== this.savedEnemyRevision) {
@@ -1310,25 +1308,24 @@ export class Editor {
         return;
       }
     }
-    for (const id of ids) {
-      const zone = loaded.get(id)?.toJSON() ?? this.host.world?.zoneData(id);
-      if (!zone) continue;
-      try {
-        const res = await fetch(`__editor/zone/${zone.id}`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(zone),
-        });
-        const body = await res.json();
-        if (!res.ok) throw new Error(body.error ?? res.statusText);
-        this.dirtyZones.delete(zone.id);
-        deleteDraft(zone.id);
-        this.fetchBase(zone.id, true); // the file just written is the base of further edits
-        saved.push(body.path);
-      } catch (e) {
-        this.toast(`Save of ${zone.id} failed: ${e instanceof Error ? e.message : e}`, true);
-        return;
-      }
+    const runtime = this.allZones().find((z) => z.id === zoneId) ?? this.host.zone();
+    const zone = runtime.id === zoneId ? runtime.toJSON() : this.host.world?.zoneData(zoneId);
+    if (!zone) return;
+    try {
+      const res = await fetch(`__editor/zone/${zone.id}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(zone),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error ?? res.statusText);
+      this.dirtyZones.delete(zone.id);
+      deleteDraft(zone.id);
+      this.fetchBase(zone.id, true); // the file just written is the base of further edits
+      saved.push(body.path);
+    } catch (e) {
+      this.toast(`Save of ${zone.id} failed: ${e instanceof Error ? e.message : e}`, true);
+      return;
     }
     this.updateToolbar();
     if (saved.length) this.toast(`Saved ${saved.join(', ')}`);
@@ -1950,7 +1947,7 @@ export class Editor {
       this.persist();
     };
     bar.append(previewSelect);
-    const save = add('save', 'Save', 'Save zone edits and enemy defaults (⌘S). Unsaved zone edits are also kept in localStorage until saved', () => void this.save());
+    const save = add('save', 'Save', 'Save the zone being edited (and enemy defaults) (⌘S). Unsaved zone edits are also kept in localStorage until saved', () => void this.save());
     add('revert', 'Revert', 'Discard unsaved zone edits: reload them from their files', () => void this.revert());
     add('duplicate', 'Duplicate', 'Copy the selection next to it and select the copy (⌘D). Alt/Option-drag the gizmo to drop a copy where you let go', () => this.duplicate());
     add('ground', 'Snap ↓', 'Snap to ground: drop the selection onto the surface below (End)', () => this.snapToGround());
@@ -2543,7 +2540,7 @@ export class Editor {
     b.slopes.classList.toggle('on', this.slopes.enabled);
     b.undo.disabled = !this.history.canUndo;
     b.redo.disabled = !this.history.canRedo;
-    const unsaved = this.dirtyZones.size > 0 || this.savedEnemyRevision !== this.enemyRevision;
+    const unsaved = this.dirty || this.savedEnemyRevision !== this.enemyRevision;
     this.ui.save.textContent = unsaved ? 'Save •' : 'Save';
     this.ui.save.classList.toggle('ed-dirty', unsaved);
     b.revert.disabled = this.dirtyZones.size === 0;
