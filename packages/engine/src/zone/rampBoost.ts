@@ -8,7 +8,7 @@
 import * as THREE from 'three/webgpu';
 import { abs, attribute, fract, min, smoothstep, time } from 'three/tsl';
 import { objectTint } from '../render/materials';
-import { rideSurface, sampleCurve, type CurveSample } from './curve';
+import { rideSurface, sampleCurve, type CurveSample, type CurveTwist } from './curve';
 import type { Entity } from './schema';
 
 type N = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -29,9 +29,9 @@ export class RampPath {
   readonly arc: number[];
   readonly length: number;
 
-  constructor(ramp: Pick<SurfRampDef, 'points' | 'resolution' | 'closed'>) {
+  constructor(ramp: Pick<SurfRampDef, 'points' | 'resolution' | 'closed'> & CurveTwist) {
     // At least 2 samples a meter: boosts start and end between samples, and the trigger follows the curve
-    this.samples = sampleCurve(ramp.points, Math.max(ramp.resolution, 2), ramp.closed);
+    this.samples = sampleCurve(ramp.points, Math.max(ramp.resolution, 2), ramp.closed, ramp);
     this.arc = [0];
     for (let i = 1; i < this.samples.length; i++) this.arc.push(this.arc[i - 1] + this.samples[i].pos.distanceTo(this.samples[i - 1].pos));
     this.length = this.arc[this.arc.length - 1];

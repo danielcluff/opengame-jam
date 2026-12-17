@@ -199,7 +199,7 @@ server.registerTool(
   {
     description:
       'Add an entity to the live zone. Types: box {size, color?, surface?: default|skate}, ' +
-      'surfRamp {points: [{p, in?, out?, roll?}] (Bézier anchors, handles relative to p, local to position), closed? (loop back to the first point), profile?: surf|oneSided|flat, halfWidth?, angle?, thickness?, resolution?, shader?: glass|neon, neonTexture?: grid|edge (neon only), texture?: hex|hexLens|lines|crisscross|waves|triangles|dots|clear, drift? (distortion drift speed, 0 = still) (glass only)}, ' +
+      'surfRamp {points: [{p, in?, out?, roll?}] (Bézier anchors, handles relative to p, local to position), closed? (loop back to the first point), profile?: surf|oneSided|flat|ribbon (thin strip, both faces surfable), halfWidth?, angle?, thickness?, resolution?, twist? (frozen twist, deg per m along the curve), twistOffset? (deg at the first point; braids), orbit? (m off the curve along the twisted up axis: spirals around it), shader?: glass|neon, neonTexture?: grid|edge (neon only), texture?: hex|hexLens|lines|crisscross|waves|triangles|dots|clear, drift? (distortion drift speed, 0 = still) (glass only)}, ' +
       'portal {size?: [w, h], target: id or "zone/id" (link both ways; see-through, crossable, invisible frame)}, ' +
       'crusher {width?, phase?} (skybox press, position at the anvil face, phase in cycles from 0 to 1), ' +
       'terrain {width?, length?, cell?, seed?, valleyWidth?, mountainHeight?, chasmWidth?, chasmWander?, jag?, cross?, crossAt?, crossWidth?, chasmDepth?, terrace?, … (synthwave valley + chasms; see TerrainEntity)}, ' +

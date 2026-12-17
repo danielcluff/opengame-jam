@@ -189,7 +189,7 @@ export const RampBoostEntity = v.object({
   to: v.optional(v.pipe(v.number(), v.minValue(0)), 10),
   /** How far above the surface it reaches (m). 2 = about the player's height. */
   height: v.optional(v.pipe(v.number(), v.gtValue(0)), 2),
-  /** Two-sided (surf profile) ramps: which faces it covers, relative to the curve direction. */
+  /** Two-sided (surf profile) ramps: which faces it covers, relative to the curve direction. Ribbons: left = top face, right = underside. */
   faces: v.optional(v.picklist(['both', 'left', 'right']), 'both'),
   /** Speed added along the ramp (m/s) per pass, on top of your speed. It never takes you past 2x this. */
   speed: v.optional(v.pipe(v.number(), v.gtValue(0)), 25),
@@ -348,12 +348,15 @@ export const CurvePoint = v.object({
  * profile "oneSided": a single sloped slab (only one surfable face), `side` says which side of the
  *   curve direction it faces; the high edge runs along the curve, `thickness` is the slab depth.
  * profile "flat": strip with its top surface on the curve, `thickness` deep.
+ * profile "ribbon": thin strip centered on the curve, `thickness` thick, both faces surfable (data streams).
+ * Frozen streams: `twist` rolls the cross-section along the curve (a corkscrew), `orbit` moves it off the curve
+ * so it spirals around it (braids = copies on the same points with `twistOffset` 180° apart).
  */
 export const SurfRampEntity = v.object({
   ...base,
   type: v.literal('surfRamp'),
   points: v.pipe(v.array(CurvePoint), v.minLength(2)),
-  profile: v.optional(v.picklist(['surf', 'oneSided', 'flat']), 'surf'),
+  profile: v.optional(v.picklist(['surf', 'oneSided', 'flat', 'ribbon']), 'surf'),
   /** oneSided only: which side (relative to the curve direction) the surfable face is on. */
   side: v.optional(v.picklist(['left', 'right']), 'left'),
   halfWidth: v.optional(v.pipe(v.number(), v.gtValue(0)), 5),
@@ -367,6 +370,16 @@ export const SurfRampEntity = v.object({
   resolution: v.optional(v.pipe(v.number(), v.gtValue(0), v.maxValue(8)), 1),
   /** Closed loop: the last point joins back to the first (no end caps). Needs 3+ points. */
   closed: v.optional(v.boolean(), false),
+  /**
+   * Frozen twist: degrees of roll per meter along the curve, on top of the points' roll (12 = a full turn every
+   * 30 m). The ride face rolls past vertical, so riders cross the edge onto the other face. Closed loops round it
+   * to whole turns.
+   */
+  twist: v.optional(v.number(), 0),
+  /** Twist at the first point (degrees): offsets copies of one stream (braids). */
+  twistOffset: v.optional(v.number(), 0),
+  /** Meters the cross-section sits off the curve along its twisted up axis: with twist, it spirals around the curve. */
+  orbit: v.optional(v.number(), 0),
   /** glass: see-through, refracts the world behind it, glowing edge rails. neon: opaque dark surface with a grid. */
   shader: v.optional(v.picklist(['glass', 'neon']), 'glass'),
   /** Neon only: grid = glowing grid lines. edge = no grid, a glow fading in from the ramp's edges. */

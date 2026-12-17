@@ -1050,7 +1050,7 @@ export class Editor {
     const def = zone.entities.get(id)?.def;
     if (def?.type !== 'accelZone') throw new Error('Not an accel zone');
     const center = new THREE.Vector3(...def.position);
-    let best: { ramp: Extract<Entity, { type: 'surfRamp' }>; object: THREE.Object3D; path: RampPath; s: number; d: number; x: number } | null = null;
+    let best: { ramp: Extract<Entity, { type: 'surfRamp' }>; object: THREE.Object3D; path: RampPath; s: number; d: number; x: number; y: number } | null = null;
     for (const inst of zone.entities.values()) {
       if (inst.def.type !== 'surfRamp') continue;
       inst.object.updateMatrixWorld();
@@ -1059,12 +1059,15 @@ export class Editor {
       const s = path.nearest(local);
       const f = path.frameAt(s);
       const d = f.pos.distanceTo(local);
-      if (!best || d < best.d) best = { ramp: inst.def, object: inst.object, path, s, d, x: local.clone().sub(f.pos).dot(f.right) };
+      if (!best || d < best.d) best = { ramp: inst.def, object: inst.object, path, s, d, x: local.clone().sub(f.pos).dot(f.right), y: local.clone().sub(f.pos).dot(f.up) };
     }
     if (!best) throw new Error('No surf ramp in this zone');
-    const { ramp, object, path, s, x } = best;
+    const { ramp, object, path, s, x, y } = best;
     // Two-sided ramp with the zone over one face: just that face
-    const faces = ramp.profile !== 'surf' || Math.abs(x) < ramp.halfWidth * 0.25 ? 'both' : x < 0 ? 'left' : 'right';
+    const faces =
+      ramp.profile === 'ribbon'
+        ? y >= 0 ? 'left' : 'right' // top face or underside
+        : ramp.profile !== 'surf' || Math.abs(x) < ramp.halfWidth * 0.25 ? 'both' : x < 0 ? 'left' : 'right';
     const zoneDir = new THREE.Vector3(0, 0, -1).applyQuaternion(eulerQuat(def.rotation));
     const tangent = path.frameAt(s).tangent.applyQuaternion(object.getWorldQuaternion(new THREE.Quaternion()));
     const half = Math.min(def.size[2] / 2, path.length / 2);

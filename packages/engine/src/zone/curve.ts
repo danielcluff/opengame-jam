@@ -6,6 +6,11 @@
 //   surf: base on the curve, wedge rising to a ridge (both sides surfable at `angle`)
 //   oneSided: one sloped slab; its high edge runs along the curve and it slopes down to `side`
 //   flat: top surface on the curve, `thickness` below (paths, skate lanes)
+//   ribbon: a thin strip centered on the curve, `thickness` thick; both faces are surfaces (data streams)
+//
+// Frozen twist (data streams): `twist` deg/m of arc length rolls the cross-section on top of the anchors' roll,
+// starting at `twistOffset`, so a ribbon becomes a corkscrew; `orbit` moves the cross-section off the curve along
+// its (twisted) up axis, so a twisted strand spirals around the curve (braids: copies with offsets 180° apart).
 //
 // Closed loops: one more segment runs from the last anchor back to the first, the swept rings join
 // around the seam (shared vertices, so normals are smooth there) and there are no end caps.
@@ -22,7 +27,7 @@ export interface CurvePointDef {
 
 export interface SurfRampParams {
   points: CurvePointDef[];
-  profile: 'surf' | 'oneSided' | 'flat';
+  profile: 'surf' | 'oneSided' | 'flat' | 'ribbon';
   side: 'left' | 'right';
   halfWidth: number;
   angle: number;
@@ -32,6 +37,19 @@ export interface SurfRampParams {
   closed?: boolean;
   /** Skate pulses run from the last anchor to the first instead. */
   reverseFlow?: boolean;
+  twist?: number;
+  twistOffset?: number;
+  orbit?: number;
+}
+
+/** Frozen twist of a stream (see the header). */
+export interface CurveTwist {
+  /** Degrees of roll per meter along the curve. Closed loops round it to whole turns so the seam meets. */
+  twist?: number;
+  /** Roll at the first point (degrees). */
+  twistOffset?: number;
+  /** Meters off the curve along the twisted up axis. */
+  orbit?: number;
 }
 
 export interface CurveSample {
@@ -122,7 +140,7 @@ export function smoothHandles(points: CurvePointDef[], i: number, closed = false
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
 /** Sample the whole curve with frames. `resolution` = samples per meter (approx). */
-export function sampleCurve(points: CurvePointDef[], resolution: number, closed = false): CurveSample[] {
+export function sampleCurve(points: CurvePointDef[], resolution: number, closed = false, tw?: CurveTwist): CurveSample[] {
   const samples: CurveSample[] = [];
   const worldUp = new THREE.Vector3(0, 1, 0);
   let prevRight = new THREE.Vector3(1, 0, 0);
@@ -165,7 +183,33 @@ export function sampleCurve(points: CurvePointDef[], resolution: number, closed 
       samples.push({ pos, tangent, right, up });
     }
   }
+  if (tw) applyTwist(samples, tw, loop);
   return samples;
+}
+
+/** Roll every frame by twistOffset + twist × distance along the curve, then move it `orbit` m along its up axis. */
+function applyTwist(samples: CurveSample[], tw: CurveTwist, loop: boolean) {
+  let rate = tw.twist ?? 0;
+  const offset = tw.twistOffset ?? 0;
+  const orbit = tw.orbit ?? 0;
+  if (!rate && !offset && !orbit) return;
+  const arc = [0];
+  for (let i = 1; i < samples.length; i++) arc.push(arc[i - 1] + samples[i].pos.distanceTo(samples[i - 1].pos));
+  if (loop && rate && samples.length > 1) {
+    // The seam joins the last ring to the first: whole turns only (at least one), or the ribbon would tear there
+    const total = arc[arc.length - 1] + samples[samples.length - 1].pos.distanceTo(samples[0].pos);
+    const turns = Math.round((rate * total) / 360) || Math.sign(rate);
+    rate = (turns * 360) / total;
+  }
+  for (let i = 0; i < samples.length; i++) {
+    const s = samples[i];
+    const a = THREE.MathUtils.degToRad(offset + rate * arc[i]);
+    if (a) {
+      s.right.applyAxisAngle(s.tangent, a);
+      s.up.applyAxisAngle(s.tangent, a);
+    }
+    if (orbit) s.pos.addScaledVector(s.up, orbit);
+  }
 }
 
 /**
@@ -174,11 +218,16 @@ export function sampleCurve(points: CurvePointDef[], resolution: number, closed 
  * side); oneSided: its slope; flat: the top.
  */
 export function rideSurface(
-  p: Pick<SurfRampParams, 'profile' | 'side' | 'halfWidth' | 'angle'>,
+  p: Pick<SurfRampParams, 'profile' | 'side' | 'halfWidth' | 'angle' | 'thickness'>,
   faces: 'both' | 'left' | 'right' = 'both',
 ): [number, number][] {
   const hw = p.halfWidth;
   if (p.profile === 'flat') return [[-hw, 0], [hw, 0]];
+  if (p.profile === 'ribbon') {
+    // left = the top face, right = the underside (reversed so its normal points off it)
+    const t = p.thickness / 2;
+    return faces === 'right' ? [[hw, -t], [-hw, -t]] : [[-hw, t], [hw, t]];
+  }
   const h = hw * Math.tan(THREE.MathUtils.degToRad(p.angle));
   if (p.profile === 'oneSided') return p.side === 'left' ? [[-hw, 0], [0, h]] : [[0, h], [hw, 0]];
   if (faces === 'left') return [[-hw, 0], [0, h]];
@@ -195,6 +244,15 @@ function profilePoints(p: SurfRampParams): [number, number][] {
       [hw, 0],
       [hw, -p.thickness],
       [-hw, -p.thickness],
+    ];
+  }
+  if (p.profile === 'ribbon') {
+    const t = p.thickness / 2;
+    return [
+      [-hw, t],
+      [hw, t],
+      [hw, -t],
+      [-hw, -t],
     ];
   }
   const h = hw * Math.tan(THREE.MathUtils.degToRad(p.angle));
@@ -224,7 +282,7 @@ function profilePoints(p: SurfRampParams): [number, number][] {
  */
 export function buildSurfRamp(p: SurfRampParams) {
   const loop = segmentCount(p.points, p.closed) === p.points.length;
-  const samples = sampleCurve(p.points, p.resolution, p.closed);
+  const samples = sampleCurve(p.points, p.resolution, p.closed, p);
   const S = samples.length;
   /** Ring pairs to join: consecutive, plus last → first for loops. */
   const joins = loop ? S : S - 1;
