@@ -5,7 +5,7 @@
 //   - colours follow the player's health in steps (100+: light cyan, 70–99: lime, 30–69: orange, below 30: red),
 //   - extras: rim, view-dependent crown sheen, a single crown-to-tips sweep shared by every lock in figure bind
 //     space, and subtle flicker.
-// Live tuning: dev overlay "hair" drawer (/editor), MCP tuning_set { hair: {...} }, __sandbox.hair.
+// Live tuning: MCP tuning_set { hair: {...} }, __sandbox.hair.
 // The switch restores the untouched auburn material from the model. Choices persist in localStorage (ogj-hair-v1).
 
 import * as THREE from 'three/webgpu';
@@ -56,7 +56,7 @@ export const HAIR_DEFAULTS = {
 export interface HairHealthStep {
   /** Short name for state/debug output. */
   name: string;
-  /** Human-readable health range shown in the drawer. */
+  /** Human-readable health range. */
   label: string;
   bodyColor: number;
   emissiveColor: number;
@@ -224,7 +224,6 @@ export function setHairHealth(hp: number, dt = 0) {
     fadeFromGain = hairLook.gain.value;
     fadeElapsed = 0;
     currentStep = step;
-    refreshDrawer?.();
   }
   if (fadeElapsed < HAIR_FADE_SECONDS) {
     fadeElapsed = Math.min(HAIR_FADE_SECONDS, fadeElapsed + Math.max(0, dt));
@@ -284,7 +283,6 @@ export function setHair(patch: Record<string, unknown>, save = false) {
     }
   }
   if (save) saveHair();
-  refreshDrawer?.();
   return hairState();
 }
 
@@ -315,108 +313,6 @@ export function loadHair() {
   }
 }
 
-let refreshDrawer: (() => void) | null = null;
-
-/** Collapsible drawer in the dev overlay (top right, beside the speed fx drawer). */
-export function hairDrawer(): HTMLElement {
-  const el = document.createElement('div');
-  el.id = 'hair-drawer';
-  let open = false;
-  try {
-    open = localStorage.getItem(`${STORAGE_KEY}:open`) === '1';
-  } catch {
-    /* ignore */
-  }
-  el.classList.toggle('open', open);
-  const title = document.createElement('button');
-  title.className = 'title';
-  const label = () => (title.textContent = `hair  ${hairLook.enabled ? 'holo' : 'original'}`);
-  label();
-  title.onclick = () => {
-    open = !open;
-    el.classList.toggle('open', open);
-    try {
-      localStorage.setItem(`${STORAGE_KEY}:open`, open ? '1' : '0');
-    } catch {
-      /* ignore */
-    }
-  };
-  const body = document.createElement('div');
-  body.className = 'body';
-  el.append(title, body);
-
-  const refreshers: (() => void)[] = [];
-
-  const toggleRow = document.createElement('label');
-  const toggle = document.createElement('input');
-  toggle.type = 'checkbox';
-  toggle.onchange = () => {
-    setHair({ enabled: toggle.checked }, true);
-    label();
-  };
-  toggleRow.append(toggle, ' holographic hair');
-  body.append(toggleRow);
-  refreshers.push(() => {
-    toggle.checked = hairLook.enabled;
-    label();
-  });
-
-  const tierRow = document.createElement('div');
-  tierRow.className = 'tier';
-  body.append(tierRow);
-  refreshers.push(() => {
-    tierRow.textContent = `colour: ${currentStep.label}`;
-  });
-
-  const slider = (name: string, key: (typeof NUMBER_KEYS)[number], min: number, max: number, stepSize: number) => {
-    const row = document.createElement('label');
-    row.className = 'slider';
-    const r = document.createElement('input');
-    r.type = 'range';
-    r.min = String(min);
-    r.max = String(max);
-    r.step = String(stepSize);
-    const out = document.createElement('span');
-    r.oninput = () => {
-      setHair({ [key]: Number(r.value) }, true);
-      out.textContent = Number(r.value).toFixed(2);
-    };
-    row.append(name, r, out);
-    body.append(row);
-    refreshers.push(() => {
-      r.value = String(hairLook[key].value);
-      out.textContent = hairLook[key].value.toFixed(2);
-    });
-  };
-  slider('intensity', 'emissiveIntensity', 0, 4, 0.05);
-  slider('sheen', 'sheen', 0, 3, 0.05);
-  slider('rim', 'rim', 0, 3, 0.05);
-  slider('sweep', 'sweep', 0, 2, 0.05);
-
-  const actions = document.createElement('div');
-  actions.className = 'buttons';
-  const reset = document.createElement('button');
-  reset.textContent = 'reset';
-  reset.onclick = () => resetHair(true);
-  const copy = document.createElement('button');
-  copy.textContent = 'copy json';
-  copy.onclick = () => {
-    const text = JSON.stringify(hairState());
-    void navigator.clipboard?.writeText(text);
-    copy.textContent = 'copied';
-    setTimeout(() => (copy.textContent = 'copy json'), 900);
-  };
-  actions.append(reset, copy);
-  body.append(actions);
-
-  refreshDrawer = () => {
-    for (const r of refreshers) r();
-  };
-  refreshDrawer();
-  document.body.append(el);
-  return el;
-}
-
 /** Controller for MCP / __sandbox.hair. */
 export const hair = {
   look: hairLook,
@@ -425,5 +321,4 @@ export const hair = {
   reset: () => resetHair(false),
   health: (hp: number) => setHairHealth(hp),
   steps: HAIR_HEALTH_STEPS,
-  drawer: hairDrawer,
 };

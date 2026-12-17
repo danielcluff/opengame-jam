@@ -89,30 +89,16 @@ The player beat freezes the simulation for roughly **1.1–1.6 s**:
 
 Total: `pose.duration + style.dissolve + style.tail`. The simulation is paused in `tick()` while `dying`; `PlayerDeath.update` advances per rendered frame, so menus/host pause hold it. `R`, teleporting, MCP respawn or zone reload cancels immediately (`PlayerDeath.cancel`, clearing leftovers). Style durations (`dissolve + tail`): Cube Collapse 0.98 s, Void Uplift 1.16 s, Glitch Tear 0.80 s, Bit Burn 1.17 s, Signal Lost 0.72 s, Stack Overflow 1.00 s, Memory Shard 0.97 s.
 
-## The `/editor` death drawer
+## Previewing / inspecting (dev console)
 
-On the dev `/editor` route, press backquote to close the editor fly camera so the top-right dev overlay is visible; the collapsible **`death`** drawer sits under **`speed fx`** and **`hair`** (it is hidden only while the fly camera is active, like the other drawers).
+The temporary dev-overlay drawers (speed fx, hair and death) have been removed. Death previews and the mapping are still available from the console:
 
-- **pose** — `Random` or a fixed pose: Backlash, Gut Fold, Short Circuit, Void Pull.
-- **style** — `Random` or any of the seven styles (including Glitch Tear). The note below shows the style's description and follows the active beat during previews/tours.
-- **play** — starts a single quiet preview at the character's current spot with the selected pose/style. Previews skip the full-screen reason flash and companion respawn bark.
-- **stop** — aborts the current preview/tour and respawns.
-- **reset** — back to `pose: Random`, `style: Cube Collapse`, `view: free camera`.
-- **tour styles** — plays every style in turn (7 beats) with the chosen pose (random pose per beat when pose is `Random`), waiting 700 ms between beats and stopping by itself; the button shows `■ tour styles` while running.
-- **tour poses** — plays all four poses in order with the chosen style (or a random style per beat when style is `Random`); `■ tour poses` while running.
-- **view** — `free camera` (leave the camera where you orbit it), `behind`, `3/4 front`, `front`, `side`. Fixed views orbit the camera around the character's current facing, apply before every preview/tour beat, and are restored on respawn so a tour is watched from the same angle each time. Moving normally still turns the character to the camera.
-- The title shows the selection (`death  backlash / cube-collapse`), the active beat during a preview/tour, or tour progress; the status line shows `playing…`, the next tour step, or `preview only — real deaths follow the weapon`.
-- **Preview-only settings:** the drawer's pose/style choices no longer override real deaths — those always follow the weapon/cause mapping. The choices (plus view and open state) persist locally in `ogj-death-debug-v1` / `ogj-death-debug-v1:open` for the next preview session. Opening the editor fly camera stops any running tour/preview; unknown saved styles (e.g. removed Chroma Bloom) fall back to defaults.
-- Buttons and selects blur after use so Space/typing stay game inputs.
+- `__sandbox.death.play('shortcircuit', 'memory-shard')` — start a preview death with an explicit pose/style. Omitted pose/style use the URL/default choice. Optional 4th argument `quiet = true` skips the full-screen reason flash and companion respawn bark; the default (`false`) shows them.
+- `__sandbox.death.cancel()` — abort the preview and respawn immediately. `__sandbox.death.poses` / `.styles` — the available ids (7 styles, including unassigned Glitch Tear).
+- `__sandbox.death.state()` / `__sandbox.death.fx()` — player beat and debris/layer state.
+- `__sandbox.death.enemyFx()` — active enemy death bursts (`{ motes, byStyle }`).
+- `__sandbox.death.styleFor(cause)` — the mapping, e.g. `death.styleFor('packetBurst') === 'bit-burn'`, `death.styleFor('killPlane') === 'void-uplift'`, `death.styleFor(undefined) === 'cube-collapse'`.
+- URL params seed **previews**: `?zone=movement-test&deathPose=voidpull&deathStyle=void-uplift` or `deathStyle=random`. Real deaths ignore these and follow the weapon/cause mapping. Invalid ids log a dev warning and fall back.
+- To inspect a preview from a chosen angle, orbit the camera with the mouse before calling `play` (or after `cancel`): the camera rig is frozen while the death beat runs.
 
-### Other ways to preview / inspect
-
-- In dev (`__sandbox`):
-  - `__sandbox.death.play('shortcircuit', 'memory-shard')` — start a preview death with explicit pose/style (omitted pose/style use the drawer/URL/default choice). Optional 4th argument `quiet = true` skips the reason flash/bark.
-  - `__sandbox.death.state()` / `__sandbox.death.fx()` — player beat and debris/layer state.
-  - `__sandbox.death.panel()` — drawer state (`pose`, `style`, `view`, `tour`, `tourIndex`, `playing`, `open`), or `null` off `/editor`.
-  - `__sandbox.death.enemyFx()` — active enemy death bursts (`{ motes, byStyle }`).
-  - `__sandbox.death.styleFor(cause)` — the mapping, e.g. `death.styleFor('packetBurst') === 'bit-burn'`, `death.styleFor('killPlane') === 'void-uplift'`, `death.styleFor(undefined) === 'cube-collapse'`.
-  - `__sandbox.death.cancel()` — abort and respawn immediately. `__sandbox.death.poses` / `.styles` — the id lists.
-- URL params seed **previews** (and the drawer's initial values): `?zone=movement-test&deathPose=voidpull&deathStyle=void-uplift` or `deathStyle=random`. Real deaths ignore these and follow the weapon. Invalid ids log a dev warning and fall back.
-- `PlayerAvatar.updateDeath(t, dt, player)`, `PlayerDeath`, `DeathFx`, `EnemyDeathFx`, `DeathDebug`, `deathStyleForCause`, `deathStyleForReason` and `WEAPON_DEATH_STYLE` are exported from `@game/game`; `main.ts` wires `die(reason, cause)` → `startDeath` → `PlayerDeath.update` → `finishDeath` → `respawn`, and attaches `enemyDeathFx` to `EnemySystem`. `DeathDebug` owns only DOM, persistence and the tour state machine (`packages/game/src/death/debug-panel.ts`).
+`PlayerAvatar.updateDeath(t, dt, player)`, `PlayerDeath`, `DeathFx`, `EnemyDeathFx`, `deathStyleForCause`, `deathStyleForReason` and `WEAPON_DEATH_STYLE` are exported from `@game/game`; `main.ts` wires `die(reason, cause)` → `startDeath` → `PlayerDeath.update` → `finishDeath` → `respawn`, and attaches `enemyDeathFx` to `EnemySystem`.
