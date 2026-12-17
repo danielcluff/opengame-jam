@@ -387,6 +387,8 @@ interface SpawnerState {
   readyAt: number;
   /** This wave was spawned and then wiped out for good (no respawn). */
   cleared: boolean;
+  /** Owned by the wave system (WaveSystem): not auto-spawned or auto-cleaned by updateSpawners. */
+  managed?: boolean;
 }
 
 const CAPACITY = 256;
@@ -427,6 +429,8 @@ export class EnemySystem {
   fracture?: FractureSystem;
   /** Per-weapon derez bursts at the enemy's centre (set by the game; without it only the pieces remain). */
   deathFx?: EnemyDeathFx;
+  /** A placed-enemy `clearFlag` group was wiped out (all its `enemy` entities killed). Main sets the flag. */
+  onClearFlag?: (flag: string) => void;
   /** See-through portals enemies and their bolts pass through. */
   portals?: PortalIndex;
   /** Counters for tests and tuning. */
@@ -743,6 +747,46 @@ export class EnemySystem {
     this.telegraph.end();
   }
 
+  /** Wave system: start a managed spawner group for one wave (all its enemies share `group` for alerting). */
+  beginWaveGroup(group: string) {
+    this.clearWaveGroup(group);
+    this.spawners.set(group, { active: true, alive: new Set(), readyAt: Infinity, cleared: false, managed: true });
+  }
+
+  /** Wave system: spawn one `enemySpawn` definition into a managed wave group. Returns the enemy ids. */
+  addWaveSpawner(group: string, spawnerKey: string, def: Extract<Entity, { type: 'enemySpawn' }>) {
+    let st = this.spawners.get(group);
+    if (!st) {
+      this.spawners.set(group, { active: true, alive: new Set(), readyAt: Infinity, cleared: false, managed: true });
+      st = this.spawners.get(group)!;
+    }
+    const ids = this.spawn(def.enemy, new THREE.Vector3(...def.position), def.count, def.radius, group, {
+      aware: false,
+      aggro: def.aggro,
+      patrol: this.resolvePatrol(spawnerKey, def),
+      yaw: (def.rotation[1] * Math.PI) / 180,
+    });
+    for (const id of ids) st.alive.add(id);
+    return ids;
+  }
+
+  /** Living enemies left in a managed wave group. */
+  waveGroupAlive(group: string) {
+    return this.spawners.get(group)?.alive.size ?? 0;
+  }
+
+  hasWaveGroup(group: string) {
+    return this.spawners.has(group);
+  }
+
+  /** Remove every living enemy of a managed wave group and forget it. */
+  clearWaveGroup(group: string) {
+    const st = this.spawners.get(group);
+    if (!st) return;
+    for (const id of [...st.alive]) this.remove(id);
+    this.spawners.delete(group);
+  }
+
   /** Spawn `count` enemies around a point (spawners and tools). Returns their ids. */
   spawn(kind: EnemyKind, at: THREE.Vector3, count = 1, radius = 0, spawner: string | null = null, opts: SpawnOptions = {}) {
     const ids: string[] = [];
@@ -988,7 +1032,7 @@ export class EnemySystem {
     const feet = this.player.position;
     const seen = new Set<string>();
     for (const { key, def } of this.world.entities()) {
-      if (def.type !== 'enemySpawn') continue;
+      if (def.type !== 'enemySpawn' || def.encounter) continue; // wave spawners are driven by WaveSystem
       seen.add(key);
       let st = this.spawners.get(key);
       if (!st) {
@@ -1014,7 +1058,7 @@ export class EnemySystem {
     // Spawner gone (its zone streamed out, or deleted): remove its living enemies. A wave that was
     // still in progress starts over when the spawner comes back; a cleared one stays cleared.
     for (const [key, st] of this.spawners) {
-      if (seen.has(key)) continue;
+      if (st.managed || seen.has(key)) continue; // WaveSystem owns its groups' cleanup
       if (st.alive.size) {
         for (const id of [...st.alive]) this.remove(id);
         st.active = false;
@@ -1031,7 +1075,7 @@ export class EnemySystem {
   clearedInZone(zoneId: string): boolean {
     const prefix = `${zoneId}/`;
     for (const { key, def } of this.world.entities()) {
-      if (def.type !== 'enemySpawn' || !key.startsWith(prefix)) continue;
+      if (def.type !== 'enemySpawn' || def.encounter || !key.startsWith(prefix)) continue;
       if (!this.spawners.get(key)?.cleared) return false;
     }
     return true;
@@ -1966,12 +2010,16 @@ export class EnemySystem {
    */
   syncPlaced(editing: boolean) {
     const feet = this.player.position;
+    const currentZone = this.world.current?.id;
     const seen = new Set<string>();
+    /** clearFlag -> zone, for groups that just lost their last member this tick. */
+    const killedFlags = new Map<string, string>();
     for (const { key, def } of this.world.entities()) {
       if (def.type !== 'enemy') continue;
       seen.add(key);
+      const zone = key.slice(0, key.indexOf('/'));
       const skinColor = supportsEnemySkin(def.enemy) && def.skinColor !== undefined ? colorNumber(def.skinColor) : undefined;
-      const sig = [def.enemy, def.ai, def.patrol, def.aggro].join('|');
+      const sig = [def.enemy, def.ai, def.patrol, def.aggro, def.clearFlag ?? ''].join('|');
       const pose = [...def.position, def.rotation[1]].join(',');
       let st = this.placed.get(key);
       if (!st) {
@@ -2001,10 +2049,12 @@ export class EnemySystem {
         // Killed
         st.id = null;
         st.readyAt = def.respawn > 0 ? this.time + def.respawn : Infinity;
+        if (st.readyAt === Infinity && def.clearFlag) killedFlags.set(def.clearFlag, zone);
       }
       st.sig = sig;
       st.pose = pose;
       if (!editing) {
+        if (currentZone && zone !== currentZone) continue; // only the player's zone runs placed enemies
         if (this.time < st.readyAt) continue;
         if (Math.hypot(feet.x - def.position[0], feet.y - def.position[1], feet.z - def.position[2]) > def.activation) continue;
       }
@@ -2024,6 +2074,22 @@ export class EnemySystem {
       if (st.id) this.remove(st.id);
       this.placed.delete(key);
     }
+    for (const [flag, zone] of killedFlags) {
+      if (this.placedFlagCleared(flag, zone)) this.onClearFlag?.(flag);
+    }
+  }
+
+  /** Every placed enemy of a `clearFlag` group in `zone` exists, was spawned and is dead for good. */
+  private placedFlagCleared(flag: string, zone: string) {
+    const prefix = `${zone}/`;
+    let any = false;
+    for (const { key, def } of this.world.entities()) {
+      if (def.type !== 'enemy' || def.clearFlag !== flag || !key.startsWith(prefix)) continue;
+      any = true;
+      const st = this.placed.get(key);
+      if (!st || st.id !== null || st.readyAt !== Infinity) return false;
+    }
+    return any;
   }
 
   private drawHitboxes() {
@@ -2064,7 +2130,7 @@ export class EnemySystem {
     let aware = 0;
     for (const e of this.enemies.values()) byKind[e.kind]++, (aware += +e.aware);
     const list = [...this.enemies.values()].map((e) => ({ id: e.id, hp: e.hp, armor: e.armor, pos: e.pos.toArray().map((n) => +n.toFixed(2)), aware: e.aware, heat: +e.heat.toFixed(2), speed: +e.vel.length().toFixed(2) }));
-    const spawners = Object.fromEntries([...this.spawners].map(([k, s]) => [k, { active: s.active, alive: s.alive.size, cleared: s.cleared }]));
+    const spawners = Object.fromEntries([...this.spawners].map(([k, s]) => [k, { active: s.active, alive: s.alive.size, cleared: s.cleared, managed: !!s.managed }]));
     return { alive: byKind, aware, bolts: this.bolts.length, stats: { ...this.stats }, enemies: list, spawners };
   }
 }

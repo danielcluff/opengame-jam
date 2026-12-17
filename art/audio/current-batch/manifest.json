@@ -28,18 +28,19 @@
           "label": "A",
           "wav": "water.walk-A.wav",
           "original": "original/water.walk-A.mp3",
-          "wav_sha256": "7a64dc53709dc4d9cfda0ef2fcf99b74fce1eac9d96e54ca7cc464979af64ea4",
+          "wav_sha256": "9dc469842b9dedd8b05e68956b5870bd351a9b6a22d92f8034a2ac8eeb546581",
           "source_sha256": "19c41a456d04c2842bea6da0c5a0d9451e31479dcf2208dcd79fe0b43e981e01",
           "generation_id": "SDBs8KfQBtv3xV8lpbPm",
           "generated_at": "2026-12-17T03:18:38.650000+00:00",
           "generation_price_credits": 1.749825,
           "measurements": {
-            "duration_s": 0.73,
+            "duration_s": 0.712,
             "channels": 1,
             "integrated_lufs": -29.5,
             "true_peak_dbtp": -14.7
           },
           "edit": {
+            "trim_start_s": 0.018,
             "playback_rate": 0.82,
             "after_splash_source": null,
             "region_s": [
@@ -1115,5 +1116,34 @@
         }
       ]
     }
-  ]
+  ],
+  "selections": {
+    "water.walk": {
+      "selected": "A",
+      "wav": "water.walk-A.wav"
+    },
+    "water.run": {
+      "selected": "Run B thunk plus Walk B splash",
+      "wav": "water.run-B-mix.wav",
+      "sources": [
+        "water.run-B.wav",
+        "water.walk-B.wav"
+      ],
+      "splash_offset_s": 0.068,
+      "trim_start_s": 0.036,
+      "duration_s": 0.404,
+      "integrated_lufs": -30.1,
+      "true_peak_dbtp": -6.5,
+      "wav_sha256": "1c9901823e05863c076d24550721b25ca55c29efe2d81b1e30d8ae50c0d4fd4d"
+    },
+    "jump.push": {
+      "selected": "Single louder Hollow Knock",
+      "wav": "../second-pass/step.deck.v3.wav",
+      "runtime_gain": 0.61
+    },
+    "land.soft": {
+      "selected": "C",
+      "wav": "land.soft-C.wav"
+    }
+  }
 }

@@ -17,6 +17,8 @@ export class DialogueTriggers {
   private warned = new Set<string>();
   /** Triggers with a requirement fire only once it's met (progress). */
   canFire?: (def: Extract<Entity, { type: 'dialogueTrigger' }>) => boolean;
+  /** Room hints (bark triggers whose knot starts with `hint_`): the one the player is trying, last entered. */
+  private roomHint: { key: string; knot: string } | null = null;
 
   constructor(
     private world: ZoneSet,
@@ -44,18 +46,43 @@ export class DialogueTriggers {
         this.warned.add(key);
         continue;
       }
+      // Room hints (knot starts with hint_) say it again on every entry: only the short gap between any two barks applies
+      if (def.mode === 'bark' && def.knot.startsWith('hint_')) this.dialogue.clearBarkCooldown(key);
       // A bark knot with no line (e.g. one that only calls prompt()) still counts once it ran
       const ok = def.mode === 'bark' ? this.dialogue.barkKnot(def.knot, key) !== null || this.dialogue.barkRan : this.dialogue.start(def.knot);
-      if (ok) this.fired.add(key);
-      else continue; // couldn't play now (conversation running, bark cooldown): try again while inside
+      if (ok) {
+        this.fired.add(key);
+        if (def.mode === 'bark' && def.knot.startsWith('hint_')) this.roomHint = { key, knot: def.knot };
+      } else {
+        now.delete(key); // couldn't play now (conversation running, bark cooldown / gap): try again while inside
+      }
     }
     this.inside = now;
+  }
+
+  /**
+   * Repeat the companion's hint for the room being tried (the last room hint that fired), if any: forced so it
+   * plays on every death (not once), and its control prompt is re-shown. Clears the room's bark cooldown so
+   * walking back into the room after respawning says it again too. Returns false if the player wasn't in a hint room.
+   */
+  replayHint(): boolean {
+    const h = this.roomHint;
+    if (!h) return false;
+    this.dialogue.barkKnot(h.knot, h.key, true, true);
+    this.dialogue.clearBarkCooldown(h.key);
+    return true;
+  }
+
+  /** The player entered another zone: forget the room hint so a death elsewhere gets the generic respawn bark. */
+  clearRoomHint() {
+    this.roomHint = null;
   }
 
   /** Forget which triggers fired (dev / tools). */
   reset() {
     this.fired.clear();
     this.inside.clear();
+    this.roomHint = null;
   }
 }
 

@@ -22,6 +22,8 @@ export function keyOfTarget(fromKey: string, target: string) {
 
 /** Read access to entities in every loaded zone. */
 export interface ZoneSet {
+  /** The zone the player is in (not every loaded neighbour); absent on editor/test sets. */
+  readonly current?: { id: string } | null;
   entities(): Iterable<EntityInstance>;
   get(key: string): EntityInstance | undefined;
   /** Key of the entity that owns a physics shape. */

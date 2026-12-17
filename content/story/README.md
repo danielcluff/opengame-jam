@@ -37,5 +37,8 @@ Companion: Line text.                           // "Name: text" sets the speaker
 
 - **Tutorial prompts:** `~ prompt("slide")` shows a control prompt (ids in `packages/game/src/tutorial/tutorial.ts`).
   To teach something in a place, point a `dialogueTrigger` (mode `bark`) at a knot that calls it, like `tut_walk`.
+- **Room hints:** knots named `hint_<room>` are companion barks (one line + optional `~ prompt(...)`) placed at each room
+  entrance with a `dialogueTrigger` (`mode: bark`, `once: false`). The game remembers the last one fired and, when the
+  player dies, repeats that hint after respawning (forced, every death) and shows its prompt again.
 
 All current writing is placeholder.

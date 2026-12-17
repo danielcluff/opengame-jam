@@ -1096,7 +1096,7 @@ export class ZoneRuntime {
 
     switch (def.type) {
       case 'crusher': {
-        const crusher = new Crusher(def.width, def.phase);
+        const crusher = new Crusher(def.width, def.phase, def.powered);
         this.crushers.add(crusher);
         return { def, object: place(crusher), shapes: [] };
       }

@@ -105,6 +105,22 @@ export const PROMPTS: Record<string, PromptDef> = {
   stow: { id: 'stow', keys: 'G', label: 'Holster / draw weapon', hint: 'move faster, see more', done: (f) => f.stowChanged },
   swapMelee: { id: 'swapMelee', keys: 'V', label: 'Swap melee weapon', done: (f) => f.meleeChanged },
   // Not in the start sequence: for triggers / Ink / tools
+  /** Surf chambers (surf-1): hold forward on a ramp to stay on it and steer with the camera. */
+  surf: {
+    id: 'surf',
+    keys: 'W',
+    label: 'Surf',
+    hint: 'hold W on a ramp — steer with the mouse',
+    done: (f, p) => (f.player.surfMode && f.input.forward > 0 ? (p.acc += f.dt) : p.acc) > 0.6,
+  },
+  /** Bhop chamber: hold jump as you land to keep hopping and keep your speed. */
+  bhop: {
+    id: 'bhop',
+    keys: 'Space',
+    label: 'Bunny hop',
+    hint: 'hold Space as you land to keep your speed',
+    done: (f, p) => (f.input.jump && f.player.state === 'air' ? (p.acc += f.dt) : p.acc) > 0.5,
+  },
   /** Wake chamber hallway: duck under the fallen column (dialogueTrigger on Ink knot tut_crouch). */
   crouch: {
     id: 'crouch',

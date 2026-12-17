@@ -1065,7 +1065,9 @@ export class Editor {
     const { ramp, object, path, s, x, y } = best;
     // Two-sided ramp with the zone over one face: just that face
     const faces =
-      ramp.profile === 'ribbon'
+      ramp.profile === 'star'
+        ? 'both'
+        : ramp.profile === 'ribbon'
         ? y >= 0 ? 'left' : 'right' // top face or underside
         : ramp.profile !== 'surf' || Math.abs(x) < ramp.halfWidth * 0.25 ? 'both' : x < 0 ? 'left' : 'right';
     const zoneDir = new THREE.Vector3(0, 0, -1).applyQuaternion(eulerQuat(def.rotation));

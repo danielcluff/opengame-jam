@@ -56,8 +56,10 @@ export class Dialogue {
   onActiveChange?: (active: boolean) => void;
   /** Called after a bark plays (the companion's visor pulses). */
   onBark?: (line: DialogueLine) => void;
-  /** Ink called `prompt("id")` (EXTERNAL in main.ink): show a tutorial control prompt. */
-  onPrompt?: (id: string) => void;
+  /** Ink called `prompt("id")` (EXTERNAL in main.ink): show a tutorial control prompt (`force`: show it again even if finished). */
+  onPrompt?: (id: string, force?: boolean) => void;
+  /** Set while a bark runs: prompt() calls from it should re-show finished prompts (death replays). */
+  private forcePrompt = false;
   /** The last barkKnot() call ran its knot (even if it had no line, e.g. a knot that only calls prompt()). */
   barkRan = false;
   /** Name shown for the player's own lines (the text after a choice's [label]). */
@@ -75,7 +77,7 @@ export class Dialogue {
     this.story = new Story(storyJson as never);
     this.story.onError = (msg) => console.warn('[ink]', msg);
     // Not lookahead-safe: Ink must not call it while peeking ahead for glue, or a prompt would show early
-    this.story.BindExternalFunction('prompt', (id: unknown) => void this.onPrompt?.(String(id)), false);
+    this.story.BindExternalFunction('prompt', (id: unknown) => void this.onPrompt?.(String(id), this.forcePrompt), false);
   }
 
   /** Does the story have this knot? */
@@ -201,8 +203,11 @@ export class Dialogue {
     return this.barkKnot(`bark_${event}`, event, force);
   }
 
-  /** Play any knot as a bark. `key` is what the per-event cooldown is tracked by. */
-  barkKnot(knot: string, key = knot, force = false): DialogueLine | null {
+  /**
+   * Play any knot as a bark. `key` is what the per-event cooldown is tracked by. `force` ignores the cooldowns
+   * (and a running conversation); `forcePrompt` makes `prompt()` calls inside it re-show finished prompts.
+   */
+  barkKnot(knot: string, key = knot, force = false, forcePrompt = false): DialogueLine | null {
     this.barkRan = false;
     if (!this.has(knot)) return null;
     if (!force) {
@@ -214,11 +219,16 @@ export class Dialogue {
     s.SwitchFlow('barks');
     s.ChoosePathString(knot);
     let line: DialogueLine | null = null;
-    while (s.canContinue) {
-      const l = parseLine(s.Continue() ?? '', s.currentTags ?? []);
-      if (l.text && !line) line = l; // a bark is one line; extra lines are ignored
+    this.forcePrompt = forcePrompt;
+    try {
+      while (s.canContinue) {
+        const l = parseLine(s.Continue() ?? '', s.currentTags ?? []);
+        if (l.text && !line) line = l; // a bark is one line; extra lines are ignored
+      }
+    } finally {
+      this.forcePrompt = false;
+      s.SwitchToDefaultFlow();
     }
-    s.SwitchToDefaultFlow();
     this.barkRan = true;
     if (!line) return null; // e.g. a once-only bark that's used up
     this.lastBark = this.time;
@@ -227,6 +237,11 @@ export class Dialogue {
     this.view.bark(line);
     this.onBark?.(line);
     return line;
+  }
+
+  /** Clear the per-event cooldown for `key` so that bark can play again right away. */
+  clearBarkCooldown(key: string) {
+    this.barkAt.delete(key);
   }
 
   tick(dt: number) {

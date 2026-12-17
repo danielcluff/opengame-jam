@@ -295,9 +295,12 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   fired once-only triggers, the Ink story state. `?save=off` / `?save=new`. MCP: progress_state/set/reset.
 - Service terminals and hidden requisition (`packages/game/src/stations/`, `terminal` entity, hub):
   the player starts unarmed; a Disintegrator pickup in `wake-chamber` gives the infinite-ammo machine gun.
-  Hub has two hostile waves (`hub-crawlers`, `hub-drones`, `when: "!hub-cleared"`) and three `terminal` entities
-  (`armory-terminal` = weapons shop, `ammo-vendor` = free ammo restock beside it in the armory, `medbay-terminal` =
-  health station; E in reach/facing activates a station the first time). Bay interiors are `serviceBay` entities
+  Hub has three `terminal` entities (`armory-terminal` = weapons shop, `ammo-vendor` = free ammo restock beside it
+  in the armory, `medbay-terminal` = health station; E in reach/facing activates a station the first time). They are
+  always present and drawn, but each has `unlockFlag: "hub-cleared"`: while the flag is unset `StationSystem` refuses
+  the interaction (HUD "TERMINAL LOCKED", red prompt without the E keycap, `isLocked()`). Once the first hub clear sets
+  `hub-cleared` they stay unlocked forever (so later hub wave fights can be broken up by retreating to restock/heal).
+  Bay interiors are `serviceBay` entities
   (`zone/bays.ts`: dark steel frame, paneled wall, overhead light, medical cross + green vials, weapons rack and
   3x3 ammo cabinet; consoles are sloped lecterns with a canvas-texture atlas label ARMORY/RESTOCK/HEAL and cyan
   strips). Armory wall mounts are `weaponDisplay` entities: `StationSystem.syncWeaponDisplays()` attaches the real
@@ -305,10 +308,35 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   grants Packet Burst (rocket) and Kill Process (rail) free; its UI lists only the unowned stock weapons
   (`ARMORY_STOCK`: Memory Leak, Brute Force, Buffer Overflow — never the free pair) with a 3D preview scene
   (`stations/armory-scene.ts`) and buys one for `ARMORY_COST` hidden requisition. The ammo vendor and health
-  station have no UI: their E prompts restock all ammo / heal health to full for free every time. Killing every hub wave with both stations
-  activated sets `hub-cleared` and grants `HUB_CLEAR_CURRENCY` (1) once; currency (`currency`) and activated
-  stations (`stations`) are saved in `ogj-save-v1`. No HUD currency counter. `__sandbox.stations` + MCP
-  `stations.state/open/close/activate`; `progress_state.stations`. `?zone=hub&loadout=start&save=off` for testing.
+  station have no UI: their E prompts restock all ammo / heal health to full for free every time. Currency
+  (`currency`) and activated stations (`stations`) are saved in `ogj-save-v1`. No HUD currency counter.
+  `__sandbox.stations` + MCP `stations.state/open/close/activate`; `progress_state.stations`.
+  `?zone=hub&loadout=start&save=off` for testing.
+- Hub wave encounters (`packages/game/src/waves.ts`, `enemyWave` + wave-tagged `enemySpawn` entities): an
+  `enemyWave` entity runs `waves` waves in order in its zone. `enemySpawn` entities with `encounter: <enemyWave id>`
+  and `wave: n` spawn when wave n starts (position/count/radius/enemy kind per spawner; optional `spawnDelay`; their
+  own `activation`/`respawn` unused; rotation yaw = initial facing). The encounter starts when the player in that
+  zone is within `activation` m, after `startDelay` s; a wave clears when all its enemies are dead, the next starts
+  `waveDelay` s later. Clearing the last wave sets the encounter's `flag` (saved) and grants `reward` requisition
+  tokens (default 1); put `!flag` in `when` so a cleared encounter stays gone, and use `when` to gate later stages.
+  An encounter with no spawners in wave 1 is dormant (future content). Unfinished encounters reset on death/travel
+  (`waves.reset()` alongside `enemies.reset()`); cleared flags persist forever. Hub stage 1: `hub-wave-initial`
+  (`when: "!hub-cleared hub-prewave-cleared"`, flag `hub-cleared`, activation 250 covers the whole hub, 3 waves of
+  Sentinel walkers/drones/spiders — 4, 5, 7 enemies, one spider delayed 2.5 s in wave 3; reward 1 token). Stage 2
+  placeholder: `hub-wave-after-gc` (`when: "hub-cleared garbage-collector-arena:done !hub-cleared-2"`, flag
+  `hub-cleared-2`, reward 1, no spawners yet: add wave-tagged `enemySpawn`s with `encounter: "hub-wave-after-gc"`).
+  Editor palette: Wave encounter (activation ring, per-wave bars). `__sandbox.waves`, MCP `waves_state`/`waves_reset`.
+- Hub pre-wave (placed `enemy` entities with `clearFlag: "hub-prewave-cleared"`, `when: "!hub-prewave-cleared"`,
+  `ai: "patrol"`, `activation: 300` so they all exist on entering the hub; `syncPlaced` only spawns placed enemies in
+  `world.current` zone): 4 rooftop walkers (`hub-pre-walker-{front,tower,medbay,armory}` — front block y24, tower
+  roof y102, medbay/armory roofs y72), 9 drones (3 per triangle-end gateway, floating in `hub-pre-patrol-{s,ne,nw}`
+  patrolVolumes around the south/NE/NW gateways), 6 spiders (2 on the gateway-facing sides of each gateway-adjacent
+  building: front block south, armory east/south, medbay west/south; aggro 14 so they stay separate from the gateway
+  drones' fights, walkers aggro 20). `EnemySystem.onClearFlag` fires when every entity in a `clearFlag` group is dead
+  for good (`placedFlagCleared`, respawn 0); main sets the flag (saved) so they never respawn, then the wave
+  encounter unlocks and starts (activation 250). Dying before the pre-wave is cleared respawns it (waves reset the same
+  way); once `hub-prewave-cleared` is set it stays set. MCP `enemies_state`/`enemies_clear`; editor shows placed
+  enemies/patrol volumes normally.
 - Flags and difficulty (`packages/game/src/flags.ts`, engine `zone/conditions.ts`): any entity's `when` ("hard",
   "!hard", "<zone>:done", "returnPath !hard": all terms must hold) decides whether it exists; unset = always. Flags:
   `normal`/`hard` (difficulty; for launch always Normal: `DIFFICULTY_CHOICE` off in flags.ts, no menu choice or prompt, Hard saves load as Normal; `?difficulty=` still switches it), `<zone>:done` (arena completed), custom ones set by

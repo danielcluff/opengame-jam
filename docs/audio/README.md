@@ -6,7 +6,7 @@
 
 | Order | Work | Scope | What to check |
 | --- | --- | --- | --- |
-| P0A | [First playable set](effects.csv) | 30 effects, 4 of them loops | Can you tell when the boots catch, where a projectile is and what just happened to you? |
+| P0A | [First playable set](effects.csv) | 29 effects, 4 of them loops | Can you tell when the boots catch, where a projectile is and what just happened to you? |
 | P0B | [Remaining gameplay](effects.csv) | 53 effects, 9 loops | Each active weapon, melee move, enemy warning, pickup family and the basin fight has a distinct sound. |
 | P1 | [World and interface](effects.csv) | 31 effects, 9 loops | Close your eyes in the clinic, chamber, hub, canyon and basin. Each should feel different. |
 | P2 | [Original synthwave score](music.csv) | 4 instrumentals totaling 6 min 50 s. Optional fifth adds 96 s. | Check transitions and loop seams while moving, talking and fighting. |
@@ -15,11 +15,13 @@
 
 ## P0A · First listening pass
 
-The auditor shows one batch at a time, with ten gameplay cues and three takes from one prompt per cue. The current batch covers water walk and run, jump and landing, teleporter departure and arrival, door opening and closing, switch press, and launch pad. The water walk was slowed and extended. The run options pair the wet impact with a stronger after-splash. ElevenLabs MCP reported 39 credits for the batch. [Current auditions](auditions.html) · [Batch settings and source files](../../art/audio/current-batch/manifest.json)
+The auditor shows one batch at a time, with ten cues and three options per cue. This batch has eight newly generated cues, three darker edits of Enemy Alert A, and the three former checkpoint takes repurposed as terminal cues. Checkpoints are silent. [Current auditions](auditions.html) · [Batch settings and sources](../../art/audio/feedback-batch/manifest.json)
+
+Door Close C plays its impact as the door seats. Switch A plays on a successful switch interaction. [Previous batch and selected takes](../../art/audio/transit-batch/manifest.json)
 
 **Hollow Knock** is the default player footstep. It follows the grounded gait and plays more quietly when crouched. **Soft Thud** is saved for a future surface type. [Earlier footstep comparison](abstract-footsteps.mp3) · [Source and settings](../../art/audio/second-pass/manifest.json)
 
-The game currently uses the previous water walk and run while the new takes are in audition. Once the feet clear the water, steps use Hollow Knock again. [Previous water preview](water-footsteps-revised.mp3)
+The game uses Water Walk A and a run step made from the thunk of Run B followed by a splash from Walk B. On a jump impulse it plays one louder Hollow Knock, and a grounded landing plays Landing C. [Selected movement preview](selected-movement.mp3) · [Prior batch and selections](../../art/audio/current-batch/manifest.json)
 
 The projectile-flight comparison keeps each weapon’s launch and impact constant. The earlier Buffer Overflow comparison includes a burst at the game’s ten shots per second. [Projectile-flight preview](projectile-flight.mp3) · [Buffer Overflow preview](buffer-overflow.mp3)
 
@@ -46,12 +48,13 @@ Generated with ElevenLabs Sound Effects v3 via MCP. The quote with the 50% disco
 | Group | Cues in [effects.csv](effects.csv) |
 | --- | --- |
 | First room | `step.deck`, `switch.press`, `door.open`, `door.close`, `jump.push`, `land.soft` |
-| Surf route | `checkpoint.set`, `teleport.out`, `teleport.in`, `surf.hover`, `speed.wind`, `pad.launch`, `boost.enter` |
+| Surf route | `teleport.pass`, `surf.hover`, `speed.wind`, `pad.launch`, `boost.enter` |
+| Terminals | `terminal.confirm` |
 | Hub armory | `pickup.weapon`, both three-part projectile families above |
 | Threat and result | `enemy.alert`, `crawler.fuse`, `enemy.burst`, `confirm.hit`, `confirm.kill`, `player.hurt`, `player.low` |
 | Death and return | `death.snap`, `death.derez`, `respawn.form` |
 
-One take per P0A row requests **39.1 seconds** of audio at the current settings. The eventual variation targets bring that set to 74 usable takes.
+The P0A timings and eventual variation targets are in the [effects inventory](effects.csv). The jump shares the default footstep recording.
 
 ## Sound direction
 

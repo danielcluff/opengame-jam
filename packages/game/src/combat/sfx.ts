@@ -5,8 +5,11 @@ const samples = {
   hover: new URL('../../../../art/audio/first-pass/surf.hover.v3.wav', import.meta.url).href,
   breeze: new URL('../../../../art/audio/first-pass/speed.wind.v5.wav', import.meta.url).href,
   footstep: new URL('../../../../art/audio/second-pass/step.deck.v3.wav', import.meta.url).href,
-  waterWalk: new URL('../../../../art/audio/second-pass/step.water.walk.v2.wav', import.meta.url).href,
-  waterRun: new URL('../../../../art/audio/second-pass/step.water.run.v2.wav', import.meta.url).href,
+  waterWalk: new URL('../../../../art/audio/current-batch/water.walk-A.wav', import.meta.url).href,
+  waterRun: new URL('../../../../art/audio/current-batch/water.run-B-mix.wav', import.meta.url).href,
+  landing: new URL('../../../../art/audio/current-batch/land.soft-C.wav', import.meta.url).href,
+  doorClose: new URL('../../../../art/audio/transit-batch/door.close-C-contact.wav', import.meta.url).href,
+  switchPress: new URL('../../../../art/audio/transit-batch/switch.press-A.wav', import.meta.url).href,
   packetFire: new URL('../../../../art/audio/first-pass/packet.fire.wav', import.meta.url).href,
   packetFlight: new URL('../../../../art/audio/first-pass/packet.flight.v5.wav', import.meta.url).href,
   packetImpact: new URL('../../../../art/audio/first-pass/packet.impact.wav', import.meta.url).href,
@@ -202,7 +205,7 @@ export class Sfx {
 
   /** Player-local beds, controlled by ramp contact and horizontal speed. */
   setMovement(hover: number, breeze: number) {
-    this.setBed('hover', hover);
+    this.setBed('hover', hover * 0.5);
     this.setBed('breeze', breeze);
   }
 
@@ -228,6 +231,27 @@ export class Sfx {
     const rate = 0.975 + Math.random() * 0.05;
     const sound = !inWater ? 'footstep' : crouched || speed < 6 ? 'waterWalk' : 'waterRun';
     this.startSample(sound, this.master, level, false, rate);
+  }
+
+  playJump() {
+    if (this.master) this.startSample('footstep', this.master, .61, false);
+  }
+
+  playLanding(descent: number) {
+    if (this.master) this.startSample('landing', this.master, .48 + .28 * Math.min(descent / 8, 1), false);
+  }
+
+  playSwitch() {
+    if (this.master) this.startSample('switchPress', this.master, .68, false);
+  }
+
+  playDoorClose(at: Vec3Like) {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running' || !this.buffers.has('doorClose') || this.distance(at) >= sfxTuning.maxDistance) return;
+    const spatial = this.makeSpatial(ctx, at);
+    const sample = this.startSample('doorClose', spatial.gain, .85, false);
+    if (sample) sample.source.addEventListener('ended', () => this.disconnectSpatial(spatial), { once: true });
+    else this.disconnectSpatial(spatial);
   }
 
   playProjectile(kind: ProjectileSound, phase: 'Fire' | 'Impact', at?: Vec3Like) {

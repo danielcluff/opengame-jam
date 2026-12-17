@@ -2,7 +2,9 @@
   "version": 1,
   "id": "garbage-collector-arena",
   "name": "Garbage Collector Arena (Graybox)",
-  "neighbours": [],
+  "neighbours": [
+    "garbage-collection"
+  ],
   "bounds": {
     "min": [-4775, -30, -175],
     "max": [-4425, 255, 285]
@@ -23,6 +25,7 @@
     "fogFar": 757.61441,
     "lowStrength": 0
   },
+  "skyFrom": "garbage-collection",
   "entities": [
     {
       "id": "spawn",
@@ -44,6 +47,7 @@
       "group": "arrival",
       "type": "teleporter",
       "position": [-4600, 0.025, 108],
+      "when": "garbage-collector-arena:done",
       "target": "garbage-collection/boss-arena-transit",
       "color": "#8e7bac"
     },
@@ -74,25 +78,13 @@
       "size": [360, 480]
     },
     {
-      "id": "catwalk-1",
-      "group": "catwalk-1",
-      "type": "cylinder",
-      "position": [-4600, -0.45, 0],
-      "radius": 100,
-      "innerRadius": 88,
-      "height": 0.9,
-      "segments": 120,
-      "color": "#727580",
-      "union": "arrival"
-    },
-    {
       "id": "catwalk-2",
       "group": "catwalk-2",
       "type": "cylinder",
-      "position": [-4600, 50.05763, 0],
-      "radius": 132,
-      "innerRadius": 120,
-      "height": 0.9,
+      "position": [-4600, 30, 0],
+      "radius": 120,
+      "innerRadius": 108,
+      "height": 40,
       "segments": 120,
       "color": "#727580"
     },
@@ -100,10 +92,10 @@
       "id": "catwalk-3",
       "group": "catwalk-3",
       "type": "cylinder",
-      "position": [-4600, 100.56525, 0],
-      "radius": 164,
-      "innerRadius": 152,
-      "height": 0.9,
+      "position": [-4600, 79.75, 0],
+      "radius": 140,
+      "innerRadius": 128,
+      "height": 40,
       "segments": 120,
       "color": "#727580"
     },
@@ -1144,6 +1136,18 @@
       "position": [-4597.25, 0.11, 104.5],
       "target": [-4560.78, 36.86, -7.33],
       "apex": 8
+    },
+    {
+      "id": "catwalk-1",
+      "group": "catwalk-1",
+      "type": "cylinder",
+      "position": [-4600, -20, 0],
+      "radius": 100,
+      "innerRadius": 88,
+      "height": 40,
+      "segments": 120,
+      "color": "#727580",
+      "union": "arrival"
     }
   ]
 }

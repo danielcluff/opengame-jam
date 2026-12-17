@@ -1,0 +1,1025 @@
+{
+  "provider": "ElevenLabs MCP",
+  "model": "eleven_text_to_sound_v3",
+  "variations_per_cue": 3,
+  "run_credits": 30.0,
+  "estimated_credits": 106.76,
+  "cues": [
+    {
+      "cue_id": "teleport.pass",
+      "prompt": "One close digital teleport transition: a smooth compact phase sweep, like a soft electric tone bending through itself and cutting cleanly away. A faint grain of light at the edge. A single fluid gesture with an immediate sense of relocation, no pop, door, wind wash, musical notes or separate start and end sounds.",
+      "parameters": {
+        "duration_seconds": 0.78,
+        "loop": false,
+        "prompt_influence": 0.8
+      },
+      "flow_id": "phI8ZIdXcRkttDNxQgpc",
+      "node_id": "17NqZnhkBxALNHkFofKq",
+      "run_credits": 3.0,
+      "estimated_credits": 12.87,
+      "comparison": "comparisons/teleport.pass.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.445,
+        2.835
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "teleport.pass-A.wav",
+          "original": "original/teleport.pass-A.mp3",
+          "wav_sha256": "aa31a3bd7ac7c550295fef5f8f12e4f9837b99defa7fd450f4b07210b2d9aed0",
+          "source_sha256": "9153f22dd2d931d2310ef7847918195f6c725258246a16c99c6b398f789b3454",
+          "generation_id": "4YHZrU4acKnJL4Yb43PB",
+          "generated_at": "2026-12-17T04:14:50.620000+00:00",
+          "generation_price_credits": 1.29987,
+          "measurements": {
+            "duration_s": 0.63,
+            "channels": 2,
+            "integrated_lufs": -24.0,
+            "true_peak_dbtp": -11.1
+          },
+          "edit": {
+            "region_s": [
+              0.07483,
+              0.70483
+            ],
+            "highpass_hz": 98,
+            "lowpass_hz": 6100,
+            "fade_in_s": 0.008,
+            "fade_out_s": 0.086,
+            "gain_db": -1.9
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "teleport.pass-B.wav",
+          "original": "original/teleport.pass-B.mp3",
+          "wav_sha256": "6b2c1a04e0f84a8c8e8246ff948c8a5438804b9f27583725a60bd54d58545ab1",
+          "source_sha256": "65240b50047f1b83b6e5280ae16fe52246650ba93f428f3a0aa098e6d13ab970",
+          "generation_id": "UBdWXUVfthujZIMzH5st",
+          "generated_at": "2026-12-17T04:14:50.657000+00:00",
+          "generation_price_credits": 1.29987,
+          "measurements": {
+            "duration_s": 0.63,
+            "channels": 2,
+            "integrated_lufs": -24.0,
+            "true_peak_dbtp": -10.9
+          },
+          "edit": {
+            "region_s": [
+              0.03891,
+              0.66891
+            ],
+            "highpass_hz": 98,
+            "lowpass_hz": 6100,
+            "fade_in_s": 0.008,
+            "fade_out_s": 0.086,
+            "gain_db": -0.6
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "teleport.pass-C.wav",
+          "original": "original/teleport.pass-C.mp3",
+          "wav_sha256": "70aa023a7d9e69be89d5495b7205e7b638c93b97cc1045058b425e19ad3acbfa",
+          "source_sha256": "cdb5ee312762b3795fd727e8c879ecc0aa118152dcd825a689e02200bf6333a8",
+          "generation_id": "p05M2NfMmYNz130LjZNy",
+          "generated_at": "2026-12-17T04:14:50.689000+00:00",
+          "generation_price_credits": 1.29987,
+          "measurements": {
+            "duration_s": 0.63,
+            "channels": 2,
+            "integrated_lufs": -24.0,
+            "true_peak_dbtp": -13.9
+          },
+          "edit": {
+            "region_s": [
+              0.09878,
+              0.72878
+            ],
+            "highpass_hz": 98,
+            "lowpass_hz": 6100,
+            "fade_in_s": 0.008,
+            "fade_out_s": 0.086,
+            "gain_db": -3.5
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "door.open",
+      "prompt": "The continuous sound of a heavy armored sliding door already gliding open on a quiet electric drive. Smooth low electrical motor movement that rises gently from silence and eases away, with a faint dense rail texture. One uninterrupted motion only. No initial thunk, unlatching click, impact, stop clunk or squeal.",
+      "parameters": {
+        "duration_seconds": 1.16,
+        "loop": false,
+        "prompt_influence": 0.83
+      },
+      "flow_id": "Smm74BQDy6om8QYmj24u",
+      "node_id": "j5ho73F07ExQEvA3qEVo",
+      "run_credits": 6.0,
+      "estimated_credits": 19.14,
+      "comparison": "comparisons/door.open.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.785,
+        3.515
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "door.open-A.wav",
+          "original": "original/door.open-A.mp3",
+          "wav_sha256": "f6e5b84e87560790a707fa679ea929f944ff5623b9d2f7d26c0d9769b670fa34",
+          "source_sha256": "4f6cf072bd83b454394e65afcd585c65a575c49c455b2c9dad270132d0a937dc",
+          "generation_id": "SY3aHHYvfPm8X2d33EwR",
+          "generated_at": "2026-12-17T04:14:51.196000+00:00",
+          "generation_price_credits": 1.93314,
+          "measurements": {
+            "duration_s": 1.04,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -9.9
+          },
+          "edit": {
+            "region_s": [
+              0.03492,
+              1.07492
+            ],
+            "highpass_hz": 55,
+            "lowpass_hz": 5200,
+            "fade_in_s": 0.16,
+            "fade_out_s": 0.09,
+            "gain_db": -3.1
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "door.open-B.wav",
+          "original": "original/door.open-B.mp3",
+          "wav_sha256": "d1e92d5b4f61215e2c358dece005e3e2713b0ea309d559d8661aed26a8041a5b",
+          "source_sha256": "8199b7c50895467cf129cb315209415e8e47cea34f96c5142ffa8e8b0ca7fefc",
+          "generation_id": "lQtpL4fjalnC8zCX9xSu",
+          "generated_at": "2026-12-17T04:14:51.431000+00:00",
+          "generation_price_credits": 1.93314,
+          "measurements": {
+            "duration_s": 1.04,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -11.8
+          },
+          "edit": {
+            "region_s": [
+              0.07882,
+              1.11882
+            ],
+            "highpass_hz": 55,
+            "lowpass_hz": 5200,
+            "fade_in_s": 0.16,
+            "fade_out_s": 0.09,
+            "gain_db": -1.2
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "door.open-C.wav",
+          "original": "original/door.open-C.mp3",
+          "wav_sha256": "ba1c0d78842b021ca9f745953a664cba806e096bed8280283c9f2fa4e1da058b",
+          "source_sha256": "2019130298a2f93d8b6e66c27c13c7f3de045f54db82819156cc4ffe4ac4f792",
+          "generation_id": "BcFxANA1BFS7F59P0xHJ",
+          "generated_at": "2026-12-17T04:14:51.463000+00:00",
+          "generation_price_credits": 1.93314,
+          "measurements": {
+            "duration_s": 1.04,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -11.5
+          },
+          "edit": {
+            "region_s": [
+              0.06685,
+              1.10685
+            ],
+            "highpass_hz": 55,
+            "lowpass_hz": 5200,
+            "fade_in_s": 0.16,
+            "fade_out_s": 0.09,
+            "gain_db": -0.1
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "pad.launch",
+      "prompt": "A tight, fast upward rush of air from a sci-fi launch pad, with a subtle rising electric texture inside it. The motion is immediate and strong, then quickly recedes as it carries you upward. Smooth low mids and air, no bouncing pitch, cartoon spring, metallic strike or pipes.",
+      "parameters": {
+        "duration_seconds": 0.88,
+        "loop": false,
+        "prompt_influence": 0.8
+      },
+      "flow_id": "ctgcebADuaW2fUHegPfn",
+      "node_id": "L8KMZHb3uy4sNBkcqgoJ",
+      "run_credits": 3.0,
+      "estimated_credits": 14.52,
+      "comparison": "comparisons/pad.launch.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.445,
+        2.835
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "pad.launch-A.wav",
+          "original": "original/pad.launch-A.mp3",
+          "wav_sha256": "09deb62c9d972cc66c0bfe2aaa401bc16dd72b842a181b91f59344ae50a7287e",
+          "source_sha256": "a6ec09ca0edaf646343ba072140dc9a9c258482c0a3541f8b685532155d7316d",
+          "generation_id": "oYY9OLzDpUZ9JqRwZUWK",
+          "generated_at": "2026-12-17T04:14:52.152000+00:00",
+          "generation_price_credits": 1.46652,
+          "measurements": {
+            "duration_s": 0.72,
+            "channels": 1,
+            "integrated_lufs": -24.0,
+            "true_peak_dbtp": -9.8
+          },
+          "edit": {
+            "region_s": [
+              0.00698,
+              0.72698
+            ],
+            "highpass_hz": 67,
+            "lowpass_hz": 6200,
+            "fade_in_s": 0.008,
+            "fade_out_s": 0.09,
+            "gain_db": -2.7
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "pad.launch-B.wav",
+          "original": "original/pad.launch-B.mp3",
+          "wav_sha256": "6efbb294c8ef469ec5ed761cba7010a6d48f9964475affb8e72658479d0d8479",
+          "source_sha256": "3fa9aae369eaf7a690ae7de247e6546dc3cdd3eb9274fbc73ce3fb860e2951b5",
+          "generation_id": "CmmmwKn5iCy5tlUwRG8t",
+          "generated_at": "2026-12-17T04:14:52.187000+00:00",
+          "generation_price_credits": 1.46652,
+          "measurements": {
+            "duration_s": 0.72,
+            "channels": 1,
+            "integrated_lufs": -24.0,
+            "true_peak_dbtp": -10.1
+          },
+          "edit": {
+            "region_s": [
+              0.01098,
+              0.73098
+            ],
+            "highpass_hz": 67,
+            "lowpass_hz": 6200,
+            "fade_in_s": 0.008,
+            "fade_out_s": 0.09,
+            "gain_db": -4.5
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "pad.launch-C.wav",
+          "original": "original/pad.launch-C.mp3",
+          "wav_sha256": "7e2eb0bbdbbfaa9622261ade0397407aaa6a08ea4cdff17a9e17c42fd2698d9c",
+          "source_sha256": "e15c66ba89047f00c614fafae9b2eedfd8e4ee6cfde577da2ef988b4a7839329",
+          "generation_id": "F5esmQKK33DNU3oIxBBB",
+          "generated_at": "2026-12-17T04:14:52.222000+00:00",
+          "generation_price_credits": 1.46652,
+          "measurements": {
+            "duration_s": 0.72,
+            "channels": 1,
+            "integrated_lufs": -24.0,
+            "true_peak_dbtp": -8.5
+          },
+          "edit": {
+            "region_s": [
+              0.00698,
+              0.72698
+            ],
+            "highpass_hz": 67,
+            "lowpass_hz": 6200,
+            "fade_in_s": 0.008,
+            "fade_out_s": 0.09,
+            "gain_db": 3.2
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "terminal.confirm",
+      "prompt": "One warm friendly sci-fi checkpoint confirmation. Two soft ascending electronic glass tones end in a rounded little resolved accent, brief and reassuring, dry and clear even amid movement. No spoken words or wide reverb.",
+      "parameters": {
+        "duration_seconds": 0.72,
+        "loop": false,
+        "prompt_influence": 0.77
+      },
+      "source": "Previous checkpoint auditions, repurposed for terminal confirmation",
+      "run_credits": 0,
+      "estimated_credits": 0,
+      "comparison": "../transit-batch/comparisons/checkpoint.set.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.445,
+        2.835
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "../transit-batch/checkpoint.set-A.wav",
+          "original": "../transit-batch/original/checkpoint.set-A.mp3",
+          "wav_sha256": "3db5be10de63fd4a3ecd1e873637918b22e3e777ff82f19c7d494bc5de1eb376",
+          "source_sha256": "9ae14a63ca610e44239522e6ce6fb9a48837a41541a10bb1c3b473aa91efc157",
+          "generation_id": "hUwGqVAl2Aq11JZvt8yA",
+          "generated_at": "2026-12-17T04:04:10.083000+00:00",
+          "generation_price_credits": 1.19988,
+          "measurements": {
+            "duration_s": 0.57,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -9.1
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.57
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 7200,
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.09,
+            "gain_db": -0.3
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "../transit-batch/checkpoint.set-B.wav",
+          "original": "../transit-batch/original/checkpoint.set-B.mp3",
+          "wav_sha256": "34e4c57eba402512bea181cfc66e3e68e34df311c989388e0613860e87ea37e3",
+          "source_sha256": "dc363595c063fa6167443dc8901cd214f4a33bc443bae83003fc7075d646e28c",
+          "generation_id": "9pbEOcKwDbXZWqKBz2hU",
+          "generated_at": "2026-12-17T04:04:10.119000+00:00",
+          "generation_price_credits": 1.19988,
+          "measurements": {
+            "duration_s": 0.57,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -9.6
+          },
+          "edit": {
+            "region_s": [
+              0.02694,
+              0.59694
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 7200,
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.09,
+            "gain_db": -3.8
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "../transit-batch/checkpoint.set-C.wav",
+          "original": "../transit-batch/original/checkpoint.set-C.mp3",
+          "wav_sha256": "c5543d0e167abde7b7e690f34cf073b2d68ffe4521fb90fa432577ecaf699f8a",
+          "source_sha256": "8ba47cb7e7c560e7a7c104f14d4ba6b75dd676ee9c66ecfb3f702cae4f328698",
+          "generation_id": "gdyE38aN9W827wrplM81",
+          "generated_at": "2026-12-17T04:04:10.149000+00:00",
+          "generation_price_credits": 1.19988,
+          "measurements": {
+            "duration_s": 0.57,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -9.2
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.57
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 7200,
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.09,
+            "gain_db": -3.8
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "enemy.alert",
+      "prompt": "A synthetic sentry briefly signals that it has detected the player. A low digital chirp tightens into one short assertive electronic call. Distinct, slightly menacing, close and dry, no speech, siren, or musical sequence.",
+      "source": "Previous Enemy Alert A with three pitch and high-frequency settings",
+      "run_credits": 0,
+      "estimated_credits": 0,
+      "comparison": "comparisons/enemy.alert.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "enemy.alert-A.wav",
+          "wav_sha256": "536f57c4678c7712db89cfb54a217d7432dc531841e45a589aa6355d39ff7b80",
+          "source": "../transit-batch/enemy.alert-A.wav",
+          "source_sha256": "676da44c9c7b3e2bd158957a02bbf89376636e928d346de1bed28542e3205557",
+          "edit": {
+            "semitones": -2,
+            "lowpass_hz": 3700,
+            "gain_db": 2.4
+          },
+          "measurements": {
+            "duration_s": 0.62857,
+            "true_peak_dbtp": -12.9,
+            "integrated_lufs": -24.0,
+            "channels": 1
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "enemy.alert-B.wav",
+          "wav_sha256": "e08427a6cf80d3862f730cde9ab8cb5a135c101412abecc9fe49699d1cc1cdb5",
+          "source": "../transit-batch/enemy.alert-A.wav",
+          "source_sha256": "676da44c9c7b3e2bd158957a02bbf89376636e928d346de1bed28542e3205557",
+          "edit": {
+            "semitones": -4,
+            "lowpass_hz": 3050,
+            "gain_db": 2.5
+          },
+          "measurements": {
+            "duration_s": 0.70556,
+            "true_peak_dbtp": -12.8,
+            "integrated_lufs": -24.0,
+            "channels": 1
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "enemy.alert-C.wav",
+          "wav_sha256": "7652c1af187b6ef7f422b66f6f70aa233bd82d66b50e4220a6f1272c72ced998",
+          "source": "../transit-batch/enemy.alert-A.wav",
+          "source_sha256": "676da44c9c7b3e2bd158957a02bbf89376636e928d346de1bed28542e3205557",
+          "edit": {
+            "semitones": -6,
+            "lowpass_hz": 2550,
+            "gain_db": 1.8
+          },
+          "measurements": {
+            "duration_s": 0.79195,
+            "true_peak_dbtp": -13.5,
+            "integrated_lufs": -24.0,
+            "channels": 1
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "crawler.fuse",
+      "prompt": "A small hostile machine is about to discharge. One compact rising electrical charge with two quiet digital tremors embedded near its end, tense and urgent. Low mid register, dry, ends inside a third of a second, no alarm beeping, whistle, explosion or melody.",
+      "parameters": {
+        "duration_seconds": 0.52,
+        "loop": false,
+        "prompt_influence": 0.8
+      },
+      "flow_id": "kCbE2tgNE4Q3AcIeg2IF",
+      "node_id": "u4NaXam9tmfL8XG5fsYR",
+      "run_credits": 3.0,
+      "estimated_credits": 8.58,
+      "comparison": "comparisons/crawler.fuse.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.445,
+        2.835
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "crawler.fuse-A.wav",
+          "original": "original/crawler.fuse-A.mp3",
+          "wav_sha256": "0c0da46e1554bf0b2ca768a3ef60fe8ebac0efcf74efc57e2e85377d46a48098",
+          "source_sha256": "f00c8af6e1080f1d8d972fb4f32a390fa580e30c9b329785f6b060e0efd71037",
+          "generation_id": "4AOnqZRtDm8Wt660igNm",
+          "generated_at": "2026-12-17T04:14:52.904000+00:00",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.37,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -10.7
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.37
+            ],
+            "highpass_hz": 97,
+            "lowpass_hz": 5900,
+            "fade_in_s": 0.004,
+            "fade_out_s": 0.047,
+            "gain_db": -1.1
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "crawler.fuse-B.wav",
+          "original": "original/crawler.fuse-B.mp3",
+          "wav_sha256": "c0e49b49d40a983ebf18462827ea46be73c3d8ec775060f58b97171320f348b1",
+          "source_sha256": "ee1475875021f811349bb1fcc4208019448ba0fa6ae9edd68bd5cb59144008ac",
+          "generation_id": "cmjK5wIdkFe7Oe0T9WfW",
+          "generated_at": "2026-12-17T04:14:52.939000+00:00",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.37,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -8.7
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.37
+            ],
+            "highpass_hz": 97,
+            "lowpass_hz": 5900,
+            "fade_in_s": 0.004,
+            "fade_out_s": 0.047,
+            "gain_db": 1.0
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "crawler.fuse-C.wav",
+          "original": "original/crawler.fuse-C.mp3",
+          "wav_sha256": "23145d6889241d741cab7f919784c347fa3e53cd7bf9e54635a69dfdc0115c8c",
+          "source_sha256": "1c33fea1f61513daa2874babcc9011f56ea8fc3a7294777da616a60ee02fb6fe",
+          "generation_id": "0AzfhtyHemUy4sAU3qzp",
+          "generated_at": "2026-12-17T04:14:52.973000+00:00",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.37,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -12.1
+          },
+          "edit": {
+            "region_s": [
+              0.01497,
+              0.38497
+            ],
+            "highpass_hz": 97,
+            "lowpass_hz": 5900,
+            "fade_in_s": 0.004,
+            "fade_out_s": 0.047,
+            "gain_db": 1.4
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "enemy.burst",
+      "prompt": "One tight collapse of a hostile machine made of digital energy. A blunt low pressure punch with a brief rough electrical break right behind it. Small hard fragments dissolve into a dry granular tail. Compact, forceful and clean, no metallic clang, ringing, huge boom or room.",
+      "parameters": {
+        "duration_seconds": 0.85,
+        "loop": false,
+        "prompt_influence": 0.78
+      },
+      "flow_id": "qjxjDDbOnBLCS2rxtsfP",
+      "node_id": "UohcWFry0pqY5HYIlYw2",
+      "run_credits": 3.0,
+      "estimated_credits": 14.02,
+      "comparison": "comparisons/enemy.burst.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.445,
+        2.835
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "enemy.burst-A.wav",
+          "original": "original/enemy.burst-A.mp3",
+          "wav_sha256": "aad5bf7149049ca480650f91176a07baa3bd4c3bbca9fe57892707d09c485c9c",
+          "source_sha256": "2321e641779ae89e0b1637fae3b242a2265a8575192b008517004abaa0475e50",
+          "generation_id": "jo5jpGxGUqNoygkcV5KW",
+          "generated_at": "2026-12-17T04:14:53.482000+00:00",
+          "generation_price_credits": 1.416525,
+          "measurements": {
+            "duration_s": 0.67,
+            "channels": 1,
+            "integrated_lufs": -28.0,
+            "true_peak_dbtp": -5.0
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.67
+            ],
+            "highpass_hz": 48,
+            "lowpass_hz": 6700,
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.09,
+            "gain_db": -1.7
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "enemy.burst-B.wav",
+          "original": "original/enemy.burst-B.mp3",
+          "wav_sha256": "e83505495dce887b20d70ff2f273fab344c8a55b29d83c57b6d60e72f4aea2c3",
+          "source_sha256": "4300abf54ab3383845f481222d57138b6566542cb9c5c0332d12e6154bdd7581",
+          "generation_id": "p2rezwl4CcTcOHXcdbBY",
+          "generated_at": "2026-12-17T04:14:53.516000+00:00",
+          "generation_price_credits": 1.416525,
+          "measurements": {
+            "duration_s": 0.67,
+            "channels": 1,
+            "integrated_lufs": -28.0,
+            "true_peak_dbtp": -6.4
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.67
+            ],
+            "highpass_hz": 48,
+            "lowpass_hz": 6700,
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.09,
+            "gain_db": -1.6
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "enemy.burst-C.wav",
+          "original": "original/enemy.burst-C.mp3",
+          "wav_sha256": "a66f7c035a239af3286525c4375c9bb429b74aefdfae70165147962e6cd14bcb",
+          "source_sha256": "73cfae05a15fd2927487300e7074e45c5260d8e429b05627caa68fe8c349a2f8",
+          "generation_id": "9BBgWOLFXvETSdLWOLAp",
+          "generated_at": "2026-12-17T04:14:53.551000+00:00",
+          "generation_price_credits": 1.416525,
+          "measurements": {
+            "duration_s": 0.67,
+            "channels": 1,
+            "integrated_lufs": -28.0,
+            "true_peak_dbtp": -7.9
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.67
+            ],
+            "highpass_hz": 48,
+            "lowpass_hz": 6700,
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.09,
+            "gain_db": -3.6
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "death.derez",
+      "prompt": "A digital body loses coherence and vanishes in one soft electrical fragmenting sound. The lower tone drains away into a sparse trail of fine static, then cuts to silence. Quiet, singular, dry, no sparkling chime, large blast, voice or rising shower of glass.",
+      "parameters": {
+        "duration_seconds": 1.1,
+        "loop": false,
+        "prompt_influence": 0.8
+      },
+      "flow_id": "baLZdBJDiO01x8Bt0TQv",
+      "node_id": "0ZIa7fV3fA68QHJhbBFX",
+      "run_credits": 6.0,
+      "estimated_credits": 18.15,
+      "comparison": "comparisons/death.derez.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.785,
+        3.515
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "death.derez-A.wav",
+          "original": "original/death.derez-A.mp3",
+          "wav_sha256": "709278b1763f5d323575425da0767139fe6a396addcd16f76874bbce0572b291",
+          "source_sha256": "5ea090504b8d95efacc747cb130764b36868933bfe4e2ac1c74495c40249c4df",
+          "generation_id": "YjJzFdejYrKwSLX27rqx",
+          "generated_at": "2026-12-17T04:14:54.075000+00:00",
+          "generation_price_credits": 1.83315,
+          "measurements": {
+            "duration_s": 1.01,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -10.6
+          },
+          "edit": {
+            "region_s": [
+              0.00698,
+              1.01698
+            ],
+            "highpass_hz": 77,
+            "lowpass_hz": 7100,
+            "fade_in_s": 0.007,
+            "fade_out_s": 0.13,
+            "gain_db": 3.2
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "death.derez-B.wav",
+          "original": "original/death.derez-B.mp3",
+          "wav_sha256": "c14e9e527d7f471b5a1b2508fc3b049d881bd53d65f01ab79f0927bc1b48846b",
+          "source_sha256": "3fd1adfedc866fa842eb5fbcf9d641a10e1856957a8ad78223c712f3018d60a1",
+          "generation_id": "emdVflszb5cAthKIQVJq",
+          "generated_at": "2026-12-17T04:14:54.113000+00:00",
+          "generation_price_credits": 1.83315,
+          "measurements": {
+            "duration_s": 1.01,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -7.6
+          },
+          "edit": {
+            "region_s": [
+              0.00299,
+              1.01299
+            ],
+            "highpass_hz": 77,
+            "lowpass_hz": 7100,
+            "fade_in_s": 0.007,
+            "fade_out_s": 0.13,
+            "gain_db": 3.5
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "death.derez-C.wav",
+          "original": "original/death.derez-C.mp3",
+          "wav_sha256": "38a56e47c91e9b4b2482d834c0f34870a0665604fa81be97061f89b8a9d486da",
+          "source_sha256": "ce7098ae87f782f95a912c0ff5739abdc7a96df08ead8c4a425282caec9dffdd",
+          "generation_id": "Mg8QLlZHT5Jg9uOv8tA6",
+          "generated_at": "2026-12-17T04:14:54.154000+00:00",
+          "generation_price_credits": 1.83315,
+          "measurements": {
+            "duration_s": 1.01,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -7.8
+          },
+          "edit": {
+            "region_s": [
+              0.00299,
+              1.01299
+            ],
+            "highpass_hz": 77,
+            "lowpass_hz": 7100,
+            "fade_in_s": 0.007,
+            "fade_out_s": 0.13,
+            "gain_db": 0.6
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "pickup.weapon",
+      "prompt": "One concise sci-fi weapon pickup confirmation. A solid rounded digital pulse resolves into a quick warmer electronic tone. Clean, legible and confident, gone in less than half a second. No physical latch, fanfare, melody, or echo.",
+      "parameters": {
+        "duration_seconds": 0.65,
+        "loop": false,
+        "prompt_influence": 0.76
+      },
+      "flow_id": "ksyAm91cdCUfyP6zAWSa",
+      "node_id": "YI3Kr4InWaaHhkLBgzdy",
+      "run_credits": 3.0,
+      "estimated_credits": 10.73,
+      "comparison": "comparisons/pickup.weapon.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.445,
+        2.835
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "pickup.weapon-A.wav",
+          "original": "original/pickup.weapon-A.mp3",
+          "wav_sha256": "e1ac75e5d62e0dc1f08cc552f46279d77ada66b7bd0234b2977c16b698a2e9cb",
+          "source_sha256": "612025115c5580631fc6d8be372c647ea2dd98e0ef06dd2f0d70b535b8dfd3a5",
+          "generation_id": "tEPtBPYKIKqCcxLO8mOt",
+          "generated_at": "2026-12-17T04:14:54.646000+00:00",
+          "generation_price_credits": 1.083225,
+          "measurements": {
+            "duration_s": 0.49,
+            "channels": 1,
+            "integrated_lufs": -25.0,
+            "true_peak_dbtp": -8.6
+          },
+          "edit": {
+            "region_s": [
+              0.00698,
+              0.49698
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 6700,
+            "fade_in_s": 0.004,
+            "fade_out_s": 0.09,
+            "gain_db": 5.4
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "pickup.weapon-B.wav",
+          "original": "original/pickup.weapon-B.mp3",
+          "wav_sha256": "8690e127f9a5ba5d31e02ddb0a250bf5a61f059fc5693117a96063400e77b73e",
+          "source_sha256": "33be534c4a5ddefff8bade8d1eb80077949819f5b8d08e7511ab5369401d76d2",
+          "generation_id": "yBSYUEki0igf1ckdt8wA",
+          "generated_at": "2026-12-17T04:14:54.680000+00:00",
+          "generation_price_credits": 1.083225,
+          "measurements": {
+            "duration_s": 0.49,
+            "channels": 1,
+            "integrated_lufs": -25.0,
+            "true_peak_dbtp": -8.9
+          },
+          "edit": {
+            "region_s": [
+              0.01098,
+              0.50098
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 6700,
+            "fade_in_s": 0.004,
+            "fade_out_s": 0.09,
+            "gain_db": 6.7
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "pickup.weapon-C.wav",
+          "original": "original/pickup.weapon-C.mp3",
+          "wav_sha256": "8e201171f7fdc768e20d034c6f9eb9e424d81aa277999c9457eae9abc6c87840",
+          "source_sha256": "73ba21b248408ae51f8f9d20ef9f345af850f2618918af23385cfeff91cb0de2",
+          "generation_id": "9K4hqsLWnDa945yN9V9l",
+          "generated_at": "2026-12-17T04:14:54.717000+00:00",
+          "generation_price_credits": 1.083225,
+          "measurements": {
+            "duration_s": 0.49,
+            "channels": 1,
+            "integrated_lufs": -25.0,
+            "true_peak_dbtp": -7.4
+          },
+          "edit": {
+            "region_s": [
+              0.01098,
+              0.50098
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 6700,
+            "fade_in_s": 0.004,
+            "fade_out_s": 0.09,
+            "gain_db": 8.2
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "player.hurt",
+      "prompt": "One brief player damage cue in a virtual world. A low soft pressure hit with a tight downward-fraying electronic edge. Close to the ear, quick, dark and controlled. Dry game feedback, no grunt, sharp screech, or heavy explosion.",
+      "parameters": {
+        "duration_seconds": 0.53,
+        "loop": false,
+        "prompt_influence": 0.76
+      },
+      "flow_id": "YAIBjvukUKLrAseXihIk",
+      "node_id": "gOg6yUoyVb7kX1oZbLbR",
+      "run_credits": 3.0,
+      "estimated_credits": 8.75,
+      "comparison": "comparisons/player.hurt.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.445,
+        2.835
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "player.hurt-A.wav",
+          "original": "original/player.hurt-A.mp3",
+          "wav_sha256": "e49b8658db24b6e69caf5adb1f10c541597c7204bd9efd0b38237297e345ed96",
+          "source_sha256": "fa82d5acd2e4457bc4cdede89026bd868f39519bab21acc95ea82732d81da194",
+          "generation_id": "t3fN8FmxBjk0n8vu0Ayr",
+          "generated_at": "2026-12-17T04:14:55.275000+00:00",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.41,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -8.9
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.41
+            ],
+            "highpass_hz": 65,
+            "lowpass_hz": 5700,
+            "fade_in_s": 0.004,
+            "fade_out_s": 0.083,
+            "gain_db": -5.6
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "player.hurt-B.wav",
+          "original": "original/player.hurt-B.mp3",
+          "wav_sha256": "bb595d0270ac09c2d67bf644aab3263def4bb00e1e53be34a6ff504be67e21bd",
+          "source_sha256": "c9e2eafce284f998c38ca2ee9ed35c17f6ffb36743ccbae5649cb9becfca731c",
+          "generation_id": "bcOowI3G1pBSEzxmRHmb",
+          "generated_at": "2026-12-17T04:14:55.311000+00:00",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.41,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -5.6
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.41
+            ],
+            "highpass_hz": 65,
+            "lowpass_hz": 5700,
+            "fade_in_s": 0.004,
+            "fade_out_s": 0.083,
+            "gain_db": -2.7
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "player.hurt-C.wav",
+          "original": "original/player.hurt-C.mp3",
+          "wav_sha256": "28410ec955fc9cff6078a52d9877f2f601c866f45750041cbd12d6c53b0b334e",
+          "source_sha256": "c3ad0415fdabc92257ca168eaa5dce19f2e886f1c7ff85f132bc144dc82317c9",
+          "generation_id": "3YTQ4OSNh5oWpWWdWmmT",
+          "generated_at": "2026-12-17T04:14:55.344000+00:00",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.41,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -7.4
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.41
+            ],
+            "highpass_hz": 65,
+            "lowpass_hz": 5700,
+            "fade_in_s": 0.004,
+            "fade_out_s": 0.083,
+            "gain_db": -3.9
+          },
+          "listened_by": null
+        }
+      ]
+    }
+  ]
+}

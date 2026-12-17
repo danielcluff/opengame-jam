@@ -5,7 +5,7 @@
 
 import type { WeaponId } from '../combat/weapons';
 
-/** Hidden currency units granted by tasks (hub clear). */
+/** Default hidden currency units granted by clearing a hub wave encounter (`enemyWave.reward`). */
 export const HUB_CLEAR_CURRENCY = 1;
 /** Requisition cost of one armory stock weapon. */
 export const ARMORY_COST = 1;
@@ -21,5 +21,7 @@ export const ARMORY_ROLE: Record<string, string> = {
   bufferOverflow: 'Plasma cannon',
 };
 
-/** Custom flag set when the hub is cleared (hostiles defeated and both stations activated). */
+/** Custom flag set when the hub's initial wave encounter is cleared (terminals use it as `unlockFlag`). */
 export const HUB_CLEAR_FLAG = 'hub-cleared';
+/** Custom flag set when the hub's placed pre-wave enemies are all killed; gates `hub-wave-initial`. */
+export const HUB_PREWAVE_FLAG = 'hub-prewave-cleared';

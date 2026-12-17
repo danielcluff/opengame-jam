@@ -18,6 +18,10 @@ const Y = new THREE.Vector3(0, 1, 0);
 const X = new THREE.Vector3(1, 0, 0);
 const Z = new THREE.Vector3(0, 0, 1);
 const SLIDE_HIP_TILT = 0.56;
+// Longer, calmer gait: metres covered per full two-step cycle and the cadence
+// ceiling (cycles/s) from walk to sprint. Tuned down from 1.48..2.16 cycles/s
+// so the legs read slower and steps land ~0.42 s apart walking, ~0.29 s sprinting.
+const GAIT = { strideWalk: 1.7, strideRun: 3.0, cadenceWalk: 1.2, cadenceRun: 1.72 };
 const { damp, smoothstep, clamp, euclideanModulo } = THREE.MathUtils;
 
 /** Fold just the left thumb away from the palm for the two-handed pose.
@@ -1028,8 +1032,8 @@ export class PlayerAvatar {
     // Cap cadence at arcade speeds. Retain the takeoff pose instead of pedalling in midair.
     let footPlant = false;
     if (player.state === 'ground' && !sliding) {
-      const stride = THREE.MathUtils.lerp(1.09, 1.982, run);
-      const cycles = Math.min(this.speed / stride, 1.48 + 0.68 * run);
+      const stride = THREE.MathUtils.lerp(GAIT.strideWalk, GAIT.strideRun, run);
+      const cycles = Math.min(this.speed / stride, THREE.MathUtils.lerp(GAIT.cadenceWalk, GAIT.cadenceRun, run));
       const nextPhase = this.phase + dt * cycles * (backwards ? -1 : 1);
       // Walk and Run both land on the ground at clip phase 0 and 0.5 (measured from the
       // boot soles): Walk touches at ~0.498, Run at ~0.485 as the heel strikes.

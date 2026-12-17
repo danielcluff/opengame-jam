@@ -44,6 +44,7 @@ export class DoorSystem {
   private prompt?: { el: HTMLDivElement; label: HTMLSpanElement; text: string };
   /** Switches can also target a `mover` (toggles it on/off). */
   movers?: MoverSystem;
+  onClosed?: (at: THREE.Vector3) => void;
 
   constructor(private world: World) {}
 
@@ -81,6 +82,7 @@ export class DoorSystem {
       // Like a lift door: closing onto the player opens it again
       if (s.target < s.t && inDoorway(player, def)) s.target = 1;
       const step = dt / def.duration;
+      const wasOpen = s.t > 0;
       s.t = s.target > s.t ? Math.min(s.target, s.t + step) : Math.max(s.target, s.t - step);
       // Timer: shut after stayOpen seconds fully open (it reopens if the player is in the way, and the timer restarts)
       if (s.t === 1 && s.target === 1) {
@@ -89,6 +91,7 @@ export class DoorSystem {
       } else s.openFor = 0;
       const p = ease(s.t);
       if (object.userData.doorT !== p) this.world.setDoor(key, p);
+      if (wasOpen && s.t === 0) this.onClosed?.(new THREE.Vector3(...def.position));
       if (def.lights.length) this.tintLights(key, def, p);
     }
 

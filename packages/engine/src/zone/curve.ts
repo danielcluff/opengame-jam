@@ -7,6 +7,8 @@
 //   oneSided: one sloped slab; its high edge runs along the curve and it slopes down to `side`
 //   flat: top surface on the curve, `thickness` below (paths, skate lanes)
 //   ribbon: a thin strip centered on the curve, `thickness` thick; both faces are surfaces (data streams)
+//   star: a solid stream around the curve: `tips` points `halfWidth` out, joined by faces bowed in toward the
+//     curve by `pinch` (0 = straight edges, a square for 4 tips); every face is a surface (data streams)
 //
 // Frozen twist (data streams): `twist` deg/m of arc length rolls the cross-section on top of the anchors' roll,
 // starting at `twistOffset`, so a ribbon becomes a corkscrew; `orbit` moves the cross-section off the curve along
@@ -27,11 +29,15 @@ export interface CurvePointDef {
 
 export interface SurfRampParams {
   points: CurvePointDef[];
-  profile: 'surf' | 'oneSided' | 'flat' | 'ribbon';
+  profile: 'surf' | 'oneSided' | 'flat' | 'ribbon' | 'star';
   side: 'left' | 'right';
   halfWidth: number;
   angle: number;
   thickness: number;
+  /** star: number of points. */
+  tips?: number;
+  /** star: how far each face bows in toward the curve (0 = straight, 0.9 = nearly to the middle). */
+  pinch?: number;
   resolution: number;
   /** Join the last anchor back to the first (no end caps). */
   closed?: boolean;
@@ -218,10 +224,15 @@ function applyTwist(samples: CurveSample[], tw: CurveTwist, loop: boolean) {
  * side); oneSided: its slope; flat: the top.
  */
 export function rideSurface(
-  p: Pick<SurfRampParams, 'profile' | 'side' | 'halfWidth' | 'angle' | 'thickness'>,
+  p: Pick<SurfRampParams, 'profile' | 'side' | 'halfWidth' | 'angle' | 'thickness' | 'tips' | 'pinch'>,
   faces: 'both' | 'left' | 'right' = 'both',
 ): [number, number][] {
   const hw = p.halfWidth;
+  if (p.profile === 'star') {
+    // The whole outline, closed (every face is ridden as it twists)
+    const o = starOutline(p);
+    return [...o, o[0]];
+  }
   if (p.profile === 'flat') return [[-hw, 0], [hw, 0]];
   if (p.profile === 'ribbon') {
     // left = the top face, right = the underside (reversed so its normal points off it)
@@ -235,9 +246,41 @@ export function rideSurface(
   return [[-hw, 0], [0, h], [hw, 0]];
 }
 
+/** Segments per bowed star face (smooth shading across them; the tips stay sharp). */
+const STAR_FACE_SEGMENTS = 8;
+
+/**
+ * Star cross-section, clockwise from the tip pointing up: each face is a quadratic curve between two tips whose
+ * middle sits `pinch` of the way from the straight edge's middle in to the curve.
+ */
+export function starOutline(p: Pick<SurfRampParams, 'halfWidth' | 'tips' | 'pinch'>): [number, number][] {
+  const n = Math.max(3, Math.min(12, Math.round(p.tips ?? 4)));
+  const pinch = Math.max(0, Math.min(0.9, p.pinch ?? 0.35));
+  const r = p.halfWidth;
+  const tip = (k: number): [number, number] => {
+    const a = Math.PI / 2 - (2 * Math.PI * k) / n;
+    return [r * Math.cos(a), r * Math.sin(a)];
+  };
+  const out: [number, number][] = [];
+  for (let k = 0; k < n; k++) {
+    const a = tip(k),
+      b = tip(k + 1);
+    const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    // Control point so the curve's middle lands at m·(1 - pinch)
+    const c = [m[0] * (1 - 2 * pinch), m[1] * (1 - 2 * pinch)];
+    for (let j = 0; j < STAR_FACE_SEGMENTS; j++) {
+      const t = j / STAR_FACE_SEGMENTS,
+        u = 1 - t;
+      out.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]);
+    }
+  }
+  return out;
+}
+
 /** Cross-section in (right, up) coordinates, ordered so swept quads face outward. */
 function profilePoints(p: SurfRampParams): [number, number][] {
   const hw = p.halfWidth;
+  if (p.profile === 'star') return starOutline(p);
   if (p.profile === 'flat') {
     return [
       [-hw, 0],

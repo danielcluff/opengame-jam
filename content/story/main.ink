@@ -33,6 +33,40 @@ EXTERNAL prompt(id)
 ~ prompt("jump")
 -> DONE
 
+// ---- Wake chamber: companion room hints (one dialogueTrigger mode bark per chamber, repeated on death) ----
+// A room hint trigger fires when the player enters; dying replays it (forced) with its prompt.
+=== hint_surf_1 ===
+~ prompt("surf")
+Companion: Walk onto the ramp to surf to the other side.
+-> DONE
+
+=== hint_surf_2 ===
+Companion: You'll need to figure out how to move from one ramp to the other.
+-> DONE
+
+=== hint_surf_3 ===
+Companion: I can't see the end from here. Hang on, let's go for a ride and see where it takes us.
+-> DONE
+
+=== hint_surf_jump ===
+Companion: At the end of the ramp, steer towards the peak to get an extra boost to your height.
+-> DONE
+
+=== hint_surf_turn ===
+Companion: You can change direction in the air by turning where you look. You'll need to do that to get past this obstacle.
+-> DONE
+
+// Bhop: fires on the second platform (the final jump pad), not at the entrance.
+=== hint_bhop ===
+~ prompt("bhop")
+Companion: You can jump quickly after landing to preserve your momentum.
+-> DONE
+
+// Bhop end zone: reaching the last platform.
+=== bhop_end ===
+Companion: That's what they call bunny hopping.
+-> DONE
+
 // ---- Hub: first conversation (dialogueTrigger at the hub spawn) ----
 === hub_intro ===
 ~ met_companion = true

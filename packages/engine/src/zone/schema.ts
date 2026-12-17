@@ -349,6 +349,8 @@ export const CurvePoint = v.object({
  *   curve direction it faces; the high edge runs along the curve, `thickness` is the slab depth.
  * profile "flat": strip with its top surface on the curve, `thickness` deep.
  * profile "ribbon": thin strip centered on the curve, `thickness` thick, both faces surfable (data streams).
+ * profile "star": solid stream around the curve, `tips` points `halfWidth` out joined by faces bowed in by `pinch`;
+ *   with `twist` the ridges spiral along it and riders work from face to face (data streams).
  * Frozen streams: `twist` rolls the cross-section along the curve (a corkscrew), `orbit` moves it off the curve
  * so it spirals around it (braids = copies on the same points with `twistOffset` 180° apart).
  */
@@ -356,12 +358,16 @@ export const SurfRampEntity = v.object({
   ...base,
   type: v.literal('surfRamp'),
   points: v.pipe(v.array(CurvePoint), v.minLength(2)),
-  profile: v.optional(v.picklist(['surf', 'oneSided', 'flat', 'ribbon']), 'surf'),
+  profile: v.optional(v.picklist(['surf', 'oneSided', 'flat', 'ribbon', 'star']), 'surf'),
   /** oneSided only: which side (relative to the curve direction) the surfable face is on. */
   side: v.optional(v.picklist(['left', 'right']), 'left'),
   halfWidth: v.optional(v.pipe(v.number(), v.gtValue(0)), 5),
   angle: v.optional(v.pipe(v.number(), v.gtValue(0), v.ltValue(90)), 60),
   thickness: v.optional(v.pipe(v.number(), v.gtValue(0)), 1),
+  /** star only: number of points (ridges). */
+  tips: v.optional(v.pipe(v.number(), v.integer(), v.minValue(3), v.maxValue(12)), 4),
+  /** star only: how far each face bows in toward the curve, as a fraction of the way from a straight edge to the curve (0 = straight). */
+  pinch: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(0.9)), 0.35),
   /** skate = frictionless (slides keep speed, like skate floors). */
   surface: v.optional(v.picklist(['default', 'skate']), 'default'),
   /** Skate surfaces: light pulses travel from the first point to the last (forward) or back (reverse). */
@@ -423,6 +429,8 @@ export const CrusherEntity = v.object({
   width: v.optional(v.pipe(v.number(), v.gtValue(0)), 12),
   /** Offset in cycles, for staggering neighbouring presses. */
   phase: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(1)), 0),
+  /** false = idle parked open with the amber windows and work-face grid unlit. */
+  powered: v.optional(v.boolean(), true),
 });
 
 /**
@@ -632,9 +640,14 @@ export const EnemyEntity = v.object({
   ai: v.optional(v.picklist(['idle', 'patrol', 'combat']), 'idle'),
   patrol: v.optional(v.string(), ''),
   aggro: v.optional(v.pipe(v.number(), v.gtValue(0)), 25),
-  /** Spawned while the player is within this many meters (the editor always shows it). */
+  /** Spawned while the player is in this zone and within this many meters (the editor always shows it). */
   activation: v.optional(v.pipe(v.number(), v.gtValue(0)), 60),
   respawn: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
+  /**
+   * Sets this custom flag once every placed `enemy` with the same `clearFlag` in its zone has been killed
+   * (needs `respawn: 0`). Use it (plus `when: "!<flag>"` on the enemies) so a cleared pre-wave stays cleared.
+   */
+  clearFlag: v.optional(v.pipe(v.string(), v.regex(FLAG_PATTERN, 'flag name: letters, digits, _ . : -'))),
 });
 
 /**
@@ -846,6 +859,8 @@ export const TerminalEntity = v.object({
   ...base,
   type: v.literal('terminal'),
   service: v.picklist(['armory', 'ammo', 'medbay']),
+  /** Custom flag that unlocks the terminal (`when` + flag is met). It is always drawn; while locked it can't be used. */
+  unlockFlag: v.optional(v.pipe(v.string(), v.regex(FLAG_PATTERN, 'flag name: letters, digits, _ . : -'))),
   color: v.optional(Color, 0x28d8ff),
 });
 

@@ -30,9 +30,11 @@ function casting(outline: Point[], height: number) {
     .rotateX(-Math.sign(height) * Math.PI / 2);
 }
 
-let steelMaterial: THREE.MeshStandardNodeMaterial;
-function steel() {
-  if (steelMaterial) return steelMaterial;
+const steelMaterials: (THREE.MeshStandardNodeMaterial | undefined)[] = [];
+function steel(powered: boolean) {
+  const slot = Number(powered);
+  const cached = steelMaterials[slot];
+  if (cached) return cached;
   const mat = new THREE.MeshStandardNodeMaterial();
   // The amber windows and horizontal shoe joint wrap around all four flat sides.
   const p = abs(positionLocal);
@@ -54,22 +56,25 @@ function steel() {
   const slope = joint.div(dy.add(0.002)).clamp(-1, 1).mul(seam).mul(0.48).mul(positionLocal.y.sign());
   mat.normalNode = transformNormalToView(normalLocal.add(vec3(0, slope, 0)).normalize());
 
-  const x = abs(across.sub(0.315));
-  const y = abs(p.y.sub(SHOE / 2));
-  const window = float(1).sub(smoothstep(float(LIGHT_HALF_WIDTH).sub(dx), dx.add(LIGHT_HALF_WIDTH), x));
-  const lens = float(1).sub(smoothstep(float(LIGHT_HALF_HEIGHT).sub(dy), dy.add(LIGHT_HALF_HEIGHT), y));
-  const lights = vec3(3.1, 0.51, 0.012).mul(window.mul(lens));
-  // Local Y is positive on the ram and negative on the anvil. Carry the hot rim
-  // just over the ram's lip so it still shows when the working face is hidden.
-  const spill = float(1).sub(smoothstep(0, dy.add(0.007), p.y)).mul(step(0, positionLocal.y));
-  mat.emissiveNode = lights.add(vec3(1.45, 0.17, 0.004).mul(spill)).mul(wall);
-  return steelMaterial = mat;
+  if (powered) {
+    const x = abs(across.sub(0.315));
+    const y = abs(p.y.sub(SHOE / 2));
+    const window = float(1).sub(smoothstep(float(LIGHT_HALF_WIDTH).sub(dx), dx.add(LIGHT_HALF_WIDTH), x));
+    const lens = float(1).sub(smoothstep(float(LIGHT_HALF_HEIGHT).sub(dy), dy.add(LIGHT_HALF_HEIGHT), y));
+    const lights = vec3(3.1, 0.51, 0.012).mul(window.mul(lens));
+    // Local Y is positive on the ram and negative on the anvil. Carry the hot rim
+    // just over the ram's lip so it still shows when the working face is hidden.
+    const spill = float(1).sub(smoothstep(0, dy.add(0.007), p.y)).mul(step(0, positionLocal.y));
+    mat.emissiveNode = lights.add(vec3(1.45, 0.17, 0.004).mul(spill)).mul(wall);
+  }
+  return steelMaterials[slot] = mat;
 }
 
-const faceMaterials: THREE.MeshStandardNodeMaterial[] = [];
-function workFace(hot: boolean) {
-  const i = Number(hot);
-  if (faceMaterials[i]) return faceMaterials[i];
+const faceMaterials: (THREE.MeshStandardNodeMaterial | undefined)[] = [];
+function workFace(hot: boolean, powered: boolean) {
+  const i = (powered ? 2 : 0) + Number(hot);
+  const cached = faceMaterials[i];
+  if (cached) return cached;
   const mat = new THREE.MeshStandardNodeMaterial();
   const p = positionLocal.xz;
   const mill = mx_noise_float(p.mul(38)).mul(0.2);
@@ -80,13 +85,16 @@ function workFace(hot: boolean) {
   const gridDist = abs(fract(cell).sub(0.5)).div(max(fwidth(cell), vec2(0.0001)));
   const grid = float(1).sub(smoothstep(0.25, 1.25, min(gridDist.x, gridDist.y)));
   const bloomColor = vec3(1, 0.115, 0.003);
-  if (hot) {
+  const metal = vec3(0.078, 0.065, 0.08).mul(mill.mul(0.14).add(1));
+  if (!powered) {
+    // Unpowered: the machined grid stays as plain dark metal, with no glow or filaments.
+    mat.colorNode = mix(metal, metal.mul(0.35), grid.mul(0.75));
+  } else if (hot) {
     const rim = smoothstep(float(0.48).sub(edgeWidth), float(0.48).add(edgeWidth), edge);
     const filaments = max(rim.mul(3.6), grid.mul(1.1));
     mat.emissiveNode = bloomColor.mul(filaments.add(0.2).add(mill.mul(0.035)));
     mat.color.setHex(0xab5019);
   } else {
-    const metal = vec3(0.078, 0.065, 0.08).mul(mill.mul(0.14).add(1));
     mat.colorNode = mix(metal, metal.mul(0.35), grid.mul(0.75));
     const warmth = float(1).sub(smoothstep(0.04, 0.55, edge));
     mat.emissiveNode = bloomColor.mul(warmth.mul(0.18).mul(mill.mul(0.12).add(1)));
@@ -98,7 +106,7 @@ function workFace(hot: boolean) {
 
 const DIE = octagon(1, CORNER);
 
-function assembly(upper: boolean, parts: THREE.BufferGeometry[]) {
+function assembly(upper: boolean, parts: THREE.BufferGeometry[], powered: boolean) {
   const die = casting(DIE, upper ? SHOE : -13);
   // ExtrudeGeometry groups the two equal caps together, followed by the walls.
   // Shade the first cap as a work face and batch all of the steel into one draw.
@@ -106,10 +114,10 @@ function assembly(upper: boolean, parts: THREE.BufferGeometry[]) {
   const geometry = mergeGeometries([die, ...parts])!;
   geometry.addGroup(0, faceCount, 0);
   geometry.addGroup(faceCount, geometry.getAttribute('position').count - faceCount, 1);
-  return new THREE.Mesh(geometry, [workFace(upper), steel()]);
+  return new THREE.Mesh(geometry, [workFace(upper, powered), steel(powered)]);
 }
 
-function buildHead() {
+function buildHead(powered: boolean) {
   // Two flush C-section halves share the shoe's outer profile and wrap around the guide.
   const half: Point[] = [[0, -0.5], [0.5 - CORNER, -0.5], [0.5, -0.5 + CORNER], [0.5, 0.5 - CORNER],
     [0.5 - CORNER, 0.5], [0, 0.5], [0, BORE_HALF], [BORE_HALF, BORE_HALF],
@@ -117,31 +125,36 @@ function buildHead() {
   const shells = [-1, 1].map(sign =>
     casting(half.map(([x, z]) => [x * sign, z]), SHELL_HEIGHT).translate(0, SHOE, 0),
   );
-  const ram = assembly(true, shells);
+  const ram = assembly(true, shells, powered);
   ram.name = 'ram';
   return ram;
 }
 
-function buildFrame() {
+function buildFrame(powered: boolean) {
   // The guide ends inside the sleeve at every point of travel, just clear of the raised shoe.
   const bottom = STROKE + SHOE + 0.01;
   const guide = casting(octagon(SHAFT_WIDTH, 0.027), 14 - bottom).translate(0, bottom, 0);
-  const frame = assembly(false, [guide]);
+  const frame = assembly(false, [guide], powered);
   frame.name = 'anvil-and-guide';
   return frame;
 }
 
 export class Crusher extends THREE.Group {
   private ram: THREE.Mesh;
-  constructor(width: number, private phase: number) {
+  constructor(width: number, private phase: number, private powered = true) {
     super();
     this.scale.setScalar(width);
-    this.ram = buildHead();
-    this.add(buildFrame(), this.ram);
+    this.ram = buildHead(powered);
+    this.add(buildFrame(powered), this.ram);
     this.pose(0);
   }
 
   pose(seconds: number) {
+    if (!this.powered) {
+      // Idle: parked open with the ram held at the top of its stroke.
+      this.ram.position.y = STROKE;
+      return;
+    }
     const t = (seconds + this.phase * PERIOD) % PERIOD;
     // Accelerate from rest all the way to contact, then hold for two seconds.
     const press = THREE.MathUtils.clamp((t - 2.5) / 7.5, 0, 1) ** 2;

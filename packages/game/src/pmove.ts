@@ -274,7 +274,7 @@ export class Player {
     if (this.waterDepth >= t.swimDepth) {
       this.guidedJump = false;
       this.swimMove(input, dt);
-      return;
+      return false;
     }
     this.categorize();
     this.coyote = this.state === 'ground' ? t.coyoteTime : Math.max(0, this.coyote - dt);
@@ -392,6 +392,7 @@ export class Player {
         }
       }
     }
+    return jumped;
   }
 
   /** The face straight below the bottom sphere's center (within the ground probe), if any. */

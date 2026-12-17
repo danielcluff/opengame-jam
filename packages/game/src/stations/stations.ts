@@ -7,9 +7,11 @@
 // - Ammo vendor (service `ammo`): no UI. Using it restocks every owned weapon's finite ammo to maximum for free
 //   every time (the prompt shows the E key).
 // - Health station (service `medbay`): no UI. Using it restores health to full for free every time.
-// - Requisition (`currency`) is saved with the progress and only granted by tasks (main.ts awards
-//   `HUB_CLEAR_CURRENCY` when the hub's hostile waves are cleared and both stations — armory weapons and health
-//   station — are activated). It is not shown on the gameplay HUD, only on the armory terminal.
+// - Requisition (`currency`) is saved with the progress and granted by wave encounters (WaveSystem: an
+//   `enemyWave` cleared in the hub calls `grantCurrency(reward)`). It is not shown on the gameplay HUD, only on
+//   the armory terminal. Terminals are always present; a terminal's `unlockFlag` (e.g. `hub-cleared`) locks it
+//   (no interaction, red prompt) until that flag is set. Once set it stays unlocked, so later hub fights can be
+//   broken up by retreating to restock / heal.
 
 import * as THREE from 'three/webgpu';
 import { colorNumber, eulerQuat, setGlow, type Entity, type World } from '@game/engine';
@@ -27,6 +29,7 @@ import {
   ARMORY_STOCK,
   HUB_CLEAR_CURRENCY,
   HUB_CLEAR_FLAG,
+  HUB_PREWAVE_FLAG,
 } from './catalog';
 import { StationUI } from './ui';
 
@@ -69,19 +72,18 @@ export class StationSystem {
   /** Called when a terminal UI opens / closes (main pauses, releases/captures the mouse). */
   onUIOpen?: () => void;
   onUIClose?: () => void;
-  /** A terminal was activated (main checks whether the hub's stations + hostiles are now cleared). */
-  onActivated?: () => void;
-
   private ui: StationUI;
   private armory?: ArmoryScene;
   private mode: 'closed' | 'armory' = 'closed';
-  private prompt?: { el: HTMLDivElement; label: HTMLSpanElement; text: string; color: string };
+  private prompt?: { el: HTMLDivElement; key: HTMLElement; label: HTMLSpanElement; text: string; color: string; locked: boolean };
 
   constructor(
     private world: World,
     private combat: Combat,
     private heldGun: HeldGun,
     private save: () => void,
+    /** Reads a custom flag (e.g. `hub-cleared`) for terminal `unlockFlag` locks. */
+    private hasFlag: (flag: string) => boolean = () => true,
   ) {
     this.ui = new StationUI({
       onAcquire: (id) => this.acquire(id),
@@ -141,10 +143,20 @@ export class StationSystem {
       currency: this.currency,
       activated: [...this.activated],
       focus: this.focus,
+      locked: [...this.terminalInstances()].filter(({ def }) => def.type === 'terminal' && this.isLocked(def)).map(({ key }) => key),
       mode: this.mode,
       stock: this.stock(),
       hubStationsActive: this.hubStationsActive(),
     };
+  }
+
+  /** Locked until its `unlockFlag` is set (always drawn; interaction refused). */
+  isLocked(def: TerminalDef): boolean {
+    return !!def.unlockFlag && !this.hasFlag(def.unlockFlag);
+  }
+
+  private lockHint(def: TerminalDef): string {
+    return def.unlockFlag === HUB_CLEAR_FLAG ? 'CLEAR CENTRAL PROCESSING' : `REQUIRES ${(def.unlockFlag ?? '').toUpperCase()}`;
   }
 
   /** Fixed tick: terminal screen glow, wall weapon displays, and which terminal is in reach and faced. */
@@ -188,6 +200,11 @@ export class StationSystem {
     if (this.uiOpen) return true;
     const inst = this.world.get(key);
     if (!inst || inst.def.type !== 'terminal') return false;
+    if (this.isLocked(inst.def)) {
+      this.combat.hud.message(`TERMINAL LOCKED · ${this.lockHint(inst.def)}`);
+      this.combat.sfx.play('empty');
+      return true;
+    }
     const first = this.activateIfNeeded(key, inst.def);
     if (inst.def.service === 'medbay') this.healToFull(first);
     else if (inst.def.service === 'ammo') this.restockAmmoAtVendor(first);
@@ -241,14 +258,21 @@ export class StationSystem {
   updatePrompt(hidden: boolean) {
     let text = '';
     let color = STATION_COLOR.armory;
+    let locked = false;
     if (!hidden && this.focus) {
       const inst = this.world.get(this.focus);
       if (inst?.def.type === 'terminal') {
-        const on = this.activated.has(this.focus);
-        color = STATION_COLOR[inst.def.service];
-        if (inst.def.service === 'medbay') text = on ? 'Health station · Heal to full' : 'Activate health station · Heal';
-        else if (inst.def.service === 'ammo') text = on ? 'Ammo vendor · Restock all ammo' : 'Activate ammo vendor · Restock';
-        else text = on ? 'Armory terminal' : 'Activate armory terminal';
+        locked = this.isLocked(inst.def);
+        if (locked) {
+          color = '#ff4455';
+          text = `Locked · ${this.lockHint(inst.def)}`;
+        } else {
+          const on = this.activated.has(this.focus);
+          color = STATION_COLOR[inst.def.service];
+          if (inst.def.service === 'medbay') text = on ? 'Health station · Heal to full' : 'Activate health station · Heal';
+          else if (inst.def.service === 'ammo') text = on ? 'Ammo vendor · Restock all ammo' : 'Activate ammo vendor · Restock';
+          else text = on ? 'Armory terminal' : 'Activate armory terminal';
+        }
       }
     }
     if (!this.prompt) {
@@ -269,14 +293,20 @@ export class StationSystem {
         zIndex: '20', transition: 'opacity 0.15s',
       } satisfies Partial<CSSStyleDeclaration>);
       const label = document.createElement('span');
-      el.append(keycap('E'), label);
+      const key = keycap('E');
+      el.append(key, label);
       document.body.append(el);
-      this.prompt = { el, label, text: '', color: '' };
+      this.prompt = { el, key, label, text: '', color: '', locked: false };
     }
     if (color !== this.prompt.color) {
       this.prompt.color = color;
       Object.assign(this.prompt.el.style, { borderLeftColor: color, boxShadow: `-6px 0 14px -8px ${color}`, textShadow: `0 0 8px ${color}` });
-      this.prompt.el.firstElementChild?.setAttribute('style', `border-color:${color};box-shadow:0 0 8px ${color};text-shadow:0 0 6px ${color}`);
+      this.prompt.key.setAttribute('style', `border-color:${color};box-shadow:0 0 8px ${color};text-shadow:0 0 6px ${color}`);
+    }
+    if (locked !== this.prompt.locked) {
+      this.prompt.locked = locked;
+      this.prompt.key.style.display = locked ? 'none' : ''; // no E keycap while locked (E is refused)
+      this.prompt.el.style.paddingLeft = locked ? '14px' : '8px';
     }
     if (text !== this.prompt.text) {
       this.prompt.text = text;
@@ -316,7 +346,6 @@ export class StationSystem {
     this.activated.add(key);
     this.activate(key, def);
     this.save();
-    this.onActivated?.();
     return true;
   }
 
@@ -383,4 +412,4 @@ export class StationSystem {
   }
 }
 
-export { ARMORY_COST, ARMORY_FREE_WEAPONS, ARMORY_ROLE, ARMORY_STOCK, HUB_CLEAR_CURRENCY, HUB_CLEAR_FLAG };
+export { ARMORY_COST, ARMORY_FREE_WEAPONS, ARMORY_ROLE, ARMORY_STOCK, HUB_CLEAR_CURRENCY, HUB_CLEAR_FLAG, HUB_PREWAVE_FLAG };
