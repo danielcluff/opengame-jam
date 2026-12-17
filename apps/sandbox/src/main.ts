@@ -322,6 +322,7 @@ async function main() {
   if (!defaultsResponse.ok) throw new Error(`Enemy defaults failed to load (${defaultsResponse.status})`);
   const { profiles, sentinelSkinColor, bosses: bossProfiles } = parseEnemyDefaults(await defaultsResponse.json());
   enemies.sentinelSkinColor = sentinelSkinColor;
+  companionTuning.skinColor = sentinelSkinColor; // the companion is a Sentinel too: same family housing color
   for (const kind of EnemyKind.options) {
     const profile = profiles[kind];
     if (profile) enemies.setProfile(kind, profile);
@@ -1598,6 +1599,7 @@ async function main() {
           if (!Object.hasOwn(enemySkinColors, kind) || typeof color !== 'number' || !Number.isInteger(color) || color < 0 || color > 0xffffff)
             throw new Error(`Invalid sentinel skin color for "${kind}"`);
           enemySkinColors.sentinel = color;
+          companionTuning.skinColor = color; // family swatch also drives the companion (unless overridden below)
         }
         for (const [group, values] of [[companionTuning, comp], [convCameraTuning, conversation], [sfxTuning, sfx], [skirtTuning, skirt]] as const)
           for (const [k, v] of Object.entries(values ?? {})) {

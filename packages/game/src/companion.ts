@@ -22,22 +22,32 @@
 
 import * as THREE from 'three/webgpu';
 import { assets } from './assets';
-import { PLAYER_OUTLINE_COLOR, addCharacterOutlines, pbrCharacterMaterial, type PortalIndex, type PortalLink } from '@game/engine';
+import { PLAYER_OUTLINE_COLOR, SENTINEL_DEFAULT_SKIN, addCharacterOutlines, pbrCharacterMaterial, type PortalIndex, type PortalLink } from '@game/engine';
 import { objectBody, type PortalBody } from './doorways';
 import { yawOf } from './pads';
 import modelUrl from '../../../art/characters/companion-sentinel-game.glb?url';
 import type { Capsule, Physics, Vec3 } from '@game/box3d-wasm';
 
-const skinTint = new THREE.Color(0xffffff);
+// Median sRGB of the companion's authored off-white housing texture (Sentinel family): the material color is
+// scaled relative to it so a sentinel swatch (e.g. SENTINEL_DEFAULT_SKIN) lands on the same hue/brightness as
+// the enemy flyers' gunmetal textures.
+const COMPANION_HOUSING = 0xe2e4e6;
+const companionHousing = new THREE.Color(COMPANION_HOUSING);
+const inverseCompanionHousing = new THREE.Color(1 / companionHousing.r, 1 / companionHousing.g, 1 / companionHousing.b);
+const skinTarget = new THREE.Color(SENTINEL_DEFAULT_SKIN);
+const skinTint = new THREE.Color();
+const applySkinTarget = () => skinTint.copy(skinTarget).multiply(inverseCompanionHousing);
+applySkinTarget();
 
 export const companionTuning = {
-  /** sRGB housing tint (0xRRGGBB). White shows the authored off-white texture. */
+  /** sRGB housing color (0xRRGGBB), matching the Sentinel family swatch (default: the enemies' default skin). */
   get skinColor() {
-    return skinTint.getHex();
+    return skinTarget.getHex();
   },
   set skinColor(hex: number) {
     if (!Number.isInteger(hex) || hex < 0 || hex > 0xffffff) throw new RangeError('skinColor must be a 24-bit RGB integer');
-    skinTint.setHex(hex);
+    skinTarget.setHex(hex);
+    applySkinTarget();
   },
   /** Where it's happy: horizontal distance from the player (m) ... */
   minRadius: 2,
@@ -179,7 +189,7 @@ export class Companion {
       const src = mesh.material as THREE.MeshStandardMaterial;
       if (!material.has(src)) {
         const surface = pbrCharacterMaterial(src, EMISSIVE_BOOST);
-        surface.color = skinTint;
+        surface.color = skinTint; // shared Color updated by companionTuning.skinColor
         material.set(src, surface);
       }
       mesh.material = material.get(src)!;
