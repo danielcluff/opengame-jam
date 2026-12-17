@@ -993,6 +993,7 @@ async function main() {
       zone: checkpoint ? checkpoint.slice(0, checkpoint.indexOf('/')) : (world.checkpoint?.id ?? world.current?.id),
       checkpoint,
       weapons: combat.devAllWeapons ? progress.loaded?.weapons : [...combat.owned], // a dev loadout isn't saved
+      stowed: combat.devAllWeapons ? progress.loaded?.stowed : combat.stowed,
       currency: stations.currency,
       stations: [...stations.activated],
     };
@@ -1013,7 +1014,7 @@ async function main() {
     for (const id of progress.loaded.tutorial) tutorial.finished.add(id);
   }
   stations.load(progress.loaded);
-  combat.resetLoadout((progress.loaded?.weapons ?? []) as WeaponId[]);
+  combat.resetLoadout((progress.loaded?.weapons ?? []) as WeaponId[], progress.loaded?.stowed === true);
   /** Tutorial prompts for a game (re)starting: the basics, plus the weapon ones once armed. */
   const beginTutorial = () => {
     tutorial.begin();
@@ -1166,7 +1167,7 @@ async function main() {
     // Continue at the checkpoint the save was written at (the zone's spawn for older saves / a new game).
     checkpoints.restore(loaded ? saved?.checkpoint : undefined);
     respawn();
-    combat.resetLoadout((saved?.weapons ?? []) as WeaponId[]); // a new game: unarmed
+    combat.resetLoadout((saved?.weapons ?? []) as WeaponId[], saved?.stowed === true); // a new game: unarmed
     // A new game writes its initial save at the starting spawn (the first save point).
     if (newGame) progress.save();
     objectives.reset();

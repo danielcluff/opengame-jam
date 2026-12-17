@@ -35,6 +35,8 @@ export interface SaveData {
   checkpoint?: string;
   /** Weapons picked up (ids); a new game starts unarmed. */
   weapons?: string[];
+  /** Whether the equipped weapon was holstered when saved (false/absent = drawn). */
+  stowed?: boolean;
   /** Hidden requisition currency granted by tasks (stations/armory). */
   currency?: number;
   /** Activated service terminal keys (e.g. "hub/armory-terminal"). */
@@ -56,7 +58,7 @@ export class Progress {
   /** Loaded save (for restoring the story and triggers), or null. */
   loaded: SaveData | null = null;
   /** Gathers the rest of the save (story state, fired triggers) when saving. */
-  collect?: () => Partial<Pick<SaveData, 'fired' | 'story' | 'tutorial' | 'flags' | 'difficulty' | 'zone' | 'checkpoint' | 'weapons' | 'currency' | 'stations'>>;
+  collect?: () => Partial<Pick<SaveData, 'fired' | 'story' | 'tutorial' | 'flags' | 'difficulty' | 'zone' | 'checkpoint' | 'weapons' | 'stowed' | 'currency' | 'stations'>>;
   /** An arena was just completed. */
   onComplete?: (zone: string) => void;
   lastSaved = 0;

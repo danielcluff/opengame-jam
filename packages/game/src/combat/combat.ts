@@ -288,13 +288,14 @@ export class Combat {
     return this.owned.size > 0;
   }
 
-  /** New game: the starting loadout (unarmed), then a fresh life. */
-  resetLoadout(weapons: readonly WeaponId[] = []) {
+  /** New game/load: the saved loadout (unarmed by default), then a fresh life; `stowed` restores the saved holster state. */
+  resetLoadout(weapons: readonly WeaponId[] = [], stowed = false) {
     this.pickupReady.clear(); // new game / slot load: pickups fall back to owned-weapon state
     this.owned = new Set([...START_LOADOUT, ...weapons.filter((id) => id in WEAPONS && !DISABLED_WEAPONS.has(id))]);
     this.ammo = {};
     this.current = WEAPON_ORDER.find((id) => this.owned.has(id)) ?? this.current;
     this.respawn(true);
+    if (stowed) this.setStowed(true);
   }
 
   /**
