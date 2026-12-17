@@ -590,7 +590,14 @@ export function sharedFractureCore() {
  * brightens the emissive), but replaces smooth PBR shading with stepped toon bands, a crisp specular band and
  * a rim band. Build it once per model and share it.
  */
-export function pbrCharacterMaterial(src: THREE.MeshStandardMaterial, emissiveBoost = 1): CelCharacterMaterial {
+export function pbrCharacterMaterial(
+  src: THREE.MeshStandardMaterial,
+  emissiveBoost = 1,
+  /** Tint the emissive mask per object (`userData.emissiveTint`) or per instance (instanced `aEmissive` attribute). */
+  emissiveTint?: 'object' | 'instance',
+  /** Color used when the tint is absent (default white). */
+  emissiveTintDefault?: number,
+): CelCharacterMaterial {
   const m = new CelCharacterMaterial({
     map: src.map,
     normalMap: src.normalMap,
@@ -607,8 +614,21 @@ export function pbrCharacterMaterial(src: THREE.MeshStandardMaterial, emissiveBo
   });
   const flash: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.flash as number | undefined) ?? 0);
   const corrupt: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.corrupt as number | undefined) ?? 0);
+  // Per-state emissive color (e.g. Sentinel eyes): the mask stays the texture, the color is not baked in red.
+  let emission: N = (materialEmissive as N).mul(emissiveBoost);
+  if (emissiveTint) {
+    m.emissive.setHex(0xffffff); // white so the tint alone picks the hue (state may change at runtime)
+    const fallback = new THREE.Color(emissiveTintDefault ?? 0xffffff);
+    if (emissiveTint === 'instance') {
+      emission = emission.mul(attribute('aEmissive', 'vec3'));
+    } else {
+      const tint: N = (uniform(fallback.clone()) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) =>
+        (object?.userData.emissiveTint as THREE.Color | undefined) ?? fallback);
+      emission = emission.mul(tint);
+    }
+  }
   // The default emissive (color * map * intensity) times a boost while flashing; corrosion adds a magenta glow
-  m.emissiveNode = (materialEmissive as N).mul(emissiveBoost).mul(float(1).add(flash.mul(3)))
+  m.emissiveNode = emission.mul(float(1).add(flash.mul(3)))
     .add(vec3(1.0, 0.1, 0.62).mul(corrupt).mul(sin(time.mul(26)).mul(0.3).add(1.8)));
   ditherFade(m);
   return m;

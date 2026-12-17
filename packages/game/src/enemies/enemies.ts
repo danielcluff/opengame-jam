@@ -13,7 +13,7 @@ import * as THREE from 'three/webgpu';
 import { assets, warmModel, type AssetProvider } from '../assets';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { BodyType, type Physics } from '@game/box3d-wasm';
-import { SENTINEL_GUNMETAL, addCharacterOutlines, checkEnemyProfiles, colorNumber, instancedCharacterOutline, isCharacterOutline, refreshInstancedOutline, supportsEnemySkin, type EnemyProfile, eulerQuat, pbrCharacterMaterial, sharedFractureCore } from '@game/engine';
+import { SENTINEL_GUNMETAL, SENTINEL_DEFAULT_SKIN, addCharacterOutlines, checkEnemyProfiles, colorNumber, instancedCharacterOutline, isCharacterOutline, refreshInstancedOutline, supportsEnemySkin, type EnemyProfile, eulerQuat, pbrCharacterMaterial, sharedFractureCore } from '@game/engine';
 import droneModelUrl from '../../../../art/characters/enemy-sentinel-game.glb?url';
 import crimsonModelUrl from '../../../../art/characters/crimson-sentinel-game.glb?url';
 import spiderModelUrl from '../../../../art/characters/crimson-sentinel-spider-game.glb?url';
@@ -99,8 +99,21 @@ const flies = (k: EnemyKind) => BASE[k] === 'drone';
 const gunmetal = new THREE.Color(SENTINEL_GUNMETAL);
 const inverseGunmetal = new THREE.Color(1 / gunmetal.r, 1 / gunmetal.g, 1 / gunmetal.b);
 
+/** Sentinel eye glow by relation/alert state: amber on patrol, red when engaging, blue for friendlies. */
+export const SENTINEL_EYE_COLORS = { patrol: 0xff8c1a, hostile: 0xff2414, friendly: 0x2f8cff } as const;
+export type SentinelEyeState = keyof typeof SENTINEL_EYE_COLORS;
+const SENTINEL_EYE_TINTS: Record<SentinelEyeState, THREE.Color> = {
+  patrol: new THREE.Color(SENTINEL_EYE_COLORS.patrol),
+  hostile: new THREE.Color(SENTINEL_EYE_COLORS.hostile),
+  friendly: new THREE.Color(SENTINEL_EYE_COLORS.friendly),
+};
+/** Eye state: friendly Sentinel -> blue (always); hostile and aware -> red; otherwise (patrol / idle) -> amber. */
+export function sentinelEyeState(e: { aware: boolean; friendly?: boolean }): SentinelEyeState {
+  return e.friendly ? 'friendly' : e.aware ? 'hostile' : 'patrol';
+}
+
 /** One live sRGB housing swatch for the sentinel enemy family. */
-export const enemySkinColors = { sentinel: SENTINEL_GUNMETAL };
+export const enemySkinColors = { sentinel: SENTINEL_DEFAULT_SKIN };
 // Earlier console commands used the model name. They now edit the same family swatch.
 for (const kind of ALL_KINDS.filter(supportsEnemySkin)) {
   Object.defineProperty(enemySkinColors, kind, {
@@ -308,6 +321,8 @@ export type Patrol =
 
 export interface SpawnOptions {
   skinColor?: number;
+  /** Friendly Sentinel (future): blue eye, never alerted by the player. */
+  friendly?: boolean;
   /** Starts aware of the player (default: true without a spawner, false for spawner waves). */
   aware?: boolean;
   patrol?: Patrol | null;
@@ -325,6 +340,8 @@ export interface SpawnOptions {
 
 interface Enemy {
   skinColor?: number;
+  /** Friendly Sentinel (future): blue eye, never alerted. */
+  friendly: boolean;
   id: string;
   kind: EnemyKind;
   hp: number;
@@ -485,6 +502,10 @@ export class EnemySystem {
   /** Kinds whose instanced placeholder has been swapped for the real model. */
   private modelReady = new Set<EnemyKind>();
   private skins = new Map<EnemyKind, { material: THREE.MeshStandardNodeMaterial; applied: number }>();
+  /** Per-instance eye tint attribute of the baked (instanced) Sentinel fliers. */
+  private eyeAttrs = new Map<EnemyKind, THREE.InstancedBufferAttribute>();
+  /** Original glTF material per model (to build an uninstanced preview material for the fliers). */
+  private sourceMaterials = new Map<EnemyKind, { src: THREE.MeshStandardMaterial; emissive: number }>();
   /** Placed `enemy` entities: the live enemy (if any), what it was built from, and the respawn time. */
   private placed = new Map<string, { id: string | null; sig: string; pose: string; readyAt: number }>();
   private dummy = new THREE.Object3D();
@@ -606,6 +627,27 @@ export class EnemySystem {
       m.material = surface;
     });
     if (!this.modelReady.has(kind)) surface?.color.setHex(tuningOf(kind).color);
+    if (supportsEnemySkin(kind)) {
+      if (t) {
+        // Rigged Sentinel: object-tint material, show the unalerted patrol eye
+        root.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (m.isMesh && !isCharacterOutline(m)) m.userData.emissiveTint = SENTINEL_EYE_TINTS.patrol;
+        });
+      } else if (this.modelReady.has(kind)) {
+        // Baked instanced flier previewed on a single mesh: build an uninstanced material (no aEmissive attribute)
+        const raw = this.sourceMaterials.get(kind);
+        if (raw) {
+          surface?.dispose();
+          surface = pbrCharacterMaterial(raw.src, raw.emissive);
+          surface.emissive.setHex(SENTINEL_EYE_COLORS.patrol);
+          root.traverse((o) => {
+            const m = o as THREE.Mesh;
+            if (m.isMesh && !isCharacterOutline(m)) m.material = surface!;
+          });
+        }
+      }
+    }
     return { root, clips: t?.clips ?? [],
       setColor: (hex: number) => surface?.color.setHex(hex).multiply(inverseGunmetal),
       dispose: () => {
@@ -660,12 +702,20 @@ export class EnemySystem {
       if (!mesh && (o as THREE.Mesh).isMesh) mesh = o as THREE.Mesh;
     });
     if (!mesh) throw new Error(`${kind} model has no mesh`);
-    const material = pbrCharacterMaterial(mesh.material as THREE.MeshStandardMaterial, def.emissive);
-    if (supportsEnemySkin(kind) && (mesh as THREE.SkinnedMesh).isSkinnedMesh) {
+    const src = mesh.material as THREE.MeshStandardMaterial;
+    const skinned = (mesh as THREE.SkinnedMesh).isSkinnedMesh;
+    const sentinel = supportsEnemySkin(kind);
+    this.sourceMaterials.set(kind, { src, emissive: def.emissive });
+    // Sentinels: eye color follows state (patrol amber / hostile red / friendly blue). Rigged kinds tint per
+    // object; baked instanced fliers tint per instance through the `aEmissive` attribute.
+    const material = sentinel
+      ? pbrCharacterMaterial(src, def.emissive, skinned ? 'object' : 'instance', SENTINEL_EYE_COLORS.patrol)
+      : pbrCharacterMaterial(src, def.emissive);
+    if (sentinel && skinned) {
       this.skins.set(kind, { material, applied: SENTINEL_GUNMETAL });
       this.updateSkinColors();
     }
-    if (!(mesh as THREE.SkinnedMesh).isSkinnedMesh) {
+    if (!skinned) {
       // Static flier: bake into one geometry, centered, scaled to the wingspan, front toward -Z
       const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
       geo.computeBoundingBox();
@@ -676,6 +726,15 @@ export class EnemySystem {
       geo.rotateY(def.yaw);
       const k = (def.width ?? 1) / Math.max(size.x, size.z);
       geo.scale(k, k, k);
+      if (sentinel) {
+        const patrol = SENTINEL_EYE_TINTS.patrol;
+        const arr = new Float32Array(CAPACITY * 3);
+        for (let i = 0; i < CAPACITY; i++) arr.set([patrol.r, patrol.g, patrol.b], i * 3);
+        const eyeAttr = new THREE.InstancedBufferAttribute(arr, 3);
+        eyeAttr.setUsage(THREE.DynamicDrawUsage);
+        geo.setAttribute('aEmissive', eyeAttr);
+        this.eyeAttrs.set(kind, eyeAttr);
+      }
       // Compile its shaders off to the side before the swap (an instanced mesh with instance colors, like the real one)
       const probe = new THREE.InstancedMesh(geo, material, 1);
       probe.setColorAt(0, this.white);
@@ -699,6 +758,7 @@ export class EnemySystem {
         if (m.isMesh) {
           m.material = material;
           m.frustumCulled = false; // skinned bounds don't follow the animation
+          if (sentinel) m.userData.emissiveTint = SENTINEL_EYE_TINTS.patrol;
         }
       });
       addCharacterOutlines(scene, { color: ENEMY_OUTLINE_COLOR });
@@ -739,6 +799,9 @@ export class EnemySystem {
     }
     const meshes: THREE.Mesh[] = [];
     model.traverse((o) => (o as THREE.Mesh).isMesh && meshes.push(o as THREE.Mesh));
+    if (supportsEnemySkin(e.kind)) {
+      for (const m of meshes) if (!isCharacterOutline(m)) m.userData.emissiveTint = SENTINEL_EYE_TINTS[sentinelEyeState(e)];
+    }
     this.scene.add(root);
     this.rigs.set(e.id, { root, holder, mixer, walk, fire, meshes });
     this.applyRigSkin(e);
@@ -844,7 +907,7 @@ export class EnemySystem {
       const spread = Math.min(radius, 2);
       const yaw = opts.yaw ?? this.rng() * Math.PI * 2;
       const e: Enemy = {
-        id, kind, skinColor: opts.skinColor, hp: authored[kind]?.hp ?? t.hp, armor: authored[kind]?.armor ?? 0, pos: p, vel: new THREE.Vector3(), body, shape, wing, frozen: opts.frozen ?? false, spawner,
+        id, kind, skinColor: opts.skinColor, friendly: opts.friendly ?? false, hp: authored[kind]?.hp ?? t.hp, armor: authored[kind]?.armor ?? 0, pos: p, vel: new THREE.Vector3(), body, shape, wing, frozen: opts.frozen ?? false, spawner,
         fireT: this.between(cooldownOf(kind)), hover: this.between(droneTune(kind).hover),
         range: this.between(droneTune(kind).range), flash: 0, corrupt: 0, grounded: false, fuse: -1, charging: -1, shots: 0, shotT: 0, relocate: null, aim: null,
         aware: opts.aware ?? spawner === null, aggro: opts.aggro ?? 25, senseT: this.rng() * enemyTuning.senseInterval,
@@ -1002,10 +1065,19 @@ export class EnemySystem {
     const color = tuningOf(kind).color;
     const look = this.deathLook(style, color);
     const rig = this.rigs.get(e.id);
-    // Pieces use the kind's shared material (a per-enemy skin override would compile a new pipeline mid-fight)
-    const material = rig
+    // Pieces keep the enemy's own skin (a per-enemy override included), so a destroyed enemy doesn't swap color.
+    const shared = rig
       ? (this.skins.get(kind)?.material ?? this.templateMaterial(kind))
       : (this.meshes[kind].material as THREE.Material);
+    const override = rig?.overrideMaterial;
+    const material = override ?? shared;
+    let overrideDisposed = false;
+    const releaseOverride = () => {
+      if (overrideDisposed) return;
+      overrideDisposed = true;
+      override?.dispose();
+    };
+    if (override && rig) rig.overrideMaterial = undefined; // debris owns it until the last piece is gone
     // `space`: an object whose local space is the fracture set's source space
     let space: THREE.Object3D;
     let visual: THREE.Object3D;
@@ -1030,8 +1102,9 @@ export class EnemySystem {
         fx.shatter(set, space.matrixWorld, material, look.core, {
           origin, speed: look.speed, velocity: e.vel.clone().multiplyScalar(0.5),
           life: look.life, fizzle: look.fizzle, shrink: look.shrink,
+          onGone: override ? releaseOverride : undefined,
         });
-      }
+      } else releaseOverride();
       return; // remove() takes the rig away as usual
     }
     if (rig) this.rigs.delete(e.id); // the corpse owns it now
@@ -1046,6 +1119,7 @@ export class EnemySystem {
     const crash = flies(kind)
       ? (Math.hypot(e.vel.x, e.vel.z) > 1 ? e.vel.clone().setY(0) : new THREE.Vector3(-Math.sin(e.yaw), 0, -Math.cos(e.yaw)))
       : undefined;
+    let debrisAdopted = false;
     fx.corpse({
       visual, center, half, quat: new THREE.Quaternion(), spin, crash,
       velocity: e.vel.clone().multiplyScalar(0.6).add(new THREE.Vector3(0, 1.5, 0)),
@@ -1055,15 +1129,17 @@ export class EnemySystem {
         this.combat.vfx.burst(at, flies(kind) ? 1.4 : 1, color, 0.2);
         this.combat.sfx.play('explode', at);
         if (set) {
+          debrisAdopted = true;
           fx.shatter(set, space.matrixWorld, material, look.core, {
             origin: at.clone().setY(at.y - 0.5), speed: look.burstSpeed, life: look.life, fizzle: look.fizzle, shrink: look.shrink,
+            onGone: override ? releaseOverride : undefined,
           });
-        }
+        } else releaseOverride();
       },
       dispose: () => {
         if (!rig) return;
         rig.mixer.stopAllAction();
-        rig.overrideMaterial?.dispose();
+        if (!debrisAdopted) releaseOverride();
       },
     });
   }
@@ -1156,10 +1232,11 @@ export class EnemySystem {
     return { kind: 'path', points, waits, loop: loop && points.length > 2 };
   }
 
-  /** The player has been noticed: this enemy and the rest of its wave engage. */
+  /** The player has been noticed: this enemy and the rest of its wave engage. Friendly Sentinels are never alerted. */
   private alert(e: Enemy) {
+    if (e.friendly) return;
     const wake = (o: Enemy) => {
-      if (o.aware || o.frozen) return;
+      if (o.friendly || o.aware || o.frozen) return;
       o.aware = true;
       o.anchor.copy(o.pos);
       o.goal = null;
@@ -2154,9 +2231,11 @@ export class EnemySystem {
       const rig = this.rigs.get(e.id);
       if (rig) {
         this.poseRig(e, rig, dt, firing, scale);
+        const eyeTint = supportsEnemySkin(e.kind) ? SENTINEL_EYE_TINTS[sentinelEyeState(e)] : undefined;
         for (const m of rig.meshes) {
           m.userData.flash = hot ? 0.6 : 0;
           m.userData.corrupt = corrupt;
+          if (eyeTint && !isCharacterOutline(m)) m.userData.emissiveTint = eyeTint;
         }
         continue;
       }
@@ -2182,6 +2261,11 @@ export class EnemySystem {
         } else this.tint.setHex(e.skinColor ?? this.sentinelSkinColor).multiply(inverseGunmetal);
         if (hot) this.tint.multiply(this.hot);
         m.setColorAt(i, this.tint);
+        const eyeAttr = this.eyeAttrs.get(e.kind);
+        if (eyeAttr) {
+          const eye = SENTINEL_EYE_TINTS[sentinelEyeState(e)];
+          eyeAttr.setXYZ(i, eye.r, eye.g, eye.b);
+        }
       } else if (this.modelReady.has(e.kind)) {
         if (hot) m.setColorAt(i, this.hot);
         else if (corrupt > 0) m.setColorAt(i, this.tint.copy(this.corruptTint).multiplyScalar(0.55 + corrupt * 1.35));
@@ -2198,6 +2282,8 @@ export class EnemySystem {
       this.outlines[kind].count = m.count;
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      const eyeAttr = this.eyeAttrs.get(kind);
+      if (eyeAttr) eyeAttr.needsUpdate = true;
     }
     this.telegraph.end();
     this.drawHitboxes();
@@ -2350,7 +2436,7 @@ export class EnemySystem {
     const byKind = Object.fromEntries(ALL_KINDS.map((k) => [k, 0])) as Record<EnemyKind, number>;
     let aware = 0;
     for (const e of this.enemies.values()) byKind[e.kind]++, (aware += +e.aware);
-    const list = [...this.enemies.values()].map((e) => ({ id: e.id, hp: e.hp, armor: e.armor, pos: e.pos.toArray().map((n) => +n.toFixed(2)), aware: e.aware, heat: +e.heat.toFixed(2), speed: +e.vel.length().toFixed(2) }));
+    const list = [...this.enemies.values()].map((e) => ({ id: e.id, hp: e.hp, armor: e.armor, pos: e.pos.toArray().map((n) => +n.toFixed(2)), aware: e.aware, eye: supportsEnemySkin(e.kind) ? sentinelEyeState(e) : undefined, heat: +e.heat.toFixed(2), speed: +e.vel.length().toFixed(2) }));
     const spawners = Object.fromEntries([...this.spawners].map(([k, s]) => [k, { active: s.active, alive: s.alive.size, cleared: s.cleared, managed: !!s.managed }]));
     return { alive: byKind, aware, bolts: this.bolts.length, stats: { ...this.stats }, enemies: list, spawners };
   }
