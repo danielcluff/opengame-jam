@@ -12,7 +12,7 @@ Companion: {~You're fragmenting. Find health!|Integrity's low, get some cover.|C
 -> DONE
 
 === bark_aggro ===
-Companion: {~Oh, good. You've made friends. Try not to get them killed before they finish killing you.|Congratulations, you have their attention. I knew you'd be popular eventually.|I see we're skipping stealth. Bold. I'll just be over here, not being shot at.|They've noticed you. On the bright side, they're much easier to hit when they're angry.|Your position has been noted. I'd say well done, but I'm still busy pretending I don't know you.}
+Companion: {~You've been spotted.|They're coming your way.|Oh, here's another one.|You're under attack.|Enemy inbound.}
 -> DONE
 
 === bark_surf ===
