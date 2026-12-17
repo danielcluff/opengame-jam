@@ -35,12 +35,12 @@ export const fractureTuning = {
   /** Seconds a corpse lies there before it bursts. */
   corpseDelay: 1,
   /**
-   * Flyer corpses crash instead (`crash`): they keep flying forward at `forward` m/s, start sinking at `sink` m/s
-   * held up by lift that fades from `lift` (× gravity) to nothing over `liftFade` s along (1 - t^`ease`) (a long
-   * glide, then a steepening dive),
-   * tip nose-down at `pitch` rad/s with a `roll`, and burst when they hit something (or after `maxTime` s).
+   * Flyer corpses crash instead (`crash`): they keep flying forward at `forward` m/s and descend from `sink` m/s,
+   * held up by lift that fades from `lift` (× gravity) to nothing over `liftFade` s along (1 - t^`ease`) (a glide
+   * that steepens into a dive), tip nose-down at `pitch` rad/s with a `roll`, and burst the moment they hit the
+   * ground (or after `maxTime` s if still in the air).
    */
-  crash: { forward: 7, sink: 1, lift: 0.97, liftFade: 3.5, ease: 2, pitch: 0.22, roll: 0.6, maxTime: 8 },
+  crash: { forward: 7, sink: 2.5, lift: 0.97, liftFade: 2, ease: 2, pitch: 0.22, roll: 0.6, maxTime: 2 },
   /** Seconds pieces stay (±15%), then the last `fizzle` s they fade out. */
   pieceLife: 4,
   fizzle: 0.7,
@@ -483,12 +483,13 @@ export class FractureSystem {
     return { pieces: this.pieces.length, corpses: this.corpses.length, cached: [...ready.keys()], ...this.stats };
   }
 
-  /** Hold a crashing corpse up by fading lift; false once it has hit something (its velocity jumped). */
+  /** Hold a crashing corpse up by fading lift; false once it hits the ground / level and should burst at once. */
   private crashing(c: Corpse, dt: number) {
     const crash = c.crash!;
     const v = this.physics.getLinearVelocity(c.body);
     const jolt = Math.hypot(v.x - crash.vel.x, v.y - crash.vel.y, v.z - crash.vel.z);
-    if (c.age > 0.1 && jolt > 2.5) return false;
+    // Contact: the body loses its fall speed (a velocity jump, or it stops descending even while lift holds it up).
+    if (c.age > 0.02 && (jolt > 0.5 || v.y > -0.05)) return false;
     const t = fractureTuning.crash;
     const lift = t.lift * Math.max(0, 1 - Math.pow(Math.min(1, c.age / t.liftFade), t.ease)) * this.gravity();
     this.physics.applyImpulse(c.body, { x: 0, y: crash.mass * lift * dt, z: 0 });
