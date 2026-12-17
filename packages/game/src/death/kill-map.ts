@@ -7,7 +7,7 @@ import type { WeaponId } from '../combat/weapons';
 import { DEFAULT_DEATH_STYLE, type DeathStyleId } from './styles';
 
 /** A weapon or hazard that can cause a death. */
-export type DeathCause = WeaponId | 'killPlane';
+export type DeathCause = WeaponId | 'killPlane' | 'sun';
 
 /** Killing weapon → style. Anything missing falls back to DEFAULT_DEATH_STYLE (Cube Collapse). */
 export const WEAPON_DEATH_STYLE: Partial<Record<WeaponId, DeathStyleId>> = {
@@ -17,13 +17,16 @@ export const WEAPON_DEATH_STYLE: Partial<Record<WeaponId, DeathStyleId>> = {
   bufferOverflow: 'memory-shard',
 };
 
-/** Falling through a kill plane (or touching deadly terrain/a burning sun via PadSystem) is always Void Uplift. */
+/** Falling through a kill plane (or touching deadly terrain via PadSystem) is always Void Uplift. */
 export const KILL_PLANE_DEATH_STYLE: DeathStyleId = 'void-uplift';
+/** Flying through a burning sun disc: the player burns up (Bit Burn). */
+export const SUN_DEATH_STYLE: DeathStyleId = 'bit-burn';
 
 /** Style from an explicit cause. Unknown/absent causes use Cube Collapse. */
 export function deathStyleForCause(cause?: DeathCause | null): DeathStyleId {
   if (!cause) return DEFAULT_DEATH_STYLE;
   if (cause === 'killPlane') return KILL_PLANE_DEATH_STYLE;
+  if (cause === 'sun') return SUN_DEATH_STYLE;
   return WEAPON_DEATH_STYLE[cause] ?? DEFAULT_DEATH_STYLE;
 }
 
@@ -39,5 +42,6 @@ export function deathStyleForReason(reason: string, cause?: DeathCause | null): 
   if (r.includes('blasted by a walker')) return WEAPON_DEATH_STYLE.packetBurst!;
   if (r.includes('glitch drone')) return WEAPON_DEATH_STYLE.bufferOverflow!;
   if (r === 'you fell') return KILL_PLANE_DEATH_STYLE;
+  if (r.includes('sun')) return SUN_DEATH_STYLE;
   return DEFAULT_DEATH_STYLE;
 }

@@ -46,10 +46,11 @@ export class PadSystem {
   }
 
   /**
-   * Returns 'killPlane' when the player fell through a kill plane, 'killed' for a burning sun or deadly terrain, or null.
-   * The distinction lets the death beat keep the body falling for kill-plane falls.
+   * Returns 'killPlane' when the player fell through a kill plane, 'sun' for flying through a burning sun disc,
+   * 'killed' for deadly terrain, or null. The distinction lets the death beat pick its style (and keep the body
+   * falling for kill-plane falls).
    */
-  tick(player: Player, dt: number): 'killed' | 'killPlane' | null {
+  tick(player: Player, dt: number): 'killed' | 'sun' | 'killPlane' | null {
     // Portals first: the rest of this tick happens on the far side
     const lift = (player.capsule.c1.y + player.capsule.c2.y) / 2;
     const crossing = this.portals?.cross(
@@ -106,7 +107,7 @@ export class PadSystem {
         const b = new THREE.Vector3(feet.x, feet.y + lift, feet.z).sub(origin).applyQuaternion(qInv);
         if (a.z !== b.z && a.z > 0 !== b.z > 0) {
           const t = a.z / (a.z - b.z);
-          if (Math.hypot(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t) <= def.radius) return 'killed';
+          if (Math.hypot(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t) <= def.radius) return 'sun';
         }
         continue;
       }

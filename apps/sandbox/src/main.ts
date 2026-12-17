@@ -575,7 +575,8 @@ async function main() {
     doors.tick(player, TICK, input.yaw ?? rig.yaw);
     stations.tick(player, TICK, input.yaw ?? rig.yaw);
     const padsKill = pads.tick(player, TICK);
-    if (padsKill) die('you fell', 'killPlane', padsKill === 'killPlane');
+    if (padsKill === 'sun') die('burned by the sun', 'sun');
+    else if (padsKill) die('you fell', 'killPlane', padsKill === 'killPlane');
     physics.step(TICK, 4);
     peakSpeed = Math.max(peakSpeed, player.horizontalSpeed);
   }
