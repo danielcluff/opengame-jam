@@ -24,9 +24,9 @@ Companion: Line text.                           // "Name: text" sets the speaker
   Keys 1–6 pick in the order written.
 - **Conversations pause the game.** End them with `-> END` (or `-> DONE`).
 - **Barks** are one-line knots named `bark_<event>`, played during gameplay without pausing (`barks.ink`).
-  Events: `kill`, `low_health`, `surf`, `boss_wake`, `respawn`, `enter_<zone id, - as _>`. Use `{~a|b}`
-  shuffles so repeats vary, and `{first|{~later|lines}}` for a one-time first line. Cooldowns: 25 s per event,
-  5 s between any barks (`dialogueTuning`).
+  Events: `kill`, `low_health`, `aggro`, `surf`, `jump`, `boss_wake`, `respawn`, `enter_<zone id, - as _>`. Use `{~a|b}`
+  shuffles so repeats vary, and `{first|{~later|lines}}` for a one-time first line. Cooldowns: 25 s per event
+  (`aggro` 10 s), 5 s between any barks (`dialogueTuning`).
 - **Variables the game sets:** `completedArenas` (arenas whose boss is defeated). The story state (VARs, choices,
   which lines played) is saved with the game's progress, so renaming or removing a VAR can invalidate old saves
   (the game then starts the story fresh). The game can read any VAR (MCP `dialogue_state`).

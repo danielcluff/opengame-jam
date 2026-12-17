@@ -90,10 +90,12 @@ export class DialogueTriggers {
 const SURF_LINE_CHANCE = 0.25;
 /** Platforming/jump lines need a fast launch: horizontal speed above this (m/s), or a jump pad. */
 const PLATFORM_LINE_MIN_SPEED = 20;
+/** Enemy-aggro callouts play at most this often (s); waves alerting in quick succession share one line. */
+const AGGRO_BARK_COOLDOWN = 10;
 
 /**
- * Game events → barks (`bark_<event>` knots): kill, low_health, surf, jump, boss_wake, respawn and enter_<zone>
- * (zone id with - as _). The Dialogue applies cooldowns; missing knots are skipped.
+ * Game events → barks (`bark_<event>` knots): kill, low_health, aggro, surf, jump, boss_wake, respawn and
+ * enter_<zone> (zone id with - as _). The Dialogue applies cooldowns; missing knots are skipped.
  */
 export class BarkEvents {
   private kills = 0;
@@ -132,6 +134,11 @@ export class BarkEvents {
       }
       this.bossPhases.set(b.id, b.phase);
     }
+  }
+
+  /** One or more hostile enemies just noticed the player (unaware → alerted). */
+  aggroed() {
+    this.dialogue.bark('aggro', false, AGGRO_BARK_COOLDOWN);
   }
 
   /** The player jumped this tick at `speed` horizontal m/s: comment only on fast platforming launches, not hops. */
