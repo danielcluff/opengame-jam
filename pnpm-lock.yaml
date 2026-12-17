@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
-  three@0.184.0: ad40f4df27a4febcf82f46f604aecdb4bdfd28060c072eae86ebd7b2f73b3662
+  three@0.184.0: 1794d989267988a2feca5f63095ef571291cc0a194deaea6516e737b79e56184
 
 importers:
 
@@ -34,7 +34,7 @@ importers:
         version: 0.5.1
       three:
         specifier: 0.184.0
-        version: 0.184.0(patch_hash=ad40f4df27a4febcf82f46f604aecdb4bdfd28060c072eae86ebd7b2f73b3662)
+        version: 0.184.0(patch_hash=1794d989267988a2feca5f63095ef571291cc0a194deaea6516e737b79e56184)
     devDependencies:
       '@game/editor':
         specifier: workspace:*
@@ -61,7 +61,7 @@ importers:
         version: link:../engine
       three:
         specifier: 0.184.0
-        version: 0.184.0(patch_hash=ad40f4df27a4febcf82f46f604aecdb4bdfd28060c072eae86ebd7b2f73b3662)
+        version: 0.184.0(patch_hash=1794d989267988a2feca5f63095ef571291cc0a194deaea6516e737b79e56184)
       valibot:
         specifier: 1.5.0
         version: 1.5.0(typescript@7.0.2)
@@ -86,7 +86,7 @@ importers:
         version: 2.4.0
       three:
         specifier: 0.184.0
-        version: 0.184.0(patch_hash=ad40f4df27a4febcf82f46f604aecdb4bdfd28060c072eae86ebd7b2f73b3662)
+        version: 0.184.0(patch_hash=1794d989267988a2feca5f63095ef571291cc0a194deaea6516e737b79e56184)
       valibot:
         specifier: 1.5.0
         version: 1.5.0(typescript@7.0.2)
@@ -99,7 +99,7 @@ importers:
     dependencies:
       '@dgreenheck/three-pinata':
         specifier: 2.0.1
-        version: 2.0.1(three@0.184.0(patch_hash=ad40f4df27a4febcf82f46f604aecdb4bdfd28060c072eae86ebd7b2f73b3662))
+        version: 2.0.1(three@0.184.0(patch_hash=1794d989267988a2feca5f63095ef571291cc0a194deaea6516e737b79e56184))
       '@game/box3d-wasm':
         specifier: workspace:*
         version: link:../box3d-wasm
@@ -114,7 +114,7 @@ importers:
         version: 2.4.0
       three:
         specifier: 0.184.0
-        version: 0.184.0(patch_hash=ad40f4df27a4febcf82f46f604aecdb4bdfd28060c072eae86ebd7b2f73b3662)
+        version: 0.184.0(patch_hash=1794d989267988a2feca5f63095ef571291cc0a194deaea6516e737b79e56184)
     devDependencies:
       '@types/three':
         specifier: 0.184.0
@@ -155,7 +155,7 @@ importers:
         version: 0.184.0
       three:
         specifier: 0.184.0
-        version: 0.184.0(patch_hash=ad40f4df27a4febcf82f46f604aecdb4bdfd28060c072eae86ebd7b2f73b3662)
+        version: 0.184.0(patch_hash=1794d989267988a2feca5f63095ef571291cc0a194deaea6516e737b79e56184)
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -1338,9 +1338,9 @@ packages:
 
 snapshots:
 
-  '@dgreenheck/three-pinata@2.0.1(three@0.184.0(patch_hash=ad40f4df27a4febcf82f46f604aecdb4bdfd28060c072eae86ebd7b2f73b3662))':
+  '@dgreenheck/three-pinata@2.0.1(three@0.184.0(patch_hash=1794d989267988a2feca5f63095ef571291cc0a194deaea6516e737b79e56184))':
     dependencies:
-      three: 0.184.0(patch_hash=ad40f4df27a4febcf82f46f604aecdb4bdfd28060c072eae86ebd7b2f73b3662)
+      three: 0.184.0(patch_hash=1794d989267988a2feca5f63095ef571291cc0a194deaea6516e737b79e56184)
 
   '@dimforge/rapier3d-compat@0.12.0': {}
 
@@ -2177,7 +2177,7 @@ snapshots:
 
   std-env@4.3.0: {}
 
-  three@0.184.0(patch_hash=ad40f4df27a4febcf82f46f604aecdb4bdfd28060c072eae86ebd7b2f73b3662): {}
+  three@0.184.0(patch_hash=1794d989267988a2feca5f63095ef571291cc0a194deaea6516e737b79e56184): {}
 
   tinybench@2.9.0: {}
 

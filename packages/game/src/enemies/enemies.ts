@@ -634,6 +634,8 @@ export class EnemySystem {
   private eyeAttrs = new Map<EnemyKind, THREE.InstancedBufferAttribute>();
   /** Original glTF material per model (to build an uninstanced preview material for the fliers). */
   private sourceMaterials = new Map<EnemyKind, { src: THREE.MeshStandardMaterial; emissive: number }>();
+  /** Non-instanced material for baked Sentinel flier death visuals (pieces/corpses lack the `aEmissive` attribute). */
+  private deathMaterials = new Map<EnemyKind, THREE.Material>();
   /** Placed `enemy` entities: the live enemy (if any), what it was built from, and the respawn time. */
   private placed = new Map<string, { id: string | null; sig: string; pose: string; readyAt: number }>();
   private dummy = new THREE.Object3D();
@@ -1198,13 +1200,32 @@ export class EnemySystem {
     if (!MODELS[kind].url) return; // placeholders: plain basic materials, nothing to warm
     // Compile what a death draws (its material on a plain mesh: a piece with cut faces, a flier's corpse) in the background
     void jobs[0].then(async (set) => {
-      const material = (t ? this.skins.get(kind)?.material ?? this.templateMaterial(kind) : this.meshes[kind].material) as THREE.Material;
+      const material = this.deathMaterial(kind);
       const probe = new THREE.Group();
       const pieces = set as FractureSet;
       if (pieces[0]) probe.add(new THREE.Mesh(pieces[0].geometry, [material, sharedFractureCore()]));
       if (!t) probe.add(new THREE.Mesh(this.meshes[kind].geometry, material));
       await warmModel(probe); // nothing disposed: shared geometry and materials
     }, () => {});
+  }
+
+  /**
+   * Material for death visuals (fracture pieces and the corpse mesh). Rigged models keep their skinned material;
+   * baked instanced Sentinel fliers swap their instance-attribute `aEmissive` material for a plain object-tint one,
+   * since fracture piece geometries and single-mesh corpses don't carry that attribute.
+   */
+  private deathMaterial(kind: EnemyKind): THREE.Material {
+    if (this.templates.has(kind)) return (this.skins.get(kind)?.material ?? this.templateMaterial(kind)) as THREE.Material;
+    const shared = this.meshes[kind].material as THREE.Material;
+    if (!supportsEnemySkin(kind)) return shared;
+    const raw = this.sourceMaterials.get(kind);
+    if (!raw) return shared; // placeholder before the model loads
+    let material = this.deathMaterials.get(kind);
+    if (!material) {
+      material = pbrCharacterMaterial(raw.src, raw.emissive, 'object', SENTINEL_EYE_COLORS.patrol);
+      this.deathMaterials.set(kind, material);
+    }
+    return material;
   }
 
   /** The material a rigged kind's template meshes share. */
@@ -1261,7 +1282,7 @@ export class EnemySystem {
     // Pieces keep the enemy's own skin (a per-enemy override included), so a destroyed enemy doesn't swap color.
     const shared = rig
       ? (this.skins.get(kind)?.material ?? this.templateMaterial(kind))
-      : (this.meshes[kind].material as THREE.Material);
+      : this.deathMaterial(kind);
     const override = rig?.overrideMaterial;
     const material = override ?? shared;
     let overrideDisposed = false;
