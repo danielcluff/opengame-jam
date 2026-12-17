@@ -515,6 +515,8 @@ export const supportsEnemySkin = (kind: EnemyKind): kind is 'drone' | 'crimson' 
   kind === 'drone' || kind === 'crimson' || kind === 'spider' || kind === 'walker';
 
 export const SENTINEL_GUNMETAL = 0x483f42;
+/** Default Sentinel family skin: a slightly brighter, neutral gray than the authored gunmetal texture. */
+export const SENTINEL_DEFAULT_SKIN = 0x5c5a5c;
 const skinRGB = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(0xffffff));
 
 export const BossKind = v.picklist(['garbageCollector', 'neonThornburst', 'celestialManta', 'emberclawLeviathan']);
@@ -568,10 +570,10 @@ export function parseEnemyDefaults(raw: unknown): EnemyDefaults {
   for (const kind of EnemyKind.options) {
     if (!legacy[kind]) continue;
     const { skinColor, ...profile } = legacy[kind];
-    if (supportsEnemySkin(kind) && skinColor !== SENTINEL_GUNMETAL) customColor ??= skinColor;
+    if (supportsEnemySkin(kind) && skinColor !== SENTINEL_GUNMETAL && skinColor !== SENTINEL_DEFAULT_SKIN) customColor ??= skinColor;
     profiles[kind] = profile;
   }
-  return v.parse(EnemyDefaults, { sentinelSkinColor: customColor ?? SENTINEL_GUNMETAL, profiles });
+  return v.parse(EnemyDefaults, { sentinelSkinColor: customColor ?? SENTINEL_DEFAULT_SKIN, profiles });
 }
 
 /**
@@ -783,22 +785,24 @@ export const DialogueTriggerEntity = v.object({
 });
 
 /**
- * Teleporter: a cube (`size` = edge length, always a cube) standing on `position`. Walking in moves the player
- * to the `target` teleporter instantly, keeping their speed and their facing relative to the teleporter:
- * enter heading along this one's arrow (local -Z) and you leave along the target's arrow. Same rotation on
- * both = same direction and velocity out as in. `target` is an id in the same zone, or "<zone>/<id>"
- * (another zone: the game travels there). Empty = exit only. With `requires`, it's hidden and inactive until
- * they're met (e.g. an arena's way back to the hub, after its boss).
+ * Teleporter: a square holographic pad under a cube-shaped trigger volume (`size` = edge length, always a cube)
+ * standing on `position` (white floor ring and a holographic voxel-pixel tower). Walking in moves the
+ * player to the `target` teleporter instantly, keeping their speed and their facing relative to the teleporter:
+ * enter heading along local -Z and you leave along the target's local -Z. Same rotation on both = same direction
+ * and velocity out as in. `target` is an id in the same zone, or "<zone>/<id>" (another zone: the game travels
+ * there). Empty = exit only. With `requires`, it's hidden and inactive until they're met (e.g. an arena's way back
+ * to the hub, after its boss).
  */
 export const TeleporterEntity = v.object({
   ...base,
   type: v.literal('teleporter'),
   size: v.optional(v.pipe(v.number(), v.minValue(1.5), v.maxValue(50)), 3),
   target: v.optional(v.string(), ''),
-  /** Exit only: you come out of it, but walking in does nothing and it isn't drawn in the game (editor only). */
+  /** Exit only: you come out of it, but walking in does nothing. In game only its white floor ring is drawn (no hologram); the editor shows the whole pad. */
   oneWay: v.optional(v.boolean(), false),
   ...requirement,
-  color: v.optional(Color, 0x9f5cff),
+  /** Hologram colour (the white ring stays white). */
+  color: v.optional(Color, 0xff6e12),
 });
 
 /**

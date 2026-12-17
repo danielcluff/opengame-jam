@@ -20,6 +20,7 @@ import { RAIL_GLOW, sharedGlassSurface } from '../render/glass';
 import { setFogVolume, sharedFogVolumeMaterial } from '../render/fogVolume';
 import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, hologramDepthCopy, sharedNeonSurface, toonMaterial } from '../render/materials';
 import { buildJumpPadVisual } from '../render/jumpPad';
+import { buildTeleporterVisual } from '../render/teleport';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
 import { colorNumber, parseEntity, parseZone, parseZoneBackdrop, parseZoneSky, type Entity, type Zone, type ZoneSky } from './schema';
 import { hollowGeometry, hollowInner, hollowSlabs } from './hollow';
@@ -1639,23 +1640,8 @@ export class ZoneRuntime {
         return { def, object: place(group), body, shapes: [shape] };
       }
       case 'teleporter': {
-        // A glowing cube frame on a floor plate, with an arrow on the floor along its facing (local -Z)
-        const color = colorNumber(def.color);
-        const s = def.size;
-        const group = new THREE.Group();
-        const box = new THREE.BoxGeometry(s, s, s).translate(0, s / 2, 0);
-        const volume = new THREE.Mesh(
-          box,
-          cachedMat(`tele:${color}`, () => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })),
-        );
-        volume.add(new THREE.LineSegments(new THREE.EdgesGeometry(box), cachedMat(`accelLine:${color}`, () => new THREE.LineBasicMaterial({ color, toneMapped: false }))));
-        const plate = this.withEdges(new THREE.Mesh(new THREE.BoxGeometry(s * 0.9, 0.08, s * 0.9).translate(0, 0.04, 0), sharedNeonSurface()), color);
-        const lineMat = cachedMat(`accelLine:${color}`, () => new THREE.LineBasicMaterial({ color, toneMapped: false }));
-        const y = 0.1;
-        const arrow = [new THREE.Vector3(-s * 0.2, y, -s * 0.05), new THREE.Vector3(0, y, -s * 0.3), new THREE.Vector3(s * 0.2, y, -s * 0.05)];
-        group.add(volume, plate, new THREE.Line(new THREE.BufferGeometry().setFromPoints(arrow), lineMat));
-        group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, y, s * 0.3), new THREE.Vector3(0, y, -s * 0.3)]), lineMat));
-        this.hideInGame(group, def.oneWay); // a one-way exit shows only in the editor
+        // White floor ring + holographic voxel tower field (one-way exits show only the white ring in game)
+        const group = buildTeleporterVisual({ size: def.size, color: colorNumber(def.color), oneWay: !!def.oneWay, editorView: this._editorView });
         return { def, object: place(group), shapes: [] };
       }
       case 'water': {

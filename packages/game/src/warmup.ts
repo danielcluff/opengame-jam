@@ -34,6 +34,7 @@ import {
   sharedHologramSurface,
   hologramDepthCopy,
   buildJumpPadVisual,
+  buildTeleporterVisual,
   sharedNeonSurface,
   sharedWaterMaterial,
   sharedFogVolumeMaterial,
@@ -179,6 +180,9 @@ export function buildWarmup(s: WarmupSystems): () => void {
   padVertical.position.x -= 2;
   const padRamp = add(buildJumpPadVisual({ mode: 'angled', radius: 1.5, color: 0xffffff, launch: new THREE.Vector3(0, 20, -20), rotation: new THREE.Quaternion(), editorView: false }));
   padRamp.position.x += 2;
+  // Teleporter field: white ring + holographic voxel tower and drifting pixels
+  const teleporter = add(buildTeleporterVisual({ size: 3, color: 0xffffff, oneWay: false, editorView: false }));
+  teleporter.position.x += 4;
 
   // Translucent double-sided volumes (accel zones) with plain edge lines
   const vol = add(new THREE.Mesh(box, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));
