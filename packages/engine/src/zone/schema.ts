@@ -497,7 +497,8 @@ export const DummyEntity = v.object({
 /**
  * Pickup (Q3 rules). health +25 up to 100, healthSmall +5 and megaHealth +100 up to 200,
  * armorShard +5 / armor +50 / heavyArmor +100 up to 200, weapon (gives the weapon and some ammo),
- * ammo (for `weapon`). `respawn` overrides the default respawn time in seconds.
+ * ammo (for `weapon`). `respawn` overrides the default respawn time in seconds; weapon pickups never respawn
+ * (once owned the pickup is gone).
  */
 export const PickupEntity = v.object({
   ...base,

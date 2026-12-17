@@ -141,7 +141,7 @@ export const LEAK_CORRUPT = 'memory-leak-corrupt';
 const LEAK_DECAL_SCALE = 1.2;
 
 const PICKUP_RESPAWN: Record<PickupDef['item'], number> = {
-  health: 35, healthSmall: 35, megaHealth: 35, armorShard: 25, armor: 25, heavyArmor: 25, weapon: 5, ammo: 40,
+  health: 35, healthSmall: 35, megaHealth: 35, armorShard: 25, armor: 25, heavyArmor: 25, weapon: Infinity, ammo: 40,
 };
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -264,6 +264,7 @@ export class Combat {
 
   /** New game: the starting loadout (unarmed), then a fresh life. */
   resetLoadout(weapons: readonly WeaponId[] = []) {
+    this.pickupReady.clear(); // new game / slot load: pickups fall back to owned-weapon state
     this.owned = new Set([...START_LOADOUT, ...weapons.filter((id) => id in WEAPONS && !DISABLED_WEAPONS.has(id))]);
     this.ammo = {};
     this.current = WEAPON_ORDER.find((id) => this.owned.has(id)) ?? this.current;
@@ -1318,11 +1319,14 @@ export class Combat {
     for (const { key, def } of this.world.entities()) {
       if (def.type !== 'pickup') continue;
       if ((this.pickupReady.get(key) ?? 0) > this.time) continue;
+      // An owned weapon's pickup is gone (save/load or already collected): never pick it up again.
+      if (def.item === 'weapon' && def.weapon && !this.devAllWeapons && this.owned.has(def.weapon)) continue;
       const item = new THREE.Vector3(def.position[0], def.position[1] + 0.8, def.position[2]);
       if (this.surfaceDistance(item, feet) > 0.6) continue;
       const msg = this.applyPickup(def);
       if (!msg) continue;
-      this.pickupReady.set(key, this.time + (def.respawn ?? PICKUP_RESPAWN[def.item]));
+      // Weapon pickups are one-time: once taken they never respawn.
+      this.pickupReady.set(key, def.item === 'weapon' ? Infinity : this.time + (def.respawn ?? PICKUP_RESPAWN[def.item]));
       this.hud.message(msg);
       this.sfx.play('pickup');
     }
@@ -1370,9 +1374,10 @@ export class Combat {
         }
       } else if (def.type === 'pickup') {
         const ready = (this.pickupReady.get(key) ?? 0) <= this.time;
+        const owned = def.item === 'weapon' && def.weapon !== undefined && !this.devAllWeapons && this.owned.has(def.weapon);
         const item = object.getObjectByName('item');
         if (item) {
-          item.visible = ready && !(def.weapon && DISABLED_WEAPONS.has(def.weapon));
+          item.visible = ready && !owned && !(def.weapon && DISABLED_WEAPONS.has(def.weapon));
           item.rotation.y += dt * 2;
           item.position.y = 0.8 + Math.sin(this.time * 3) * 0.1;
         }
