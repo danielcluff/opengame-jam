@@ -851,6 +851,10 @@ export class PlayerAvatar {
 
   /** Freeze the current pose and prepare the dissolve uniforms for this death. */
   beginDeath(pose: DeathPoseId, style: DeathStyle) {
+    // Leaving surf mode on death drops the boot glow: hide the ankle plates and zero the character's boot light.
+    this.surf.clear();
+    this.light.surf.value = 0;
+    this.light.impact.value = 0;
     this.deathPose = pose;
     this.deathStyle = style;
     this.deathSnap = this.keyed.map(({ bone }) => ({ q: bone.quaternion.clone(), p: bone.position.clone() }));

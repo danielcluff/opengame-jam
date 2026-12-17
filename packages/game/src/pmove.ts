@@ -243,6 +243,14 @@ export class Player {
     this.lastSurfaceNormal = null;
   }
 
+  /** Leave surf mode at once (death): no surf air control and no boot-glow state. */
+  endSurf() {
+    this.surfBlend = 0;
+    this.surfEnding = false;
+    this.sinceSurf = Infinity;
+    this.rampSurf = false;
+  }
+
   /** Current collision capsule (standing or crouched). */
   get capsule() {
     return this.crouched ? crouchCapsule : capsule;

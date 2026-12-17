@@ -97,6 +97,8 @@ class Leg {
 
   clearTrail() {
     this.board.visible = this.boardOver.visible = false;
+    this.stream?.setParam('emit', 0);
+    this.streamActive = false;
   }
 
   // The boot extends 52 mm behind the ankle and 176 mm ahead. Support its rounded
@@ -192,6 +194,17 @@ export class SurfPose {
   /** Hard landing (fast enough and falling): flash the foot aura and boot glow. */
   impact(speed: number, descent: number) {
     if (speed >= IMPACT_MIN_SPEED && descent >= IMPACT_MIN_DESCENT) this.pulse = 1;
+  }
+
+  /** Turn the surf stance and boot glow off at once (death): hide both ankle plates and stop their wake streams. */
+  clear() {
+    this.weight = 0;
+    this.glow = 0;
+    this.pulse = 0;
+    this.overGlass = false;
+    this.glassHold = 0;
+    surfFootBoost.value = 1;
+    for (const leg of this.legs) leg.clearTrail();
   }
 
   update(player: Player, dt: number, stopped: boolean, glassUnder: (shape: number) => boolean = () => false) {

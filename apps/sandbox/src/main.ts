@@ -215,6 +215,7 @@ async function main() {
     dying = true;
     deathQuiet = quiet;
     deathFalling = fall;
+    player.endSurf(); // die out of surf mode: no surf air control or boot glow during the death beat
     player.prevPosition = { ...player.position };
     if (!fall) {
       // Stop dead where they are: no interpolation slide, no velocity-driven effects while the sequence plays.
