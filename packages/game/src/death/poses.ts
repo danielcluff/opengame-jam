@@ -21,19 +21,19 @@ export const DEATH_POSES = [
   {
     id: 'gutfold',
     name: 'Gut Fold',
-    blurb: 'Doubles over around a core hit: shoulders hunch, both arms clutch the midsection, knees buckle and the body heaves.',
+    blurb: 'Doubles over around a core hit: forearms wrap across her stomach, hands grab her sides, shoulders hunch, knees buckle and the body heaves.',
     duration: 0.42,
   },
   {
     id: 'shortcircuit',
     name: 'Short Circuit',
-    blurb: 'A whiplash twist to one side: one hand flies to the head, the other arm is thrown out for balance, and one knee drops.',
+    blurb: 'Electrocuted while standing: the whole body locks upright and rattles — shoulders jump, elbows stay in by her ribs, both clawed hands snap up in front of her shoulders, head juddering side to side.',
     duration: 0.44,
   },
   {
     id: 'voidpull',
     name: 'Void Pull',
-    blurb: 'Something yanks her upward: back arches, chin lifts, arms reach overhead and her boots leave the floor as she rises into the derez.',
+    blurb: 'Something lifts her off the floor: boots leave the ground, her torso tilts back only slightly, arms spread wide and twitch, legs dangle and spasm as she rises.',
     duration: 0.46,
   },
 ] as const;
@@ -131,82 +131,101 @@ export function applyDeathPose(rig: DeathRig, frame: DeathPoseFrame): number {
       return 0;
     }
     case 'gutfold': {
-      // Doubled over: arms fold around the stomach, shoulders curl in, knees knock together, a heave runs through the spine.
+      // Doubled over: upper arms hang by her sides, forearms fold across the stomach (staggered so they don't overlap)
+      // and the hands press toward her opposite sides; shoulders hunch, knees knock, a heave runs through the spine.
       const heave = Math.sin(t * 31) * 0.025 * (1 - 0.7 * s);
       const coil = 1 - 0.2 * s;
+      const tighten = 0.06 * s;
       shiftHips(0, (-0.18 - 0.09 * s) * 0.9, 0.03);
       turn(rig.hips, X, 0.12 + 0.05 * s);
       turn(rig.hips, Z, Math.sin(t * 23) * 0.03 * (1 - 0.5 * s));
-      turn(rig.spine, X, 0.34 * coil + 0.12 * s + heave);
+      turn(rig.spine, X, 0.33 * coil + 0.12 * s + heave);
       turn(rig.spine, Y, -0.08);
-      turn(rig.chest, X, 0.24 * coil + 0.08 * s - heave * 0.6);
+      turn(rig.chest, X, 0.23 * coil + 0.08 * s - heave * 0.6);
       turn(rig.chest, Y, 0.1);
-      turn(rig.upperChest, X, 0.14 * coil);
+      turn(rig.upperChest, X, 0.12 * coil);
       turn(rig.neck, X, 0.14);
       turn(rig.head, X, 0.2 + 0.1 * s);
-      arm(0, -1.14, 0.0, -0.40);
-      elbow(0, 1.58);
-      arm(1, -1.24, 0.0, 0.36);
-      elbow(1, 1.68);
+      // Upper arms hang close to vertical in the bowed torso (x ≈ -0.8 cancels the chest bend), elbows in by her sides;
+      // the partly bent forearms then wrap inward and down across her stomach instead of pointing up at her chest.
+      arm(0, -0.74 - tighten * 0.5, 0.0, -0.32 - tighten * 0.5);
+      elbow(0, 1.16 + tighten);
+      arm(1, -0.86 - tighten * 0.5, 0.0, 0.29 + tighten * 0.5);
+      elbow(1, 1.06 + tighten);
       leg(0, -0.52 - 0.06 * s, -0.10, 1.0);
       leg(1, -0.44 - 0.06 * s, -0.09, 0.95);
       return 0;
     }
     case 'shortcircuit': {
-      // Whiplash to her left: right hand clamps onto her head, left arm swings out, right knee drops toward the floor.
-      const wob = Math.sin(t * 19) * 0.045 * (1 - 0.5 * s);
-      const drop = 0.25 + 0.05 * s;
-      shiftHips(-0.04, -drop * 0.9, 0.0);
-      turn(rig.hips, Z, 0.22 + wob);
-      turn(rig.hips, Y, 0.34);
-      turn(rig.hips, X, 0.10);
-      turn(rig.spine, Y, 0.44);
-      turn(rig.spine, Z, 0.27 + wob);
-      turn(rig.spine, X, 0.12);
-      turn(rig.chest, Y, 0.38);
-      turn(rig.chest, Z, 0.21);
-      turn(rig.upperChest, Y, 0.24);
-      turn(rig.upperChest, Z, 0.12);
-      turn(rig.neck, Z, -0.20);
-      turn(rig.neck, Y, -0.24);
-      turn(rig.head, Z, -0.32);
-      turn(rig.head, Y, -0.18);
-      turn(rig.head, X, 0.18);
-      // Right arm (index 1): elbow up, hand to the side of the head.
-      arm(1, -1.52, -0.18, 0.26);
-      elbow(1, 2.08);
-      // Left arm: flung out and a little back.
-      arm(0, 0.22, 0.0, 1.02);
-      elbow(0, 0.36);
-      // Right knee drops; left leg stays braced under her.
-      leg(1, -0.72, -0.04, 1.22);
-      leg(0, -0.32, 0.04, 0.82);
+      // Full-body electrocution while standing: spine stays upright with a slight back-arch, shoulders jump up,
+      // elbows stay pinned in front with the hands clawed up near her chest, knees knock, and the whole figure
+      // rattles at once (head, torso, hips and all four limbs judder at different high frequencies).
+      const amp = 1 - 0.25 * s;
+      const jit = (f: number, phase = 0) => Math.sin(t * f + phase) * amp;
+      // Hips: tight bounce and side-to-side shake, knees flexed and knocking.
+      shiftHips(0.016 * jit(33, 0.4), -0.05 + 0.014 * jit(37), 0);
+      turn(rig.hips, X, 0.02 + 0.015 * jit(31, 0.8));
+      turn(rig.hips, Z, 0.025 * jit(29, 0));
+      turn(rig.hips, Y, 0.02 * jit(27, 1.3));
+      // Rigid torso: a clear but moderate arch, shoulders pulled up, spine/chest counter-rolling in a fast tremble.
+      turn(rig.spine, X, -0.10 + 0.035 * jit(43, 0.3));
+      turn(rig.spine, Z, 0.06 * jit(41));
+      turn(rig.spine, Y, 0.03 * jit(39, 0.7));
+      turn(rig.chest, X, -0.13 + 0.03 * jit(45, 1.1));
+      turn(rig.chest, Z, -0.045 * jit(41, 0.6));
+      turn(rig.chest, Y, -0.025 * jit(37, 1.9));
+      turn(rig.upperChest, X, -0.08);
+      turn(rig.upperChest, Z, -0.028 * jit(43));
+      // Shoulders jump up and buzz.
+      turn(rig.shoulders[0], Z, 0.32 + 0.055 * jit(47));
+      turn(rig.shoulders[1], Z, -0.32 + 0.055 * jit(47, Math.PI));
+      // Head judders left/right and around, chin lifted in a strained clench (well short of a back-break whip).
+      turn(rig.neck, X, -0.10 + 0.035 * jit(53, 0.2));
+      turn(rig.neck, Z, 0.05 * jit(49, 0.5));
+      turn(rig.head, X, -0.14 + 0.04 * jit(51, 1.2));
+      turn(rig.head, Z, 0.08 + 0.1 * jit(47, 0.4));
+      turn(rig.head, Y, 0.06 * jit(43, 1.5));
+      // Arms: elbows stay down by her ribs (twist + abduction keep the upper arms close to the body), while the
+      // bent elbows snap both forearms up so the hands claw the air in front of her upper chest, fingers up;
+      // every joint twitches out of phase with the other arm.
+      arm(0, -2.50 + 0.07 * jit(59), 0.50 + 0.04 * jit(57, 0.7), 1.10 + 0.05 * jit(53, 0.9));
+      elbow(0, 1.95 + 0.12 * jit(67, 0.2));
+      arm(1, -2.54 + 0.07 * jit(59, Math.PI), -0.50 + 0.04 * jit(57, Math.PI + 0.7), -1.10 + 0.05 * jit(53, Math.PI + 0.9));
+      elbow(1, 2.0 + 0.12 * jit(67, Math.PI + 0.2));
+      // Knees flexed and knocking together, bouncing on the spot.
+      leg(0, -0.08 + 0.025 * jit(41, 0.3), -0.06, 0.22 + 0.05 * Math.max(0, jit(49)));
+      leg(1, -0.08 + 0.025 * jit(41, 1.8), -0.06, 0.24 + 0.05 * Math.max(0, jit(49, Math.PI)));
       return 0;
     }
     case 'voidpull': {
-      // Pulled up and back by an unseen hand: boots leave the floor, chest opens, arms rise overhead.
-      const rise = clamp(0.7 + 0.3 * s, 0, 1);
-      const float = Math.sin(t * 13) * 0.02;
-      const lift = 0.1 + 0.22 * s + float;
-      shiftHips(0, -0.01, 0);
-      turn(rig.hips, X, -0.12 - 0.04 * s);
-      turn(rig.hips, Z, Math.sin(t * 9) * 0.05);
-      turn(rig.spine, X, -0.34 - 0.08 * rise + Math.sin(t * 11) * 0.035);
-      turn(rig.spine, Z, Math.sin(t * 7 + 0.6) * 0.04);
-      turn(rig.chest, X, -0.32 - 0.06 * rise);
-      turn(rig.chest, Y, Math.sin(t * 6.5) * 0.07);
-      turn(rig.upperChest, X, -0.26);
-      turn(rig.neck, X, -0.30);
-      turn(rig.head, X, -0.38);
-      turn(rig.head, Z, Math.sin(t * 8) * 0.05);
-      turn(rig.shoulders[0], Z, 0.15 * rise);
-      turn(rig.shoulders[1], Z, -0.15 * rise);
-      arm(0, -0.15 - 0.12 * rise, 0, 1.95 + 0.48 * rise);
-      elbow(0, 0.42 - 0.16 * rise);
-      arm(1, -0.22 - 0.10 * rise, 0, -(1.8 + 0.50 * rise));
-      elbow(1, 0.36 - 0.12 * rise);
-      leg(0, -0.22, -0.05, 0.50);
-      leg(1, 0.16, 0.07, 0.42);
+      // Lifted off the floor by the void: boots rise, the torso keeps a mild arch (no broken-back whip), arms spread
+      // out wide and twitch, legs dangle and spasm, and the head only lifts and shudders as she rises into the derez.
+      const rise = clamp(0.68 + 0.32 * s, 0, 1);
+      const float = Math.sin(t * 11) * 0.014;
+      const lift = 0.09 + 0.18 * s + float;
+      turn(rig.hips, X, -0.02);
+      turn(rig.hips, Z, Math.sin(t * 13) * 0.03);
+      turn(rig.spine, X, -0.10 - 0.03 * rise + Math.sin(t * 17) * 0.025);
+      turn(rig.spine, Z, Math.sin(t * 9 + 0.6) * 0.045);
+      turn(rig.chest, X, -0.10 - 0.02 * rise);
+      turn(rig.chest, Y, Math.sin(t * 8.5) * 0.06);
+      turn(rig.upperChest, X, -0.06);
+      turn(rig.upperChest, Y, Math.sin(t * 7.3) * 0.04);
+      turn(rig.neck, X, -0.05 + Math.sin(t * 21) * 0.03);
+      turn(rig.head, X, -0.07 + Math.sin(t * 19) * 0.035);
+      turn(rig.head, Z, 0.03 + Math.sin(t * 27) * 0.075);
+      turn(rig.head, Y, Math.sin(t * 23 + 1.1) * 0.06);
+      turn(rig.shoulders[0], Z, 0.12 * rise);
+      turn(rig.shoulders[1], Z, -0.12 * rise);
+      // Arms fly out wide (just past horizontal at full rise) and shiver; no overhead fling.
+      arm(0, -0.22 - 0.10 * rise + 0.05 * Math.sin(t * 31), 0.0, 1.30 + 0.34 * rise + 0.07 * Math.sin(t * 29));
+      elbow(0, 0.55 + 0.12 * Math.sin(t * 33));
+      arm(1, -0.28 - 0.08 * rise + 0.05 * Math.sin(t * 31 + 2.1), 0.0, -(1.20 + 0.34 * rise + 0.07 * Math.sin(t * 29 + 1.7)));
+      elbow(1, 0.45 + 0.12 * Math.sin(t * 35 + 0.8));
+      // Legs dangle and pedal weakly out of phase.
+      const kick = Math.sin(t * 24);
+      leg(0, -0.16 + 0.07 * kick, -0.05, 0.58 + 0.08 * Math.sin(t * 26));
+      leg(1, 0.08 - 0.07 * kick, 0.06, 0.50 - 0.08 * Math.sin(t * 26));
       return lift;
     }
   }

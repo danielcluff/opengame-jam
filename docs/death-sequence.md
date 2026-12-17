@@ -17,9 +17,9 @@ Authored procedurally in `packages/game/src/death/poses.ts` on top of the neutra
 | id | Name | What happens | Pairs well with |
 | --- | --- | --- | --- |
 | `backlash` | **Backlash** | Struck from the front: pelvis tips back, spine/chest/head arch backward, arms fly wide and open, knees buckle; during the derez she folds forward and the arms drop. | `void-uplift`, `bit-burn`, `chroma-bloom`, `cube-collapse` |
-| `gutfold` | **Gut Fold** | Doubles over around a core hit: hips drop, spine/chest curl forward, head tucks, both arms wrap the midsection with elbows bent, knees knock together, a heave runs down the spine. | `null-erase`, `cube-collapse`, `signal-static` |
-| `shortcircuit` | **Short Circuit** | Whiplash twist to her left: torso twists and leans, left arm is thrown out and back, right hand clamps onto her head, right knee drops toward the floor while the left leg braces. | `glitch-tear`, `signal-static`, `memory-shard` |
-| `voidpull` | **Void Pull** | Ripped upward: boots lift off the floor (`0.13 → 0.33 m`), back arches, chin lifts, shoulders shrug, arms reach overhead and continue rising through the dissolve. | `void-uplift`, `hex-flake`, `stack-overflow` |
+| `gutfold` | **Gut Fold** | Doubles over around a core hit: hips drop, spine/chest curl forward, head tucks, upper arms hang by her sides so the elbows sit in by her waist and the forearms wrap down and across her stomach, hands grabbing at her sides (staggered so the forearms don't overlap); knees knock, a heave runs down the spine. | `null-erase`, `cube-collapse`, `signal-static` |
+| `shortcircuit` | **Short Circuit** | Electrocuted while standing: the body locks upright with a moderate arch and lifted head, shoulders jump up, elbows stay in by her ribs while both bent forearms snap up with clawed hands in front of her shoulders, knees flex and knock — and the whole figure rattles at once (head, torso, hips and all four limbs juddering at different high frequencies). Stays on both feet, facing forward. | `glitch-tear`, `signal-static`, `memory-shard` |
+| `voidpull` | **Void Pull** | Lifted off the floor by the void: boots rise (`0.09 → 0.27 m`), the torso keeps only a gentle backward tilt, shoulders shrug slightly, arms spread wide out to just past horizontal and shiver, legs dangle and pedal weakly, and the head only lifts and shudders as she rises into the derez. | `void-uplift`, `hex-flake`, `stack-overflow` |
 
 By default a random pose is chosen on each death.
 
