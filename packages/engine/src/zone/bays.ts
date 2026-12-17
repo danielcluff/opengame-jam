@@ -375,28 +375,31 @@ export function buildServiceBayVisual(def: ServiceBayDef): THREE.Group {
   // looking toward +Z, screen-left is +X, so its local geometry is mirrored in X.
   const b = new BayBuilder(health ? undefined : new THREE.Matrix4().makeScale(-1, 1, 1));
 
-  // --- back wall + inner panels -------------------------------------------------------------
-  b.box(W - 1.1, H - 0.35, 0.07, PANEL_DARK, 0, H / 2 - 0.02, -0.045);
+  // --- full recess shell: back wall, side walls, ceiling and floor span the whole opening -----
+  // (position = wall plane / floor center of the recess, so nothing is left open between the bay and the walls)
+  b.box(W, H, 0.07, PANEL_DARK, 0, H / 2, -0.045);
   b.box(W - 2.4, H - 1.2, 0.05, PANEL_MID, 0, H / 2 - 0.05, -0.09);
+  for (const sx of [-1, 1]) b.box(0.06, H, D, PANEL_MID, sx * (hw - 0.03), H / 2, -D / 2);
+  b.box(W, 0.08, D, PANEL_DARK, 0, H - 0.04, -D / 2);
   // horizontal seam ribs
   b.box(W - 1.8, 0.05, 0.06, 0x243749, 0, 0.42, -0.12);
   b.box(W - 1.8, 0.05, 0.06, 0x243749, 0, H - 0.95, -0.12);
 
   // --- chunky inner frame (octagonal arch feel) ---------------------------------------------
   for (const sx of [-1, 1]) {
-    // vertical pillars
-    b.box(0.6, H - 1.9, 0.42, STEEL_DARK, sx * (hw - 0.42), (H - 0.9) / 2 + 0.15, -0.3);
+    // vertical pillars meet the side-wall cladding and the floor
+    b.box(0.6, H - 0.3, 0.42, STEEL_DARK, sx * (hw - 0.36), (H - 0.3) / 2, -0.3);
     b.box(0.13, H - 2.6, 0.16, STEEL_LIGHT, sx * (hw - 0.76), (H - 0.9) / 2 + 0.15, -0.52);
     // chamfer brace between pillar and top beam
     b.box(1.25, 0.44, 0.42, STEEL_DARK, sx * (hw - 0.86), H - 1.12, -0.3, { rz: sx * -0.72 });
-    // base plinth blocks
-    b.box(0.86, 0.34, 0.62, STEEL, sx * (hw - 0.62), 0.17, -0.45);
+    // base plinth blocks run to the side walls
+    b.box(1.1, 0.34, 0.62, STEEL, sx * (hw - 0.55), 0.17, -0.45);
   }
   b.box(W - 2.5, 0.54, 0.42, STEEL_DARK, 0, H - 0.55, -0.3);
   b.box(W - 3.5, 0.12, 0.16, STEEL_LIGHT, 0, H - 0.78, -0.52);
 
-  // --- floor plate + threshold strips -------------------------------------------------------
-  b.box(W - 1.8, 0.022, D - 0.75, 0x203140, 0, 0.011, -D / 2 - 0.03);
+  // --- floor plate spans the full width and depth of the recess + threshold strips ------------
+  b.box(W, 0.022, D, 0x203140, 0, 0.011, -D / 2);
   b.box(4.6, 0.045, 0.14, accent, 0, 0.035, -D + 0.48, { glow: 1.35 });
   for (const sx of [-1, 1]) b.box(0.12, 0.045, D - 1.4, CYAN, sx * (hw - 1.18), 0.035, -D / 2 - 0.05, { glow: 1.1 });
 

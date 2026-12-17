@@ -2266,7 +2266,7 @@
       "name": "Health station bay",
       "group": "medbay",
       "type": "serviceBay",
-      "position": [453.5, 30, 122.2],
+      "position": [453.5, 30, 122.25],
       "service": "medbay"
     },
     {
@@ -2274,7 +2274,7 @@
       "name": "Armory bay",
       "group": "armory",
       "type": "serviceBay",
-      "position": [546.75, 30, 119.7],
+      "position": [546.75, 30, 119.75],
       "service": "armory"
     },
     {
