@@ -3837,17 +3837,6 @@
       "solid": false
     },
     {
-      "id": "sj-exit-edge-n",
-      "group": "surf-jump",
-      "type": "box",
-      "position": [569.26, -82.65, 151],
-      "rotation": [0, -90, 0],
-      "size": [22.5, 0.12, 0.06],
-      "color": "#00e5ff",
-      "glow": 2.6,
-      "solid": false
-    },
-    {
       "id": "sj-exit-edge-s",
       "group": "surf-jump",
       "type": "box",

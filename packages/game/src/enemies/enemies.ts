@@ -51,6 +51,11 @@ const DRONE_BODY_Y = 0.1;
 const droneWingY = (kind: EnemyKind) => DRONE_BODY_Y + radiusOf(kind) / 3;
 /** Height of the hitbox center above `e.pos`. */
 const bodyY = (e: { kind: EnemyKind }) => (flies(e.kind) ? DRONE_BODY_Y : 0);
+const WORLD_UP = new THREE.Vector3(0, 1, 0);
+const _wv1 = new THREE.Vector3();
+const _wv2 = new THREE.Vector3();
+const _wv3 = new THREE.Vector3();
+const _wm = new THREE.Matrix4();
 /** Emissive multiplier for the drone model (above the bloom threshold, so it glows). */
 const DRONE_EMISSIVE_BOOST = 4;
 /** Which way the drone model's nose points in the glTF (yaw, radians, added so it faces -Z). */
@@ -298,6 +303,8 @@ export interface SpawnOptions {
   exact?: boolean;
   /** Facing (radians, -Z forward at 0). */
   yaw?: number;
+  /** Spider only: mount on a wall with this outward normal. `at` is the contact point ON the surface. */
+  wallNormal?: THREE.Vector3;
 }
 
 interface Enemy {
@@ -343,6 +350,12 @@ interface Enemy {
   /** Seconds it has not seen the player (aware drone). */
   blind: number;
   yaw: number;
+  /** Surface normal of a wall-crawling spider (world up for everyone else). */
+  up: THREE.Vector3;
+  /** True for a spider mounted on a wall/ceiling: it crawls in the plane of `up`, oriented with it. */
+  wall: boolean;
+  /** Wall spider forward tangent (unit, perpendicular to `up`; local -Z faces this way). */
+  face: THREE.Vector3;
   /** Crawler tumble angle (rolls with distance travelled). */
   roll: number;
   phase: number;
@@ -797,7 +810,9 @@ export class EnemySystem {
       const ground = this.groundBelow(p.clone().setY(at.y + 10), 40);
       const t = tuningOf(kind);
       const rad = radiusOf(kind);
-      if (opts.exact) p.copy(at).y += flies(kind) ? 0 : rad;
+      const wallN = opts.wallNormal && kind === 'spider' ? opts.wallNormal.clone().normalize() : null;
+      if (wallN) p.copy(at).addScaledVector(wallN, rad); // body sits `rad` out from the wall surface
+      else if (opts.exact) p.copy(at).y += flies(kind) ? 0 : rad;
       else if (!flies(kind)) p.y = (ground ?? at.y) + rad;
       else p.y = (ground ?? at.y) + droneTune(kind).hover[1];
       const id = `${kind}-${this.nextId++}`;
@@ -805,6 +820,7 @@ export class EnemySystem {
       const shape = this.addBodySphere(kind, body);
       const wing = flies(kind) ? this.addWingBox(kind, body) : undefined;
       const spread = Math.min(radius, 2);
+      const yaw = opts.yaw ?? this.rng() * Math.PI * 2;
       const e: Enemy = {
         id, kind, skinColor: opts.skinColor, hp: authored[kind]?.hp ?? t.hp, armor: authored[kind]?.armor ?? 0, pos: p, vel: new THREE.Vector3(), body, shape, wing, frozen: opts.frozen ?? false, spawner,
         fireT: this.between(cooldownOf(kind)), hover: this.between(droneTune(kind).hover),
@@ -814,8 +830,10 @@ export class EnemySystem {
         offset: new THREE.Vector3((this.rng() * 2 - 1) * spread, flies(kind) ? (this.rng() * 2 - 1) * 1 : 0, (this.rng() * 2 - 1) * spread),
         pi: -1, pdir: 1, goal: null, goalT: 0, wait: this.rng() * 1.5,
         anchor: p.clone(), dodge: new THREE.Vector3(), heat: 0, blind: 0,
-        yaw: opts.yaw ?? this.rng() * Math.PI * 2, roll: 0, phase: this.rng() * Math.PI * 2,
+        yaw, up: wallN ? wallN.clone() : new THREE.Vector3(0, 1, 0), wall: !!wallN, face: new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)),
+        roll: 0, phase: this.rng() * Math.PI * 2,
       };
+      if (e.wall) this.initWallFace(e, yaw);
       this.enemies.set(id, e);
       this.makeRig(e);
       this.byShape.set(shape, id);
@@ -1199,6 +1217,119 @@ export class EnemySystem {
   }
 
   // ---------------------------------------------------------------------------------------------
+  // Wall-crawling spiders (`wall: true`, `up` = outward surface normal)
+
+  /** Two unit tangent axes of the plane with normal `up` (t1 horizontal for vertical walls, t2 vertical). */
+  private wallTangents(up: THREE.Vector3) {
+    const ref = Math.abs(up.y) > 0.9 ? new THREE.Vector3(0, 0, -1) : WORLD_UP;
+    const t1 = new THREE.Vector3().crossVectors(up, ref);
+    if (t1.lengthSq() < 1e-6) t1.set(1, 0, 0);
+    t1.normalize();
+    const t2 = new THREE.Vector3().crossVectors(up, t1).normalize();
+    return { t1, t2 };
+  }
+
+  /** Wall spider initial facing: project the entity yaw onto the wall plane (fallback: a tangent). */
+  private initWallFace(e: Enemy, yaw: number) {
+    const f = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+    f.addScaledVector(e.up, -f.dot(e.up));
+    if (f.lengthSq() < 1e-4) f.copy(this.wallTangents(e.up).t1);
+    e.face.copy(f.normalize());
+  }
+
+  /** Full world orientation: wall spiders align local +Y with their wall normal and -Z with `face`; others yaw. */
+  private orient(e: Enemy, out = new THREE.Quaternion()) {
+    if (!e.wall) return out.setFromAxisAngle(WORLD_UP, e.yaw);
+    const up = e.up;
+    const fwd = _wv1.copy(e.face).addScaledVector(up, -e.face.dot(up));
+    if (fwd.lengthSq() < 1e-8) {
+      const ref = Math.abs(up.y) > 0.9 ? _wv2.set(0, 0, -1) : _wv2.copy(WORLD_UP);
+      fwd.crossVectors(up, ref);
+      if (fwd.lengthSq() < 1e-8) fwd.set(1, 0, 0);
+    }
+    fwd.normalize();
+    const z = _wv3.copy(fwd).negate();
+    const x = _wv2.crossVectors(up, z).normalize();
+    _wm.makeBasis(x, up, z);
+    return out.setFromRotationMatrix(_wm);
+  }
+
+  /** Turn a wall spider's facing toward `dir`, staying in its wall plane (shortest way around `up`). */
+  private turnWallToward(e: Enemy, dir: THREE.Vector3, dt: number) {
+    const d = dir.clone().addScaledVector(e.up, -dir.dot(e.up));
+    if (d.lengthSq() < 1e-8) return;
+    d.normalize();
+    const cur = e.face.clone().addScaledVector(e.up, -e.face.dot(e.up));
+    if (cur.lengthSq() < 1e-8) cur.copy(this.wallTangents(e.up).t1);
+    cur.normalize();
+    const cross = new THREE.Vector3().crossVectors(cur, d);
+    const angle = Math.atan2(cross.dot(e.up), cur.dot(d));
+    const step = enemyTuning.drone.turnRate * dt;
+    e.face.copy(cur.applyAxisAngle(e.up, THREE.MathUtils.clamp(angle, -step, step))).normalize();
+  }
+
+  /** Unaware wall spider milling: pick goals around its home ON the wall plane (not off into the air). */
+  private wallPatrolGoal(e: Enemy, dt: number): THREE.Vector3 | null {
+    if (e.wait > 0) {
+      e.wait -= dt;
+      return null;
+    }
+    if (e.goal) {
+      e.goalT -= dt;
+      if (e.goal.distanceTo(e.pos) > 1 && e.goalT > 0) return e.goal;
+      e.wait = this.between([2, 5]);
+      e.goal = null;
+      return null;
+    }
+    const { t1, t2 } = this.wallTangents(e.up);
+    const a = this.rng() * Math.PI * 2;
+    const r = 1 + this.rng() * 2.5;
+    e.goal = e.home.clone().addScaledVector(t1, Math.cos(a) * r).addScaledVector(t2, Math.sin(a) * r);
+    e.goalT = 4 + this.rng() * 4;
+    return e.goal;
+  }
+
+  /**
+   * Move a wall spider along its wall. `desired` is a world-space velocity wish (projected onto the wall tangent
+   * plane); after stepping, a short ray back into the wall re-seats the body at surface + radius, and if there is no
+   * wall behind the next spot (edge/corner) the spider stays put and picks a new goal.
+   */
+  private wallCrawl(e: Enemy, desired: THREE.Vector3, dt: number) {
+    const t = groundTune(e.kind);
+    const up = e.up;
+    const rad = radiusOf(e.kind);
+    desired.addScaledVector(up, -desired.dot(up));
+    e.vel.addScaledVector(up, -e.vel.dot(up));
+    const dv = desired.sub(e.vel);
+    const maxStep = t.accel * dt;
+    if (dv.length() > maxStep) dv.setLength(maxStep);
+    e.vel.add(dv).addScaledVector(up, -e.vel.dot(up));
+    e.grounded = true;
+    const step = e.vel.clone().multiplyScalar(dt);
+    if (step.lengthSq() < 1e-12) return;
+    // Something sticking out of the wall ahead (corner, prop): stop and choose another spot.
+    const block = this.physics.raycast(e.pos, step.clone(), NO_ENEMIES);
+    if (block && Math.abs(block.normal.x * up.x + block.normal.y * up.y + block.normal.z * up.z) < 0.75) {
+      e.vel.set(0, 0, 0);
+      e.goal = null;
+      e.wait = Math.max(e.wait, 0.4);
+      return;
+    }
+    const next = e.pos.clone().add(step);
+    const origin = next.clone().addScaledVector(up, 0.6);
+    const hit = this.physics.raycast(origin, up.clone().multiplyScalar(-(rad + 1.8)), NO_ENEMIES);
+    const nd = hit ? hit.normal.x * up.x + hit.normal.y * up.y + hit.normal.z * up.z : 0;
+    if (hit && nd > 0.75) {
+      e.pos.copy(hit.point).addScaledVector(up, rad);
+    } else {
+      // No wall behind the next spot (edge/corner): stay put, try another spot soon.
+      e.vel.set(0, 0, 0);
+      e.goal = null;
+      e.wait = Math.max(e.wait, 0.4);
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------
   // Tick
 
   tick(dt: number) {
@@ -1221,14 +1352,20 @@ export class EnemySystem {
       if (crossing) {
         e.pos.applyMatrix4(crossing.link.xf);
         e.vel.applyQuaternion(crossing.link.turn);
-        e.yaw += yawOf(crossing.link.turn);
+        if (e.wall) {
+          e.up.applyQuaternion(crossing.link.turn).normalize();
+          e.face.applyQuaternion(crossing.link.turn).addScaledVector(e.up, -e.face.dot(e.up)).normalize();
+        } else e.yaw += yawOf(crossing.link.turn);
       }
       // Drones turn their wing box with them (the sphere doesn't care)
       if (flies(e.kind)) {
         const h = (e.yaw + DRONE_MODEL_YAW) / 2;
         this.physics.setTransform(e.body, e.pos, { x: 0, y: Math.sin(h), z: 0, w: Math.cos(h) });
       } else this.physics.setTransform(e.body, e.pos, { x: 0, y: 0, z: 0, w: 1 });
-      if (!flies(e.kind) && !e.frozen && e.vel.x * e.vel.x + e.vel.z * e.vel.z > 0.09) this.turnToward(e, e.vel.x, e.vel.z, dt);
+      if (!flies(e.kind) && !e.frozen && (e.wall ? e.vel.lengthSq() : e.vel.x * e.vel.x + e.vel.z * e.vel.z) > 0.09) {
+        if (e.wall) this.turnWallToward(e, e.vel, dt);
+        else this.turnToward(e, e.vel.x, e.vel.z, dt);
+      }
       e.flash = Math.max(0, e.flash - dt);
       e.corrupt = Math.max(0, e.corrupt - dt);
     }
@@ -1243,6 +1380,18 @@ export class EnemySystem {
   private crawler(e: Enemy, target: THREE.Vector3, dt: number) {
     const t = groundTune(e.kind);
     const to = target.clone().sub(e.pos);
+    if (e.wall && !e.aware) {
+      this.sense(e, target, dt);
+      const goal = this.wallPatrolGoal(e, dt);
+      const desired = new THREE.Vector3();
+      if (goal) {
+        desired.subVectors(goal, e.pos);
+        desired.addScaledVector(e.up, -desired.dot(e.up));
+        if (desired.lengthSq() > 1e-6) desired.setLength(patrolSpeedOf(e.kind));
+      }
+      this.wallCrawl(e, desired, dt);
+      return;
+    }
     if (!e.aware) {
       this.sense(e, target, dt);
       const goal = this.patrolGoal(e, patrolSpeedOf(e.kind), dt, 1, true);
@@ -1279,10 +1428,23 @@ export class EnemySystem {
     const seen = this.canSee(e, target);
     e.blind = seen ? 0 : e.blind + dt;
     const hold = e.charging >= 0 || (seen && to.length() < gun.range);
-    this.crawlerMove(e, hold ? new THREE.Vector3() : new THREE.Vector3(to.x, 0, to.z).normalize().multiplyScalar(speedOf(e.kind)), dt);
-    if (hold) {
-      const face = e.aim ? e.aim.clone().sub(e.pos) : to;
-      this.turnToward(e, face.x, face.z, dt);
+    if (e.wall) {
+      const wish = new THREE.Vector3();
+      if (!hold) {
+        wish.copy(to).addScaledVector(e.up, -to.dot(e.up)); // crawl along the wall toward the player
+        if (wish.lengthSq() > 1e-6) wish.setLength(speedOf(e.kind));
+      }
+      this.wallCrawl(e, wish, dt);
+      if (hold) {
+        const face = e.aim ? e.aim.clone().sub(e.pos) : to.clone();
+        if (face.lengthSq() > 1e-8) this.turnWallToward(e, face, dt);
+      }
+    } else {
+      this.crawlerMove(e, hold ? new THREE.Vector3() : new THREE.Vector3(to.x, 0, to.z).normalize().multiplyScalar(speedOf(e.kind)), dt);
+      if (hold) {
+        const face = e.aim ? e.aim.clone().sub(e.pos) : to;
+        this.turnToward(e, face.x, face.z, dt);
+      }
     }
     e.fireT -= dt;
     if (e.charging < 0) {
@@ -1327,7 +1489,7 @@ export class EnemySystem {
     let muzzle: THREE.Vector3;
     if (eye) {
       const size = authored[e.kind]?.scale ?? 1;
-      muzzle = new THREE.Vector3(eye[0] * size, (eye[1] + r) * size - r, eye[2] * size).applyAxisAngle(new THREE.Vector3(0, 1, 0), e.yaw).add(e.pos);
+      muzzle = new THREE.Vector3(eye[0] * size, (eye[1] + r) * size - r, eye[2] * size).applyQuaternion(this.orient(e)).add(e.pos);
     } else {
       const flat = new THREE.Vector3(target.x - e.pos.x, 0, target.z - e.pos.z);
       if (flat.lengthSq() > 1e-6) flat.setLength(r);
@@ -1922,13 +2084,13 @@ export class EnemySystem {
       if (rig) {
         // Rigged model: pose it, walk when moving (stands still frozen in the first frame of "Walk"), "Fire" while telegraphing
         rig.root.position.copy(e.pos);
-        rig.root.rotation.y = e.yaw;
+        this.orient(e, rig.root.quaternion); // wall spiders align with their wall normal; others yaw
         const size = authored[e.kind]?.scale ?? 1;
         rig.root.scale.setScalar(scale);
         const template = this.templates.get(e.kind)!;
         rig.holder.scale.setScalar(template.scale * size);
         rig.holder.position.y = -radiusOf(e.kind) - template.minY * template.scale * size;
-        const speed = Math.hypot(e.vel.x, e.vel.z);
+        const speed = e.wall ? e.vel.length() : Math.hypot(e.vel.x, e.vel.z);
         const useFire = firing && rig.fire !== null;
         rig.walk.paused = useFire || speed < 0.2;
         rig.walk.weight = useFire ? 0 : 1;
@@ -2019,7 +2181,7 @@ export class EnemySystem {
       seen.add(key);
       const zone = key.slice(0, key.indexOf('/'));
       const skinColor = supportsEnemySkin(def.enemy) && def.skinColor !== undefined ? colorNumber(def.skinColor) : undefined;
-      const sig = [def.enemy, def.ai, def.patrol, def.aggro, def.clearFlag ?? ''].join('|');
+      const sig = [def.enemy, def.ai, def.patrol, def.aggro, def.clearFlag ?? '', def.wallNormal?.join(',') ?? ''].join('|');
       const pose = [...def.position, def.rotation[1]].join(',');
       let st = this.placed.get(key);
       if (!st) {
@@ -2038,10 +2200,13 @@ export class EnemySystem {
         if (st.pose !== pose) {
           // Moved (editor gizmo): follow in place
           st.pose = pose;
-          live.pos.set(def.position[0], def.position[1] + (flies(live.kind) ? 0 : radiusOf(live.kind)), def.position[2]);
+          live.pos.set(def.position[0], def.position[1], def.position[2]);
+          if (live.wall) live.pos.addScaledVector(live.up, radiusOf(live.kind)); // def.position is the wall contact point
+          else if (!flies(live.kind)) live.pos.y += radiusOf(live.kind);
           live.home.copy(live.pos);
           live.anchor.copy(live.pos);
           live.yaw = (def.rotation[1] * Math.PI) / 180;
+          if (live.wall) this.initWallFace(live, live.yaw);
           this.physics.setTransform(live.body, live.pos, { x: 0, y: Math.sin((live.yaw + DRONE_MODEL_YAW) / 2), z: 0, w: Math.cos((live.yaw + DRONE_MODEL_YAW) / 2) });
         }
         continue;
@@ -2066,6 +2231,7 @@ export class EnemySystem {
         aggro: def.aggro,
         patrol: def.ai === 'patrol' ? this.resolvePatrol(key, def) : null,
         yaw: (def.rotation[1] * Math.PI) / 180,
+        wallNormal: def.wallNormal ? new THREE.Vector3(...def.wallNormal) : undefined,
       });
       st.id = id;
     }
@@ -2120,7 +2286,8 @@ export class EnemySystem {
         this.hitboxViews.set(e.id, g);
       }
       g.position.copy(e.pos);
-      g.rotation.set(0, flies(e.kind) ? e.yaw + DRONE_MODEL_YAW : 0, 0);
+      if (e.wall) g.quaternion.copy(this.orient(e));
+      else g.rotation.set(0, flies(e.kind) ? e.yaw + DRONE_MODEL_YAW : 0, 0);
     }
   }
 

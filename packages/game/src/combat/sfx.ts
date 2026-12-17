@@ -238,7 +238,15 @@ export class Sfx {
   }
 
   playLanding(descent: number) {
-    if (this.master) this.startSample('landing', this.master, .48 + .28 * Math.min(descent / 8, 1), false);
+    if (!this.master) return;
+    // A normal ground jump (~8.4 m/s fall) lands on a firm, slightly heavier boot step;
+    // real drops keep the heavier soft-landing impact.
+    if (descent < 11) {
+      const weight = Math.min(descent / 8.4, 1);
+      this.startSample('footstep', this.master, 0.36 + 0.28 * weight, false, 1 - 0.08 * weight);
+      return;
+    }
+    this.startSample('landing', this.master, .48 + .28 * Math.min(descent / 8, 1), false);
   }
 
   playSwitch() {

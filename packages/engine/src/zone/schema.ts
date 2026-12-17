@@ -648,6 +648,12 @@ export const EnemyEntity = v.object({
    * (needs `respawn: 0`). Use it (plus `when: "!<flag>"` on the enemies) so a cleared pre-wave stays cleared.
    */
   clearFlag: v.optional(v.pipe(v.string(), v.regex(FLAG_PATTERN, 'flag name: letters, digits, _ . : -'))),
+  /**
+   * Spiders only: mount on a wall/ceiling whose outward normal is this world-space vector. `position` is then the
+   * contact point ON the surface (not the feet/ground point); the spider's up axis follows the normal and it crawls
+   * in that plane, turning to face along the wall, and stays on it.
+   */
+  wallNormal: v.optional(Vec3),
 });
 
 /**

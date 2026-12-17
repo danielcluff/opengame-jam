@@ -863,12 +863,6 @@
       "requiresCount": 3
     },
     {
-      "id": "kill",
-      "type": "killPlane",
-      "position": [500, -20, 99.1],
-      "size": [460, 460]
-    },
-    {
       "id": "tower-base",
       "group": "tower",
       "type": "box",
@@ -1909,82 +1903,88 @@
       "name": "Pre-wave Spider · front block south-west",
       "group": "hub-prewave-spiders",
       "type": "enemy",
-      "position": [491, 0, 26.5],
+      "position": [486, 12, 41.25],
       "when": "!hub-prewave-cleared",
       "enemy": "spider",
       "ai": "patrol",
       "aggro": 14,
       "activation": 300,
-      "clearFlag": "hub-prewave-cleared"
+      "clearFlag": "hub-prewave-cleared",
+      "wallNormal": [-1, 0, 0]
     },
     {
       "id": "hub-pre-spider-s-e",
       "name": "Pre-wave Spider · front block south-east",
       "group": "hub-prewave-spiders",
       "type": "enemy",
-      "position": [511, 0, 26.5],
+      "position": [516, 12, 44.75],
       "when": "!hub-prewave-cleared",
       "enemy": "spider",
       "ai": "patrol",
       "aggro": 14,
       "activation": 300,
-      "clearFlag": "hub-prewave-cleared"
+      "clearFlag": "hub-prewave-cleared",
+      "wallNormal": [1, 0, 0]
     },
     {
       "id": "hub-pre-spider-ne-e",
       "name": "Pre-wave Spider · armory east side",
       "group": "hub-prewave-spiders",
       "type": "enemy",
-      "position": [565.75, 0, 136],
-      "rotation": [0, 240, 0],
+      "position": [545.5, 15, 113.75],
+      "rotation": [0, -120, 0],
       "when": "!hub-prewave-cleared",
       "enemy": "spider",
       "ai": "patrol",
       "aggro": 14,
       "activation": 300,
-      "clearFlag": "hub-prewave-cleared"
+      "clearFlag": "hub-prewave-cleared",
+      "wallNormal": [0, 0, -1]
     },
     {
       "id": "hub-pre-spider-ne-s",
       "name": "Pre-wave Spider · armory south side",
       "group": "hub-prewave-spiders",
       "type": "enemy",
-      "position": [553, 0, 147.75],
+      "position": [553, 15, 143.75],
       "rotation": [0, 261, 0],
       "when": "!hub-prewave-cleared",
       "enemy": "spider",
       "ai": "patrol",
       "aggro": 14,
       "activation": 300,
-      "clearFlag": "hub-prewave-cleared"
+      "clearFlag": "hub-prewave-cleared",
+      "wallNormal": [0, 0, 1]
     },
     {
       "id": "hub-pre-spider-nw-w",
       "name": "Pre-wave Spider · medbay west side",
       "group": "hub-prewave-spiders",
       "type": "enemy",
-      "position": [434.5, 0, 136],
+      "position": [453.25, 15, 116.25],
       "rotation": [0, 120, 0],
       "when": "!hub-prewave-cleared",
       "enemy": "spider",
       "ai": "patrol",
       "aggro": 14,
       "activation": 300,
-      "clearFlag": "hub-prewave-cleared"
+      "clearFlag": "hub-prewave-cleared",
+      "wallNormal": [0, 0, -1]
     },
     {
       "id": "hub-pre-spider-nw-s",
       "name": "Pre-wave Spider · medbay south side",
       "group": "hub-prewave-spiders",
       "type": "enemy",
-      "position": [448, 0, 150.25],
+      "position": [452.75, 15, 146.25],
       "rotation": [0, 95, 0],
       "when": "!hub-prewave-cleared",
       "enemy": "spider",
       "ai": "patrol",
       "aggro": 14,
       "activation": 300,
-      "clearFlag": "hub-prewave-cleared"
+      "clearFlag": "hub-prewave-cleared",
+      "wallNormal": [0, 0, 1]
     },
     {
       "id": "hub-wave-initial",

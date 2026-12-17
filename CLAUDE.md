@@ -330,9 +330,14 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `ai: "patrol"`, `activation: 300` so they all exist on entering the hub; `syncPlaced` only spawns placed enemies in
   `world.current` zone): 4 rooftop walkers (`hub-pre-walker-{front,tower,medbay,armory}` — front block y24, tower
   roof y102, medbay/armory roofs y72), 9 drones (3 per triangle-end gateway, floating in `hub-pre-patrol-{s,ne,nw}`
-  patrolVolumes around the south/NE/NW gateways), 6 spiders (2 on the gateway-facing sides of each gateway-adjacent
-  building: front block south, armory east/south, medbay west/south; aggro 14 so they stay separate from the gateway
-  drones' fights, walkers aggro 20). `EnemySystem.onClearFlag` fires when every entity in a `clearFlag` group is dead
+  patrolVolumes around the south/NE/NW gateways), 6 spiders mounted ON the walls of the buildings they were moved
+  beside (`wallNormal`: front block west wall x486 and east wall x516 at y12, armory hub-facing wall z113.75 and back
+  wall z143.75 at y15, medbay hub-facing wall z116.25 and back wall z146.25 at y15; `position` = contact point on
+  the wall; aggro 14 so they stay separate from the gateway drones' fights, walkers aggro 20). Spiders can crawl on
+  walls: `EnemyEntity.wallNormal` mounts a placed spider on a surface (body center = contact + normal × radius,
+  `Enemy.up`/`face`/`orient()` align the rig and muzzle, `wallCrawl()` steps in the tangent plane and ray-seats
+  against the wall, stopping at edges/props, `wallPatrolGoal()` mills on the wall plane, `gunner()` crawls along
+  the wall toward the player and faces along it). `EnemySystem.onClearFlag` fires when every entity in a `clearFlag` group is dead
   for good (`placedFlagCleared`, respawn 0); main sets the flag (saved) so they never respawn, then the wave
   encounter unlocks and starts (activation 250). Dying before the pre-wave is cleared respawns it (waves reset the same
   way); once `hub-prewave-cleared` is set it stays set. MCP `enemies_state`/`enemies_clear`; editor shows placed
