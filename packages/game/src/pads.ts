@@ -40,8 +40,11 @@ export class PadSystem {
     return deadly(player.groundShape) || player.touches.some((pl) => deadly(pl.shape));
   }
 
-  /** Returns 'killed' if the player passed through a kill plane (or a burning sun) or touched deadly terrain this tick. */
-  tick(player: Player, dt: number): 'killed' | null {
+  /**
+   * Returns 'killPlane' when the player fell through a kill plane, 'killed' for a burning sun or deadly terrain, or null.
+   * The distinction lets the death beat keep the body falling for kill-plane falls.
+   */
+  tick(player: Player, dt: number): 'killed' | 'killPlane' | null {
     // Portals first: the rest of this tick happens on the far side
     const lift = (player.capsule.c1.y + player.capsule.c2.y) / 2;
     const crossing = this.portals?.cross(
@@ -85,7 +88,7 @@ export class PadSystem {
           const t = a.y / (a.y - b.y);
           const x = a.x + (b.x - a.x) * t,
             z = a.z + (b.z - a.z) * t;
-          if (Math.abs(x) <= def.size[0] / 2 && Math.abs(z) <= def.size[1] / 2) return 'killed';
+          if (Math.abs(x) <= def.size[0] / 2 && Math.abs(z) <= def.size[1] / 2) return 'killPlane';
         }
         continue;
       }

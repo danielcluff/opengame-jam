@@ -180,6 +180,8 @@ async function main() {
   let deaths = 0;
   /** Death sequence playing: the simulation is frozen while the avatar plays its pain pose and dissolves. */
   let dying = false;
+  /** Kill-plane falls: the body keeps falling (momentum + gravity) during the death beat and the camera follows it. */
+  let deathFalling = false;
   /** Set once the avatar exists (below); respawn/die read it through this closure. */
   let deathDirector: PlayerDeath | null = null;
   /** Quiet preview deaths (__sandbox.death.play) skip the companion respawn bark. */
@@ -202,27 +204,36 @@ async function main() {
       : deathStyleOverride === 'random' ? DEATH_STYLE_IDS[Math.floor(Math.random() * DEATH_STYLE_IDS.length)] : deathStyleOverride;
     return { pose, style };
   };
-  /** Start the death beat. `pose`/`style` are explicit (preview or weapon-mapped); `quiet` skips the respawn bark. */
-  const startDeath = (_reason: string, pose?: DeathPoseId, style?: DeathStyleId, quiet = false) => {
+  /**
+   * Start the death beat. `pose`/`style` are explicit (preview or weapon-mapped); `quiet` skips the respawn bark.
+   * `fall` (kill-plane deaths) keeps the body's momentum and keeps it falling during the beat; every other death stops
+   * the player in place while the simulation freezes.
+   */
+  const startDeath = (_reason: string, pose?: DeathPoseId, style?: DeathStyleId, quiet = false, fall = false) => {
     if (dying) return;
     deaths++;
     dying = true;
     deathQuiet = quiet;
-    // Stop dead where they are: no interpolation slide, no velocity-driven effects while the sequence plays.
+    deathFalling = fall;
     player.prevPosition = { ...player.position };
-    player.velocity = { x: 0, y: 0, z: 0 };
-    player.sliding = false;
+    if (!fall) {
+      // Stop dead where they are: no interpolation slide, no velocity-driven effects while the sequence plays.
+      player.velocity = { x: 0, y: 0, z: 0 };
+      player.sliding = false;
+    }
     deathDirector?.start(pose && getDeathPose(pose) ? pose : randomPose(), style && getDeathStyle(style) ? style : DEFAULT_DEATH_STYLE);
   };
   /**
    * Player died (kill plane, own rockets, enemy weapons, ...): play a random pain pose + the derez style for the
    * killing weapon/hazard (Cube Collapse by default), then respawn (finishDeath).
    */
-  const die = (reason = 'you fell', cause?: DeathCause) => startDeath(reason, randomPose(), deathStyleForReason(reason, cause), false);
+  const die = (reason = 'you fell', cause?: DeathCause, fall = false) =>
+    startDeath(reason, randomPose(), deathStyleForReason(reason, cause), false, fall);
   /** The death sequence finished: respawn with a fresh loadout. */
   const finishDeath = () => {
     if (!dying) return;
     dying = false;
+    deathFalling = false;
     deathDirector?.finish(); // restore the avatar; leftover debris keeps falling and fades out after respawn
     respawn();
     combat.respawn();
@@ -255,6 +266,7 @@ async function main() {
       dying = false;
       deathDirector?.cancel();
     }
+    deathFalling = false;
     rig.dolly = 0;
     const s = checkpoints.spawnPoint() ?? world.spawnPoint();
     player.teleport(s.position);
@@ -495,8 +507,14 @@ async function main() {
   function tick(input: Input, live = false) {
     simulationSeconds += TICK;
     if (dying) {
-      // Simulation frozen during the death beat; keep render interpolation pinned to where the player fell.
-      player.prevPosition = { ...player.position };
+      if (deathFalling) {
+        // Kill-plane fall: keep momentum + gravity while the death beat plays. The camera rig follows the falling body
+        // (render), so the pain pose and derez play out on the way down instead of stopping at the plane.
+        player.tick({ forward: 0, right: 0, jump: false, yaw: rig.yaw, pitch: 0, crouch: player.crouched }, TICK);
+      } else {
+        // Other deaths: simulation frozen; keep render interpolation pinned to where the player died.
+        player.prevPosition = { ...player.position };
+      }
       return;
     }
     portals.refresh();
@@ -526,7 +544,8 @@ async function main() {
     doors.tick(player, TICK, input.yaw ?? rig.yaw);
     stations.tick(player, TICK, input.yaw ?? rig.yaw);
     checkHubClear();
-    if (pads.tick(player, TICK) === 'killed') die('you fell', 'killPlane');
+    const padsKill = pads.tick(player, TICK);
+    if (padsKill) die('you fell', 'killPlane', padsKill === 'killPlane');
     physics.step(TICK, 4);
     peakSpeed = Math.max(peakSpeed, player.horizontalSpeed);
   }
