@@ -1090,7 +1090,7 @@ export class PlayerAvatar {
     this.pose(move, run, pitch, player);
     if (this.carry > 0.001) this.reachForward(pitch);
     this.alignTuck(player, airborne);
-    this.surf.trails();
+    this.surf.trails(player);
     this.root.worldToLocal(this.socket.getWorldPosition(this.hand));
     // The slide morph already lifts the hem over the knees. Keep it below the support
     // hand by easing that lift and cancelling the pelvis tilt on the cloth alone.

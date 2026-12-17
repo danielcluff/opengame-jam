@@ -10,6 +10,8 @@ const Q = THREE.Quaternion;
 const up = new V(0, 1, 0);
 const { clamp, damp } = THREE.MathUtils;
 
+/** Below this horizontal speed (m/s, slower than running) the surf wake trails turn off instead of dragging through the body. */
+const SURF_TRAIL_MIN_SPEED = 5;
 // Foot aura ellipse (half extents along the board's local X and Y; matches the plane geometry below).
 const AURA_HALF_ACROSS = 0.115;
 const AURA_HALF_ALONG = 0.215;
@@ -110,15 +112,15 @@ class Leg {
       - 0.062 * along - 0.006 * this.side * across + 0.018;
   }
 
-  trail(figure: THREE.Group, flow: THREE.Vector3, speed: number, w: number, overGlass: boolean, pulse: number) {
-    this.place(figure, flow, speed, w, pulse);
+  trail(figure: THREE.Group, flow: THREE.Vector3, speed: number, w: number, overGlass: boolean, pulse: number, trailOn: boolean) {
+    this.place(figure, flow, speed, w, pulse, trailOn);
     this.boardOver.visible = overGlass && this.board.visible;
     this.boardOver.position.copy(this.board.position);
     this.boardOver.quaternion.copy(this.board.quaternion);
     this.auraOver.strength.value = this.aura.strength.value;
   }
 
-  private place(figure: THREE.Group, flow: THREE.Vector3, speed: number, w: number, pulse: number) {
+  private place(figure: THREE.Group, flow: THREE.Vector3, speed: number, w: number, pulse: number, trailOn: boolean) {
     this.board.visible = w > 0.02 || pulse > 0.02;
     if (!this.board.visible) {
       this.updateStream(figure, flow, false, 0, 0.1);
@@ -131,7 +133,7 @@ class Leg {
     this.board.position.copy(ankle).add(new V(0.006 * this.side, -0.062, 0.062).applyQuaternion(q));
     this.board.quaternion.copy(q).multiply(new Q().setFromAxisAngle(new V(1, 0, 0), -Math.PI / 2));
     this.aura.strength.value = w * w + pulse * IMPACT_AURA_BOOST;
-    if (w <= 0.02 || speed <= 0.2) {
+    if (!trailOn || w <= 0.02 || speed <= 0.2) {
       this.updateStream(figure, flow, false, 0, 0.1);
       return;
     }
@@ -255,12 +257,14 @@ export class SurfPose {
   }
 
   /** The boots' glow ring and stream, after the legs are posed: on whenever the light is, in the surf stance or not. */
-  trails() {
+  trails(player: Pick<Player, 'horizontalSpeed'>) {
     surfFootBoost.value = 1 + this.pulse * IMPACT_WAKE_BOOST;
     const flow = this.velocity.clone().applyQuaternion(this.figure.getWorldQuaternion(new Q()).invert());
     const speed = flow.length();
     if (speed < 0.001) flow.set(0, 0, 1);
     else flow.normalize();
-    for (const leg of this.legs) leg.trail(this.figure, flow, speed, this.glow, this.overGlass, this.pulse);
+    // Lost forward momentum (hit a wall, fell off): no wake ribbon through the body; the boot glow stays.
+    const trailOn = player.horizontalSpeed >= SURF_TRAIL_MIN_SPEED;
+    for (const leg of this.legs) leg.trail(this.figure, flow, speed, this.glow, this.overGlass, this.pulse, trailOn);
   }
 }
