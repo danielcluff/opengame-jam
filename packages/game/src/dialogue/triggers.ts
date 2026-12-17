@@ -86,14 +86,18 @@ export class DialogueTriggers {
   }
 }
 
+const SURF_LINE_CHANCE = 0.25;
+const PLATFORM_LINE_MIN_SPEED = 20;
+
 /**
- * Game events → barks (`bark_<event>` knots): kill, low_health, surf, boss_wake, respawn and enter_<zone>
+ * Game events → barks (`bark_<event>` knots): kill, low_health, surf, jump, boss_wake, respawn and enter_<zone>
  * (zone id with - as _). The Dialogue applies cooldowns; missing knots are skipped.
  */
 export class BarkEvents {
   private kills = 0;
   private lowHealth = false;
   private surfing = false;
+  private surfSessions = 0;
   private bossPhases = new Map<string, string>();
 
   constructor(
@@ -110,8 +114,14 @@ export class BarkEvents {
     const low = this.combat.health.hp > 0 && this.combat.health.hp < 30;
     if (low && !this.lowHealth) d.bark('low_health');
     this.lowHealth = low;
-    const surf = this.player.surfMode;
-    if (surf && !this.surfing) d.bark('surf');
+    // Surf lines belong to real ramp-surf sessions only (`surfEffect`, not a steep wall/box edge that merely
+    // started surf air control). One roll per session: guaranteed the first session, then 25%; never re-triggered
+    // while the player stays in surf state across several ramps.
+    const surf = this.player.surfEffect;
+    if (surf && !this.surfing) {
+      this.surfSessions++;
+      if (this.surfSessions === 1 || Math.random() < SURF_LINE_CHANCE) d.bark('surf');
+    }
     this.surfing = surf;
     for (const b of this.bosses.bosses.values()) {
       const was = this.bossPhases.get(b.id);
@@ -120,6 +130,16 @@ export class BarkEvents {
       }
       this.bossPhases.set(b.id, b.phase);
     }
+  }
+
+  /** The player jumped this tick at `speed` horizontal m/s: comment only on fast platforming launches, not hops. */
+  jumped(speed: number) {
+    if (speed > PLATFORM_LINE_MIN_SPEED) this.dialogue.bark('jump');
+  }
+
+  /** A jump pad launched the player: always counts as platforming, whatever the speed. */
+  jumpPad() {
+    this.dialogue.bark('jump');
   }
 
   /** The player respawned after dying. */

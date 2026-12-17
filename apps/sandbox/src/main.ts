@@ -363,6 +363,10 @@ async function main() {
     avatar.teleportEffect(color);
   };
   pads.onTeleporter = (_exitKey, exitDef) => teleporterArrived(exitDef);
+  let padLaunched = false;
+  pads.onJumpPad = () => {
+    padLaunched = true;
+  };
   // Sense-of-speed overlays (speedfx.ts): saved choices (can be changed via __sandbox.speedFx / MCP tuning_set)
   const speedFx = new SpeedFx(avatar.trail);
   scene.add(speedFx.group);
@@ -546,6 +550,7 @@ async function main() {
       if (jumped) {
         combat.sfx.playJump();
         lastJumpOrLanding = simulationSeconds;
+        barks.jumped(player.horizontalSpeed);
       } else if (player.landEvents !== lastLanding && player.state === 'ground' && player.landDescent >= 1.5) {
         combat.sfx.playLanding(player.landDescent);
         lastJumpOrLanding = simulationSeconds;
@@ -575,6 +580,10 @@ async function main() {
     doors.tick(player, TICK, input.yaw ?? rig.yaw);
     stations.tick(player, TICK, input.yaw ?? rig.yaw);
     const padsKill = pads.tick(player, TICK);
+    if (padLaunched) {
+      if (live && !difficultyPrompt.classList.contains('show')) barks.jumpPad();
+      padLaunched = false;
+    }
     if (padsKill === 'sun') die('burned by the sun', 'sun');
     else if (padsKill) die('you fell', 'killPlane', padsKill === 'killPlane');
     physics.step(TICK, 4);

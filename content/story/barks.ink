@@ -1,5 +1,5 @@
 // Barks: one short companion line for a game event. The game plays `bark_<event>` with cooldowns.
-// Events: kill, low_health, surf, boss_wake, respawn, enter_<zone id with - as _>.
+// Events: kill, low_health, surf, jump, boss_wake, respawn, enter_<zone id with - as _>.
 // Use {~a|b|c} shuffles or {&a|b} cycles so repeats vary; {first|{~later|lines}} plays a line once, then shuffles.
 // PLACEHOLDER WRITING.
 
@@ -13,6 +13,10 @@ Companion: {~You're fragmenting. Find health!|Integrity's low, get some cover.|C
 
 === bark_surf ===
 Companion: {There you go. Ride the data.|{~Keep it smooth.|Hold the line.|Nice and fast.}}
+-> DONE
+
+=== bark_jump ===
+Companion: {~Nice launch.|Clean line.|Good air.|Easy now.}
 -> DONE
 
 === bark_boss_wake ===
