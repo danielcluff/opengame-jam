@@ -93,7 +93,7 @@ export interface ObjectiveCallbacks {
 }
 
 const CENTRAL_RADIUS = 10;
-const FALLBACK_PORTAL: [number, number, number] = [500.6, 2, 80.02];
+const FALLBACK_PORTAL: [number, number, number] = [500.6, 2, 80.5];
 
 const css = `
 #objective-tracker { position: fixed; top: 18px; right: 22px; width: min(330px, 36vw); pointer-events: none;

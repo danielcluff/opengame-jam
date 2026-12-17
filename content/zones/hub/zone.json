@@ -2029,7 +2029,7 @@
       "position": [478.2, 1.25, 28.82],
       "spawn": "spawn",
       "size": [3.2, 4, 3.2],
-      "story": "dialogue:hub_intro dialogue:hub_after_arena_1 flag:hub-prewave-cleared flag:hub-cleared flag:hub-cleared-2 station"
+      "story": "dialogue:hub_after_arena_1 flag:hub-cleared station"
     },
     {
       "id": "wake-portal-high",
