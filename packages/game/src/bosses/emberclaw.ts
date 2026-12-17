@@ -841,7 +841,10 @@ export class EmberclawBoss extends CreatureBoss {
       if (amount <= t.armorMinHit) return null;
       const dealt = Math.min(amount, part.hp);
       part.hp -= amount;
-      if (!dot) part.flash = 0.08;
+      if (!dot) {
+        part.flash = 0.08;
+        if (dealt > 0) this.bloodHit(part, 0.9);
+      }
       this.armor = this.parts.reduce((sum, p) => sum + (p.kind === 'plate' ? Math.max(0, p.hp) : 0), 0);
       if (part.hp > 0) return { dealt, killed: false };
       part.hp = 0;
@@ -864,6 +867,7 @@ export class EmberclawBoss extends CreatureBoss {
       if (!dot) {
         part.flash = 0.08;
         core.flash = 0.12;
+        if (dealt > 0) this.bloodHit(part, 1.4);
       } else {
         part.corrupt = Math.max(part.corrupt ?? 0, 3);
       }
@@ -885,6 +889,7 @@ export class EmberclawBoss extends CreatureBoss {
       if (!dot) {
         part.flash = 0.08;
         core.flash = 0.12;
+        if (dealt > 0) this.bloodHit(part, 1.5);
       } else {
         part.corrupt = Math.max(part.corrupt ?? 0, 3);
       }
@@ -897,6 +902,16 @@ export class EmberclawBoss extends CreatureBoss {
       return { dealt, killed: false };
     }
     return null;
+  }
+
+  /** Purple ichor splash from a part's near surface toward the player (Emberclaw blood). */
+  private bloodHit(part: BossPart, scale: number) {
+    const p = this.partWorld(part);
+    const feet = this.sys.player.position;
+    const dir = new THREE.Vector3(feet.x - p.x, feet.y + 0.9 - p.y, feet.z - p.z);
+    const len = dir.length();
+    if (len > 0.01) p.addScaledVector(dir.divideScalar(len), Math.min(part.radius * 0.8, len * 0.8));
+    this.sys.combat.blood.splash(p, scale);
   }
 
   private breakPlate(plate: EmberPart) {
@@ -925,6 +940,7 @@ export class EmberclawBoss extends CreatureBoss {
     }
     this.sys.combat.vfx.burst(world, Math.max(2.5, plate.radius * 0.5), 0xff8a4a, 0.45);
     this.sys.combat.sfx.play('explode', world);
+    this.sys.combat.blood.death(world, 1.1);
     if (this.shellBroken) {
       this.sys.combat.hud.message('SHELL DESTROYED — SOFT TISSUE ×2');
     } else {
@@ -938,6 +954,7 @@ export class EmberclawBoss extends CreatureBoss {
     const at = this.partWorld(this.parts[0]);
     this.sys.combat.vfx.burst(at, this.profile.radius * 4, 0xff7a3a, 0.8);
     this.sys.combat.sfx.play('explode', at);
+    this.sys.combat.blood.death(at, 3, { rain: true });
     this.sys.combat.hud.message('EMBERCLAW LEVIATHAN DOWN');
     this.dispose();
     this.sys.onDefeated?.(this.id);
