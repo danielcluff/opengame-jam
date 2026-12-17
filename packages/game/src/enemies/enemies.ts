@@ -18,6 +18,8 @@ import droneModelUrl from '../../../../art/characters/enemy-sentinel-game.glb?ur
 import crimsonModelUrl from '../../../../art/characters/crimson-sentinel-game.glb?url';
 import spiderModelUrl from '../../../../art/characters/crimson-sentinel-spider-game.glb?url';
 import tripodModelUrl from '../../../../art/characters/crimson-tripod-sentinel-game.glb?url';
+import crawlerModelUrl from '../../../../art/characters/celestial-shellcrab-game.glb?url';
+import seahorseModelUrl from '../../../../art/characters/emberwing-spire-game.glb?url';
 import type { Entity, EnemyKind, PortalIndex, ZoneSet } from '@game/engine';
 import { yawOf } from '../pads';
 import { RailTelegraph } from './rail-telegraph';
@@ -120,7 +122,7 @@ export const enemyTuning = {
     knockback: 6,
     /** Walking speed while patrolling (unaware). */
     patrolSpeed: 3,
-    /** Telegraph: once armed it slows, flashes and swells, then explodes after this many seconds. */
+    /** The crawler flashes and dives forward over this interval, then explodes. */
     fuse: 0.35,
     /** Loot rolled on a player kill (first match wins). */
     drops: [{ item: 'healthSmall', chance: 0.2 }] as Drop[],
@@ -265,19 +267,33 @@ const cooldownOf = (k: EnemyKind) => authored[k]?.cooldown ?? droneTune(k).fireI
 const tuningOf = (k: EnemyKind) => (k === 'seahorse' ? enemyTuning.seahorse : enemyTuning[BASE[k]]);
 
 /**
- * Models (art/characters). Fliers are one instanced mesh per kind (`width` = wingspan). Ground kinds are rigged:
- * one clone per enemy with an AnimationMixer ("Walk" and "Fire"), `scale` on top of the model's own size.
+ * Models (art/characters). Drones are instanced (`width` = wingspan). Rigged kinds use one clone and
+ * AnimationMixer per enemy, with `scale` on top of the model's own size.
  * `yaw`: added so the model's front (its eye) faces -Z, like every entity.
  */
 const MODELS: Record<EnemyKind, { url?: string; width?: number; scale?: number; yaw: number; emissive: number }> = {
-  crawler: { yaw: 0, emissive: 1 },
+  crawler: { url: crawlerModelUrl, scale: 0.8, yaw: Math.PI, emissive: 1 },
   drone: { url: droneModelUrl, width: DRONE_MODEL_WIDTH, yaw: Math.PI, emissive: DRONE_EMISSIVE_BOOST },
   crimson: { url: crimsonModelUrl, width: DRONE_MODEL_WIDTH, yaw: Math.PI, emissive: DRONE_EMISSIVE_BOOST },
   spider: { url: spiderModelUrl, scale: 1.25, yaw: Math.PI, emissive: DRONE_EMISSIVE_BOOST },
   walker: { url: tripodModelUrl, scale: 1.15, yaw: Math.PI, emissive: DRONE_EMISSIVE_BOOST },
-  // Seahorse model not in the repo yet: placeholder octahedron until a `url` is added here.
-  seahorse: { yaw: 0, emissive: 1 },
+  seahorse: { url: seahorseModelUrl, scale: 1.1, yaw: Math.PI, emissive: 1 },
 };
+
+function enemyModels(def: Entity): EnemyKind[] {
+  if (def.type === 'enemySpawn' || def.type === 'enemy') return [def.enemy];
+  if (def.type === 'boss' && def.boss === 'emberclawLeviathan') return ['crawler', 'seahorse'];
+  if (def.type === 'boss' && def.boss === 'garbageCollector') return ['crawler'];
+  return [];
+}
+
+/** Local travel baked into Dive. Move the hit sphere with the jump, then subtract this from the visual. */
+function diveOffset(fuse: number) {
+  const phase = 1 - fuse / enemyTuning.crawler.fuse;
+  const t = THREE.MathUtils.clamp((phase - 0.25) / 0.75, 0, 1);
+  return new THREE.Vector3(0, 0.32 * 4 * t * (1 - t), -0.49 * THREE.MathUtils.smoothstep(phase, 0.23, 1))
+    .multiplyScalar(MODELS.crawler.scale! * (authored.crawler?.scale ?? 1));
+}
 
 type SpawnDef = Extract<Entity, { type: 'enemySpawn' | 'enemy' }>;
 type PickupItem = Extract<Entity, { type: 'pickup' }>['item'];
@@ -364,6 +380,8 @@ interface Enemy {
   fuse: number;
   /** Drone: seconds left charging the next burst (-1 = not charging). */
   charging: number;
+  /** Start of the seahorse's post-shot recoil, in simulation time. */
+  releasedAt?: number;
   /** Drone: shots left in the current burst, seconds to the next one. */
   shots: number;
   shotT: number;
@@ -459,7 +477,7 @@ export class EnemySystem {
   private meshes: Record<EnemyKind, THREE.InstancedMesh>;
   /** Inverted-hull outline companion for each instanced enemy mesh (placeholders and loaded flier models). */
   private outlines: Record<EnemyKind, THREE.InstancedMesh>;
-  /** Rigged model templates (ground sentinels) and the clones in play; kinds with a template skip the instanced placeholder. */
+  /** Rigged model templates and the clones in play. */
   private templates = new Map<EnemyKind, RigTemplate>();
   private rigs = new Map<string, Rig>();
   /** Instance slot each un-rigged enemy was drawn in this frame (render()). */
@@ -555,7 +573,7 @@ export class EnemySystem {
         this.physics.destroyShape(e.wing);
         e.wing = this.addWingBox(kind, e.body);
         this.byShape.set(e.wing, e.id);
-      } else {
+      } else if (!flies(kind)) {
         e.pos.y += profile.radius - previous.radius;
         e.home.y += profile.radius - previous.radius;
         this.physics.setTransform(e.body, e.pos, { x: 0, y: 0, z: 0, w: 1 });
@@ -625,11 +643,12 @@ export class EnemySystem {
 
   /** Which models a zone's entities need (assets.ts). */
   readonly assetProvider: AssetProvider = {
-    urls: (def) => {
-      const url = (def.type === 'enemySpawn' || def.type === 'enemy') && MODELS[def.enemy].url;
-      return url ? [url] : [];
+    urls: (def) => enemyModels(def).flatMap(kind => MODELS[kind].url ?? []),
+    prepare: (def) => {
+      const kinds = enemyModels(def);
+      if (kinds.length === 1) return this.ensure(kinds[0]);
+      if (kinds.length) return Promise.all(kinds.map(kind => this.ensure(kind))).then(() => {});
     },
-    prepare: (def) => (def.type === 'enemySpawn' || def.type === 'enemy' ? this.ensure(def.enemy) : undefined),
   };
 
   private async loadModel(kind: EnemyKind) {
@@ -671,19 +690,21 @@ export class EnemySystem {
       refreshInstancedOutline(outline, im, { color: ENEMY_OUTLINE_COLOR });
       await warmModel(outline);
     } else {
-      // Rigged ground kind: keep the scene as a template to clone per enemy
-      const box = new THREE.Box3().setFromObject(gltf.scene);
+      // Keep the cached asset pristine. Preparing it twice would turn the first outline into a second skin.
+      const scene = SkeletonUtils.clone(gltf.scene);
+      const box = new THREE.Box3().setFromObject(scene);
       const center = box.getCenter(new THREE.Vector3());
-      gltf.scene.traverse((o) => {
+      scene.traverse((o) => {
         const m = o as THREE.Mesh;
         if (m.isMesh) {
           m.material = material;
           m.frustumCulled = false; // skinned bounds don't follow the animation
         }
       });
-      addCharacterOutlines(gltf.scene, { color: ENEMY_OUTLINE_COLOR });
-      await warmModel(gltf.scene);
-      this.templates.set(kind, { scene: gltf.scene, clips: gltf.animations, scale: def.scale ?? 1, center, minY: box.min.y, yaw: def.yaw });
+      addCharacterOutlines(scene, { color: ENEMY_OUTLINE_COLOR });
+      await warmModel(scene);
+      this.templates.set(kind, { scene, clips: gltf.animations, scale: def.scale ?? 1, center, minY: box.min.y, yaw: def.yaw });
+      for (const e of this.enemies.values()) if (e.kind === kind) this.makeRig(e);
     }
     this.modelReady.add(kind);
     this.prefractureKind(kind);
@@ -698,15 +719,15 @@ export class EnemySystem {
     const holder = new THREE.Group();
     holder.rotation.y = t.yaw;
     holder.scale.setScalar(t.scale);
-    holder.position.y = -radiusOf(e.kind) - t.minY * t.scale; // feet on the ground: the hit sphere's center is `radius` above it
+    holder.position.y = flies(e.kind) ? -t.center.y * t.scale : -radiusOf(e.kind) - t.minY * t.scale;
     holder.add(model);
     const root = new THREE.Group();
     root.add(holder);
     root.position.copy(e.pos);
     const mixer = new THREE.AnimationMixer(model);
     const clip = (n: string) => t.clips.find((c) => c.name.toLowerCase() === n);
-    const walkClip = clip('walk') ?? t.clips[0];
-    const fireClip = clip('fire');
+    const walkClip = clip('walk') ?? clip('float') ?? t.clips[0];
+    const fireClip = clip('fire') ?? clip('dive');
     const walk = mixer.clipAction(walkClip);
     walk.play();
     walk.paused = true;
@@ -802,6 +823,7 @@ export class EnemySystem {
 
   /** Spawn `count` enemies around a point (spawners and tools). Returns their ids. */
   spawn(kind: EnemyKind, at: THREE.Vector3, count = 1, radius = 0, spawner: string | null = null, opts: SpawnOptions = {}) {
+    if (!this.modelReady.has(kind)) void this.ensure(kind);
     const ids: string[] = [];
     for (let i = 0; i < count; i++) {
       const a = this.rng() * Math.PI * 2;
@@ -818,7 +840,7 @@ export class EnemySystem {
       const id = `${kind}-${this.nextId++}`;
       const body = this.physics.createBody(BodyType.Kinematic, p);
       const shape = this.addBodySphere(kind, body);
-      const wing = flies(kind) ? this.addWingBox(kind, body) : undefined;
+      const wing = kind === 'drone' || kind === 'crimson' ? this.addWingBox(kind, body) : undefined;
       const spread = Math.min(radius, 2);
       const yaw = opts.yaw ?? this.rng() * Math.PI * 2;
       const e: Enemy = {
@@ -1405,15 +1427,17 @@ export class EnemySystem {
       return;
     }
     if (e.fuse >= 0) {
-      // Armed: skid to a stop while the fuse burns, then go off wherever the player is now
+      // Commit to the launch heading so the player can dodge the dive.
+      const previous = diveOffset(e.fuse);
       e.fuse -= dt;
-      e.vel.multiplyScalar(Math.max(0, 1 - dt * 8));
-      e.pos.addScaledVector(e.vel, dt);
+      e.pos.add(diveOffset(e.fuse).sub(previous).applyAxisAngle(WORLD_UP, e.yaw));
       if (e.fuse <= 0) this.explode(e);
       return;
     }
     if (to.length() < t.explodeRange) {
       e.fuse = t.fuse;
+      e.vel.set(0, 0, 0);
+      if (Math.hypot(to.x, to.z) > 1e-4) e.yaw = Math.atan2(-to.x, -to.z);
       this.combat.sfx.play('empty', e.pos); // short beep
       return;
     }
@@ -1755,13 +1779,19 @@ export class EnemySystem {
   private seahorseBlast(e: Enemy, target: THREE.Vector3) {
     const t = enemyTuning.seahorse;
     if (!this.canSee(e, target)) return;
-    const r = radiusOf(e.kind);
-    const flat = new THREE.Vector3(target.x - e.pos.x, 0, target.z - e.pos.z);
-    if (flat.lengthSq() < 1e-6) flat.set(0, 0, 1);
-    flat.normalize();
-    // Stomach pouch: under the body, nudged toward the player
-    const origin = e.pos.clone().addScaledVector(flat, r * 0.4);
-    origin.y -= r * t.stomachDrop;
+    e.releasedAt = this.time;
+    const rig = this.rigs.get(e.id);
+    const socket = rig?.holder.getObjectByName('BellySocket');
+    const origin = e.pos.clone();
+    if (rig && socket) {
+      // Use the exact release pose even when the simulation ticks between rendered frames.
+      this.poseRig(e, rig, 0, false, 1);
+      socket.getWorldPosition(origin);
+    } else {
+      const r = radiusOf(e.kind);
+      origin.addScaledVector(target.clone().sub(e.pos).setY(0).normalize(), r * 0.4);
+      origin.y -= r * t.stomachDrop;
+    }
     const aim = target.clone().sub(origin).normalize();
     const helper = Math.abs(aim.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
     const u = new THREE.Vector3().crossVectors(aim, helper).normalize();
@@ -2043,6 +2073,47 @@ export class EnemySystem {
     }
   }
 
+  private poseRig(e: Enemy, rig: Rig, dt: number, firing: boolean, scale: number) {
+    const template = this.templates.get(e.kind)!;
+    const size = template.scale * (authored[e.kind]?.scale ?? 1);
+    const floating = e.kind === 'seahorse';
+    rig.root.position.copy(e.pos);
+    this.orient(e, rig.root.quaternion);
+    // The organic attack clips provide their own anticipation and recoil.
+    rig.root.scale.setScalar(floating || e.kind === 'crawler' ? 1 : scale);
+    rig.holder.scale.setScalar(size);
+    rig.holder.position.set(0, floating ? -template.center.y * size : -radiusOf(e.kind) - template.minY * size, 0);
+    if (e.fuse >= 0) rig.holder.position.sub(diveOffset(e.fuse));
+
+    const speed = e.wall ? e.vel.length() : Math.hypot(e.vel.x, e.vel.z);
+    const attack = rig.fire;
+    if (attack) {
+      // Sample the one-shots from simulation time. Sentinels loop Fire while charging.
+      const duration = attack.getClip().duration;
+      if (floating) {
+        const charge = enemyTuning.seahorse.charge;
+        // The clip releases halfway through. Both the wind-up and recovery last one charge interval.
+        const recovery = e.releasedAt === undefined ? 1 : Math.min(1, (this.time - e.releasedAt) / charge);
+        const phase = e.charging >= 0 ? 1 - e.charging / charge : 1 + recovery;
+        attack.paused = true;
+        attack.time = phase * duration / 2;
+        attack.weight = THREE.MathUtils.smoothstep(phase, 0, 0.3) * (1 - THREE.MathUtils.smoothstep(phase, 1.6, 2));
+      } else if (e.kind === 'crawler') {
+        const phase = e.fuse < 0 ? 0 : 1 - e.fuse / enemyTuning.crawler.fuse;
+        attack.paused = true;
+        attack.time = phase * duration;
+        attack.weight = THREE.MathUtils.smoothstep(phase, 0, 0.16);
+      } else {
+        attack.paused = !firing;
+        attack.weight = firing ? 1 : 0;
+      }
+    }
+    rig.walk.weight = 1 - (attack?.weight ?? 0);
+    rig.walk.paused = !floating && (rig.walk.weight === 0 || speed < 0.2);
+    rig.walk.timeScale = floating ? 1 : THREE.MathUtils.clamp(speed / Math.max(groundTune(e.kind).speed * 0.5, 0.1), 0.5, 2);
+    rig.mixer.update(dt);
+  }
+
   render(dt: number) {
     this.updateSkinColors();
     const counts = Object.fromEntries(ALL_KINDS.map((k) => [k, 0])) as Record<EnemyKind, number>;
@@ -2082,24 +2153,7 @@ export class EnemySystem {
 
       const rig = this.rigs.get(e.id);
       if (rig) {
-        // Rigged model: pose it, walk when moving (stands still frozen in the first frame of "Walk"), "Fire" while telegraphing
-        rig.root.position.copy(e.pos);
-        this.orient(e, rig.root.quaternion); // wall spiders align with their wall normal; others yaw
-        const size = authored[e.kind]?.scale ?? 1;
-        rig.root.scale.setScalar(scale);
-        const template = this.templates.get(e.kind)!;
-        rig.holder.scale.setScalar(template.scale * size);
-        rig.holder.position.y = -radiusOf(e.kind) - template.minY * template.scale * size;
-        const speed = e.wall ? e.vel.length() : Math.hypot(e.vel.x, e.vel.z);
-        const useFire = firing && rig.fire !== null;
-        rig.walk.paused = useFire || speed < 0.2;
-        rig.walk.weight = useFire ? 0 : 1;
-        rig.walk.timeScale = THREE.MathUtils.clamp(speed / Math.max(groundTune(e.kind).speed * 0.5, 0.1), 0.5, 2);
-        if (rig.fire) {
-          rig.fire.paused = !useFire;
-          rig.fire.weight = useFire ? 1 : 0;
-        }
-        rig.mixer.update(dt);
+        this.poseRig(e, rig, dt, firing, scale);
         for (const m of rig.meshes) {
           m.userData.flash = hot ? 0.6 : 0;
           m.userData.corrupt = corrupt;
