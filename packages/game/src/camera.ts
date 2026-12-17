@@ -46,12 +46,19 @@ const ORIGIN = { x: 0, y: 0, z: 0 };
 /** The camera never ends closer than this (m) past a portal's plane it reached through (see update). */
 const PORTAL_MARGIN = 0.05;
 const PORTAL_NORMAL = new THREE.Vector3();
+/** Arm length behind the pivot when fully zoomed in (m): close enough to inspect the character's hair. */
+const ZOOM_MIN_DISTANCE = 0.3;
 
 export class ThirdPersonCamera {
   yaw = 0;
   pitch = 0;
   /** Solved camera distance behind the pivot (m), for debugging/tools. */
   distance = 0;
+  /**
+   * Extra zoom-in for inspecting the character: 0 = the normal framing (farthest distance, the default), 1 = fully
+   * zoomed in (ZOOM_MIN_DISTANCE from the pivot). The editor route drives it with the mouse wheel; the game leaves it at 0.
+   */
+  zoom = 0;
   /** Solved shoulder offset to the left of the pivot (m); negative = camera to the right. */
   shoulder = 0;
   /**
@@ -153,7 +160,10 @@ export class ThirdPersonCamera {
     this.frame += (goal - this.frame) * Math.min(1, dt * t.frameEase);
     this.feetNdc += ((this.centered ? t.stowedFeetY : t.feetY) - this.feetNdc) * Math.min(1, dt * t.frameEase);
     // Feet are pivotHeight below the camera at depth d: feetY = -pivotHeight / (d * tanHalf).
-    const d = t.pivotHeight / (-this.feetNdc * tanHalf) + this.dolly;
+    const baseD = t.pivotHeight / (-this.feetNdc * tanHalf) + this.dolly;
+    // Optional zoom-in: pull the arm (and the shoulder offset solved from it) in toward the pivot.
+    const z = THREE.MathUtils.clamp(this.zoom, 0, 1);
+    const d = z > 0 ? THREE.MathUtils.lerp(baseD, Math.min(baseD, ZOOM_MIN_DISTANCE), z) : baseD;
     this.crouchOffset += (this.crouchTarget - this.crouchOffset) * Math.min(1, dt * 12);
     // Character at depth d projects to `frame` when shifted by frame * half-width at that depth.
     const s = this.frame * d * tanHalf * (cam.aspect > 0 && Number.isFinite(cam.aspect) ? cam.aspect : 1);

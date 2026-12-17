@@ -20,6 +20,9 @@ import {
   edgeLines,
   outlineMesh,
   pickupVisual,
+  buildServiceBayVisual,
+  buildTerminalVisual,
+  buildWeaponMountVisual,
   setGlow,
   setTint,
   sharedGlassSurface,
@@ -85,9 +88,20 @@ export function buildWarmup(s: WarmupSystems): () => void {
   rail.impact(0xffffff, { at: at.clone(), normal: new THREE.Vector3(0, 0, 1), quiet: true });
   // Memory Leak corrupted-ground decal (mark + glow instanced layers)
   s.combat.leak.add(at.clone(), new THREE.Vector3(0, 1, 0), 1.5, 5);
+  // Purple ichor: flying droplets (instanced globs) and a floor splat (instanced textured plane)
+  s.combat.blood.splash(at.clone().addScaledVector(fwd, 1));
+  s.combat.blood.death(at.clone().addScaledVector(fwd, 2.5), 1.2, { rain: true });
 
   // Pickups and drops
   for (const kind of PICKUP_KINDS) add(pickupVisual(kind));
+
+  // Service bay visuals: console screen atlas material, toon bay metal, glow strips (one of each sample)
+  const warmTerminal = parseEntity({ id: 'w-terminal', type: 'terminal', service: 'armory', position: [0, 0, 0] });
+  const warmBay = parseEntity({ id: 'w-bay', type: 'serviceBay', service: 'armory', position: [0, 0, 0] });
+  const warmDisplay = parseEntity({ id: 'w-display', type: 'weaponDisplay', weapon: 'memoryLeak', position: [0, 0, 0] });
+  if (warmTerminal.type === 'terminal') add(buildTerminalVisual(warmTerminal));
+  if (warmBay.type === 'serviceBay') add(buildServiceBayVisual(warmBay));
+  if (warmDisplay.type === 'weaponDisplay') add(buildWeaponMountVisual(warmDisplay));
 
   // Enemies (instanced meshes are only drawn with at least one instance) and the boss
   for (const kind of ALL_KINDS) s.enemies.spawn(kind, at, 1); // (rigged ground kinds draw through their own skinned pipeline)
@@ -188,6 +202,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
     for (const m of transient) vfx.remove(m); // back to their pools
     rail.clear(); // the warm-up beam ends and the mark is dropped
     s.combat.leak.clear();
+    s.combat.blood.clear();
     s.enemies.reset();
     removeBoss();
     s.props.reset();

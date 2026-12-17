@@ -6,7 +6,17 @@ import { attribute, cos, float, Fn, instanceIndex, instancedArray, mix, position
 // reaches the lower hem. The waist and the gameplay collision stay on the rig.
 const COUNT = 64;
 
-export function createHem(renderer: THREE.WebGPURenderer | undefined, mesh: THREE.SkinnedMesh) {
+// TSL vector math exceeds TypeScript's union-size limit; keep the displacement node loosely typed.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type N = any;
+
+export interface SoftHem {
+  (dt: number, inertia: THREE.Vector3, wind: THREE.Vector3, weight: number): void;
+  /** The TSL position correction applied to the skirt material (mirrored by its outline hull). */
+  displace: (position: N) => N;
+}
+
+export function createHem(renderer: THREE.WebGPURenderer | undefined, mesh: THREE.SkinnedMesh): SoftHem | undefined {
   const backend = renderer?.backend as { isWebGPUBackend?: boolean; device?: GPUDevice } | undefined;
   if (!renderer || !backend?.isWebGPUBackend || !backend.device ||
       backend.device.limits.maxStorageBuffersPerShaderStage < 2) return;
@@ -37,21 +47,24 @@ export function createHem(renderer: THREE.WebGPURenderer | undefined, mesh: THRE
   // Separate input/output for each half step keeps neighbours consistent.
   const solver = [pass(a, b), pass(b, a)];
   const ring = storage(a.value, 'vec2', COUNT).toReadOnly();
-  const material = mesh.material as THREE.MeshStandardNodeMaterial;
-  material.positionNode = Fn(() => {
-    const uv = attribute<'vec2'>('hemCoord', 'vec2');
+  const displace = (position: N): N => {
+    const uv: N = attribute('hemCoord', 'vec2');
     const index = uint(uv.x);
     const wave = mix(ring.element(index).x, ring.element(index.add(uint(1)).mod(uint(COUNT))).x, uv.x.fract());
     const angle = uv.x.mul(2 * Math.PI / COUNT);
     const radial = vec3(sin(angle), 0, cos(angle));
-    return positionLocal.add(radial.mul(wave.mul(uv.y).mul(amount)));
-  })();
+    return position.add(radial.mul(wave.mul(uv.y).mul(amount)));
+  };
+  const material = mesh.material as THREE.MeshStandardNodeMaterial;
+  material.positionNode = Fn(() => displace(positionLocal))();
 
-  return (dt: number, inertia: THREE.Vector3, wind: THREE.Vector3, weight: number) => {
+  const update = ((dt: number, inertia: THREE.Vector3, wind: THREE.Vector3, weight: number) => {
     amount.value = weight;
     if (dt <= 0 || weight === 0) return;
     h.value = Math.min(dt * 0.5, 1 / 60);
     force.value.copy(inertia).multiplyScalar(0.36).addScaledVector(wind, 0.8);
     renderer.compute(solver);
-  };
+  }) as SoftHem;
+  update.displace = displace;
+  return update;
 }

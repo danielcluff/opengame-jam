@@ -1,0 +1,1237 @@
+{
+  "project": "Forced Uplink",
+  "provider": "ElevenLabs MCP",
+  "model": "eleven_text_to_sound_v3",
+  "purpose": "Offline auditions only",
+  "sample_rate": 44100,
+  "discount_percent": 50,
+  "credit_cap": 1000,
+  "estimated_credits": 149.05,
+  "run_credits": 45.0,
+  "generation_price_credits": 45.49565,
+  "eq_bands_hz": [
+    0,
+    120,
+    500,
+    1500,
+    4500,
+    12000
+  ],
+  "meter": "FFmpeg ebur128 on decoded WAV, padded with 450 ms of silence to support short transients",
+  "takes": [
+    {
+      "cue_id": "surf.hover",
+      "original": "original/surf.hover.mp3",
+      "wav": "surf.hover.wav",
+      "generated_at": "2026-12-16T23:00:30.345000+00:00",
+      "flow_id": "PuOOjGq4alEgx7dkmgsG",
+      "node_id": "m2boCO2nliTKYD7PWkNa",
+      "generation_id": "ptqohwuy2QiND5sJAFC1",
+      "request_sha256": "0f5c79e90640ebb5a28338a7c07e0999b432a61d612807ebb2da34eb7ee6ca74",
+      "prompt": "Magnetic hover boots skimming polished glass, warm low electric lift with a silky grain of friction, close and steady, no revving or fixed whine.",
+      "parameters": {
+        "duration_seconds": 7,
+        "loop": true,
+        "prompt_influence": 0.45
+      },
+      "estimated_credits": 38.5,
+      "run_credits": 12.0,
+      "generation_price_credits": 11.6655,
+      "source_sha256": "629f5be6723808437bf93879b370651a6db9f222c0db62a762776d6f825ee2fc",
+      "wav_sha256": "a08c0712c4bcdbe37be8e470f27708b80c0cc7308971968b3435a14a843a2f0d",
+      "edit": {
+        "region_s": [
+          0.04,
+          6.96
+        ],
+        "crossfade_s": 0.18,
+        "envelope_compensation": 0.18,
+        "resonance_cuts": "167 Hz -6 dB, 295 Hz -3 dB",
+        "lowpass_hz": 11600,
+        "gain_db": 14.2,
+        "eq_db": [
+          0,
+          0,
+          1,
+          2,
+          -1,
+          -2
+        ],
+        "highpass_hz": 52
+      },
+      "measurements": {
+        "duration_s": 6.74,
+        "channels": 2,
+        "integrated_lufs": -28.0,
+        "true_peak_dbtp": -17.6,
+        "boundary_step_over_rms_step": 0.776,
+        "range_100ms_db": 2.22
+      },
+      "listened_by": null
+    },
+    {
+      "cue_id": "speed.wind",
+      "original": "original/speed.wind.mp3",
+      "wav": "speed.wind.wav",
+      "generated_at": "2026-12-16T23:01:35.884000+00:00",
+      "flow_id": "1eV47FBis7QuLeyFDTgg",
+      "node_id": "XZD7ROYVK5X4hrub7tZn",
+      "generation_id": "hEvnGkfqRUJKWp0MlqFj",
+      "request_sha256": "43ff9f2f9a7f033ef32097da8a8eb4fb98757f01c82561628aebfcb50f7eea50",
+      "prompt": "Fast smooth wind streaming past both ears, wide stereo midrange rush with soft airy edges, constant speed, no buffeting, gusts or flybys.",
+      "parameters": {
+        "duration_seconds": 11,
+        "loop": true,
+        "prompt_influence": 0.45
+      },
+      "estimated_credits": 60.5,
+      "run_credits": 18.0,
+      "generation_price_credits": 18.3315,
+      "source_sha256": "57c9997e0f614680796506a0040d7415a3f6f46ff29190f73396b198be7ff527",
+      "wav_sha256": "392fa1c34df6281ad026388a2338d43a60a1f835b8b40ba136a9ba0ba73393a8",
+      "edit": {
+        "region_s": [
+          1.78,
+          8.24
+        ],
+        "crossfade_s": 0.31,
+        "envelope_compensation": 0.54,
+        "lowpass_hz": 12600,
+        "gain_db": 11.9,
+        "eq_db": [
+          -1,
+          0,
+          0,
+          1,
+          2,
+          1
+        ],
+        "highpass_hz": 88
+      },
+      "measurements": {
+        "duration_s": 6.15,
+        "channels": 2,
+        "integrated_lufs": -30.0,
+        "true_peak_dbtp": -19.1,
+        "boundary_step_over_rms_step": 1.666,
+        "range_100ms_db": 1.93
+      },
+      "listened_by": null
+    },
+    {
+      "cue_id": "packet.fire",
+      "original": "original/packet.fire.mp3",
+      "wav": "packet.fire.wav",
+      "generated_at": "2026-12-16T23:01:41.599000+00:00",
+      "flow_id": "PMhWpg8Wlsoqaa2AfnGU",
+      "node_id": "Zqj9YUaRDCrNvHkg34fw",
+      "generation_id": "EXImTDv6ZAt3KPSpdhZp",
+      "request_sha256": "cd33b08349756bccfaa0ba643df763c5b50454ce93005812fed6bc4997c14bdf",
+      "prompt": "Single heavy sci-fi energy launcher firing, instant hollow pneumatic thunk with a punchy low kick and a short tearing puff of hot air, dry and close.",
+      "parameters": {
+        "duration_seconds": 0.8,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "estimated_credits": 4.4,
+      "run_credits": 1.0,
+      "generation_price_credits": 1.3332,
+      "source_sha256": "f8660cbfc58d99fd3335ffb37119a4f14c5bc3a343c4b98d6b780fd11da0bc61",
+      "wav_sha256": "37a233b425b8496206b26f7a024624893bcaa679a033385a97ff24d94fe6de67",
+      "edit": {
+        "region_s": [
+          0.021,
+          0.514
+        ],
+        "fade_out_s": 0.105,
+        "fade_in_s": 0.00035,
+        "lowpass_hz": 12000,
+        "gain_db": 1.4,
+        "eq_db": [
+          -1,
+          0,
+          2,
+          1,
+          0,
+          -3
+        ],
+        "highpass_hz": 43
+      },
+      "measurements": {
+        "duration_s": 0.49299,
+        "channels": 1,
+        "integrated_lufs": -21.9,
+        "true_peak_dbtp": -3.5,
+        "onset_minus_24db_ms": 0.454
+      },
+      "listened_by": null
+    },
+    {
+      "cue_id": "packet.flight",
+      "original": "original/packet.flight.mp3",
+      "wav": "packet.flight.wav",
+      "generated_at": "2026-12-16T23:01:46.908000+00:00",
+      "flow_id": "sXDJBJURNh3yrox7DKfd",
+      "node_id": "we22s58MRxrJQublbT45",
+      "generation_id": "uQA5IgyU9fgvT8UBRi9Y",
+      "request_sha256": "417e3b87db52d5bcd6e797eedfdb78b9a2563f945b0cadbb8d2f24365977bdcd",
+      "prompt": "Steady thrust of a flying sci-fi rocket, a deep coarse furnace roar with a rolling electric rasp, constant perspective, no launch or impact.",
+      "parameters": {
+        "duration_seconds": 3.7,
+        "loop": true,
+        "prompt_influence": 0.45
+      },
+      "estimated_credits": 20.35,
+      "run_credits": 6.0,
+      "generation_price_credits": 6.16605,
+      "source_sha256": "ac6675f2f46d324760fca736b53215a5feb3fcc178bc2542ff96b29d286823e7",
+      "wav_sha256": "6d5aca60398842bbda5eed7b0c7d9bab3fef3548c863ecd6056b5fb72a04fcb9",
+      "edit": {
+        "region_s": [
+          0.02,
+          3.65
+        ],
+        "crossfade_s": 0.19,
+        "envelope_compensation": 0.3,
+        "lowpass_hz": 11500,
+        "gain_db": -10.1,
+        "eq_db": [
+          -2,
+          -1,
+          2,
+          4,
+          3,
+          0
+        ],
+        "highpass_hz": 45
+      },
+      "measurements": {
+        "duration_s": 3.44,
+        "channels": 1,
+        "integrated_lufs": -26.0,
+        "true_peak_dbtp": -12.9,
+        "boundary_step_over_rms_step": 0.415,
+        "range_100ms_db": 2.63
+      },
+      "listened_by": null
+    },
+    {
+      "cue_id": "packet.impact",
+      "original": "original/packet.impact.mp3",
+      "wav": "packet.impact.wav",
+      "generated_at": "2026-12-16T23:01:52.310000+00:00",
+      "flow_id": "utXMoGdCq9nEfsstWIO2",
+      "node_id": "yU3qRsXYtFi2N62A9Qfb",
+      "generation_id": "RWLBXPfyJ030pdJwjUHn",
+      "request_sha256": "012d30dad38e047915b03d9e7aea10161a3d02722c7fee73fe3a5c04cfc5f4a2",
+      "prompt": "Single explosive energy cube impact, hard snap over a round bass pressure wave, brief crackling fragments in a gritty decay, close and dry.",
+      "parameters": {
+        "duration_seconds": 1.3,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "estimated_credits": 7.15,
+      "run_credits": 2.0,
+      "generation_price_credits": 2.16645,
+      "source_sha256": "c3e279b37da3151fdb827762dec67cfa620241d6871afebfec6efe6aee446efb",
+      "wav_sha256": "50261c5fc9b190d796190ce81a9ea5f48cf76e5911576bebb1ddd567d7cb922f",
+      "edit": {
+        "region_s": [
+          0,
+          1.16
+        ],
+        "fade_out_s": 0.115,
+        "fade_in_s": 0.00035,
+        "lowpass_hz": 14900,
+        "gain_db": -2.5,
+        "eq_db": [
+          -1,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        "highpass_hz": 38
+      },
+      "measurements": {
+        "duration_s": 1.16,
+        "channels": 1,
+        "integrated_lufs": -22.2,
+        "true_peak_dbtp": -3.5,
+        "onset_minus_24db_ms": 0.159
+      },
+      "listened_by": null
+    },
+    {
+      "cue_id": "buffer.fire",
+      "original": "original/buffer.fire.mp3",
+      "wav": "buffer.fire.wav",
+      "generated_at": "2026-12-16T23:01:57.739000+00:00",
+      "flow_id": "HaGHj7Sr4dUZUdSzk33Z",
+      "node_id": "jK2AOCXWVG0wMBTboOmS",
+      "generation_id": "FLR3Uxm2mv1hWP2Yv4O4",
+      "request_sha256": "ed5fe1b769c7bc85187086f18205432b0dc81f2dd32ed84fea70dd7520ba56b3",
+      "prompt": "One tiny plasma shot, a tight rubbery electronic pop with a bright downward pitch flick, very short and dry, no echo or burst.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "estimated_credits": 2.75,
+      "run_credits": 1.0,
+      "generation_price_credits": 1.0,
+      "source_sha256": "338eaaa7e13b3d1de51f86c13f5ab4bdb1d6cd1b91dcece88e8dd2bb7e4a1aeb",
+      "wav_sha256": "a9e9135635b925c43b175f7e467d43bdb89d143bd0dce2a950fbf79e77c66d17",
+      "edit": {
+        "region_s": [
+          0.021,
+          0.12
+        ],
+        "fade_out_s": 0.037,
+        "fade_in_s": 0.00035,
+        "lowpass_hz": 10500,
+        "gain_db": -0.8,
+        "eq_db": [
+          0,
+          1,
+          1,
+          0,
+          -3,
+          -4
+        ],
+        "highpass_hz": 90
+      },
+      "measurements": {
+        "duration_s": 0.099,
+        "channels": 1,
+        "integrated_lufs": -23.0,
+        "true_peak_dbtp": -7.0,
+        "onset_minus_24db_ms": 0.544
+      },
+      "listened_by": null
+    },
+    {
+      "cue_id": "buffer.flight",
+      "original": "original/buffer.flight.mp3",
+      "wav": "buffer.flight.wav",
+      "generated_at": "2026-12-16T23:02:03.894000+00:00",
+      "flow_id": "mwGegv3vw7mjHWl53hOo",
+      "node_id": "BoyiWFy9q8hAoE5Uqedl",
+      "generation_id": "3vXl3NXBLQtiPtaG5RIe",
+      "request_sha256": "29189bbe8117f67468a08dd899d265421ec49037174c5ec5158e43b5144872b0",
+      "prompt": "Small plasma orb in continuous flight, smooth airy ion fizz around a hollow gently swirling electronic resonance, no whistle or impact.",
+      "parameters": {
+        "duration_seconds": 2.3,
+        "loop": true,
+        "prompt_influence": 0.45
+      },
+      "estimated_credits": 12.65,
+      "run_credits": 4.0,
+      "generation_price_credits": 3.83295,
+      "source_sha256": "7c20bff1d340a9b8a2465cdec5b977bcebc0d99f6e388975884d1e20a702089a",
+      "wav_sha256": "83a051831697467a526a4e0cc01c7f1dbe011564c6a1ed65c0334c37767f1d24",
+      "edit": {
+        "region_s": [
+          0.01,
+          2.26
+        ],
+        "crossfade_s": 0.19,
+        "envelope_compensation": 0.96,
+        "lowpass_hz": 11200,
+        "gain_db": 14.2,
+        "eq_db": [
+          -3,
+          -2,
+          0,
+          1,
+          1,
+          -2
+        ],
+        "highpass_hz": 207
+      },
+      "measurements": {
+        "duration_s": 2.06,
+        "channels": 1,
+        "integrated_lufs": -27.0,
+        "true_peak_dbtp": -13.3,
+        "boundary_step_over_rms_step": 0.125,
+        "range_100ms_db": 1.84
+      },
+      "listened_by": null
+    },
+    {
+      "cue_id": "buffer.impact",
+      "original": "original/buffer.impact.mp3",
+      "wav": "buffer.impact.wav",
+      "generated_at": "2026-12-16T23:02:09.551000+00:00",
+      "flow_id": "tu3jxG4sRBAUx2nfqZV4",
+      "node_id": "fvKih6I1IGIMia5gHG00",
+      "generation_id": "WS99AGbBDD6R7xNYrZcY",
+      "request_sha256": "2c333cf6a6e0c196e25e75f73d4ca68162fa5424250e6cdfa5babc88339267fa",
+      "prompt": "Single small plasma impact on a hard surface, a quick plump electrical splat with a tiny spray of sparks, dry and short, no boom.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "estimated_credits": 2.75,
+      "run_credits": 1.0,
+      "generation_price_credits": 1.0,
+      "source_sha256": "938b50bf4471c79199d714e63f9b66d33d8124f2b4630d0b51c7afe9550add11",
+      "wav_sha256": "b538eb3bf721e62e2167fe774d8b1a68277dbb65bae4c56ed86104c4df033305",
+      "edit": {
+        "region_s": [
+          0.039,
+          0.194
+        ],
+        "fade_out_s": 0.069,
+        "fade_in_s": 0.00035,
+        "lowpass_hz": 11900,
+        "gain_db": -5.0,
+        "eq_db": [
+          0,
+          0,
+          1,
+          0,
+          -2,
+          -3
+        ],
+        "highpass_hz": 75
+      },
+      "measurements": {
+        "duration_s": 0.15499,
+        "channels": 1,
+        "integrated_lufs": -25.0,
+        "true_peak_dbtp": -7.8,
+        "onset_minus_24db_ms": 0.204
+      },
+      "listened_by": null
+    }
+  ],
+  "revisions": {
+    "estimated_credits": 104.5,
+    "run_credits": 32.0,
+    "generation_price_credits": 31.6635,
+    "takes": [
+      {
+        "cue_id": "surf.hover",
+        "take": 2,
+        "original": "original/surf.hover.v2.mp3",
+        "wav": "surf.hover.v2.wav",
+        "prompt": "A quiet warm electric hum from magnetic boots floating over a ramp. Sustained rounded sine-like tone with soft harmonics and a faint airy halo. Steady pitch and level, silky close texture, no scraping or rattling.",
+        "parameters": {
+          "duration_seconds": 7,
+          "loop": true,
+          "prompt_influence": 0.62
+        },
+        "generated_at": "2026-12-16T23:12:14.165000+00:00",
+        "flow_id": "CNiPzaMv2KXdixjYiq78",
+        "node_id": "sk74xwOpGndOt5gQytlv",
+        "generation_id": "k0HX7dZVhyxhvoYfyXWp",
+        "estimated_credits": 38.5,
+        "run_credits": 12.0,
+        "generation_price_credits": 11.6655,
+        "source_sha256": "1916ed78ceafe3a1eec56ef292c2122b22ee4f0dc7f8ddcdfd57c8581ddf86d3",
+        "wav_sha256": "ead4ad5da851f1ffe70e91e8ae56be527de24a48b7b23fe43362328fd5f7de5c",
+        "edit": {
+          "region_s": [
+            0.1,
+            6.92
+          ],
+          "crossfade_s": 0.4,
+          "envelope_compensation": 0.88,
+          "highpass_hz": 52,
+          "lowpass_hz": 4900,
+          "eq_db": [
+            0,
+            0,
+            0,
+            -1,
+            -3,
+            -5
+          ],
+          "gain_db": 1.3
+        },
+        "measurements": {
+          "duration_s": 6.42,
+          "channels": 2,
+          "integrated_lufs": -28.0,
+          "true_peak_dbtp": -21.3,
+          "boundary_step_over_rms_step": 1.253,
+          "range_100ms_db": 2.51
+        },
+        "listened_by": null
+      },
+      {
+        "cue_id": "speed.wind",
+        "take": 2,
+        "original": "original/speed.wind.v2.mp3",
+        "wav": "speed.wind.v2.wav",
+        "prompt": "A soft wide airy shimmer conveying effortless high-speed glide. Smooth diffuse ribbon of brushed air with a gentle forward sweep and mellow edges. Steady unobstructed motion, no buffeting, hiss spikes, motor or road noise.",
+        "parameters": {
+          "duration_seconds": 8,
+          "loop": true,
+          "prompt_influence": 0.62
+        },
+        "generated_at": "2026-12-16T23:12:19.590000+00:00",
+        "flow_id": "l2fqLJFTTA24FfxcKanu",
+        "node_id": "uE11SBeYWJa8mo8QhOEP",
+        "generation_id": "qlKRYR6UhYhneHO0fxUx",
+        "estimated_credits": 44.0,
+        "run_credits": 13.0,
+        "generation_price_credits": 13.332,
+        "source_sha256": "07ca36cb699e7728ebdee498c4454943f97d75e01d915acacd6133494650dfbd",
+        "wav_sha256": "a4430036a18983d7904595aa20ec8d2a954c2bd4b9cadacea0d11ee9b27f14e4",
+        "edit": {
+          "region_s": [
+            0.1,
+            7.92
+          ],
+          "crossfade_s": 0.42,
+          "envelope_compensation": 0.88,
+          "highpass_hz": 175,
+          "lowpass_hz": 6000,
+          "eq_db": [
+            -9,
+            -7,
+            -1,
+            0,
+            -4,
+            -8
+          ],
+          "gain_db": 16.1
+        },
+        "measurements": {
+          "duration_s": 7.4,
+          "channels": 2,
+          "integrated_lufs": -30.0,
+          "true_peak_dbtp": -21.9,
+          "boundary_step_over_rms_step": 0.737,
+          "range_100ms_db": 1.2
+        },
+        "listened_by": null
+      },
+      {
+        "cue_id": "packet.flight",
+        "take": 2,
+        "original": "original/packet.flight.v2.mp3",
+        "wav": "packet.flight.v2.wav",
+        "prompt": "An energized sci-fi torpedo in sustained flight. Silky rounded electric warble over a hollow resonant pulse, with a faint glassy shimmer. Gentle fast modulation suggests forward motion. Even level, dry, no roar or blast.",
+        "parameters": {
+          "duration_seconds": 4,
+          "loop": true,
+          "prompt_influence": 0.65
+        },
+        "generated_at": "2026-12-16T23:12:25.561000+00:00",
+        "flow_id": "ldd4mcZhy04updShuPrD",
+        "node_id": "q0wDYfGlTch5tp2VgKYS",
+        "generation_id": "d0NqZNzTqv2PSt2Cb6YU",
+        "estimated_credits": 22.0,
+        "run_credits": 7.0,
+        "generation_price_credits": 6.666,
+        "source_sha256": "2fb91131e04c087c31d969a4f6ea27a448fcc8bc0e1205f798947eb5d56286c3",
+        "wav_sha256": "135e76e3c70c3e868ea7d5cc6f24a42ca5c3a7049c1be38dfd0f80468da93935",
+        "edit": {
+          "region_s": [
+            0.1,
+            3.92
+          ],
+          "crossfade_s": 0.24,
+          "envelope_compensation": 0.67,
+          "highpass_hz": 100,
+          "lowpass_hz": 6300,
+          "eq_db": [
+            -4,
+            -2,
+            1,
+            1,
+            -3,
+            -7
+          ],
+          "gain_db": 20.6
+        },
+        "measurements": {
+          "duration_s": 3.58,
+          "channels": 1,
+          "integrated_lufs": -26.0,
+          "true_peak_dbtp": -12.6,
+          "boundary_step_over_rms_step": 1.176,
+          "range_100ms_db": 2.0
+        },
+        "listened_by": null
+      }
+    ]
+  },
+  "third_pass": {
+    "estimated_credits": 55.0,
+    "run_credits": 17.0,
+    "generation_price_credits": 16.665,
+    "takes": [
+      {
+        "cue_id": "speed.wind",
+        "take": 3,
+        "original": "original/speed.wind.v3.mp3",
+        "wav": "speed.wind.v3.wav",
+        "prompt": "Close dry foley of a person gently blowing a continuous soft breath through relaxed pursed lips. An even, feather-soft unvoiced “foooo”, with a rounded edge and low air pressure. Isolated steady outbreath, no inhale, mouth clicks, whistle or room noise.",
+        "parameters": {
+          "duration_seconds": 6,
+          "loop": true,
+          "prompt_influence": 0.8
+        },
+        "generated_at": "2026-12-16T23:17:35.259000+00:00",
+        "flow_id": "Wn0zMMMxvkH0mkRdpVYa",
+        "node_id": "f69tujgyDqTLaNjPy8hh",
+        "generation_id": "TcuySrFfXhwfTCJVrFTg",
+        "estimated_credits": 33.0,
+        "run_credits": 10.0,
+        "generation_price_credits": 9.999,
+        "source_sha256": "e6f12a6021444fb91d81ff206a9f2ca6e0dfdb84af55f342bfb744993ea2871d",
+        "wav_sha256": "b96cfc665e90f5b494595d8129237996904deb591fe00e50c0e0709fa5f9c887",
+        "edit": {
+          "region_s": [
+            4.69,
+            5.98
+          ],
+          "crossfade_s": 0.22,
+          "envelope_compensation": 0.94,
+          "highpass_hz": 285,
+          "lowpass_hz": 2400,
+          "eq_db": [
+            -12,
+            -7,
+            0,
+            0,
+            -7,
+            -15
+          ],
+          "gain_db": 13.5
+        },
+        "measurements": {
+          "duration_s": 1.07,
+          "channels": 2,
+          "integrated_lufs": -30.0,
+          "true_peak_dbtp": -20.9,
+          "boundary_step_over_rms_step": 0.009,
+          "range_100ms_db": 1.39
+        },
+        "listened_by": null
+      },
+      {
+        "cue_id": "packet.flight",
+        "take": 3,
+        "original": "original/packet.flight.v3.mp3",
+        "wav": "packet.flight.v3.wav",
+        "prompt": "Alien digital energy moving through a neon virtual world. A hollow glassy electronic tone interleaved with quick soft stepped pulses, forming one continuous low-mid synthetic signature. Smooth, tight and dry. Pure electronics, no jet, motor, wind or explosion.",
+        "parameters": {
+          "duration_seconds": 4,
+          "loop": true,
+          "prompt_influence": 0.76
+        },
+        "generated_at": "2026-12-16T23:17:44.093000+00:00",
+        "flow_id": "Jl91vuSVJv2cflostMjQ",
+        "node_id": "zlfkeyWTXO5UKVAx9XkQ",
+        "generation_id": "OxnXka8YBjLeJb3Q6UtY",
+        "estimated_credits": 22.0,
+        "run_credits": 7.0,
+        "generation_price_credits": 6.666,
+        "source_sha256": "81f5547bdc47198a678070abc354bf75b8278be630aee1d0896c8cb1e3d9a5cb",
+        "wav_sha256": "401c92d062d1831581c925749df5412d35a0eb659d20a9f4a60867dfdc9d2de4",
+        "edit": {
+          "region_s": [
+            1.53,
+            2.95
+          ],
+          "crossfade_s": 0.16,
+          "envelope_compensation": 0.83,
+          "highpass_hz": 135,
+          "lowpass_hz": 5300,
+          "eq_db": [
+            -6,
+            -3,
+            0,
+            1,
+            -3,
+            -8
+          ],
+          "gain_db": -2.4
+        },
+        "measurements": {
+          "duration_s": 1.26,
+          "channels": 1,
+          "integrated_lufs": -26.0,
+          "true_peak_dbtp": -15.6,
+          "boundary_step_over_rms_step": 0.0,
+          "range_100ms_db": 3.26
+        },
+        "listened_by": null
+      },
+      {
+        "cue_id": "surf.hover",
+        "take": 3,
+        "wav": "surf.hover.v3.wav",
+        "source": "surf.hover.v2.wav",
+        "source_sha256": "ead4ad5da851f1ffe70e91e8ae56be527de24a48b7b23fe43362328fd5f7de5c",
+        "wav_sha256": "d5b1d346455c846878a71092b50c1dab4c2805d16f4b3fc55774afb2f6909bb5",
+        "edit": {
+          "highpass_hz": 38,
+          "lowpass_hz": 430,
+          "eq_db": [
+            0,
+            0,
+            -1,
+            -8,
+            -13,
+            -18
+          ],
+          "gain_db": 0.3
+        },
+        "measurements": {
+          "duration_s": 6.42,
+          "channels": 2,
+          "integrated_lufs": -28.0,
+          "true_peak_dbtp": -21.6,
+          "boundary_step_over_rms_step": 1.046,
+          "range_100ms_db": 2.56
+        },
+        "estimated_credits": 0,
+        "run_credits": 0,
+        "generation_price_credits": 0,
+        "listened_by": null
+      }
+    ]
+  },
+  "fourth_pass": {
+    "estimated_credits": 27.5,
+    "run_credits": 8.0,
+    "generation_price_credits": 8.3325,
+    "takes": [
+      {
+        "cue_id": "speed.wind",
+        "take": 4,
+        "original": "original/speed.wind.v4.mp3",
+        "wav": "speed.wind.v4.wav",
+        "prompt": "Intimate binaural foley of a person playfully exhaling the gentlest possible warm puff of breath beside an ear. Relaxed lips, soft airy 'hoo' without vocal tone, very low pressure, rounded and quiet. Dry close-up human breath only, no speech, whistle, sibilance or background.",
+        "parameters": {
+          "duration_seconds": 5,
+          "loop": true,
+          "prompt_influence": 0.83
+        },
+        "generated_at": "2026-12-16T23:23:58.322000+00:00",
+        "flow_id": "p7Q4kzSlwOhV1Zgfd5xh",
+        "node_id": "SD05AKsRbaFzsYm2yJu8",
+        "generation_id": "SIQXiJ9xPO0u5PGqNMLX",
+        "estimated_credits": 27.5,
+        "run_credits": 8.0,
+        "generation_price_credits": 8.3325,
+        "source_sha256": "5cde2a379c3a2ce56bca9a2cf25568fa51f5997c0b5d97b4061ce3e1ad6234f5",
+        "wav_sha256": "21804300d58747c30a05c9b4458e2c7fcee82ec87e072c81395f64b68ddc7d35",
+        "edit": {
+          "region_s": [
+            3.79,
+            4.96
+          ],
+          "crossfade_s": 0.24,
+          "envelope_compensation": 0.86,
+          "highpass_hz": 180,
+          "lowpass_hz": 1500,
+          "eq_db": [
+            0,
+            -3,
+            0,
+            -3,
+            -13,
+            -20
+          ],
+          "gain_db": 14.8
+        },
+        "measurements": {
+          "duration_s": 0.93,
+          "channels": 2,
+          "integrated_lufs": -33.0,
+          "true_peak_dbtp": -23.5,
+          "boundary_step_over_rms_step": 0.011,
+          "range_100ms_db": 1.39
+        },
+        "listened_by": null
+      }
+    ]
+  },
+  "fifth_pass": {
+    "estimated_credits": 38.5,
+    "run_credits": 12.0,
+    "takes": [
+      {
+        "cue_id": "packet.flight",
+        "take": 4,
+        "wav": "packet.flight.v4.wav",
+        "sources": {
+          "packet.fire.wav": "37a233b425b8496206b26f7a024624893bcaa679a033385a97ff24d94fe6de67",
+          "packet.impact.wav": "50261c5fc9b190d796190ce81a9ea5f48cf76e5911576bebb1ddd567d7cb922f",
+          "packet.flight.v3.wav": "401c92d062d1831581c925749df5412d35a0eb659d20a9f4a60867dfdc9d2de4"
+        },
+        "wav_sha256": "8ce3663a6060206f23d812eca89f28465df786a56dd527957c9a88ecc2fc83af",
+        "edit": "Overlapping launch and impact tails with low-pitched filtered flight undertone",
+        "measurements": {
+          "duration_s": 3.2,
+          "channels": 1,
+          "integrated_lufs": -26.0,
+          "true_peak_dbtp": -12.4,
+          "boundary_step_over_rms_step": 0.0,
+          "range_100ms_db": 2.91
+        },
+        "estimated_credits": 0,
+        "run_credits": 0,
+        "generation_price_credits": 0,
+        "listened_by": null
+      },
+      {
+        "cue_id": "speed.wind",
+        "take": 5,
+        "original": "original/speed.wind.v5.mp3",
+        "wav": "speed.wind.v5.wav",
+        "prompt": "Tranquil nature ambience at dawn in a sheltered meadow. An almost imperceptible, soft sigh of air drifting past, gentle as a calm breath. Low, mellow, diffuse texture and a peaceful sense of stillness. Air alone, with no gusts, rustling leaves, birds, water or voices.",
+        "parameters": {
+          "duration_seconds": 7,
+          "loop": true,
+          "prompt_influence": 0.72
+        },
+        "generated_at": "2026-12-16T23:27:19.419000+00:00",
+        "flow_id": "26rC75HUUsJT0pdRFBje",
+        "node_id": "IGObIMdkWRX3PuQzpN8f",
+        "generation_id": "s22BRUE67W6tgJjkuuzv",
+        "estimated_credits": 38.5,
+        "run_credits": 12.0,
+        "generation_price_credits": 11.6655,
+        "source_sha256": "64255b750cd36b60286b42b1560920606b8b118075d24ecde3891f9198d8b7ca",
+        "wav_sha256": "1a1079c53f266b297732d117514e25277c41f4df2f4edb9d633fddadb95c7c51",
+        "edit": {
+          "region_s": [
+            2.8,
+            6.0
+          ],
+          "crossfade_s": 0.38,
+          "lowpass_hz": 3300,
+          "highpass_hz": 110,
+          "envelope_compensation": 0.76
+        },
+        "measurements": {
+          "duration_s": 2.82,
+          "channels": 2,
+          "integrated_lufs": -33.0,
+          "true_peak_dbtp": -22.9,
+          "boundary_step_over_rms_step": 0.897,
+          "range_100ms_db": 1.16
+        },
+        "listened_by": null
+      }
+    ]
+  },
+  "buffer_overflow_revision": {
+    "estimated_credits": 28.05,
+    "run_credits": 8.0,
+    "takes": [
+      {
+        "cue_id": "buffer.fire",
+        "take": 2,
+        "original": "original/buffer.fire.v2.mp3",
+        "wav": "buffer.fire.v2.wav",
+        "prompt": "One punchy sci-fi plasma shot. A firm rounded electric thump with a crisp discharge up front and a short, dense arc sizzle trailing it, like a charged coil snapping open. Dry and close. A single shot with a 160 millisecond body.",
+        "parameters": {
+          "duration_seconds": 0.8,
+          "loop": false,
+          "prompt_influence": 0.76
+        },
+        "generated_at": "2026-12-16T23:41:27.520000+00:00",
+        "flow_id": "symcRSbxZuYpbQFZJocs",
+        "node_id": "sWHOz5h6WmWuyQfIliiR",
+        "generation_id": "xRbcsKxgXPRg6UZ72Gk8",
+        "estimated_credits": 4.4,
+        "run_credits": 1.0,
+        "generation_price_credits": 1.3332,
+        "source_sha256": "13ac487fac6b90ffafbbd7c0c52c84095eac57355925afd5e76107d8b83e1938",
+        "wav_sha256": "e80896a6dacd1f753f5359e59b7f88a7ccc501b0b64ccc3effcee7517867c366",
+        "edit": {
+          "region_s": [
+            0.0,
+            0.17399
+          ],
+          "fade_out_s": 0.043,
+          "fade_in_s": 0.00045,
+          "highpass_hz": 75,
+          "lowpass_hz": 6250,
+          "eq_db": [
+            -3,
+            1.7,
+            1,
+            0,
+            -4,
+            -9
+          ],
+          "gain_db": -2.2
+        },
+        "measurements": {
+          "duration_s": 0.17399,
+          "channels": 1,
+          "integrated_lufs": -21.5,
+          "true_peak_dbtp": -5.3,
+          "onset_minus_24db_ms": 0.136
+        },
+        "listened_by": null
+      },
+      {
+        "cue_id": "buffer.flight",
+        "take": 2,
+        "original": "original/buffer.flight.v2.mp3",
+        "wav": "buffer.flight.v2.wav",
+        "prompt": "A small coherent ball of plasma arcing continuously through the air. Steady close electrical sizzle made from fine soft sparks, with a rounded violet electric resonance underneath. Smooth, even texture like a small sustained arc. No blasts, motor, or sharp whistle.",
+        "parameters": {
+          "duration_seconds": 3.5,
+          "loop": true,
+          "prompt_influence": 0.72
+        },
+        "generated_at": "2026-12-16T23:41:33.001000+00:00",
+        "flow_id": "dHRgwKKDkvpi8xEwnGiF",
+        "node_id": "Venhc6mW8fmaqRCa3qDF",
+        "generation_id": "f7jMw7axnn6Rg5OlzMsR",
+        "estimated_credits": 19.25,
+        "run_credits": 6.0,
+        "generation_price_credits": 5.83275,
+        "source_sha256": "71e005190755e6f1fb57e936e43b7f5f1140c673b4c3e06d0efc89233b05f245",
+        "wav_sha256": "006a99821dc1241b67e07bc58372641226a5387cdb35f920de7a8837f5d1b790",
+        "edit": {
+          "region_s": [
+            0.1,
+            2.7
+          ],
+          "crossfade_s": 0.22,
+          "envelope_compensation": 0.9,
+          "highpass_hz": 152,
+          "lowpass_hz": 6900,
+          "eq_db": [
+            -5,
+            -1,
+            0,
+            1,
+            -2,
+            -7
+          ],
+          "gain_db": 29.5
+        },
+        "measurements": {
+          "duration_s": 2.38,
+          "channels": 1,
+          "integrated_lufs": -28.0,
+          "true_peak_dbtp": -13.2,
+          "boundary_step_over_rms_step": 0.0,
+          "range_100ms_db": 2.02
+        },
+        "listened_by": null
+      },
+      {
+        "cue_id": "buffer.impact",
+        "take": 2,
+        "original": "original/buffer.impact.v2.mp3",
+        "wav": "buffer.impact.v2.wav",
+        "prompt": "One compact sci-fi plasma impact. A clipped electrical zap on contact followed by a short spray of fine sizzling sparks that die away quickly. A rounded low-mid pop underneath the zap. Close and dry, no boom or long reverb.",
+        "parameters": {
+          "duration_seconds": 0.8,
+          "loop": false,
+          "prompt_influence": 0.77
+        },
+        "generated_at": "2026-12-16T23:41:38.282000+00:00",
+        "flow_id": "9f1hwVuUnx62NeL4y2EV",
+        "node_id": "zbfp2MoQ90Ic81Rvu9mT",
+        "generation_id": "dT3jZMdmyxddmM3xPjgL",
+        "estimated_credits": 4.4,
+        "run_credits": 1.0,
+        "generation_price_credits": 1.3332,
+        "source_sha256": "1e4579bda26f34236046761ed42c7b7f6e60ea240bb9da854644042fea4d3965",
+        "wav_sha256": "85a192e2f841274be3b41a10e890cd616d44ad166742e59b6cc9a2dad59d8181",
+        "edit": {
+          "region_s": [
+            0.001,
+            0.229
+          ],
+          "fade_out_s": 0.068,
+          "fade_in_s": 0.00045,
+          "highpass_hz": 108,
+          "lowpass_hz": 6750,
+          "eq_db": [
+            -4,
+            0,
+            1,
+            1,
+            -3,
+            -8
+          ],
+          "gain_db": 2.2
+        },
+        "measurements": {
+          "duration_s": 0.228,
+          "channels": 1,
+          "integrated_lufs": -24.0,
+          "true_peak_dbtp": -7.3,
+          "onset_minus_24db_ms": 0.204
+        },
+        "listened_by": null
+      }
+    ]
+  },
+  "flight_revision": {
+    "estimated_credits": 38.5,
+    "run_credits": 12.0,
+    "takes": [
+      {
+        "cue_id": "buffer.flight",
+        "take": 3,
+        "original": "original/buffer.flight.v3.mp3",
+        "wav": "buffer.flight.v3.wav",
+        "prompt": "A small ultraviolet plasma orb in flight, a continuous soft electrical corona, like a faint uninterrupted fizz from an ionizer. Fine misty texture around a smooth hollow tone. Even and unbroken throughout, no individual clicks, ticking, crackle or rhythm.",
+        "parameters": {
+          "duration_seconds": 3.5,
+          "loop": true,
+          "prompt_influence": 0.76
+        },
+        "generated_at": "2026-12-16T23:45:10.552000+00:00",
+        "flow_id": "bNWKuw0zfJuz7ZJmPROC",
+        "node_id": "JMBHruul6GWGweXe96Hi",
+        "generation_id": "bO8ljvuX316GlakcXha6",
+        "estimated_credits": 19.25,
+        "run_credits": 6.0,
+        "generation_price_credits": 5.83275,
+        "source_sha256": "f3e0c26d5183c5148ae672e960843dc7b666ffe7d853b3eb75a5d568af8c91c3",
+        "wav_sha256": "4e8a28913a6f0844c66729852d6240d2414ccadd6ff221c8f35e17e0f5d08561",
+        "edit": {
+          "region_s": [
+            0.15,
+            2.75
+          ],
+          "crossfade_s": 0.22,
+          "envelope_compensation": 0.96,
+          "resonance_cut": {
+            "frequency_hz": 1895,
+            "gain_db": -6
+          },
+          "highpass_hz": 162,
+          "lowpass_hz": 4400,
+          "eq_db": [
+            -5,
+            -1,
+            0,
+            1,
+            -8,
+            -20
+          ],
+          "gain_db": 5.2
+        },
+        "measurements": {
+          "duration_s": 2.38,
+          "channels": 1,
+          "integrated_lufs": -28.0,
+          "true_peak_dbtp": -12.2,
+          "boundary_step_over_rms_step": 0.0,
+          "range_100ms_db": 1.13
+        },
+        "listened_by": null
+      },
+      {
+        "cue_id": "buffer.flight",
+        "take": 4,
+        "original": "original/buffer.flight.v4.mp3",
+        "wav": "buffer.flight.v4.wav",
+        "prompt": "A floating sphere of plasma with a sustained, softly glowing electronic tone and an airy hot-wire sizzle. One stable tone with a smooth continuous halo, delicate and clean. No pulses, stuttering, rattling, mechanical buzz, or movement in pitch.",
+        "parameters": {
+          "duration_seconds": 3.5,
+          "loop": true,
+          "prompt_influence": 0.76
+        },
+        "generated_at": "2026-12-16T23:45:16.033000+00:00",
+        "flow_id": "mlpuPbsuDKMPeLttwu7D",
+        "node_id": "mV0fJY9upKqCMfVyusZJ",
+        "generation_id": "YbyAmientufqKdTqrpJD",
+        "estimated_credits": 19.25,
+        "run_credits": 6.0,
+        "generation_price_credits": 5.83275,
+        "source_sha256": "aff6ce969ae46ccb9b15923a2ff5aeedff327f1a62b16286acbbf9823fadfbff",
+        "wav_sha256": "251a75918b5fec4bc9a56ec6ec0e932d3662fbabd67ad70879f7741fd3d226b4",
+        "edit": {
+          "region_s": [
+            0.25,
+            2.85
+          ],
+          "crossfade_s": 0.22,
+          "envelope_compensation": 0.96,
+          "highpass_hz": 140,
+          "lowpass_hz": 3800,
+          "eq_db": [
+            -4,
+            -1,
+            0,
+            0,
+            -8,
+            -21
+          ],
+          "gain_db": 27.9
+        },
+        "measurements": {
+          "duration_s": 2.38,
+          "channels": 1,
+          "integrated_lufs": -28.0,
+          "true_peak_dbtp": -14.7,
+          "boundary_step_over_rms_step": 0.0,
+          "range_100ms_db": 1.62
+        },
+        "listened_by": null
+      },
+      {
+        "cue_id": "packet.flight",
+        "take": 5,
+        "wav": "packet.flight.v5.wav",
+        "wav_sha256": "d28a421b0604b911f85ac92fe9b72940692d95f1278c06b3a8d3a195a85aec50",
+        "edit": {
+          "method": "Phase-locked 121 Hz fundamental and soft harmonics with low-level band-limited texture",
+          "fundamental_hz": 121,
+          "amplitude_modulation": false
+        },
+        "measurements": {
+          "duration_s": 4,
+          "channels": 1,
+          "integrated_lufs": -26.0,
+          "true_peak_dbtp": -19.3,
+          "range_100ms_db": 0.26,
+          "boundary_step_over_rms_step": 0.0
+        },
+        "estimated_credits": 0,
+        "run_credits": 0,
+        "generation_price_credits": 0,
+        "listened_by": null
+      }
+    ]
+  },
+  "orb_refinement": {
+    "cue_id": "buffer.flight",
+    "take": 5,
+    "label": "Soft arc",
+    "wav": "buffer.flight.v5.wav",
+    "source": "buffer.flight.v4.wav",
+    "source_sha256": "251a75918b5fec4bc9a56ec6ec0e932d3662fbabd67ad70879f7741fd3d226b4",
+    "wav_sha256": "11fdfe5e73578351c085609eae09d166b6b5731f5f8708ca1c896114d68de8c4",
+    "run_credits": 0,
+    "edit": {
+      "highpass_hz": 290,
+      "lowpass_hz": 4000,
+      "resonance_cut_hz": 297,
+      "resonance_cut_db": -8,
+      "glow_hz": 315.97
+    },
+    "measurements": {
+      "duration_s": 2.38,
+      "channels": 1,
+      "integrated_lufs": -28.0,
+      "true_peak_dbtp": -15.5,
+      "range_100ms_db": 1.69,
+      "boundary_step_over_rms_step": 0.0
+    },
+    "listened_by": null
+  },
+  "audition_feedback": {
+    "packet.flight.v5.wav": "Approved in offline audition. Noticeable and unobtrusive.",
+    "buffer.flight.v4.wav": "Preferred orb take so far. Low drone resembles a vacuum cleaner.",
+    "buffer.flight.v8.wav": "Approved in offline audition at 25% of the original Cartoon Fuse playback gain. The WAV already includes the attenuation."
+  },
+  "orb_sparse_revision": {
+    "cue_id": "buffer.flight",
+    "take": 6,
+    "label": "Sparse sparks",
+    "wav": "buffer.flight.v6.wav",
+    "wav_sha256": "5dbb7a2eeb9def5b80ecb90b20ee7308d6361433bd5c17ec2f000d9c66929729",
+    "sources": {
+      "buffer.impact.v2.wav": "85a192e2f841274be3b41a10e890cd616d44ad166742e59b6cc9a2dad59d8181",
+      "buffer.flight.v5.wav": "11fdfe5e73578351c085609eae09d166b6b5731f5f8708ca1c896114d68de8c4"
+    },
+    "run_credits": 0,
+    "edit": {
+      "method": "Eight separate tapered spark and sizzle fragments separated by digital silence",
+      "event_count": 8
+    },
+    "measurements": {
+      "duration_s": 4.0,
+      "channels": 1,
+      "integrated_lufs": -40.8,
+      "true_peak_dbtp": -18.0,
+      "percent_samples_above_minus_48db": 7.34,
+      "boundary_step_over_rms_step": 0.0
+    },
+    "listened_by": null
+  },
+  "orb_fuse_revision": {
+    "estimated_credits": 27.5,
+    "run_credits": 8.0,
+    "takes": [
+      {
+        "cue_id": "buffer.flight",
+        "take": 7,
+        "original": "original/buffer.flight.v7.mp3",
+        "wav": "buffer.flight.v7.wav",
+        "prompt": "Vintage hand-drawn cartoon foley of a tiny lit fuse already burning. A light, dry, papery tsssss with little irregular pinprick crackles growing naturally out of the same soft burn. Delicate, playful, close and steady. Only the settled fuse sizzle; no ignition, countdown, explosion, wind or motor tone.",
+        "parameters": {
+          "duration_seconds": 5,
+          "loop": true,
+          "prompt_influence": 0.82
+        },
+        "generated_at": "2026-12-17T00:14:02.458000+00:00",
+        "flow_id": "YET5zoWnyHjIlsszk40z",
+        "node_id": "lay0C8REQur3bNO6B1HH",
+        "generation_id": "saO2dK5UkY3aRorOupz8",
+        "estimated_credits": 27.5,
+        "run_credits": 8.0,
+        "generation_price_credits": 8.3325,
+        "source_sha256": "9ef7b94e7ed6d3311267beb85568abf0e5fab7d995228382cdd96c7130493696",
+        "wav_sha256": "e5e065f550578b139d1ba143f4a469a5baa3b443d7ebbd559baf4304189c03c4",
+        "edit": {
+          "region_s": [
+            0.07,
+            1.46
+          ],
+          "crossfade_s": 0.22,
+          "envelope_compensation": 0.55,
+          "highpass_hz": 215,
+          "lowpass_hz": 5900,
+          "eq_db": [
+            -6,
+            -4,
+            -1,
+            0,
+            -3,
+            -10
+          ],
+          "gain_db": 28.0
+        },
+        "measurements": {
+          "duration_s": 1.17,
+          "channels": 1,
+          "integrated_lufs": -28.0,
+          "true_peak_dbtp": -13.2,
+          "boundary_step_over_rms_step": 0.0,
+          "range_100ms_db": 2.81
+        },
+        "listened_by": null
+      }
+    ]
+  },
+  "orb_fuse_quiet": {
+    "cue_id": "buffer.flight",
+    "take": 8,
+    "wav": "buffer.flight.v8.wav",
+    "source": "buffer.flight.v7.wav",
+    "source_sha256": "e5e065f550578b139d1ba143f4a469a5baa3b443d7ebbd559baf4304189c03c4",
+    "wav_sha256": "29ca4711e9af4cd4bb8014d11a62c762a4642cb7cd5e2e165f658f2213400563",
+    "playback_gain": 0.25,
+    "gain_db": -12.04,
+    "integrated_lufs": -40.0,
+    "true_peak_dbtp": -25.2,
+    "run_credits": 0,
+    "listened_by": "Project owner"
+  }
+}

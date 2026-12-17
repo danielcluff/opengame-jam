@@ -22,7 +22,7 @@
 
 import * as THREE from 'three/webgpu';
 import { assets } from './assets';
-import { pbrCharacterMaterial, type PortalIndex, type PortalLink } from '@game/engine';
+import { PLAYER_OUTLINE_COLOR, addCharacterOutlines, pbrCharacterMaterial, type PortalIndex, type PortalLink } from '@game/engine';
 import { objectBody, type PortalBody } from './doorways';
 import { yawOf } from './pads';
 import modelUrl from '../../../art/characters/companion-sentinel-game.glb?url';
@@ -185,6 +185,9 @@ export class Companion {
       mesh.material = material.get(src)!;
       this.meshes.push(mesh);
     });
+    // Same charcoal ink outline as the player; the hulls share flash/fade state updates through `this.meshes`.
+    const outlines = addCharacterOutlines(gltf.scene, { color: PLAYER_OUTLINE_COLOR });
+    this.meshes.push(...outlines);
     this.model.add(holder);
   }
 

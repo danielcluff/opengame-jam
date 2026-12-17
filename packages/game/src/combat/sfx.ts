@@ -1,4 +1,25 @@
-// Tiny synthesized placeholder sounds (WebAudio). Real SFX come later (ElevenLabs / sound design).
+// Web Audio playback for sampled movement and weapons, and synthesized effects.
+
+
+const samples = {
+  hover: new URL('../../../../art/audio/first-pass/surf.hover.v3.wav', import.meta.url).href,
+  breeze: new URL('../../../../art/audio/first-pass/speed.wind.v5.wav', import.meta.url).href,
+  footstep: new URL('../../../../art/audio/second-pass/step.deck.v3.wav', import.meta.url).href,
+  waterWalk: new URL('../../../../art/audio/second-pass/step.water.walk.v2.wav', import.meta.url).href,
+  waterRun: new URL('../../../../art/audio/second-pass/step.water.run.v2.wav', import.meta.url).href,
+  packetFire: new URL('../../../../art/audio/first-pass/packet.fire.wav', import.meta.url).href,
+  packetFlight: new URL('../../../../art/audio/first-pass/packet.flight.v5.wav', import.meta.url).href,
+  packetImpact: new URL('../../../../art/audio/first-pass/packet.impact.wav', import.meta.url).href,
+  bufferFire: new URL('../../../../art/audio/first-pass/buffer.fire.v2.wav', import.meta.url).href,
+  bufferFlight: new URL('../../../../art/audio/first-pass/buffer.flight.v8.wav', import.meta.url).href,
+  bufferImpact: new URL('../../../../art/audio/first-pass/buffer.impact.v2.wav', import.meta.url).href,
+};
+
+type Sample = keyof typeof samples;
+export type ProjectileSound = 'packet' | 'buffer';
+type Loop = { source: AudioBufferSourceNode; gain: GainNode; level: number };
+type Spatial = { gain: GainNode; filter: BiquadFilterNode; pan: StereoPannerNode };
+type Flight = { kind: ProjectileSound; at: Vec3Like; loop?: Loop; spatial?: Spatial };
 
 export type SfxName = 'shoot' | 'heavy' | 'melee' | 'hit' | 'kill' | 'explode' | 'pickup' | 'hurt' | 'empty' | 'zap' | 'ricochet';
 
@@ -24,6 +45,10 @@ export class Sfx {
   private master?: GainNode;
   private _volume = 0.25;
   private _muted = false;
+  private readonly buffers = new Map<Sample, AudioBuffer>();
+  private readonly loading = new Set<Sample>();
+  private readonly beds = new Map<'hover' | 'breeze', Loop>();
+  private readonly flights = new Map<object, Flight>();
 
   /** Master volume (settings). */
   get volume() {
@@ -59,30 +84,57 @@ export class Sfx {
     }
   }
 
-  /** Output node for one sound: the master bus, or (with `at`) a gain + low-pass + panner by distance. Null = too far to hear. */
-  private output(ctx: AudioContext, at?: Vec3Like): AudioNode | null {
-    if (!at) return this.master!;
+  private distance(at: Vec3Like) {
+    return Math.hypot(at.x - this.ear.x, at.y - this.ear.y, at.z - this.ear.z);
+  }
+
+  private makeSpatial(ctx: AudioContext, at: Vec3Like): Spatial {
+    const gain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    const pan = ctx.createStereoPanner();
+    gain.connect(filter).connect(pan).connect(this.master!);
+    const spatial = { gain, filter, pan };
+    this.positionSpatial(spatial, at);
+    return spatial;
+  }
+
+  private disconnectSpatial({ gain, filter, pan }: Spatial) {
+    gain.disconnect();
+    filter.disconnect();
+    pan.disconnect();
+  }
+
+  private positionSpatial(spatial: Spatial, at: Vec3Like, smooth = false) {
     const t = sfxTuning;
-    const dx = at.x - this.ear.x, dy = at.y - this.ear.y, dz = at.z - this.ear.z;
-    const d = Math.hypot(dx, dy, dz);
-    if (d >= t.maxDistance) return null;
+    const dx = at.x - this.ear.x, dz = at.z - this.ear.z;
+    const d = this.distance(at);
     let gain = d <= t.refDistance ? 1 : t.refDistance / (t.refDistance + t.rolloff * (d - t.refDistance));
     const fade0 = t.maxDistance * t.fadeStart;
-    if (d > fade0) {
+    if (d >= t.maxDistance) gain = 0;
+    else if (d > fade0) {
       const k = (d - fade0) / (t.maxDistance - fade0);
       gain *= 1 - k * k * (3 - 2 * k);
     }
-    const g = ctx.createGain();
-    g.gain.value = gain;
-    const f = ctx.createBiquadFilter();
-    f.type = 'lowpass';
-    // exponential from ~20 kHz (near) down to farCutoff (at max range)
+    const ctx = this.ctx!;
     const near = Math.min(20000, ctx.sampleRate / 2);
-    f.frequency.value = near * Math.pow(t.farCutoff / near, Math.min(1, d / t.maxDistance));
-    const p = ctx.createStereoPanner();
-    p.pan.value = d > 0.5 ? ((dx * this.right.x + dz * this.right.z) / d) * t.pan : 0;
-    g.connect(f).connect(p).connect(this.master!);
-    return g;
+    const cutoff = near * Math.pow(t.farCutoff / near, Math.min(1, d / t.maxDistance));
+    const pan = d > 0.5 ? ((dx * this.right.x + dz * this.right.z) / d) * t.pan : 0;
+    if (smooth) {
+      spatial.gain.gain.setTargetAtTime(gain, ctx.currentTime, .02);
+      spatial.filter.frequency.setTargetAtTime(cutoff, ctx.currentTime, .02);
+      spatial.pan.pan.setTargetAtTime(pan, ctx.currentTime, .02);
+    } else {
+      spatial.gain.gain.value = gain;
+      spatial.filter.frequency.value = cutoff;
+      spatial.pan.pan.value = pan;
+    }
+  }
+
+  private output(ctx: AudioContext, at?: Vec3Like): AudioNode | null {
+    if (!at) return this.master!;
+    if (this.distance(at) >= sfxTuning.maxDistance) return null;
+    return this.makeSpatial(ctx, at).gain;
   }
 
   /** Browsers only allow audio after a user gesture; call from an input handler. */
@@ -98,6 +150,169 @@ export class Sfx {
       }
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
+    for (const key of Object.keys(samples) as Sample[]) {
+      if (!this.buffers.has(key) && !this.loading.has(key)) void this.loadSample(this.ctx, key);
+    }
+  }
+
+  private async loadSample(ctx: AudioContext, key: Sample) {
+    this.loading.add(key);
+    try {
+      const response = await fetch(samples[key]);
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      this.buffers.set(key, await ctx.decodeAudioData(await response.arrayBuffer()));
+    } catch (error) {
+      console.warn('[audio] Could not load ' + key, error);
+    } finally {
+      this.loading.delete(key);
+    }
+  }
+
+  private startSample(key: Sample, output: AudioNode, level: number, repeat: boolean, rate = 1): Loop | undefined {
+    const ctx = this.ctx;
+    const buffer = this.buffers.get(key);
+    if (!ctx || ctx.state !== 'running' || !buffer) return;
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    source.buffer = buffer;
+    source.loop = repeat;
+    source.playbackRate.value = rate;
+    gain.gain.value = repeat ? 0 : level;
+    source.connect(gain).connect(output);
+    source.addEventListener('ended', () => {
+      source.disconnect();
+      gain.disconnect();
+    }, { once: true });
+    source.start();
+    const loop = { source, gain, level: repeat ? 0 : level };
+    if (repeat) this.setLoopGain(loop, level);
+    return loop;
+  }
+
+  private setLoopGain(loop: Loop, level: number) {
+    if (level !== 0 && Math.abs(level - loop.level) < .01) return;
+    loop.level = level;
+    loop.gain.gain.setTargetAtTime(level, this.ctx!.currentTime, .025);
+  }
+
+  private stopLoop(loop: Loop) {
+    this.setLoopGain(loop, 0);
+    loop.source.stop(this.ctx!.currentTime + .12);
+  }
+
+  /** Player-local beds, controlled by ramp contact and horizontal speed. */
+  setMovement(hover: number, breeze: number) {
+    this.setBed('hover', hover);
+    this.setBed('breeze', breeze);
+  }
+
+  private setBed(key: 'hover' | 'breeze', level: number) {
+    if (!this.master) return;
+    const loop = this.beds.get(key);
+    if (level <= .005) {
+      if (loop) this.stopLoop(loop);
+      this.beds.delete(key);
+    } else if (loop) {
+      this.setLoopGain(loop, level);
+    } else {
+      const started = this.startSample(key, this.master, level, true);
+      if (started) this.beds.set(key, started);
+    }
+  }
+
+  playFootstep(speed: number, crouched: boolean, inWater: boolean) {
+    if (!this.master) return;
+    // Sit under weapons and movement beds (~5 dB below the first pass): a tactile
+    // underfoot tap, not a beat. Slight pitch/level jitter keeps repeats from ticking.
+    const level = (crouched ? 0.20 : 0.28 + 0.14 * Math.min(speed / 10, 1)) * (0.94 + Math.random() * 0.12);
+    const rate = 0.975 + Math.random() * 0.05;
+    const sound = !inWater ? 'footstep' : crouched || speed < 6 ? 'waterWalk' : 'waterRun';
+    this.startSample(sound, this.master, level, false, rate);
+  }
+
+  playProjectile(kind: ProjectileSound, phase: 'Fire' | 'Impact', at?: Vec3Like) {
+    const ctx = this.ctx;
+    if (!ctx || !this.master || ctx.state !== 'running') return;
+    const key = kind + phase as Sample;
+    if (!this.buffers.has(key)) {
+      this.play(phase === 'Impact' ? 'explode' : kind === 'packet' ? 'heavy' : 'shoot', at);
+      return;
+    }
+    if (at && this.distance(at) >= sfxTuning.maxDistance) return;
+    const spatial = at ? this.makeSpatial(ctx, at) : undefined;
+    const level = phase === 'Impact' ? .85 : at ? .72 : 1.2;
+    const sample = this.startSample(key, spatial?.gain ?? this.master, level, false);
+    if (sample && spatial) sample.source.addEventListener('ended', () => this.disconnectSpatial(spatial), { once: true });
+  }
+
+  /** Positions are owned and updated by the corresponding projectiles. */
+  trackProjectile(id: object, kind: ProjectileSound, at: Vec3Like) {
+    this.flights.set(id, { kind, at });
+  }
+
+  forgetProjectile(id: object) {
+    const flight = this.flights.get(id);
+    if (!flight) return;
+    this.stopFlight(flight);
+    this.flights.delete(id);
+  }
+
+  private stopFlight(flight: Flight) {
+    if (flight.loop) this.stopLoop(flight.loop);
+    flight.loop = undefined;
+    flight.spatial = undefined;
+  }
+
+  /** Limit overlapping flight loops to the closest threats in each family. */
+  updateFlights(active: boolean) {
+    const ctx = this.ctx;
+    if (!active || !ctx || ctx.state !== 'running') {
+      for (const flight of this.flights.values()) this.stopFlight(flight);
+      return;
+    }
+    if (!this.flights.size) return;
+    const closest = [...this.flights.values()]
+      .map(flight => ({ flight, distance: this.distance(flight.at) }))
+      .filter(entry => entry.distance < Math.min(sfxTuning.maxDistance, 40))
+      .sort((a, b) => a.distance - b.distance);
+    const audible = new Set<Flight>();
+    let packets = 0;
+    let orbs = 0;
+    for (const { flight, distance } of closest) {
+      if (flight.kind === 'packet' ? packets >= 2 : orbs >= 3) continue;
+      if (flight.kind === 'packet') packets++;
+      else orbs++;
+      audible.add(flight);
+      if (flight.spatial) {
+        this.positionSpatial(flight.spatial, flight.at, true);
+        this.setLoopGain(flight.loop!, this.flightGain(flight.kind, distance));
+        continue;
+      }
+      const key = flight.kind === 'packet' ? 'packetFlight' : 'bufferFlight';
+      if (!this.buffers.has(key)) continue;
+      const spatial = this.makeSpatial(ctx, flight.at);
+      const loop = this.startSample(key, spatial.gain, this.flightGain(flight.kind, distance), true);
+      if (!loop) {
+        this.disconnectSpatial(spatial);
+        continue;
+      }
+      loop.source.addEventListener('ended', () => this.disconnectSpatial(spatial), { once: true });
+      flight.spatial = spatial;
+      flight.loop = loop;
+    }
+    for (const flight of this.flights.values()) {
+      if (!audible.has(flight)) this.stopFlight(flight);
+    }
+  }
+
+  private flightGain(kind: ProjectileSound, distance: number) {
+    // The approved Buffer flight WAV already includes its 25% gain.
+    return (kind === 'packet' ? .65 : 1) * (1 - Math.max(0, (distance - 28) / 12));
+  }
+
+  stopMovement() {
+    this.setMovement(0, 0);
+    this.updateFlights(false);
   }
 
   /** Play a sound. With `at` (world position) it falls off with distance from the listener; without, it's heard as-is (player sounds). */

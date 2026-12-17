@@ -176,7 +176,7 @@ export function mergedRestGeometry(root: THREE.Object3D): THREE.BufferGeometry {
   const nm = new THREE.Matrix3();
   root.traverse((o) => {
     const m = o as THREE.Mesh;
-    if (!m.isMesh) return;
+    if (!m.isMesh || m.userData.characterOutline === true) return; // skip inverted-hull outlines
     const g = m.geometry;
     const p = g.getAttribute('position');
     const n = g.getAttribute('normal');
@@ -227,6 +227,8 @@ export interface ShatterOptions {
   life?: number;
   /** Seconds of fade at the end. */
   fizzle?: number;
+  /** How much a piece shrinks over its fizzle (0..1; default 0.5). Burning pieces use ~0.9. */
+  shrink?: number;
   /** Removed at once below this height. */
   killY?: number;
   /**
@@ -252,6 +254,8 @@ interface Piece {
   age: number;
   life: number;
   fizzle: number;
+  /** Scale reduction at full fizzle (see ShatterOptions.shrink). */
+  shrink: number;
   killY: number;
   pull?: Pull;
   mass: number;
@@ -367,7 +371,7 @@ export class FractureSystem {
       this.scene.add(mesh);
       this.pieces.push({
         body, mesh, scale, age: 0, life: life * (0.85 + Math.random() * 0.3), fizzle: o.fizzle ?? fractureTuning.fizzle,
-        killY: o.killY ?? -Infinity, pull: o.pull, mass: o.pull ? this.physics.getMass(body) : 0, spark: o.spark ?? true, group,
+        shrink: o.shrink ?? 0.5, killY: o.killY ?? -Infinity, pull: o.pull, mass: o.pull ? this.physics.getMass(body) : 0, spark: o.spark ?? true, group,
       });
     }
     this.stats.shattered++;
@@ -462,7 +466,7 @@ export class FractureSystem {
       const left = p.life - p.age;
       const f = left < p.fizzle ? 1 - Math.max(0, left) / p.fizzle : 0;
       p.mesh.userData.fade = f;
-      p.mesh.scale.setScalar(p.scale * (1 - f * 0.5));
+      p.mesh.scale.setScalar(p.scale * (1 - f * p.shrink));
     }
   }
 

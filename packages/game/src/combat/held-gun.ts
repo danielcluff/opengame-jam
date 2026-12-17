@@ -9,8 +9,8 @@
 //   concept sheets in art/weapons/concepts/.
 
 import * as THREE from 'three/webgpu';
-import { pbrCharacterMaterial } from '@game/engine';
-import { assets } from '../assets';
+import { PLAYER_OUTLINE_COLOR, addCharacterOutlines, pbrCharacterMaterial } from '@game/engine';
+import { assets, warmModel } from '../assets';
 import type { WeaponId } from './weapons';
 import disintegratorUrl from '../../../../art/weapons/disintegrator-game.glb?url';
 import bruteForceUrl from '../../../../art/weapons/brute-force-game.glb?url';
@@ -80,6 +80,7 @@ export class HeldGun {
     tip: THREE.Vector3;
     core?: THREE.Object3D;
     supportLift: number;
+    length: number;
   }>();
   private readonly animatedHand = new THREE.Vector3();
 
@@ -90,6 +91,7 @@ export class HeldGun {
 
   /** Load every gun model (await before the shader warm-up so their materials compile behind the loading screen). */
   async load() {
+    let outlineProbe: THREE.Mesh | undefined;
     await Promise.all(
       Object.entries(GUN_MODELS).map(async ([id, spec]) => {
         const gltf = await assets.keep(spec.url); // the player carries it everywhere
@@ -108,19 +110,35 @@ export class HeldGun {
           if (!mats.has(src)) mats.set(src, pbrCharacterMaterial(src, heldGunTuning.glow));
           mesh.material = mats.get(src)!;
         });
+        const outlines = addCharacterOutlines(gltf.scene, { color: PLAYER_OUTLINE_COLOR, widthScale: 0.8 });
+        outlineProbe ??= outlines[0] && new THREE.Mesh(outlines[0].geometry, outlines[0].material);
         holder.updateMatrixWorld(true);
         const tip = spec.tip.clone().applyMatrix4(gltf.scene.matrixWorld);
         holder.visible = false;
         this.object.add(holder);
         const core = gltf.scene.getObjectByName('FloatingCore');
-        this.models.set(id as WeaponId, { root: holder, tip, core, supportLift: spec.supportLift });
+        this.models.set(id as WeaponId, { root: holder, tip, core, supportLift: spec.supportLift, length: spec.length });
       }),
     );
+    // Compile the static-mesh outline pipeline (guns are hidden during the scene warm-up) behind the loading screen.
+    if (outlineProbe) await warmModel(outlineProbe);
   }
 
   /** Null means the hands are free, including while the model is loading. */
   supportLift(id: WeaponId | null): number | null {
     return id === null ? null : this.models.get(id)?.supportLift ?? null;
+  }
+
+  /**
+   * A fresh copy of a weapon's visual for previews (armory): shares geometry, materials and outlines with the held
+   * gun, so it costs no new pipelines. Hidden until `load()` has finished.
+   */
+  preview(id: WeaponId): { object: THREE.Object3D; length: number } | null {
+    const model = this.models.get(id);
+    if (!model) return null;
+    const object = model.root.clone(true);
+    object.visible = true;
+    return { object, length: model.length };
   }
 
   /** Use the latest animated offset in the same centered frame as the portal body. */

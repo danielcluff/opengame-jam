@@ -17,7 +17,7 @@
 
 import * as THREE from 'three/webgpu';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import type { Entity, World, ZoneRuntime } from '@game/engine';
+import { isCharacterOutline, type Entity, type World, type ZoneRuntime } from '@game/engine';
 import { fetchModelBytes, modelCacheState } from './model-cache';
 
 export type { GLTF };
@@ -312,6 +312,7 @@ export function disposeScene(root: THREE.Object3D) {
     tex.dispose();
   }
   root.traverse((o) => {
+    if (isCharacterOutline(o)) return; // hulls share geometry attributes and the one global outline material
     const m = o as THREE.Mesh;
     if (m.geometry) m.geometry.dispose();
     const mats = m.material;

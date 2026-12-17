@@ -161,6 +161,8 @@ export class SkirtSim {
   private readonly softHem: ReturnType<typeof createHem>;
   private readonly strands: Strand[];
   get bones() { return this.strands.flatMap(s => [s.bone, s.hem]); }
+  /** GPU hem spring displacement (TSL), for hulls that must follow the skirt's material vertex correction. */
+  get hemDisplace() { return this.softHem?.displace; }
   private readonly figureQ = new THREE.Quaternion();
   private readonly figureInv = new THREE.Matrix4();
   private readonly gravity = new THREE.Vector3();

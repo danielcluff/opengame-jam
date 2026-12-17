@@ -490,7 +490,7 @@ export const PickupEntity = v.object({
  * `radius`. Once the wave is cleared it can trigger again after `respawn` seconds (0 = once).
  */
 /** Enemy kinds: crawler (ground charger), drone (flyer), and the crimson Sentinels: crimson (flyer), spider and walker (ground). */
-export const EnemyKind = v.picklist(['crawler', 'drone', 'crimson', 'spider', 'walker']);
+export const EnemyKind = v.picklist(['crawler', 'drone', 'crimson', 'spider', 'walker', 'seahorse']);
 export type EnemyKind = v.InferOutput<typeof EnemyKind>;
 
 /** Opt-in capabilities. Future organic kinds have no skin picker by default. */
@@ -533,7 +533,7 @@ export const EnemyProfiles = v.pipe(
     for (const kind of EnemyKind.options) {
       const p = profiles[kind];
       if (!p) continue;
-      if ((kind === 'drone' || kind === 'crimson') !== !!p.cooldown || (p.cooldown && p.cooldown[0] > p.cooldown[1])) return false;
+      if ((kind === 'drone' || kind === 'crimson' || kind === 'seahorse') !== !!p.cooldown || (p.cooldown && p.cooldown[0] > p.cooldown[1])) return false;
     }
     return true;
   }, 'Invalid weapon cooldown range'),
@@ -557,6 +557,31 @@ export function parseEnemyDefaults(raw: unknown): EnemyDefaults {
   return v.parse(EnemyDefaults, { sentinelSkinColor: customColor ?? SENTINEL_GUNMETAL, profiles });
 }
 
+/**
+ * Wave encounter: runs `waves` waves in order in its zone. The `enemySpawn` entities in the same zone whose
+ * `encounter` is this entity's id (and whose `wave` is 1..waves) are spawned by wave n when it starts. The encounter
+ * waits until the player (in this zone) comes within `activation` meters, then starts after `startDelay` seconds.
+ * A wave is cleared when all its enemies are dead; the next starts `waveDelay` seconds later. Clearing the last wave
+ * sets `flag` (saved with the other flags) and the game grants `reward` requisition tokens. Put `!flag` in `when` so a
+ * cleared encounter never comes back; use `when` to gate later stages on progression flags (e.g. `<zone>:done`).
+ * An encounter with no spawners in wave 1 is dormant (lets later stages be authored before their spawners exist).
+ */
+export const EnemyWaveEntity = v.object({
+  ...base,
+  type: v.literal('enemyWave'),
+  /** Custom flag set once all waves are cleared. Unset = no flag. */
+  flag: v.optional(v.pipe(v.string(), v.regex(FLAG_PATTERN, 'flag name: letters, digits, _ . : -'))),
+  waves: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(99)), 3),
+  /** The player has to come within this many meters of the encounter (in its zone) to start it. */
+  activation: v.optional(v.pipe(v.number(), v.gtValue(0)), 45),
+  /** Seconds after the player comes into range before wave 1 spawns. */
+  startDelay: v.optional(v.pipe(v.number(), v.minValue(0)), 0.75),
+  /** Seconds between one wave being wiped out and the next wave spawning. */
+  waveDelay: v.optional(v.pipe(v.number(), v.minValue(0)), 1.5),
+  /** Requisition tokens granted when the encounter is cleared (0 = none). */
+  reward: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0)), 1),
+});
+
 export const EnemySpawnEntity = v.object({
   ...base,
   type: v.literal('enemySpawn'),
@@ -572,6 +597,16 @@ export const EnemySpawnEntity = v.object({
   patrol: v.optional(v.string(), ''),
   /** They notice the player within this many meters (with line of sight), or when hurt. A noticing enemy alerts its wave. */
   aggro: v.optional(v.pipe(v.number(), v.gtValue(0)), 25),
+  /**
+   * Wave-controlled spawner: id of an `enemyWave` entity in the same zone. When set, the encounter spawns this group
+   * when its `wave` begins instead of proximity (`activation` / `respawn` are ignored). Empty = standalone spawner.
+   */
+  encounter: v.optional(v.string(), ''),
+  /** Which wave (1..encounter.waves) of `encounter` spawns this group. */
+  wave: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1)), 1),
+  /** Seconds after its wave begins before this group spawns (stagger packs inside a wave). */
+  spawnDelay: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
+  /** Facing (rotation yaw) is used as the initial facing of the spawned enemies. */
 });
 
 /**
@@ -793,6 +828,41 @@ export const SwitchEntity = v.object({
 });
 
 /**
+ * Service terminal (hub): a console the player uses with E. `armory` grants the free rocket launcher and railgun and
+ * sells one of the other weapons for requisition; `ammo` restocks every owned weapon's ammo; `medbay` restores health.
+ * `ammo` and `medbay` act directly with no UI. The activation state and currency live in the save
+ * (packages/game/src/stations).
+ */
+export const TerminalEntity = v.object({
+  ...base,
+  type: v.literal('terminal'),
+  service: v.picklist(['armory', 'ammo', 'medbay']),
+  color: v.optional(Color, 0x28d8ff),
+});
+
+/**
+ * Service bay interior dressing (packages/engine/src/zone/bays.ts): chunky frame, paneled back wall, overhead
+ * light, and the armory racks / health cross + vials. `position` = floor center against the bay's back wall;
+ * the interior extends toward local -Z for `size` depth. No collider.
+ */
+export const ServiceBayEntity = v.object({
+  ...base,
+  type: v.literal('serviceBay'),
+  service: v.picklist(['armory', 'medbay']),
+  size: v.optional(v.tuple([v.pipe(v.number(), v.gtValue(2)), v.pipe(v.number(), v.gtValue(2)), v.pipe(v.number(), v.gtValue(1))]), () => [12, 6, 6] as [number, number, number]),
+});
+
+/** Wall mount for a displayed weapon (the actual held-gun model is attached in game when unowned). */
+export const WeaponDisplayEntity = v.object({
+  ...base,
+  type: v.literal('weaponDisplay'),
+  weapon: WeaponId,
+  /** Displayed gun length (m). */
+  length: v.optional(v.pipe(v.number(), v.gtValue(0.1)), 1.65),
+  color: v.optional(Color, 0xff9a2a),
+});
+
+/**
  * Mover: moves other entities in this zone (`targets`: ids of boxes, cylinders, ramps… anything with a body; `groups`:
  * every member of those editor groups) together
  * along `path`, offsets in meters from where they're placed (the start, [0, 0, 0], is implied; world axes, the mover's
@@ -845,6 +915,7 @@ export const Entity = v.variant('type', [
   KillPlaneEntity,
   DummyEntity,
   PickupEntity,
+  EnemyWaveEntity,
   EnemySpawnEntity,
   EnemyEntity,
   WaypointEntity,
@@ -860,6 +931,9 @@ export const Entity = v.variant('type', [
   GateEntity,
   DoorEntity,
   SwitchEntity,
+  TerminalEntity,
+  ServiceBayEntity,
+  WeaponDisplayEntity,
   MoverEntity,
 ]);
 export type Entity = v.InferOutput<typeof Entity>;

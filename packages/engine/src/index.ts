@@ -1,6 +1,7 @@
 export * from './zone/schema';
 export * from './zone/conditions';
 export * from './zone/runtime';
+export * from './zone/bays';
 export * from './devbridge';
 export * from './zone/curve';
 export * from './zone/rampBoost';
@@ -10,6 +11,7 @@ export * from './render/post';
 export * from './render/speedFx';
 export * from './render/materials';
 export * from './render/jumpPad';
+export * from './render/outline';
 export * from './render/glass';
 export * from './render/fogVolume';
 export * from './zone/water';

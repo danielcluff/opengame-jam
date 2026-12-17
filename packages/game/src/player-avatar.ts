@@ -1,13 +1,17 @@
 import * as THREE from 'three/webgpu';
-import { diffuseColor, dot, normalViewGeometry, normalWorldGeometry, positionGeometry, positionViewDirection, sin, step, uniform, vec3 } from 'three/tsl';
-import { pbrCharacterMaterial, toonLight } from '@game/engine';
-import { createHairMaterial, hairLook } from './hair';
+import { diffuseColor, dot, normalViewGeometry, normalWorldGeometry, positionGeometry, positionViewDirection, sin, smoothstep as tslSmoothstep, step, texture, uniform, uv, vec3 } from 'three/tsl';
+import { PLAYER_OUTLINE_COLOR, addCharacterOutlines, pbrCharacterMaterial, toonLight } from '@game/engine';
 import { assets } from './assets';
 import type { ParticleWorld } from 'elate-particles/three';
 import type { Player } from './pmove';
 import { SurfPose } from './surf-pose';
 import { TwoBoneIK } from './two-bone-ik';
 import { SkirtSim } from './skirt';
+import { createHairMaterial, hairLook } from './hair';
+import { deathSample, type DeathUniforms } from './death/dissolve';
+import { applyDeathPose, deathSnap, getDeathPose, type DeathPoseId, type DeathRig } from './death/poses';
+import { getDeathStyle, type DeathStyle } from './death/styles';
+import type { DeathFrame, DeathSample } from './death/death-fx';
 import modelUrl from '../../../art/characters/character-assembly-39-game.glb?url';
 
 const Y = new THREE.Vector3(0, 1, 0);
@@ -139,12 +143,115 @@ function surfDrape(mesh: THREE.Mesh) {
   return mesh.morphTargetInfluences!;
 }
 
-function playerMaterial(src: THREE.MeshStandardMaterial, intensity: ReturnType<typeof bootLight>) {
+/** Paint one blob mask into the face lightmap (soft-edged painted highlight shapes). */
+function faceBlob(u: number, v: number, cu: number, cv: number, ru: number, rv: number, soft: number) {
+  const d = Math.hypot((u - cu) / ru, (v - cv) / rv);
+  return Math.max(0, Math.min(1, (1 - d) / soft));
+}
+
+let faceLightMap: THREE.Texture | null = null;
+
+/**
+ * Procedural face lighting texture, sampled in face bind-space UV (see CelCharacterMaterial.faceLightMap):
+ * R/G = smooth stylized face normal x/y (clean bands, not the Meshy mesh normals), B = painted highlight mask
+ * (nose bridge/tip, forehead, cheekbones), A = painted dark accent mask (nose-tip/nostril definition).
+ */
+function getFaceLightMap() {
+  if (faceLightMap) return faceLightMap;
+  const size = 128;
+  const data = new Uint8Array(size * size * 4);
+  for (let j = 0; j < size; j++) {
+    const v = (j + 0.5) / size;
+    const sy = v * 2 - 1;
+    for (let i = 0; i < size; i++) {
+      const u = (i + 0.5) / size;
+      const sx = u * 2 - 1;
+      // Mostly-upward stylized face normal (like the shoulders' top-facing skin): with the overhead key light the
+      // whole visible face stays in the fully lit band in almost any facing, dropping to partial only on the far
+      // edge when strongly backlit. A gentle left/right curve keeps a little contour.
+      let nx = sx * 0.4;
+      let ny = 0.82 + sy * 0.08;
+      const r2 = nx * nx + ny * ny;
+      const maxR = 0.96;
+      if (r2 > maxR * maxR) {
+        const k = maxR / Math.sqrt(r2);
+        nx *= k;
+        ny *= k;
+      }
+      // Painted highlights: nose bridge, a small nose-tip glint, forehead and faint cheekbones.
+      const nose = faceBlob(u, v, 0.5, 0.48, 0.045, 0.13, 0.3) * 0.9;
+      const noseTip = faceBlob(u, v, 0.5, 0.292, 0.022, 0.024, 0.35) * 0.55;
+      const forehead = faceBlob(u, v, 0.5, 0.82, 0.2, 0.075, 0.3) * 0.55;
+      const cheeks = (faceBlob(u, v, 0.31, 0.33, 0.08, 0.032, 0.35) + faceBlob(u, v, 0.69, 0.33, 0.08, 0.032, 0.35)) * 0.13;
+      const hl = Math.min(1, nose + noseTip + forehead + cheeks);
+      // Dark accent just beside/under the nose tip (away from the light) gives the nose definition straight on.
+      const noseShade = faceBlob(u, v, 0.468, 0.272, 0.028, 0.02, 0.38) * 0.9;
+      const accent = Math.min(1, noseShade);
+      const o = (j * size + i) * 4;
+      data[o] = Math.round((nx * 0.5 + 0.5) * 255);
+      data[o + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+      data[o + 2] = Math.round(hl * 255);
+      data[o + 3] = Math.round(accent * 255);
+    }
+  }
+  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  tex.name = 'face-light';
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  faceLightMap = tex;
+  return tex;
+}
+
+interface FaceBounds { x0: number; x1: number; y0: number; y1: number }
+
+/** Bind-space face bounds (from the Face primitive) shared by the face and eyelid meshes for `faceUV`. */
+function measureFaceBounds(scene: THREE.Object3D): FaceBounds | null {
+  let b: FaceBounds | null = null;
+  scene.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const src = mesh.material as THREE.MeshStandardMaterial;
+    if (!src?.name?.startsWith('Face')) return;
+    const p = mesh.geometry.getAttribute('position');
+    if (!p) return;
+    b ??= { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
+    for (let i = 0; i < p.count; i++) {
+      b.x0 = Math.min(b.x0, p.getX(i));
+      b.x1 = Math.max(b.x1, p.getX(i));
+      b.y0 = Math.min(b.y0, p.getY(i));
+      b.y1 = Math.max(b.y1, p.getY(i));
+    }
+  });
+  return b;
+}
+
+function setFaceUV(mesh: THREE.Mesh, b: FaceBounds) {
+  const p = mesh.geometry.getAttribute('position');
+  if (!p) return;
+  const uvData = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    uvData[i * 2] = THREE.MathUtils.clamp((p.getX(i) - b.x0) / (b.x1 - b.x0), 0, 1);
+    uvData[i * 2 + 1] = THREE.MathUtils.clamp((p.getY(i) - b.y0) / (b.y1 - b.y0), 0, 1);
+  }
+  mesh.geometry.setAttribute('faceUV', new THREE.BufferAttribute(uvData, 2));
+}
+
+function playerMaterial(src: THREE.MeshStandardMaterial, intensity: ReturnType<typeof bootLight>, death: DeathUniforms) {
   const material = pbrCharacterMaterial(src);
+  // Eyes: a subtle blue glow from the blue/cyan irises only (the shared atlas also carries whites and lashes).
+  if (src.name.startsWith('Eyes') && src.map) {
+    const eye = texture(src.map, uv()).rgb;
+    const iris = tslSmoothstep(0.05, 0.22, eye.b.sub(eye.r));
+    material.emissiveNode = eye.mul(iris).mul(vec3(0.42, 0.76, 1.0)).mul(uniform(0.65));
+  }
   // Keep the painted features legible in shadow and separate the black dress and boots from dark floors.
+  // Faces are lit by their lightmap (faceShade), so don't add raw-normal-dependent fill there.
   const edge = dot(normalViewGeometry, positionViewDirection).abs().oneMinus().pow(3);
   const shade = dot(normalWorldGeometry, toonLight).saturate().oneMinus();
-  const fill = diffuseColor.rgb.mul(shade.mul(0.18).add(0.035));
+  const faceLit = src.name.startsWith('Face') || src.name.startsWith('Lids');
+  const fill = diffuseColor.rgb.mul(faceLit ? 0.035 : shade.mul(0.18).add(0.035));
   const emission = material.emissiveNode as THREE.Node<'vec3'>;
   material.emissiveNode = emission.add(fill).add(vec3(0.09, 0.105, 0.19).mul(edge));
   if (src.name.includes('shoe piping')) {
@@ -156,15 +263,68 @@ function playerMaterial(src: THREE.MeshStandardMaterial, intensity: ReturnType<t
       .add(vec3(2.4, 2.5, 2.6).mul(intensity.impact));
     material.emissiveNode = (material.emissiveNode as THREE.Node<'vec3'>).add(glow.mul(strip).mul(diffuseColor.rgb));
   }
+  // Derez: the mask drops pixels (through the existing dithered opacity test) and a hot edge glows into emissive.
+  const { visible, edge: rim, glow } = deathSample(death);
+  material.emissiveNode = (material.emissiveNode as THREE.Node<'vec3'>).add(glow.mul(rim).mul(rim.mul(0.8).add(0.6)));
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  material.opacityNode = (material.opacityNode as any).mul(visible);
   return material;
 }
 
-/** Experimental holographic hair material (hair.ts). */
-function hairPlayerMaterial(src: THREE.MeshStandardMaterial) {
-  return createHairMaterial(src);
+/** Experimental holographic hair material (hair.ts), with the same derez hook as every player material. */
+function hairPlayerMaterial(src: THREE.MeshStandardMaterial, death: DeathUniforms) {
+  const material = createHairMaterial(src);
+  const { visible, edge: rim, glow } = deathSample(death);
+  material.emissiveNode = (material.emissiveNode as THREE.Node<'vec3'>).add(glow.mul(rim).mul(rim.mul(0.8).add(0.6)));
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  material.opacityNode = (material.opacityNode as any).mul(visible);
+  return material;
 }
 
 const bootLight = () => ({ surf: uniform(0), impact: uniform(0), clock: uniform(0) });
+
+/** One vertex sampled at load for the death debris (posed later with CPU skinning). */
+interface DeathSampleDef {
+  mesh: THREE.Mesh;
+  index: number;
+  bind: THREE.Vector3;
+  color: [number, number, number];
+}
+
+/** A tiny canvas copy of a material's albedo texture, sampled by UV into linear RGB. */
+function textureSampler(map: THREE.Texture | null, fallback: THREE.Color) {
+  let data: Uint8ClampedArray | null = null;
+  let w = 0, h = 0;
+  const img = map?.image as (CanvasImageSource & { width?: number; height?: number }) | undefined;
+  if (img && img.width && img.height) {
+    try {
+      const c = document.createElement('canvas');
+      c.width = Math.min(256, img.width);
+      c.height = Math.min(256, img.height);
+      const ctx = c.getContext('2d', { willReadFrequently: true })!;
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      data = ctx.getImageData(0, 0, c.width, c.height).data;
+      w = c.width;
+      h = c.height;
+    } catch {
+      /* tainted or not drawable: fall back to the material colour */
+    }
+  }
+  const tmp = new THREE.Color();
+  const fb: [number, number, number] = [fallback.r, fallback.g, fallback.b];
+  return (u: number, v: number): [number, number, number] => {
+    if (!data) return fb;
+    const x = Math.min(w - 1, Math.max(0, Math.floor(u * w)));
+    // glTF textures are not flipped: image row 0 is v = 0.
+    const y = Math.min(h - 1, Math.max(0, Math.floor(v * h)));
+    const i = (y * w + x) * 4;
+    tmp.setRGB(data[i] / 255, data[i + 1] / 255, data[i + 2] / 255, THREE.SRGBColorSpace);
+    return [tmp.r, tmp.g, tmp.b];
+  };
+}
+
+const ZERO_VELOCITY = { x: 0, y: 0, z: 0 };
+const DEATH_SAMPLES = 320;
 
 /** A single player, rendered in the mover's frame. +Z is the character's local forward. */
 export class PlayerAvatar {
@@ -229,15 +389,36 @@ export class PlayerAvatar {
   private hipEase = 0;
   private inset!: number[];
   private first = true;
-  // Hair material swap: the model's original auburn materials and the experimental holographic pair.
-  private readonly hairSwap: { mesh: THREE.Mesh; base: THREE.Material; holo: THREE.Material }[] = [];
-  private hairOn: boolean | null = null;
   private launched = false;
   private tuck = 0;
   private lateral = 0;
   private longitudinal = 0;
   private neckHeight = 0;
   private airAnchor: number | null = null;
+
+  // Death sequence (see death/): uniforms shared by every player material, sampled surface points, frozen pose.
+  private readonly deathU: DeathUniforms = {
+    t: uniform(0),
+    mode: uniform(0),
+    glowA: uniform(new THREE.Color(0, 0, 0)),
+    glowB: uniform(new THREE.Color(0, 0, 0)),
+    power: uniform(1),
+    edge: uniform(0.06),
+    bias: uniform(0.14),
+  };
+  private deathRig!: DeathRig;
+  private deathSampleDefs: DeathSampleDef[] = [];
+  private deathMeshes: THREE.Mesh[] = [];
+  private outlineMeshes: THREE.Mesh[] = [];
+  private deathSnap: { q: THREE.Quaternion; p: THREE.Vector3 }[] | null = null;
+  private deathPose: DeathPoseId | null = null;
+  private deathStyle: DeathStyle | null = null;
+  /** While true, pose() loads the neutral Idle clip and skips all live-pose corrections (death target pose). */
+  private deathBase = false;
+
+  // Hair material swap: the model's original auburn materials and the experimental holographic pair.
+  private readonly hairSwap: { mesh: THREE.Mesh; base: THREE.Material; holo: THREE.Material }[] = [];
+  private hairOn: boolean | null = null;
 
   constructor(private readonly renderer?: THREE.WebGPURenderer, private readonly particles?: ParticleWorld | null) {
     this.root.name = 'Player';
@@ -253,10 +434,16 @@ export class PlayerAvatar {
     const materials = new Map<THREE.Material, THREE.Material>();
     const hairMats = new Map<THREE.Material, { base: THREE.Material; holo: THREE.Material }>();
     let dress: THREE.SkinnedMesh | undefined;
+    const faceBounds = measureFaceBounds(scene);
     scene.traverse(o => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
       const src = mesh.material as THREE.MeshStandardMaterial;
+      // Eye and eyelid details are tiny overlapping shells; outlining them reads as a stray line on the eyelid.
+      if (src.name.startsWith('Eyes') || src.name.startsWith('Lids')) mesh.userData.noCharacterOutline = true;
+      // Mark the flared skirt so its outline hull is built after the cloth rig and mirrors the GPU hem spring.
+      if (src.name.includes('flared skirt')) mesh.userData.characterOutlineCloth = true;
+      const faceLit = src.name.startsWith('Face') || src.name.startsWith('Lids');
       if (src.name.startsWith('Costume')) this.thumb = makeThumbLift(mesh);
       if (src.name.startsWith('Base layer')) this.inset = hipInset(mesh);
       if (src.name.includes('flared skirt')) {
@@ -266,8 +453,8 @@ export class PlayerAvatar {
       if (src.name.startsWith('Auburn')) {
         if (!hairMats.has(src)) {
           hairMats.set(src, {
-            base: playerMaterial(src, this.light),
-            holo: hairPlayerMaterial(src),
+            base: playerMaterial(src, this.light, this.deathU),
+            holo: hairPlayerMaterial(src, this.deathU),
           });
         }
         const pair = hairMats.get(src)!;
@@ -276,13 +463,22 @@ export class PlayerAvatar {
         mesh.frustumCulled = false;
         return;
       }
-      if (!materials.has(src)) materials.set(src, playerMaterial(src, this.light));
+      if (!materials.has(src)) {
+        const mat = playerMaterial(src, this.light, this.deathU);
+        if (faceLit && faceBounds) mat.faceLightMap = getFaceLightMap();
+        materials.set(src, mat);
+      }
       mesh.material = materials.get(src)!;
+      if (faceLit && faceBounds) setFaceUV(mesh, faceBounds);
       // Small moving details and the morphing skirt have pose-dependent bounds.
       mesh.frustumCulled = false;
     });
     this.hairOn = hairLook.enabled;
     this.figure.add(scene);
+    // Bind-pose figure-space coordinates for the dissolve shader, and debris sample points with texture colours.
+    // Must run before the first pose/animation touches the bones.
+    this.figure.updateMatrixWorld(true);
+    this.prepareDeathSamples(scene);
     const joint = (name: string) => {
       const node = scene.getObjectByName(name);
       if (!node) throw new Error('Missing player joint ' + name);
@@ -302,10 +498,21 @@ export class PlayerAvatar {
     this.surf = new SurfPose(this.figure, this.particles);
     if (!dress?.isSkinnedMesh) throw new Error('Missing skinned skirt');
     this.skirt = new SkirtSim(this.figure, dress, this.hips, this.surf.legs, this.renderer);
+    // Build outlines after SkirtSim: its bindHem replaces the dress skin (extra hem joints) and createHem adds the
+    // GPU hem spring, so the skirt's hull must capture the final skeleton/skinning and mirror that displacement.
+    this.outlineMeshes = addCharacterOutlines(scene, {
+      color: PLAYER_OUTLINE_COLOR,
+      displace: (mesh) => (mesh.userData.characterOutlineCloth === true ? this.skirt.hemDisplace : undefined),
+    });
     for (const bone of [this.hips, this.spine, this.chest, this.upperChest, ...this.arms, ...this.upperArms, ...this.elbows,
-      this.supportArm.end, this.neck, ...this.skirt.bones, ...this.surf.legs.flatMap(l => [l.thigh, l.shin, l.foot])]) {
+      this.supportArm.end, this.neck, this.head, ...this.skirt.bones, ...this.surf.legs.flatMap(l => [l.thigh, l.shin, l.foot])]) {
       this.keyed.push({ bone, q: bone.quaternion.clone(), p: bone.position.clone() });
     }
+    this.deathRig = {
+      figure: this.figure, hips: this.hips, spine: this.spine, chest: this.chest, upperChest: this.upperChest,
+      neck: this.neck, head: this.head, shoulders: this.arms, upperArms: this.upperArms, elbows: this.elbows,
+      thighs: this.surf.legs.map(l => l.thigh), shins: this.surf.legs.map(l => l.shin),
+    };
     this.mixer = new THREE.AnimationMixer(scene);
     for (const clip of animations) {
       // The GLB keys just one target. Keep the additional surf channels independent.
@@ -327,12 +534,18 @@ export class PlayerAvatar {
   private pose(move: number, run: number, pitch: number, player?: Player) {
     const surfing = this.surf.weight;
     const standing = 1 - this.crouch;
-    for (const held of [false, true]) {
-      const w = held ? this.carry : 1 - this.carry;
-      this.sample(held ? 'Carry' : 'Idle', this.breath, w * standing * (1 - move));
-      this.sample(held ? 'CarryWalk' : 'Walk', this.phase, w * standing * move * (1 - run));
-      this.sample(held ? 'CarryRun' : 'Run', this.phase, w * standing * move * run);
-      this.sample(held ? 'CarryCrouch' : 'Crouch', this.breath, w * this.crouch);
+    if (this.deathBase) {
+      // Target pose for the death overlay: neutral Idle only, no live-pose twists or IK.
+      for (const action of this.clips.values()) action.setEffectiveWeight(0);
+      this.sample('Idle', this.breath, 1);
+    } else {
+      for (const held of [false, true]) {
+        const w = held ? this.carry : 1 - this.carry;
+        this.sample(held ? 'Carry' : 'Idle', this.breath, w * standing * (1 - move));
+        this.sample(held ? 'CarryWalk' : 'Walk', this.phase, w * standing * move * (1 - run));
+        this.sample(held ? 'CarryRun' : 'Run', this.phase, w * standing * move * run);
+        this.sample(held ? 'CarryCrouch' : 'Crouch', this.breath, w * this.crouch);
+      }
     }
     // Restore the keyed transforms before adding view-dependent offsets, including on paused frames.
     for (const { bone, q, p } of this.keyed) {
@@ -346,6 +559,12 @@ export class PlayerAvatar {
     for (const { bone, q, p } of this.keyed) {
       q.copy(bone.quaternion);
       p.copy(bone.position);
+    }
+    if (this.deathBase) {
+      this.drape.fill(0, 0);
+      this.keyedDrape = 0;
+      this.thumb[0] = 0;
+      return;
     }
     this.thumb[0] = this.carry;
     const strideYaw = this.strideYaw;
@@ -581,6 +800,137 @@ export class PlayerAvatar {
     this.supportArm.place(this.figure, goal, hint, rotation, 1);
   }
 
+  // ---------------------------------------------------------------------------------------------------------------
+  // Death sequence support (death/player-death.ts drives these)
+
+  /** Bake the shader's bind-space coordinate attribute and pick debris sample points across every character mesh. */
+  private prepareDeathSamples(scene: THREE.Object3D) {
+    const figInv = new THREE.Matrix4().copy(this.figure.matrixWorld).invert();
+    const v = new THREE.Vector3();
+    const meshes: THREE.Mesh[] = [];
+    const counts: number[] = [];
+    let total = 0;
+    scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const p = mesh.geometry.getAttribute('position');
+      if (!p?.count) return;
+      meshes.push(mesh);
+      counts.push(p.count);
+      total += p.count;
+    });
+    for (let mi = 0; mi < meshes.length; mi++) {
+      const mesh = meshes[mi];
+      const g = mesh.geometry;
+      const p = g.getAttribute('position');
+      const n = p.count;
+      const coords = new Float32Array(n * 3);
+      for (let k = 0; k < n; k++) {
+        v.fromBufferAttribute(p, k).applyMatrix4(mesh.matrixWorld).applyMatrix4(figInv);
+        coords[k * 3] = v.x;
+        coords[k * 3 + 1] = v.y;
+        coords[k * 3 + 2] = v.z;
+      }
+      g.setAttribute('deathPos', new THREE.BufferAttribute(coords, 3));
+      this.deathMeshes.push(mesh);
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      const sample = textureSampler(mat.map ?? null, mat.color ?? new THREE.Color(1, 1, 1));
+      const uv = g.getAttribute('uv');
+      const share = Math.max(1, Math.min(n, Math.round((DEATH_SAMPLES * n) / Math.max(1, total))));
+      for (let k = 0; k < share; k++) {
+        const idx = Math.min(n - 1, Math.floor(((k + 0.5) * n) / share));
+        const color = uv ? sample(uv.getX(idx), uv.getY(idx)) : ([mat.color?.r ?? 1, mat.color?.g ?? 1, mat.color?.b ?? 1] as [number, number, number]);
+        this.deathSampleDefs.push({ mesh, index: idx, bind: new THREE.Vector3(coords[idx * 3], coords[idx * 3 + 1], coords[idx * 3 + 2]), color });
+      }
+    }
+  }
+
+  /** Freeze the current pose and prepare the dissolve uniforms for this death. */
+  beginDeath(pose: DeathPoseId, style: DeathStyle) {
+    this.deathPose = pose;
+    this.deathStyle = style;
+    this.deathSnap = this.keyed.map(({ bone }) => ({ q: bone.quaternion.clone(), p: bone.position.clone() }));
+    this.deathU.t.value = 0;
+    this.deathU.mode.value = style.mask;
+    this.deathU.glowA.value.setHex(style.glowA);
+    this.deathU.glowB.value.setHex(style.glowB);
+    this.deathU.power.value = style.power;
+    this.deathU.edge.value = style.edge;
+    this.deathU.bias.value = style.bias;
+    this.deathBase = true;
+    this.figure.visible = true;
+    this.figure.position.x = 0;
+    for (const outline of this.outlineMeshes) outline.userData.fade = 0;
+  }
+
+  /** Put everything back for respawn/abort (the next normal update re-poses the bones). */
+  endDeath() {
+    this.deathPose = null;
+    this.deathStyle = null;
+    this.deathSnap = null;
+    this.deathBase = false;
+    this.deathU.t.value = 0;
+    this.figure.visible = true;
+    this.figure.position.x = 0;
+    for (const outline of this.outlineMeshes) outline.userData.fade = 0;
+  }
+
+  /** Per frame while dying: blend from the frozen live pose to the pain pose, then run the mesh derez. */
+  updateDeath(t: number, dt: number, player: Player) {
+    const poseId = this.deathPose;
+    const style = this.deathStyle;
+    if (!poseId || !style) return;
+    const def = getDeathPose(poseId)!;
+    const half = (player.capsule.c2.y + player.capsule.radius) / 2;
+    const dissolveT = Math.min(1, Math.max(0, (t - def.duration) / style.dissolve));
+    this.breath = (this.breath + dt / 3) % 1;
+    // Target pose = neutral Idle + the authored death modifiers, then blended in from the frozen live pose.
+    this.deathBase = true;
+    this.pose(0, 0, 0);
+    const settle = smoothstep(t, def.duration * 0.35, def.duration * 1.5);
+    const lift = applyDeathPose(this.deathRig, { pose: poseId, time: t, settle });
+    const w = Math.min(1.05, Math.max(0, deathSnap(t / (def.duration * 0.52))));
+    const snap = this.deathSnap;
+    if (snap) {
+      for (let i = 0; i < this.keyed.length; i++) {
+        const bone = this.keyed[i].bone;
+        const from = snap[i];
+        this.counter.copy(from.q).slerp(bone.quaternion, w);
+        bone.quaternion.copy(this.counter);
+        this.hand.lerpVectors(from.p, bone.position, w);
+        bone.position.copy(this.hand);
+      }
+    }
+    this.figure.position.y = -half + lift;
+    this.figure.position.x = style.id === 'glitch-tear' && dissolveT > 0 ? Math.sin(t * 143) * 0.03 * (1 - dissolveT) : 0;
+    this.deathU.t.value = dissolveT;
+    for (const outline of this.outlineMeshes) outline.userData.fade = dissolveT;
+    this.figure.visible = dissolveT < 1;
+    if (dissolveT < 1) this.skirt.update(dt, ZERO_VELOCITY, 0, 0, 0, 0, 0);
+  }
+
+  /** Posed surface points + effect frame for the world-space debris, sampled at the start of the dissolve. */
+  deathSamples(grounded: boolean) {
+    this.root.updateMatrixWorld(true);
+    const samples: DeathSample[] = [];
+    const v = new THREE.Vector3();
+    for (const def of this.deathSampleDefs) {
+      const mesh = def.mesh;
+      const p = mesh.geometry.getAttribute('position');
+      v.fromBufferAttribute(p, def.index);
+      const skinned = mesh as THREE.SkinnedMesh;
+      if (skinned.isSkinnedMesh) skinned.applyBoneTransform(def.index, v);
+      v.applyMatrix4(mesh.matrixWorld);
+      samples.push({ pos: v.clone(), bind: def.bind, color: def.color });
+    }
+    const center = this.root.getWorldPosition(new THREE.Vector3());
+    const feet = this.figure.getWorldPosition(new THREE.Vector3());
+    const origin = this.figure.localToWorld(v.set(0, 1.1, 0));
+    const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(this.figure.getWorldQuaternion(new THREE.Quaternion())).normalize();
+    const frame: DeathFrame = { center, origin, feet, floorY: grounded ? feet.y : null, forward, yaw: Math.atan2(forward.x, forward.z) };
+    return { samples, frame };
+  }
+
   private syncHair() {
     if (this.hairOn === hairLook.enabled) return;
     this.hairOn = hairLook.enabled;
@@ -676,10 +1026,19 @@ export class PlayerAvatar {
     this.figure.rotation.y = yaw + Math.PI + walkTurn * (1 - this.slide) + this.slideTurn;
     this.breath = (this.breath + dt / 3) % 1;
     // Cap cadence at arcade speeds. Retain the takeoff pose instead of pedalling in midair.
+    let footPlant = false;
     if (player.state === 'ground' && !sliding) {
       const stride = THREE.MathUtils.lerp(1.09, 1.982, run);
       const cycles = Math.min(this.speed / stride, 1.48 + 0.68 * run);
-      this.phase = euclideanModulo(this.phase + dt * cycles * (backwards ? -1 : 1), 1);
+      const nextPhase = this.phase + dt * cycles * (backwards ? -1 : 1);
+      // Walk and Run both land on the ground at clip phase 0 and 0.5 (measured from the
+      // boot soles): Walk touches at ~0.498, Run at ~0.485 as the heel strikes.
+      // Crossing at 0.485 lets the sample's ~10 ms attack peak on the contact frame.
+      // Reverse playback contacts at the same phases, so the offset does not flip.
+      const offset = 0.015;
+      footPlant = !stopped && speed > 0.6 &&
+        Math.floor((this.phase + offset) * 2) !== Math.floor((nextPhase + offset) * 2);
+      this.phase = euclideanModulo(nextPhase, 1);
     }
     // The covered layer responds immediately. The visible fabric follows
     // more slowly, with a small minimum opening during the first frames.
@@ -697,5 +1056,6 @@ export class PlayerAvatar {
     this.drape[4] -= 0.5 * carrySlide;
     this.skirt.update(stopped ? 0 : dt, player.velocity, surfing, this.jump, this.crouch, this.strideYaw, SLIDE_HIP_TILT * carrySlide);
     this.first = false;
+    return footPlant;
   }
 }

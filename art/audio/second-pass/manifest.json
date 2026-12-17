@@ -1,0 +1,454 @@
+{
+  "provider": "ElevenLabs MCP",
+  "model": "eleven_text_to_sound_v3",
+  "run_credits": 5.0,
+  "takes": [
+    {
+      "cue_id": "step.deck",
+      "wav": "step.deck.wav",
+      "original": "original/step.deck.mp3",
+      "prompt": "One close athletic boot step on rigid ceramic over steel, crisp heel contact and soft rubber toe, very short and dry.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.65
+      },
+      "generated_at": "2026-12-17T00:40:43.209000+00:00",
+      "flow_id": "gfF8IteMi7ZKeePVRew2",
+      "node_id": "NuE1JUIWH0vy0ZRBZz9c",
+      "generation_id": "qowUp665P5neZDY8vQ4k",
+      "run_credits": 1.0,
+      "source_sha256": "f908869f421290eb9bf8b1c6ddb0c944483a9197e599f17f4586194c08d746c5",
+      "wav_sha256": "5f84a2616efeb6069e1a087ce9e6f1ea7bcc4c2863c443984e0d10dfc6bcc792",
+      "edit": {
+        "region_s": [
+          0.0,
+          0.16
+        ],
+        "gain_db": -3.1,
+        "highpass_hz": 95,
+        "lowpass_hz": 7200,
+        "fade_out_s": 0.038
+      },
+      "measurements": {
+        "duration_s": 0.16,
+        "channels": 1,
+        "integrated_lufs": -30.1,
+        "true_peak_dbtp": -5.0
+      },
+      "listened_by": null
+    },
+    {
+      "cue_id": "jump.push",
+      "wav": "jump.push.wav",
+      "original": "original/jump.push.mp3",
+      "prompt": "One springy boot pushing off a smooth synthetic floor, a quick rubber scuff and soft airy release, dry and compact.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.65
+      },
+      "generated_at": "2026-12-17T00:40:49.844000+00:00",
+      "flow_id": "SDWnWVRMPhMQTZpT1dJV",
+      "node_id": "Y5LIsnS8NuJoAhRpFqRf",
+      "generation_id": "qluaDz2pp4CGTa5ThlqP",
+      "run_credits": 1.0,
+      "source_sha256": "b21815be87cbb54a9b5f991c5efe098a009b551d88df1c7c4a0f9991fa131dbf",
+      "wav_sha256": "790f52c8880fdbb92c0f193d6af876a5ce0402e795c1843b854a4ff3c8f11f1c",
+      "edit": {
+        "region_s": [
+          0.10975,
+          0.29975
+        ],
+        "gain_db": 6.4,
+        "highpass_hz": 115,
+        "lowpass_hz": 6800,
+        "fade_out_s": 0.055
+      },
+      "measurements": {
+        "duration_s": 0.19,
+        "channels": 1,
+        "integrated_lufs": -25.0,
+        "true_peak_dbtp": -9.7
+      },
+      "listened_by": null
+    },
+    {
+      "cue_id": "land.soft",
+      "wav": "land.soft.wav",
+      "original": "original/land.soft.mp3",
+      "prompt": "Light athletic two-foot landing on a rigid synthetic floor. Nearly simultaneous soft sole taps and a little weight settling. Close and dry.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.67
+      },
+      "generated_at": "2026-12-17T00:40:55.172000+00:00",
+      "flow_id": "muQGVZPW2RY3q7DBiDkx",
+      "node_id": "AGxTKHFw7aXAqeth9Mwq",
+      "generation_id": "G5IiV1TbegPb6KY3qvh6",
+      "run_credits": 1.0,
+      "source_sha256": "43be7e0959698d52971945f7813744ec6be60db8705668afd398b24fd6244e09",
+      "wav_sha256": "3b8acd83b276ba4fe393f98659efdbe79ec284bdcd8ec2c35b32ce4232d90b3d",
+      "edit": {
+        "region_s": [
+          0.0,
+          0.22
+        ],
+        "gain_db": 7.8,
+        "highpass_hz": 65,
+        "lowpass_hz": 6700,
+        "fade_out_s": 0.058
+      },
+      "measurements": {
+        "duration_s": 0.22,
+        "channels": 1,
+        "integrated_lufs": -24.0,
+        "true_peak_dbtp": -7.2
+      },
+      "listened_by": null
+    },
+    {
+      "cue_id": "teleport.out",
+      "wav": "teleport.out.wav",
+      "original": "original/teleport.out.mp3",
+      "prompt": "Short sci-fi teleport departure. A smooth downward electronic bend folds into a soft pressure tuck, close and dry, gone in one beat.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.7
+      },
+      "generated_at": "2026-12-17T00:41:00.737000+00:00",
+      "flow_id": "3okCICCkC1mvUW6m8dbw",
+      "node_id": "00JaHTiFLKJo7lqJWPuC",
+      "generation_id": "dwXHwda3ittDw57uqgn1",
+      "run_credits": 1.0,
+      "source_sha256": "bc49e2d8b972880633fd7c1dd2c1d8ca072aee223a2b37d1cf428fffc35b2140",
+      "wav_sha256": "e3bac6ca508f8895f27bf6c6daffed283f279f609914313680b0dd3bbb2bfbe5",
+      "edit": {
+        "region_s": [
+          0.002,
+          0.232
+        ],
+        "gain_db": 2.2,
+        "highpass_hz": 85,
+        "lowpass_hz": 7700,
+        "fade_out_s": 0.05
+      },
+      "measurements": {
+        "duration_s": 0.23,
+        "channels": 2,
+        "integrated_lufs": -23.0,
+        "true_peak_dbtp": -8.4
+      },
+      "listened_by": null
+    },
+    {
+      "cue_id": "teleport.in",
+      "wav": "teleport.in.wav",
+      "original": "original/teleport.in.mp3",
+      "prompt": "Short sci-fi teleport arrival. A soft outward pressure puff blooms into a clear glassy upward shimmer, settling quickly and dry.",
+      "parameters": {
+        "duration_seconds": 0.6,
+        "loop": false,
+        "prompt_influence": 0.7
+      },
+      "generated_at": "2026-12-17T00:41:06.150000+00:00",
+      "flow_id": "Y8F7lB8zwWhQu4J4HnTN",
+      "node_id": "bDXsBIXcMCcWee3KpCA8",
+      "generation_id": "yB1Pj3qSLQ35AGjp8vqS",
+      "run_credits": 1.0,
+      "source_sha256": "19722b35b7b874bf468ec9ed4e28a9a57b4943b70f3176026a49feabda505bcb",
+      "wav_sha256": "d17feabc1929a8c59c52a4118101925214481bd23042f6cf820f21e9f0c88f23",
+      "edit": {
+        "region_s": [
+          0.00998,
+          0.34998
+        ],
+        "gain_db": 5.9,
+        "highpass_hz": 87,
+        "lowpass_hz": 7900,
+        "fade_out_s": 0.071
+      },
+      "measurements": {
+        "duration_s": 0.34,
+        "channels": 2,
+        "integrated_lufs": -22.0,
+        "true_peak_dbtp": -9.7
+      },
+      "listened_by": null
+    }
+  ],
+  "first_audition_feedback": "All five original movement and transit takes were rejected. For the footstep, use a short abstract digital contact rather than realistic footwear foley.",
+  "abstract_footstep_options": {
+    "run_credits": 3.0,
+    "takes": [
+      {
+        "cue_id": "step.deck",
+        "take": 2,
+        "wav": "step.deck.v2.wav",
+        "original": "original/step.deck.v2.mp3",
+        "prompt": "One muted digital clunk, as if a small solid voxel snaps into a grid cell. A rounded low-mid body and a neat hard edge happen together. Compact, dry, unpitched, quiet, about a tenth of a second.",
+        "parameters": {
+          "duration_seconds": 0.5,
+          "loop": false,
+          "prompt_influence": 0.78
+        },
+        "generated_at": "2026-12-17T01:00:12.182000+00:00",
+        "flow_id": "t2ZSROpySw8I7YDbOFfn",
+        "node_id": "9nKnfjvkESjcS2A29J8Z",
+        "generation_id": "Qu97bKdxoQ7eiSlNZSN1",
+        "run_credits": 1.0,
+        "source_sha256": "d294a52bc949f7587472a25d86e7de9d0e9d4606df90faf0ef1564d3bdb8781a",
+        "wav_sha256": "e9a0a2f1f7be4c90896cd735f119f139c8cff4834454ed93f6c67cc60ab546af",
+        "edit": {
+          "region_s": [
+            0.0,
+            0.13
+          ],
+          "gain_db": 3.8,
+          "highpass_hz": 90,
+          "lowpass_hz": 5600,
+          "fade_out_s": 0.035
+        },
+        "measurements": {
+          "duration_s": 0.13,
+          "channels": 1,
+          "integrated_lufs": -29.4,
+          "true_peak_dbtp": -9.0
+        },
+        "listened_by": null
+      },
+      {
+        "cue_id": "step.deck",
+        "take": 3,
+        "wav": "step.deck.v3.wav",
+        "original": "original/step.deck.v3.mp3",
+        "prompt": "One muted synthetic knock from a solid holographic panel. A rounded hollow tok with a tiny glasslike contact layered into the same instant. Soft and tactile, very short and dry, no ring or chime.",
+        "parameters": {
+          "duration_seconds": 0.5,
+          "loop": false,
+          "prompt_influence": 0.78
+        },
+        "generated_at": "2026-12-17T01:00:17.965000+00:00",
+        "flow_id": "xWy42qnQA1CnjP3XpI3w",
+        "node_id": "OmSn2mqAYj8m3psZZYQm",
+        "generation_id": "K9quT8Xld6icdm6rCcPj",
+        "run_credits": 1.0,
+        "source_sha256": "bb7a75baa631228e05f9d5a158aab6f055621517459738b1089a34ceaee496a0",
+        "wav_sha256": "b1ff3a8d32aaa184b33922de6c78abc373b8ab3ef9541546a89436fcfd9b05c7",
+        "edit": {
+          "region_s": [
+            0.02195,
+            0.13696
+          ],
+          "gain_db": 6.0,
+          "highpass_hz": 90,
+          "lowpass_hz": 6400,
+          "fade_out_s": 0.031
+        },
+        "measurements": {
+          "duration_s": 0.11501,
+          "channels": 1,
+          "integrated_lufs": -29.4,
+          "true_peak_dbtp": -5.1
+        },
+        "listened_by": "Project owner",
+        "audition_status": "in game as default"
+      },
+      {
+        "cue_id": "step.deck",
+        "take": 4,
+        "wav": "step.deck.v4.wav",
+        "original": "original/step.deck.v4.mp3",
+        "prompt": "A single soft low electronic thud with a snappy digital edge, suggesting a point of contact in a virtual world. A little rubbery, blunt and compact. One dull hit, no tail, no musical pitch or room.",
+        "parameters": {
+          "duration_seconds": 0.5,
+          "loop": false,
+          "prompt_influence": 0.78
+        },
+        "generated_at": "2026-12-17T01:00:26.921000+00:00",
+        "flow_id": "bjwcPpIpAbCVc1lFO9MC",
+        "node_id": "B234ZQ0FizBv4twRgy6G",
+        "generation_id": "GHiRvMG6nPODMpcIHEa3",
+        "run_credits": 1.0,
+        "source_sha256": "22ed22338ffc8fea1e25279545d06ab7f72395e64df8814ecc896f6ed236574c",
+        "wav_sha256": "9cbcde9fc626968de19437efe2a354e5d1b6b9eb87a9484a0a39fcbc705acc41",
+        "edit": {
+          "region_s": [
+            0.0,
+            0.14
+          ],
+          "gain_db": -1.3,
+          "highpass_hz": 70,
+          "lowpass_hz": 5400,
+          "fade_out_s": 0.044
+        },
+        "measurements": {
+          "duration_s": 0.14,
+          "channels": 1,
+          "integrated_lufs": -29.4,
+          "true_peak_dbtp": -6.2
+        },
+        "listened_by": "Project owner",
+        "audition_status": "saved for future surface types"
+      }
+    ]
+  },
+  "water_footsteps": {
+    "run_credits": 2.0,
+    "takes": [
+      {
+        "cue_id": "step.water.walk",
+        "wav": "step.water.walk.wav",
+        "original": "original/step.water.walk.mp3",
+        "prompt": "One light walking foot contact in a thin layer of ankle-shallow water on a hard level floor. A compact soft slosh on contact and a few tiny droplets settling immediately. Close, isolated game footstep, no other steps, waves or room echo.",
+        "parameters": {
+          "duration_seconds": 0.5,
+          "loop": false,
+          "prompt_influence": 0.74
+        },
+        "generated_at": "2026-12-17T01:43:04.437000+00:00",
+        "flow_id": "3jhkiiYuJmkgsciw5XfE",
+        "node_id": "wvKkv9fNGzvLu1hgNwHr",
+        "generation_id": "Ka1UnYLQuoJRFOOHQdnh",
+        "run_credits": 1.0,
+        "source_sha256": "63af7457967657fd1b861c77ffd939d3da653baee35fd59335f0f6e713213744",
+        "wav_sha256": "5e4ae7cf115ead012b8d6779e57029584b5f4cb75d0b1e1d70041840f26bfec9",
+        "edit": {
+          "region_s": [
+            0.02993,
+            0.21993
+          ],
+          "gain_db": 4.3,
+          "highpass_hz": 120,
+          "lowpass_hz": 7100,
+          "fade_out_s": 0.043
+        },
+        "measurements": {
+          "duration_s": 0.19,
+          "channels": 1,
+          "integrated_lufs": -29.0,
+          "true_peak_dbtp": -10.6
+        },
+        "listened_by": null
+      },
+      {
+        "cue_id": "step.water.run",
+        "wav": "step.water.run.wav",
+        "original": "original/step.water.run.mp3",
+        "prompt": "One quick athletic running footfall in very shallow water spread over a hard floor. Crisp little splash at contact then a short scatter of fine droplets. Light and compact with a rounded attack, isolated single step with no follow-up, waves or room echo.",
+        "parameters": {
+          "duration_seconds": 0.5,
+          "loop": false,
+          "prompt_influence": 0.74
+        },
+        "generated_at": "2026-12-17T01:43:09.865000+00:00",
+        "flow_id": "HKTMs1n8K8avYFzPVvez",
+        "node_id": "Rae1UrKsOCBR6JN9agfY",
+        "generation_id": "RP1ftxG2ij7htaJyBLgM",
+        "run_credits": 1.0,
+        "source_sha256": "f1a8884105fe1a445b8073866b94701ff2097feee2131bcc13741e8010af0b2a",
+        "wav_sha256": "3cd8e0d3f6bd879101bcabf5fa6a9f8db6a319f32600a0a77b48722c5d07656a",
+        "edit": {
+          "region_s": [
+            0.02993,
+            0.24494
+          ],
+          "gain_db": 3.3,
+          "highpass_hz": 110,
+          "lowpass_hz": 7400,
+          "fade_out_s": 0.052
+        },
+        "measurements": {
+          "duration_s": 0.21501,
+          "channels": 1,
+          "integrated_lufs": -27.5,
+          "true_peak_dbtp": -9.6
+        },
+        "listened_by": null
+      }
+    ]
+  },
+  "water_footsteps_revision": {
+    "run_credits": 2.0,
+    "takes": [
+      {
+        "cue_id": "step.water.walk",
+        "take": 2,
+        "wav": "step.water.walk.v2.wav",
+        "original": "original/step.water.walk.v2.mp3",
+        "prompt": "A slow, soft slosh of shallow water displaced by one gentle step. A rounded low swish rolls sideways and settles over a third of a second. The water movement is the entire sound. Close dry foley, soft onset, no hard tap, bright spray, or second step.",
+        "parameters": {
+          "duration_seconds": 0.85,
+          "loop": false,
+          "prompt_influence": 0.8
+        },
+        "generated_at": "2026-12-17T01:46:38.877000+00:00",
+        "flow_id": "IaKzcUjoNhCuxXZgGNVf",
+        "node_id": "PHIrKVTq0jToMUslnUaQ",
+        "generation_id": "DMgtP9c6ZDOvH7ybuEje",
+        "run_credits": 1.0,
+        "source_sha256": "d37cef586a6fdad2dd5a3be5f3482697eb8f648df1a25c4ccbbac74df7864400",
+        "wav_sha256": "ae2fd9197e3f511d84614901708ba14c2db413d01826218ba93c9d3addb09ec6",
+        "edit": {
+          "region_s": [
+            0.0798,
+            0.4498
+          ],
+          "gain_db": 13.4,
+          "highpass_hz": 125,
+          "lowpass_hz": 3400,
+          "fade_out_s": 0.11,
+          "fade_in_s": 0.014,
+          "softened_peak": false
+        },
+        "measurements": {
+          "duration_s": 0.37,
+          "channels": 1,
+          "integrated_lufs": -29.2,
+          "true_peak_dbtp": -10.5
+        },
+        "listened_by": null
+      },
+      {
+        "cue_id": "step.water.run",
+        "take": 2,
+        "wav": "step.water.run.v2.wav",
+        "original": "original/step.water.run.v2.mp3",
+        "prompt": "One broad open palm slapping the surface of shallow water. A rounded, solid wet smack with weight in the low mids, then a small soft splash that settles quickly. A single close impact with a smooth edge and no bright spray or echo.",
+        "parameters": {
+          "duration_seconds": 0.7,
+          "loop": false,
+          "prompt_influence": 0.8
+        },
+        "generated_at": "2026-12-17T01:46:44.596000+00:00",
+        "flow_id": "fVWKMUDTAEgTgd0xO6ir",
+        "node_id": "qzHPG6tdYX21DCkRQyzb",
+        "generation_id": "3GiVvYvG4gEI0yS9xY0H",
+        "run_credits": 1.0,
+        "source_sha256": "ded6ac37a79c19cd7f1a404a04996f8a2cc10ef723fd3cf52f2da1dfb75535a6",
+        "wav_sha256": "0c1aa4a4459dda84dbfbc2adc1019baa8ae2f821480b20042f5b1868e4e8802f",
+        "edit": {
+          "region_s": [
+            0.06485,
+            0.33485
+          ],
+          "gain_db": 6.6,
+          "highpass_hz": 95,
+          "lowpass_hz": 4300,
+          "fade_out_s": 0.075,
+          "fade_in_s": 0.003,
+          "softened_peak": true
+        },
+        "measurements": {
+          "duration_s": 0.27,
+          "channels": 1,
+          "integrated_lufs": -31.9,
+          "true_peak_dbtp": -7.0
+        },
+        "listened_by": null
+      }
+    ]
+  }
+}

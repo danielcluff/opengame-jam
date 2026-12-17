@@ -2814,7 +2814,7 @@
       "id": "teleporter-2-exit-2",
       "group": "surf-3",
       "type": "teleporter",
-      "position": [413.5, -57.38, 128.75],
+      "position": [414.25, -57.38, 128.75],
       "rotation": [0, -90, 0],
       "target": "teleporter-2",
       "oneWay": true
@@ -3218,6 +3218,15 @@
       "rotation": [0, -90, 0],
       "target": "teleporter-5",
       "oneWay": true
+    },
+    {
+      "id": "pickup-disintegrator",
+      "name": "Tutorial: Disintegrator",
+      "group": "room",
+      "type": "pickup",
+      "position": [502.8, -63.5, 115],
+      "item": "weapon",
+      "weapon": "disintegrator"
     }
   ]
 }

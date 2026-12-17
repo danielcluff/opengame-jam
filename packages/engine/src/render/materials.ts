@@ -12,15 +12,19 @@ import {
   abs,
   attribute,
   cameraPosition,
+  diffuseColor,
   dot,
   float,
   fract,
   exp,
   fwidth,
   materialEmissive,
+  materialMetalness,
+  materialRoughness,
   max,
   min,
   mix,
+  modelWorldMatrixInverse,
   normalLocal,
   normalWorld,
   pow,
@@ -31,11 +35,13 @@ import {
   sin,
   smoothstep,
   step,
+  texture,
   time,
   uniform,
   uv,
   vec2,
   vec3,
+  vec4,
   cameraFar,
   cameraNear,
   perspectiveDepthToViewZ,
@@ -383,6 +389,131 @@ export const PROP_SURFACE: NeonSurfaceOptions = { local: true, grid: [0.25, 1] }
 /** Key light direction for toon shading (world space, toward the light). */
 export const toonLight = uniform(new THREE.Vector3(0.45, 0.8, 0.35).normalize());
 
+/**
+ * Tuning shared by the cel-shaded character materials (exposed live as `__sandbox.toonLook`).
+ * Three diffuse steps (unlit shadow / partial / fully lit) plus one hard-edged specular step and a crisp rim.
+ * Band tints are linear multipliers on the albedo.
+ */
+export const toonLook = {
+  /** N·L where the unlit shadow band hands over to the partial band. */
+  midStart: uniform(-0.02),
+  /** N·L where the partial band becomes fully lit. */
+  litStart: uniform(0.42),
+  /** Unlit band multiplier (cool blue-violet so shadows keep hue). */
+  shadowTint: uniform(new THREE.Color(0.24, 0.20, 0.34)),
+  /** Partial-lit band multiplier. */
+  midTint: uniform(new THREE.Color(0.34, 0.32, 0.40)),
+  /** Fully lit band multiplier (kept under 0.6 so white textures stay below heavy bloom). */
+  litTint: uniform(new THREE.Color(0.50, 0.49, 0.46)),
+  /** Half-vector threshold of the crisp specular step (higher = smaller highlight). */
+  specEdge: uniform(0.985),
+  /** Edge softness of the specular step in half-vector units (anti-aliasing). */
+  specSoft: uniform(0.012),
+  /** Specular brightness before per-material roughness/metalness scaling. */
+  specStrength: uniform(0.18),
+  /** Specular tint. */
+  specColor: uniform(new THREE.Color(1.0, 0.98, 0.92)),
+  /** Grazing threshold of the rim light step (1 - N·V). */
+  rimEdge: uniform(0.68),
+  /** Rim light strength. */
+  rimStrength: uniform(0.05),
+  /** Rim light tint. */
+  rimColor: uniform(new THREE.Color(0.86, 0.92, 1.0)),
+  /** Face lightmap: band edge softness, painted highlight strength and overall face gain. */
+  faceSoft: uniform(0.03),
+  /** Painted face highlight gain (0 = keep the face a single clean lit tone; the nose accent still shapes it). */
+  faceHighlight: uniform(0),
+  /** Strength of the painted dark accent (nose-tip/nostril definition) in the face lightmap alpha channel. */
+  faceAccent: uniform(0.45),
+  faceGain: uniform(1.0),
+  /** Face bands match the body's lit skin tone (the face texture is warmer, so its tint is cooler/brighter). */
+  faceShadowTint: uniform(new THREE.Color(0.28, 0.28, 0.33)),
+  faceMidTint: uniform(new THREE.Color(0.41, 0.43, 0.45)),
+  faceLitTint: uniform(new THREE.Color(0.56, 0.61, 0.61)),
+};
+
+/**
+ * Stepped character lighting: albedo × 3-band diffuse, plus a hard specular band and a crisp rim band.
+ * Shared by toonMaterial and the imported-model cel material so every character reads the same way.
+ */
+function celShade(albedo: N, specAmount: N): N {
+  const n: N = normalWorld.normalize();
+  const l: N = toonLight;
+  const view: N = cameraPosition.sub(positionWorld).normalize();
+  const ndl: N = dot(n, l);
+  const bandAA: N = max(fwidth(ndl).mul(0.6), 0.012);
+  const mid: N = smoothstep(toonLook.midStart.sub(bandAA), toonLook.midStart.add(bandAA), ndl);
+  const lit: N = smoothstep(toonLook.litStart.sub(bandAA), toonLook.litStart.add(bandAA), ndl);
+  const bands: N = mix(mix(toonLook.shadowTint, toonLook.midTint, mid), toonLook.litTint, lit);
+  // Specular: one crisp band at the Blinn half-vector, only on the lit side.
+  const half: N = l.add(view).normalize();
+  const ndh: N = dot(n, half);
+  const specAA: N = max(fwidth(ndh).mul(0.75), toonLook.specSoft);
+  const spec: N = smoothstep(toonLook.specEdge.sub(specAA), toonLook.specEdge.add(specAA), ndh).mul(lit);
+  // Rim: one crisp band along grazing normals.
+  const rimF: N = float(1).sub(max(dot(n, view), 0));
+  const rimAA: N = max(fwidth(rimF).mul(0.75), 0.008);
+  const rim: N = smoothstep(toonLook.rimEdge.sub(rimAA), toonLook.rimEdge.add(rimAA), rimF);
+  return albedo.mul(bands)
+    .add(toonLook.specColor.mul(spec).mul(specAmount))
+    .add(toonLook.rimColor.mul(rim).mul(toonLook.rimStrength).mul(lit.mul(0.5).add(0.5)));
+}
+
+/**
+ * Face lighting from an authored lightmap texture instead of the mesh normals (Meshy faces shade unevenly from
+ * raw normals). The texture is sampled in face bind-space (`faceUV`): R/G = smooth stylized face normal x/y,
+ * B = painted highlight mask, A = painted dark accent mask (nose-tip/nostril definition). The stylized normal
+ * faces the key light in mesh-local space, so the face gets clean, controllable contours plus crisp highlights.
+ */
+function faceShade(albedo: N, lightMap: THREE.Texture): N {
+  const uvF: N = attribute('faceUV', 'vec2');
+  const data: N = texture(lightMap, uvF);
+  const nx: N = data.r.mul(2).sub(1);
+  const ny: N = data.g.mul(2).sub(1);
+  const nz: N = max(float(1).sub(nx.mul(nx)).sub(ny.mul(ny)), 0.01).sqrt();
+  const nLocal: N = vec3(nx, ny, nz).normalize();
+  const lightLocal: N = modelWorldMatrixInverse.mul(vec4(toonLight, 0.0)).xyz.normalize();
+  const ndl: N = dot(nLocal, lightLocal);
+  const soft: N = toonLook.faceSoft;
+  const mid: N = smoothstep(toonLook.midStart.sub(soft), toonLook.midStart.add(soft), ndl);
+  const lit: N = smoothstep(toonLook.litStart.sub(soft), toonLook.litStart.add(soft), ndl);
+  const bands: N = mix(mix(toonLook.faceShadowTint, toonLook.faceMidTint, mid), toonLook.faceLitTint, lit);
+  const base: N = albedo.mul(bands).mul(toonLook.faceGain);
+  // Painted highlights (nose bridge/tip, forehead, cheekbones) only on the fully lit side, and a small painted
+  // dark accent by the nose tip so the nose reads straight on.
+  const hl: N = data.b.mul(lit).mul(toonLook.faceHighlight);
+  const shaded: N = base.mul(float(1).sub(data.a.mul(toonLook.faceAccent)));
+  return shaded.add(toonLook.specColor.mul(albedo.mul(0.55).add(0.05)).mul(hl));
+}
+
+/**
+ * MeshStandardNodeMaterial with its PBR lighting replaced by the stepped character shading above. It keeps all
+ * standard material inputs (maps, normal/roughness/metalness maps, emissive, clone/copy, per-object flash/fade).
+ */
+export class CelCharacterMaterial extends THREE.MeshStandardNodeMaterial {
+  /** Optional face lightmap (sampled with the geometry's `faceUV` attribute) replacing normal-based face shading. */
+  faceLightMap: THREE.Texture | null = null;
+
+  override copy(source: this): this {
+    super.copy(source);
+    this.faceLightMap = source.faceLightMap;
+    return this;
+  }
+
+  override setupLighting(): THREE.Node {
+    const albedo: N = diffuseColor.rgb;
+    // Roughness/metalness scale the specular step: cloth gets a softer glint, glossy metal a stronger one.
+    const rough: N = materialRoughness as N;
+    const metal: N = materialMetalness as N;
+    const gloss: N = max(min(float(1).sub(rough).mul(1.4).add(metal.mul(0.4)), float(1)), float(0));
+    const specAmount: N = toonLook.specStrength.mul(mix(float(0.35), float(1.25), gloss));
+    const shaded: N = this.faceLightMap ? faceShade(albedo, this.faceLightMap) : celShade(albedo, specAmount);
+    const emissiveNode = this.emissiveNode as N;
+    const emission: N = emissiveNode?.isNode ? emissiveNode : materialEmissive;
+    return vec3(shaded).add(vec3(emission)) as unknown as THREE.Node;
+  }
+}
+
 export interface ToonOptions {
   color: number;
   /** Shadow-side color (default: base darkened toward blue-violet). */
@@ -454,12 +585,13 @@ export function sharedFractureCore() {
 }
 
 /**
- * Textured PBR material for imported (glTF) characters: keeps the model's own maps, adds the same per-object
- * dither fade (`userData.fade`) and hit/speech flash (`userData.flash`, brightens the emissive) as toonMaterial.
- * Build it once per model and share it.
+ * Cel-shaded material for imported (glTF) characters: keeps the model's own maps (albedo, normal, roughness/
+ * metalness, emissive) and per-object dither fade (`userData.fade`) and hit/speech flash (`userData.flash`,
+ * brightens the emissive), but replaces smooth PBR shading with stepped toon bands, a crisp specular band and
+ * a rim band. Build it once per model and share it.
  */
-export function pbrCharacterMaterial(src: THREE.MeshStandardMaterial, emissiveBoost = 1): THREE.MeshStandardNodeMaterial {
-  const m = new THREE.MeshStandardNodeMaterial({
+export function pbrCharacterMaterial(src: THREE.MeshStandardMaterial, emissiveBoost = 1): CelCharacterMaterial {
+  const m = new CelCharacterMaterial({
     map: src.map,
     normalMap: src.normalMap,
     normalScale: src.normalScale,

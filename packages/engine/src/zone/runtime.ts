@@ -23,6 +23,7 @@ import { buildJumpPadVisual } from '../render/jumpPad';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
 import { colorNumber, parseEntity, parseZone, parseZoneBackdrop, parseZoneSky, type Entity, type Zone, type ZoneSky } from './schema';
 import { hollowGeometry, hollowInner, hollowSlabs } from './hollow';
+import { buildServiceBayVisual, buildTerminalVisual, buildWeaponMountVisual } from './bays';
 import { trimEdges, unionSolid, type UnionDef } from './union';
 
 export interface EntityInstance {
@@ -351,7 +352,7 @@ const PORTAL_COLOR = 0x9d7bff;
 export function estimateEntityBounds(defs: Iterable<Entity>, out = new THREE.Box3()) {
   const tmp = new THREE.Box3();
   for (const def of defs) {
-    if (def.type === 'killPlane' || def.type === 'waypoint' || def.type === 'patrolVolume') continue;
+    if (def.type === 'killPlane' || def.type === 'waypoint' || def.type === 'patrolVolume' || def.type === 'enemyWave') continue;
     const half =
       def.type === 'terrain'
         ? (Math.max(def.width, def.length) / 2) * def.scale
@@ -1466,6 +1467,35 @@ export class ZoneRuntime {
         group.visible = this._editorView;
         return { def, object: place(group), shapes: [] };
       }
+      case 'enemyWave': {
+        // Editor-only marker: the activation ring, a pylon and one marker per wave around its base
+        const color = 0xff9a2a;
+        const group = new THREE.Group();
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(Math.max(0.1, def.activation - 0.15), def.activation, 96).rotateX(-Math.PI / 2),
+          cachedMat('waveRing', () => new THREE.MeshBasicMaterial({ color, toneMapped: false, transparent: true, opacity: 0.55, depthWrite: false })),
+        );
+        ring.position.y = 0.04;
+        const pylon = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.35, 0.55, 2.6, 6).translate(0, 1.3, 0),
+          cachedMat('wavePylon', () => new THREE.MeshBasicMaterial({ color, toneMapped: false })),
+        );
+        group.add(ring, pylon);
+        const bars = Math.min(def.waves, 12);
+        for (let i = 0; i < bars; i++) {
+          const a = (i / bars) * Math.PI * 2;
+          const bar = new THREE.Mesh(
+            new THREE.BoxGeometry(0.55, 0.18, 0.18),
+            cachedMat('waveBar', () => new THREE.MeshBasicMaterial({ color, toneMapped: false })),
+          );
+          bar.position.set(Math.cos(a) * 1.05, 2.5 + (i % 2) * 0.28, Math.sin(a) * 1.05);
+          bar.rotation.y = -a;
+          group.add(bar);
+        }
+        group.userData.editorOnly = true;
+        group.visible = this._editorView;
+        return { def, object: place(group), shapes: [] };
+      }
       case 'enemySpawn': {
         // Editor-only marker: a ring the size of the spawn radius and a cone in the enemy's color
         const color = def.enemy === 'drone' ? 0x33ccff : def.enemy === 'crawler' ? 0xff3355 : 0xff2020;
@@ -1577,6 +1607,12 @@ export class ZoneRuntime {
         group.add(plate, button);
         return { def, object: place(group), shapes: [] };
       }
+      case 'terminal':
+        return { def, object: place(buildTerminalVisual(def)), shapes: [] };
+      case 'serviceBay':
+        return { def, object: place(buildServiceBayVisual(def)), shapes: [] };
+      case 'weaponDisplay':
+        return { def, object: place(buildWeaponMountVisual(def)), shapes: [] };
       case 'gate': {
         // Energy barrier: translucent slab, glowing edges, horizontal bars
         const color = colorNumber(def.color);

@@ -962,16 +962,6 @@
       "union": "medbay"
     },
     {
-      "id": "medbay-light",
-      "group": "medbay",
-      "type": "box",
-      "position": [453.5, 33, 122.1],
-      "size": [12, 6, 0.2],
-      "color": "#30ff90",
-      "glow": 2.5,
-      "solid": false
-    },
-    {
       "id": "medbay-pad",
       "name": "medbay alcove",
       "group": "medbay",
@@ -1032,16 +1022,6 @@
       "union": "armory"
     },
     {
-      "id": "armory-light",
-      "group": "armory",
-      "type": "box",
-      "position": [546.75, 33, 119.6],
-      "size": [12, 6, 0.2],
-      "color": "#ff9a2a",
-      "glow": 2.5,
-      "solid": false
-    },
-    {
       "id": "armory-pad",
       "name": "armory alcove",
       "group": "armory",
@@ -1049,41 +1029,6 @@
       "position": [546.75, 0, 103.75],
       "target": [546.75, 30, 116.75],
       "apex": 3
-    },
-    {
-      "id": "med-health-1",
-      "group": "medbay",
-      "type": "pickup",
-      "position": [450.5, 30, 119.25]
-    },
-    {
-      "id": "med-armor",
-      "group": "medbay",
-      "type": "pickup",
-      "position": [453.5, 30, 119.25],
-      "item": "armor"
-    },
-    {
-      "id": "med-health-2",
-      "group": "medbay",
-      "type": "pickup",
-      "position": [456.5, 30, 119.25]
-    },
-    {
-      "id": "arm-rockets",
-      "group": "armory",
-      "type": "pickup",
-      "position": [543.75, 30, 116.75],
-      "item": "weapon",
-      "weapon": "packetBurst"
-    },
-    {
-      "id": "arm-plasma",
-      "group": "armory",
-      "type": "pickup",
-      "position": [549.75, 30, 116.75],
-      "item": "weapon",
-      "weapon": "bufferOverflow"
     },
     {
       "id": "front-block",
@@ -1744,6 +1689,99 @@
       "position": [500, 5, -20.43],
       "size": [10.8, 6],
       "target": "synth-sun-hall/entry"
+    },
+    {
+      "id": "armory-terminal",
+      "name": "Armory terminal",
+      "group": "armory",
+      "type": "terminal",
+      "position": [548.85, 30, 118.15],
+      "service": "armory",
+      "color": "#ff9a2a"
+    },
+    {
+      "id": "medbay-terminal",
+      "name": "Health station terminal",
+      "group": "medbay",
+      "type": "terminal",
+      "position": [453.5, 30, 120.35],
+      "service": "medbay",
+      "color": "#30ff90"
+    },
+    {
+      "id": "hub-crawlers",
+      "name": "Hub crawler pack",
+      "group": "hub-hostiles",
+      "type": "enemySpawn",
+      "position": [500, 0, 55],
+      "when": "!hub-cleared",
+      "radius": 9,
+      "activation": 45,
+      "respawn": 0,
+      "aggro": 28
+    },
+    {
+      "id": "hub-drones",
+      "name": "Hub drone trio",
+      "group": "hub-hostiles",
+      "type": "enemySpawn",
+      "position": [500, 0, 82],
+      "when": "!hub-cleared",
+      "enemy": "drone",
+      "count": 3,
+      "radius": 8,
+      "activation": 50,
+      "respawn": 0,
+      "aggro": 32
+    },
+    {
+      "id": "ammo-vendor",
+      "name": "Ammo vendor terminal",
+      "group": "armory",
+      "type": "terminal",
+      "position": [544.65, 30, 118.15],
+      "service": "ammo",
+      "color": "#ff9a2a"
+    },
+    {
+      "id": "medbay-bay",
+      "name": "Health station bay",
+      "group": "medbay",
+      "type": "serviceBay",
+      "position": [453.5, 30, 122.2],
+      "service": "medbay"
+    },
+    {
+      "id": "armory-bay",
+      "name": "Armory bay",
+      "group": "armory",
+      "type": "serviceBay",
+      "position": [546.75, 30, 119.7],
+      "service": "armory"
+    },
+    {
+      "id": "display-memory-leak",
+      "name": "Weapon display: Memory Leak",
+      "group": "armory",
+      "type": "weaponDisplay",
+      "position": [549.48, 34.14, 119.2],
+      "weapon": "memoryLeak"
+    },
+    {
+      "id": "display-brute-force",
+      "name": "Weapon display: Brute Force",
+      "group": "armory",
+      "type": "weaponDisplay",
+      "position": [549.48, 33, 119.2],
+      "weapon": "bruteForce"
+    },
+    {
+      "id": "display-buffer-overflow",
+      "name": "Weapon display: Buffer Overflow",
+      "group": "armory",
+      "type": "weaponDisplay",
+      "position": [549.48, 31.86, 119.2],
+      "weapon": "bufferOverflow"
     }
   ]
 }

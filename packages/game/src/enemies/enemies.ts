@@ -13,7 +13,7 @@ import * as THREE from 'three/webgpu';
 import { assets, warmModel, type AssetProvider } from '../assets';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { BodyType, type Physics } from '@game/box3d-wasm';
-import { SENTINEL_GUNMETAL, checkEnemyProfiles, colorNumber, supportsEnemySkin, type EnemyProfile, eulerQuat, pbrCharacterMaterial, sharedFractureCore } from '@game/engine';
+import { SENTINEL_GUNMETAL, addCharacterOutlines, checkEnemyProfiles, colorNumber, instancedCharacterOutline, isCharacterOutline, refreshInstancedOutline, supportsEnemySkin, type EnemyProfile, eulerQuat, pbrCharacterMaterial, sharedFractureCore } from '@game/engine';
 import droneModelUrl from '../../../../art/characters/enemy-sentinel-game.glb?url';
 import crimsonModelUrl from '../../../../art/characters/crimson-sentinel-game.glb?url';
 import spiderModelUrl from '../../../../art/characters/crimson-sentinel-spider-game.glb?url';
@@ -24,8 +24,12 @@ import { RailTelegraph } from './rail-telegraph';
 import { instanceBody, objectBody, type PortalBody } from '../doorways';
 import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
 import { playerCylinderDistance, type Player } from '../pmove';
-import { KNOCKBACK_PER_DAMAGE, WEAPONS, type HitscanDef, type ProjectileDef } from '../combat/weapons';
+import { KNOCKBACK_PER_DAMAGE, WEAPONS, type HitscanDef, type ProjectileDef, type WeaponId } from '../combat/weapons';
+import type { ProjectileSound } from '../combat/sfx';
 import { fractureTuning, mergedRestGeometry, overkillFor, prefractureReady, readySet, type FractureSet, type FractureSystem } from '../fracture/fracture';
+import type { EnemyDeathFx } from '../death/enemy-death-fx';
+import { deathStyleForCause, type DeathCause } from '../death/kill-map';
+import type { DeathStyleId } from '../death/styles';
 
 /** Collision category bit for enemies (exclude it from the player mover / camera masks). */
 export const ENEMY_CATEGORY = 0x4;
@@ -51,6 +55,8 @@ const bodyY = (e: { kind: EnemyKind }) => (flies(e.kind) ? DRONE_BODY_Y : 0);
 const DRONE_EMISSIVE_BOOST = 4;
 /** Which way the drone model's nose points in the glTF (yaw, radians, added so it faces -Z). */
 const DRONE_MODEL_YAW = 0;
+/** Ink color of the enemy outlines (deep burgundy). */
+const ENEMY_OUTLINE_COLOR = 0x3a1024;
 
 /** Debug hitbox outlines (see EnemySystem.hitboxes): unit sphere as three great circles, unit box edges. */
 let hitboxGeo: { sphere: THREE.BufferGeometry; box: THREE.BufferGeometry; material: THREE.LineBasicMaterial } | null = null;
@@ -78,7 +84,7 @@ export type { EnemyKind };
 
 /** The AI each kind runs (ground chasers / fliers); kinds sharing one differ in model, size and speed. */
 type Base = 'crawler' | 'drone';
-const BASE: Record<EnemyKind, Base> = { crawler: 'crawler', drone: 'drone', crimson: 'drone', spider: 'crawler', walker: 'crawler' };
+const BASE: Record<EnemyKind, Base> = { crawler: 'crawler', drone: 'drone', crimson: 'drone', spider: 'crawler', walker: 'crawler', seahorse: 'drone' };
 export const ALL_KINDS = Object.keys(BASE) as EnemyKind[];
 const flies = (k: EnemyKind) => BASE[k] === 'drone';
 
@@ -170,6 +176,52 @@ export const enemyTuning = {
     ] as Drop[],
     color: 0x33ccff,
   },
+  /** Emberclaw add: a slow flying shooter that settles 20 m from the player and snipes with single bolts. */
+  seahorse: {
+    hp: 45,
+    radius: 0.55,
+    speed: 3.2,
+    accel: 2.2,
+    hover: [2.5, 4.5] as [number, number],
+    /** Preferred distance from the player (it tries to stay at 20 m). */
+    range: [20, 20] as [number, number],
+    rangeSlack: 1.5,
+    heightSlack: 2,
+    reposition: 3.5,
+    dodgeSpeed: 1.8,
+    dodgeHeat: 1,
+    dodgeHeatMax: 2.5,
+    dodgeCool: 1,
+    patrolSpeed: 2.5,
+    patrolAccel: 2,
+    turnRate: 2.5,
+    spread: 6,
+    spreadSpeed: 1.5,
+    clearLine: 2,
+    clearSpeed: 1.5,
+    fireInterval: [1.8, 2.6] as [number, number],
+    burst: 1,
+    burstGap: 0.15,
+    /** Brood blast (instead of a single bolt): a shotgun cone of pellets squirted from the stomach pouch. */
+    pellets: 8,
+    /** Cone half-angle (rad): at ~20 m only luck lands a few pellets; point-blank, most of them. */
+    pelletSpread: 0.075,
+    pelletSpeed: 34,
+    /** 5-10 per pellet: a lucky handful hits hard, an unlucky spread does almost nothing. */
+    pelletDamage: 6,
+    pelletRadius: 0.16,
+    pelletLife: 1.3,
+    pelletColor: 0xc86bff,
+    /** Origin below the body center, as a fraction of the body radius. */
+    stomachDrop: 0.35,
+    relocate: [1.5, 3] as [number, number],
+    relocateSpeed: 1.5,
+    projectileDamage: 10,
+    projectileRadius: 0.25,
+    charge: 0.45,
+    drops: [{ item: 'armorShard', chance: 0.25 }] as Drop[],
+    color: 0x66e0ff,
+  },
   gravity: 25,
   /** Seconds between "can it see the player" checks while unaware. */
   senseInterval: 0.25,
@@ -198,12 +250,14 @@ const GROUND_TUNING = {
   walker: { ...enemyTuning.crawler, radius: 0.95, speed: enemyTuning.crawler.speed * 0.55, patrolSpeed: enemyTuning.crawler.patrolSpeed * 0.55 },
 };
 const groundTune = (k: EnemyKind) => GROUND_TUNING[k as keyof typeof GROUND_TUNING] ?? GROUND_TUNING.crawler;
+/** Flier tuning: the sentinel drones share `enemyTuning.drone`; the seahorse has its own range/fire profile. */
+const droneTune = (k: EnemyKind) => (k === 'seahorse' ? enemyTuning.seahorse : enemyTuning.drone);
 const authored: Partial<Record<EnemyKind, EnemyProfile>> = {};
-const radiusOf = (k: EnemyKind) => authored[k]?.radius ?? (flies(k) ? enemyTuning.drone.radius : groundTune(k).radius);
-const speedOf = (k: EnemyKind) => authored[k]?.speed ?? (flies(k) ? enemyTuning.drone.speed : groundTune(k).speed);
-const patrolSpeedOf = (k: EnemyKind) => authored[k]?.patrolSpeed ?? (flies(k) ? enemyTuning.drone.patrolSpeed : groundTune(k).patrolSpeed);
-const cooldownOf = (k: EnemyKind) => authored[k]?.cooldown ?? enemyTuning.drone.fireInterval;
-const tuningOf = (k: EnemyKind) => enemyTuning[BASE[k]];
+const radiusOf = (k: EnemyKind) => authored[k]?.radius ?? (flies(k) ? droneTune(k).radius : groundTune(k).radius);
+const speedOf = (k: EnemyKind) => authored[k]?.speed ?? (flies(k) ? droneTune(k).speed : groundTune(k).speed);
+const patrolSpeedOf = (k: EnemyKind) => authored[k]?.patrolSpeed ?? (flies(k) ? droneTune(k).patrolSpeed : groundTune(k).patrolSpeed);
+const cooldownOf = (k: EnemyKind) => authored[k]?.cooldown ?? droneTune(k).fireInterval;
+const tuningOf = (k: EnemyKind) => (k === 'seahorse' ? enemyTuning.seahorse : enemyTuning[BASE[k]]);
 
 /**
  * Models (art/characters). Fliers are one instanced mesh per kind (`width` = wingspan). Ground kinds are rigged:
@@ -216,6 +270,8 @@ const MODELS: Record<EnemyKind, { url?: string; width?: number; scale?: number; 
   crimson: { url: crimsonModelUrl, width: DRONE_MODEL_WIDTH, yaw: Math.PI, emissive: DRONE_EMISSIVE_BOOST },
   spider: { url: spiderModelUrl, scale: 1.25, yaw: Math.PI, emissive: DRONE_EMISSIVE_BOOST },
   walker: { url: tripodModelUrl, scale: 1.15, yaw: Math.PI, emissive: DRONE_EMISSIVE_BOOST },
+  // Seahorse model not in the repo yet: placeholder octahedron until a `url` is added here.
+  seahorse: { yaw: 0, emissive: 1 },
 };
 
 type SpawnDef = Extract<Entity, { type: 'enemySpawn' | 'enemy' }>;
@@ -305,6 +361,7 @@ interface Enemy {
 }
 
 interface Bolt {
+  sound?: ProjectileSound;
   /** Where it was fired from (damage direction indicator). */
   origin: THREE.Vector3;
   damage: number;
@@ -316,6 +373,8 @@ interface Bolt {
   splashRadius: number;
   /** Death message (default: a glitch drone's). */
   by?: string;
+  /** Weapon that fired it (drives the player's death VFX when it kills: e.g. Buffer Overflow → Memory Shard). */
+  weapon?: WeaponId;
   pos: THREE.Vector3;
   vel: THREE.Vector3;
   life: number;
@@ -326,6 +385,8 @@ interface SpawnerState {
   active: boolean;
   alive: Set<string>;
   readyAt: number;
+  /** This wave was spawned and then wiped out for good (no respawn). */
+  cleared: boolean;
 }
 
 const CAPACITY = 256;
@@ -364,6 +425,8 @@ export class EnemySystem {
   readonly enemies = new Map<string, Enemy>();
   /** Death pieces (set by the game; without it enemies just vanish). */
   fracture?: FractureSystem;
+  /** Per-weapon derez bursts at the enemy's centre (set by the game; without it only the pieces remain). */
+  deathFx?: EnemyDeathFx;
   /** See-through portals enemies and their bolts pass through. */
   portals?: PortalIndex;
   /** Counters for tests and tuning. */
@@ -377,6 +440,8 @@ export class EnemySystem {
   private nextId = 1;
   private rng = mulberry32(7);
   private meshes: Record<EnemyKind, THREE.InstancedMesh>;
+  /** Inverted-hull outline companion for each instanced enemy mesh (placeholders and loaded flier models). */
+  private outlines: Record<EnemyKind, THREE.InstancedMesh>;
   /** Rigged model templates (ground sentinels) and the clones in play; kinds with a template skip the instanced placeholder. */
   private templates = new Map<EnemyKind, RigTemplate>();
   private rigs = new Map<string, Rig>();
@@ -414,11 +479,17 @@ export class EnemySystem {
       return m;
     };
     const meshes = {} as Record<EnemyKind, THREE.InstancedMesh>;
+    const outlines = {} as Record<EnemyKind, THREE.InstancedMesh>;
     for (const k of ALL_KINDS) {
       // Placeholders until the models load (and for kinds whose model failed to)
-      const geo = flies(k) ? new THREE.OctahedronGeometry(enemyTuning.drone.radius, 0) : new THREE.IcosahedronGeometry(radiusOf(k), 0);
-      meshes[k] = make(geo, tuningOf(k).color);
+      const geo = flies(k) ? new THREE.OctahedronGeometry(droneTune(k).radius, 0) : new THREE.IcosahedronGeometry(radiusOf(k), 0);
+      const m = make(geo, tuningOf(k).color);
+      meshes[k] = m;
+      const outline = instancedCharacterOutline(m, { color: ENEMY_OUTLINE_COLOR });
+      scene.add(outline);
+      outlines[k] = outline;
     }
+    this.outlines = outlines;
     this.meshes = meshes;
     this.telegraph = new RailTelegraph(scene);
     combat.addTargets(this.provider());
@@ -495,7 +566,7 @@ export class EnemySystem {
     let surface: THREE.MeshStandardNodeMaterial | THREE.MeshBasicMaterial | undefined;
     root.traverse((object) => {
       const m = object as THREE.Mesh;
-      if (!m.isMesh) return;
+      if (!m.isMesh || isCharacterOutline(m)) return;
       surface ??= (m.material as THREE.MeshStandardNodeMaterial | THREE.MeshBasicMaterial).clone();
       m.material = surface;
     });
@@ -579,6 +650,9 @@ export class EnemySystem {
       // Instance color multiplies the base color: white = as authored; the hit flash pushes it above 1
       im.material = material;
       for (let i = 0; i < CAPACITY; i++) im.setColorAt(i, this.white);
+      const outline = this.outlines[kind];
+      refreshInstancedOutline(outline, im, { color: ENEMY_OUTLINE_COLOR });
+      await warmModel(outline);
     } else {
       // Rigged ground kind: keep the scene as a template to clone per enemy
       const box = new THREE.Box3().setFromObject(gltf.scene);
@@ -590,6 +664,7 @@ export class EnemySystem {
           m.frustumCulled = false; // skinned bounds don't follow the animation
         }
       });
+      addCharacterOutlines(gltf.scene, { color: ENEMY_OUTLINE_COLOR });
       await warmModel(gltf.scene);
       this.templates.set(kind, { scene: gltf.scene, clips: gltf.animations, scale: def.scale ?? 1, center, minY: box.min.y, yaw: def.yaw });
     }
@@ -642,7 +717,7 @@ export class EnemySystem {
       rig.overrideMaterial?.dispose();
       rig.overrideMaterial = undefined;
     }
-    for (const mesh of rig.meshes) mesh.material = rig.overrideMaterial ?? shared;
+    for (const mesh of rig.meshes) if (!isCharacterOutline(mesh)) mesh.material = rig.overrideMaterial ?? shared;
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -659,11 +734,11 @@ export class EnemySystem {
   /** Remove every enemy and bolt, and reset spawners (player death, zone reload, editor). */
   reset() {
     for (const id of [...this.enemies.keys()]) this.remove(id);
-    for (const b of this.bolts) this.combat.vfx.remove(b.mesh);
-    this.bolts = [];
+    while (this.bolts.length) this.removeBolt(this.bolts.length - 1);
     this.spawners.clear();
     this.placed.clear();
     this.turnFreeAt.clear();
+    this.deathFx?.clear();
     this.telegraph.begin();
     this.telegraph.end();
   }
@@ -680,7 +755,7 @@ export class EnemySystem {
       const rad = radiusOf(kind);
       if (opts.exact) p.copy(at).y += flies(kind) ? 0 : rad;
       else if (!flies(kind)) p.y = (ground ?? at.y) + rad;
-      else p.y = (ground ?? at.y) + enemyTuning.drone.hover[1];
+      else p.y = (ground ?? at.y) + droneTune(kind).hover[1];
       const id = `${kind}-${this.nextId++}`;
       const body = this.physics.createBody(BodyType.Kinematic, p);
       const shape = this.addBodySphere(kind, body);
@@ -688,8 +763,8 @@ export class EnemySystem {
       const spread = Math.min(radius, 2);
       const e: Enemy = {
         id, kind, skinColor: opts.skinColor, hp: authored[kind]?.hp ?? t.hp, armor: authored[kind]?.armor ?? 0, pos: p, vel: new THREE.Vector3(), body, shape, wing, frozen: opts.frozen ?? false, spawner,
-        fireT: this.between(cooldownOf(kind)), hover: this.between(enemyTuning.drone.hover),
-        range: this.between(enemyTuning.drone.range), flash: 0, corrupt: 0, grounded: false, fuse: -1, charging: -1, shots: 0, shotT: 0, relocate: null, aim: null,
+        fireT: this.between(cooldownOf(kind)), hover: this.between(droneTune(kind).hover),
+        range: this.between(droneTune(kind).range), flash: 0, corrupt: 0, grounded: false, fuse: -1, charging: -1, shots: 0, shotT: 0, relocate: null, aim: null,
         aware: opts.aware ?? spawner === null, aggro: opts.aggro ?? 25, senseT: this.rng() * enemyTuning.senseInterval,
         home: p.clone(), patrol: opts.patrol ?? null,
         offset: new THREE.Vector3((this.rng() * 2 - 1) * spread, flies(kind) ? (this.rng() * 2 - 1) * 1 : 0, (this.rng() * 2 - 1) * spread),
@@ -728,9 +803,26 @@ export class EnemySystem {
     if (e.spawner) this.spawners.get(e.spawner)?.alive.delete(id);
   }
 
-  private kill(e: Enemy, byPlayer: boolean, overkill = 0) {
-    this.combat.vfx.burst(e.pos, flies(e.kind) ? 1.6 : 1.2, tuningOf(e.kind).color, 0.25);
-    this.breakUp(e, overkill);
+  private kill(e: Enemy, byPlayer: boolean, overkill = 0, cause?: DeathCause) {
+    // Weapon-driven death style: Cube Collapse by default, or the killing weapon's derez burst around the hull.
+    const style = deathStyleForCause(cause);
+    const center = e.pos.clone().setY(e.pos.y + bodyY(e));
+    this.deathFx?.spawn({
+      position: center, radius: radiusOf(e.kind) * (flies(e.kind) ? 1.9 : 1), color: tuningOf(e.kind).color,
+      style, velocity: e.vel,
+    });
+    if (e.kind === 'crawler') {
+      // Suicide crawlers always explode where they die, even when shot down (purple blood in the blast too).
+      this.crawlerBlast(e);
+    } else {
+      this.combat.vfx.burst(e.pos, flies(e.kind) ? 1.6 : 1.2, tuningOf(e.kind).color, 0.25);
+      if (e.kind === 'seahorse') {
+        // An overkill blast rains blood and guts; a plain kill splashes the floor beneath it.
+        const rain = overkill >= overkillFor(this.profile(e.kind).hp);
+        this.combat.blood.death(center, rain ? 1.3 : 1.0, { rain });
+      }
+    }
+    this.breakUp(e, overkill, style);
     if (byPlayer) {
       this.stats.killed++;
       const roll = this.rng();
@@ -778,7 +870,9 @@ export class EnemySystem {
   /** The material a rigged kind's template meshes share. */
   private templateMaterial(kind: EnemyKind) {
     let material: THREE.Material | undefined;
-    this.templates.get(kind)?.scene.traverse((o) => { if (!material && (o as THREE.Mesh).isMesh) material = (o as THREE.Mesh).material as THREE.Material; });
+    this.templates.get(kind)?.scene.traverse((o) => {
+      if (!material && (o as THREE.Mesh).isMesh && !isCharacterOutline(o)) material = (o as THREE.Mesh).material as THREE.Material;
+    });
     return material!;
   }
 
@@ -791,16 +885,38 @@ export class EnemySystem {
     return null;
   }
 
+  /** Fracture look per death style: cut-face colour and how the pieces burn/fizzle away (scaled to the style). */
+  private deathLook(style: DeathStyleId, fallbackCore: number) {
+    const t = fractureTuning;
+    switch (style) {
+      case 'bit-burn':
+        // Rocket kills: pieces glow orange from the cut faces, live briefly and shrink hard as they burn up.
+        return { core: 0xff7a1f, life: 1.05, fizzle: 0.9, shrink: 0.92, speed: t.blastSpeed * 0.85, burstSpeed: t.burstSpeed * 0.9 };
+      case 'stack-overflow':
+        // Railgun kills: lime fizzle like the Kill Process beam breaking apart.
+        return { core: 0x33ff99, life: 1.15, fizzle: 0.85, shrink: 0.7, speed: t.blastSpeed, burstSpeed: t.burstSpeed };
+      case 'signal-static':
+        // Memory Leak kills: magenta static, pieces flicker away quickly.
+        return { core: 0xff3ec8, life: 1.1, fizzle: 0.55, shrink: 0.65, speed: t.blastSpeed, burstSpeed: t.burstSpeed };
+      case 'memory-shard':
+        // Buffer Overflow: icy cut faces, slightly longer-lived shards.
+        return { core: 0x8fe8ff, life: 1.3, fizzle: 0.7, shrink: 0.55, speed: t.blastSpeed, burstSpeed: t.burstSpeed };
+      default:
+        return { core: fallbackCore, life: undefined, fizzle: undefined, shrink: undefined, speed: t.blastSpeed, burstSpeed: t.burstSpeed };
+    }
+  }
+
   /**
    * A killing hit `overkill` hp past 0: at least overkillFor(max hp) blows it apart at once; otherwise its
    * body drops (a corpse, fracture.ts) and bursts a couple of seconds later. Called before remove(): a corpse
    * takes over a rigged enemy's model.
    */
-  private breakUp(e: Enemy, overkill: number) {
+  private breakUp(e: Enemy, overkill: number, style: DeathStyleId = 'cube-collapse') {
     const fx = this.fracture;
     if (!fx) return;
     const kind = e.kind;
     const color = tuningOf(kind).color;
+    const look = this.deathLook(style, color);
     const rig = this.rigs.get(e.id);
     // Pieces use the kind's shared material (a per-enemy skin override would compile a new pipeline mid-fight)
     const material = rig
@@ -826,7 +942,12 @@ export class EnemySystem {
     const origin = e.pos.clone().addScaledVector(away.lengthSq() > 1e-6 ? away.normalize() : away, -0.8);
     if (overkill >= overkillFor(this.profile(kind).hp)) {
       const set = this.fractureSet(kind, fractureTuning.overkillPieces);
-      if (set) fx.shatter(set, space.matrixWorld, material, color, { origin, speed: fractureTuning.blastSpeed, velocity: e.vel.clone().multiplyScalar(0.5) });
+      if (set) {
+        fx.shatter(set, space.matrixWorld, material, look.core, {
+          origin, speed: look.speed, velocity: e.vel.clone().multiplyScalar(0.5),
+          life: look.life, fizzle: look.fizzle, shrink: look.shrink,
+        });
+      }
       return; // remove() takes the rig away as usual
     }
     if (rig) this.rigs.delete(e.id); // the corpse owns it now
@@ -849,7 +970,11 @@ export class EnemySystem {
         const at = new THREE.Vector3().setFromMatrixPosition(space.matrixWorld);
         this.combat.vfx.burst(at, flies(kind) ? 1.4 : 1, color, 0.2);
         this.combat.sfx.play('explode', at);
-        if (set) fx.shatter(set, space.matrixWorld, material, color, { origin: at.clone().setY(at.y - 0.5), speed: fractureTuning.burstSpeed });
+        if (set) {
+          fx.shatter(set, space.matrixWorld, material, look.core, {
+            origin: at.clone().setY(at.y - 0.5), speed: look.burstSpeed, life: look.life, fizzle: look.fizzle, shrink: look.shrink,
+          });
+        }
       },
       dispose: () => {
         if (!rig) return;
@@ -867,13 +992,14 @@ export class EnemySystem {
       seen.add(key);
       let st = this.spawners.get(key);
       if (!st) {
-        st = { active: false, alive: new Set(), readyAt: 0 };
+        st = { active: false, alive: new Set(), readyAt: 0, cleared: false };
         this.spawners.set(key, st);
       }
       if (st.active) {
         if (st.alive.size === 0) {
           st.active = false;
           st.readyAt = def.respawn > 0 ? this.time + def.respawn : Infinity;
+          if (def.respawn <= 0) st.cleared = true;
         }
         continue;
       }
@@ -882,16 +1008,33 @@ export class EnemySystem {
       if (d > def.activation) continue;
       const ids = this.spawn(def.enemy, new THREE.Vector3(...def.position), def.count, def.radius, key, { aware: false, aggro: def.aggro, patrol: this.resolvePatrol(key, def) });
       st.active = true;
+      st.cleared = false;
       for (const id of ids) st.alive.add(id);
     }
     // Spawner gone (its zone streamed out, or deleted): remove its living enemies. A wave that was
     // still in progress starts over when the spawner comes back; a cleared one stays cleared.
     for (const [key, st] of this.spawners) {
-      if (seen.has(key) || !st.alive.size) continue;
-      for (const id of [...st.alive]) this.remove(id);
-      st.active = false;
-      st.readyAt = 0;
+      if (seen.has(key)) continue;
+      if (st.alive.size) {
+        for (const id of [...st.alive]) this.remove(id);
+        st.active = false;
+        st.readyAt = 0;
+        st.cleared = false;
+      } else if (st.cleared) {
+        // The zone was hidden/unloaded: if it comes back without the `when` flag, the wave must run again.
+        st.cleared = false;
+      }
     }
+  }
+
+  /** All `enemySpawn` waves currently existing in `zoneId` have been defeated (true if there are none). */
+  clearedInZone(zoneId: string): boolean {
+    const prefix = `${zoneId}/`;
+    for (const { key, def } of this.world.entities()) {
+      if (def.type !== 'enemySpawn' || !key.startsWith(prefix)) continue;
+      if (!this.spawners.get(key)?.cleared) return false;
+    }
+    return true;
   }
 
   /** Use the same waypoint, volume and wait rules for a patrolling boss. */
@@ -1008,7 +1151,7 @@ export class EnemySystem {
     const want = Math.atan2(-dx, -dz);
     let d = want - e.yaw;
     d = Math.atan2(Math.sin(d), Math.cos(d));
-    e.yaw += d * Math.min(1, enemyTuning.drone.turnRate * dt);
+    e.yaw += d * Math.min(1, (flies(e.kind) ? droneTune(e.kind).turnRate : enemyTuning.drone.turnRate) * dt);
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -1169,7 +1312,7 @@ export class EnemySystem {
     if (playerCylinderDistance(onRay, p, cap) > 0.08) return;
     this.stats.boltHits++;
     this.stats.damageToPlayer += damage;
-    this.combat.damagePlayer(damage, false, 'railed by a spider', from);
+    this.combat.damagePlayer(damage, false, 'railed by a spider', from, 'killProcess');
   }
 
   /** A Packet Burst rocket at the player (leading them a little), with its damage scaled to `damage` on a direct hit. */
@@ -1179,15 +1322,18 @@ export class EnemySystem {
     const pv = this.player.velocity;
     const lead = (target.distanceTo(from) / w.speed) * 0.5;
     const aim = target.clone().add(new THREE.Vector3(pv.x, 0, pv.z).multiplyScalar(lead)).sub(from).normalize();
-    this.bolts.push({
+    const bolt: Bolt = {
+      sound: 'packet',
       origin: from.clone(), pos: from.clone(), vel: aim.multiplyScalar(w.speed), life: w.life,
       mesh: this.combat.vfx.projectile(w.size, w.color),
       damage, radius: w.size, color: w.color,
       splashDamage: w.splashDamage * (damage / w.damage), splashRadius: w.splashRadius,
-      by: 'blasted by a Walker',
-    });
+      by: 'blasted by a Walker', weapon: w.id,
+    };
+    this.bolts.push(bolt);
+    this.combat.sfx.trackProjectile(bolt.mesh, 'packet', bolt.pos);
     this.stats.boltsFired++;
-    this.combat.sfx.play('heavy', e.pos);
+    this.combat.sfx.playProjectile('packet', 'Fire', from);
   }
 
   /** Steer toward a horizontal velocity: keep apart from other crawlers, slide along walls, follow the ground. */
@@ -1247,6 +1393,12 @@ export class EnemySystem {
   }
 
   private explode(e: Enemy) {
+    this.crawlerBlast(e);
+    this.remove(e.id);
+  }
+
+  /** A suicide crawler's detonation: hurts and flings a nearby player, explosion, purple blood and floor splats. */
+  private crawlerBlast(e: Enemy) {
     const t = enemyTuning.crawler;
     const p = this.player.position;
     const d = playerCylinderDistance(e.pos, p, this.player.capsule);
@@ -1260,14 +1412,15 @@ export class EnemySystem {
       this.stats.damageToPlayer += dmg;
       this.combat.damagePlayer(dmg, false, 'blown up by a bit crawler', e.pos.clone());
     }
+    const center = e.pos.clone().setY(e.pos.y + bodyY(e));
     this.combat.vfx.burst(e.pos, t.explodeRadius * 0.7, t.color, 0.3);
     this.combat.sfx.play('explode', e.pos);
+    this.combat.blood.death(center, 1.0);
     this.stats.exploded++;
-    this.remove(e.id);
   }
 
   private drone(e: Enemy, target: THREE.Vector3, dt: number) {
-    const t = enemyTuning.drone;
+    const t = droneTune(e.kind);
     if (!e.aware) {
       this.droneSense(e, target, dt);
       return;
@@ -1318,7 +1471,8 @@ export class EnemySystem {
       move.set(0, 0, 0);
       e.relocate = null;
     }
-    if (firing) move.set(0, 0, 0);
+    // Drones hold their hold point still while firing; the seahorse keeps drifting toward its 20 m spot.
+    if (firing && e.kind !== 'seahorse') move.set(0, 0, 0);
     e.anchor.addScaledVector(move, dt);
     if (ground !== null) e.anchor.y = Math.max(e.anchor.y, ground + 2);
 
@@ -1351,7 +1505,8 @@ export class EnemySystem {
       if (e.shotT > 0) return;
       e.shotT = t.burstGap;
       e.shots--;
-      this.dronePlasma(e, target);
+      if (e.kind === 'seahorse') this.seahorseBlast(e, target);
+      else this.dronePlasma(e, target);
       if (e.shots === 0) this.pickRelocate(e, target);
     }
   }
@@ -1366,7 +1521,8 @@ export class EnemySystem {
     const lead = (target.distanceTo(e.pos) / speed) * 0.5; // half the travel time
     const aim = target.clone().add(new THREE.Vector3(pv.x, 0, pv.z).multiplyScalar(lead)).sub(e.pos).normalize();
     const size = w.size * t.plasmaSizeScale;
-    this.bolts.push({
+    const bolt: Bolt = {
+      sound: 'buffer',
       origin: e.pos.clone(),
       pos: e.pos.clone().addScaledVector(aim, radiusOf(e.kind) + 0.1),
       vel: aim.multiplyScalar(speed),
@@ -1377,14 +1533,61 @@ export class EnemySystem {
       color: w.color,
       splashDamage: w.splashDamage * t.plasmaDamageScale,
       splashRadius: w.splashRadius,
-    });
+      weapon: w.id,
+    };
+    this.bolts.push(bolt);
+    this.combat.sfx.trackProjectile(bolt.mesh, 'buffer', bolt.pos);
     this.stats.boltsFired++;
-    this.combat.sfx.play('shoot', e.pos);
+    this.combat.sfx.playProjectile('buffer', 'Fire', e.pos);
+  }
+
+  /**
+   * Seahorse brood blast: like a male seahorse squirting its pouch, a shotgun cone of pellets bursts out of the
+   * stomach toward the player. Each pellet does 5-10 damage, so the hit is a dice roll on the spread: a few
+   * pellets at range, nearly all of them point-blank, nothing if the player keeps moving.
+   */
+  private seahorseBlast(e: Enemy, target: THREE.Vector3) {
+    const t = enemyTuning.seahorse;
+    if (!this.canSee(e, target)) return;
+    const r = radiusOf(e.kind);
+    const flat = new THREE.Vector3(target.x - e.pos.x, 0, target.z - e.pos.z);
+    if (flat.lengthSq() < 1e-6) flat.set(0, 0, 1);
+    flat.normalize();
+    // Stomach pouch: under the body, nudged toward the player
+    const origin = e.pos.clone().addScaledVector(flat, r * 0.4);
+    origin.y -= r * t.stomachDrop;
+    const aim = target.clone().sub(origin).normalize();
+    const helper = Math.abs(aim.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+    const u = new THREE.Vector3().crossVectors(aim, helper).normalize();
+    const v = new THREE.Vector3().crossVectors(aim, u).normalize();
+    for (let i = 0; i < t.pellets; i++) {
+      const a = this.rng() * Math.PI * 2;
+      const rad = Math.sqrt(this.rng()) * t.pelletSpread;
+      const dir = aim.clone().addScaledVector(u, Math.cos(a) * rad).addScaledVector(v, Math.sin(a) * rad).normalize();
+      const bolt: Bolt = {
+        sound: 'buffer',
+        origin: origin.clone(),
+        pos: origin.clone().addScaledVector(dir, t.pelletRadius + 0.05),
+        vel: dir.multiplyScalar(t.pelletSpeed),
+        life: t.pelletLife,
+        mesh: this.combat.vfx.projectile(t.pelletRadius, t.pelletColor),
+        damage: t.pelletDamage,
+        radius: t.pelletRadius,
+        color: t.pelletColor,
+        splashDamage: 0,
+        splashRadius: 0,
+        by: 'peppered by a seahorse brood',
+        weapon: 'bufferOverflow',
+      };
+      this.bolts.push(bolt);
+      this.stats.boltsFired++;
+    }
+    this.combat.sfx.playProjectile('buffer', 'Fire', origin);
   }
 
   /** After a burst: a new spot a few meters away, mostly sideways to the player (away from walls). */
   private pickRelocate(e: Enemy, target: THREE.Vector3) {
-    const t = enemyTuning.drone;
+    const t = droneTune(e.kind);
     const side = new THREE.Vector3(-(e.anchor.z - target.z), 0, e.anchor.x - target.x).normalize();
     const radial = new THREE.Vector3(e.anchor.x - target.x, 0, e.anchor.z - target.z).normalize();
     const sign = this.rng() < 0.5 ? 1 : -1;
@@ -1406,7 +1609,7 @@ export class EnemySystem {
    * `spread`, and slide sideways out of line when another drone sits between it and the player.
    */
   private droneSpacing(e: Enemy, target: THREE.Vector3) {
-    const t = enemyTuning.drone;
+    const t = droneTune(e.kind);
     const out = new THREE.Vector3();
     const line = target.clone().sub(e.pos);
     const len2 = line.lengthSq();
@@ -1441,7 +1644,7 @@ export class EnemySystem {
 
   /** Unaware drone: drift between patrol points, facing where it's going. */
   private droneSense(e: Enemy, target: THREE.Vector3, dt: number) {
-    const t = enemyTuning.drone;
+    const t = droneTune(e.kind);
     this.sense(e, target, dt);
     if (e.aware) return;
     const goal = this.patrolGoal(e, patrolSpeedOf(e.kind), dt, 1.2, false);
@@ -1506,7 +1709,8 @@ export class EnemySystem {
       if (playerCylinderDistance(onBolt, p, cap) < b.radius) {
         this.stats.boltHits++;
         this.stats.damageToPlayer += b.damage;
-        this.combat.damagePlayer(b.damage, false, b.by ?? 'shot down by a glitch drone', b.origin);
+        if (b.sound) this.combat.sfx.playProjectile(b.sound, 'Impact', onBolt);
+        this.combat.damagePlayer(b.damage, false, b.by ?? 'shot down by a glitch drone', b.origin, b.weapon);
         this.combat.vfx.burst(onBolt, 0.5, b.color, 0.15);
         this.removeBolt(i);
         continue;
@@ -1516,6 +1720,7 @@ export class EnemySystem {
       if (hit || b.life <= 0) {
         if (hit) {
           const at = new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z).addScaledVector(new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z), 0.05);
+          if (b.sound) this.combat.sfx.playProjectile(b.sound, 'Impact', at);
           if (b.splashRadius > 0) this.boltSplash(b, at, a, c);
           else this.combat.vfx.burst(at, 0.4, b.color, 0.12);
         }
@@ -1544,11 +1749,12 @@ export class EnemySystem {
     v.y += dir.y * pts * KNOCKBACK_PER_DAMAGE;
     v.z += dir.z * pts * KNOCKBACK_PER_DAMAGE;
     this.stats.damageToPlayer += pts;
-    this.combat.damagePlayer(pts, false, b.by ?? 'shot down by a glitch drone', b.origin);
+    this.combat.damagePlayer(pts, false, b.by ?? 'shot down by a glitch drone', b.origin, b.weapon);
   }
 
   private removeBolt(i: number) {
     if (!this.bolts[i]) return;
+    this.combat.sfx.forgetProjectile(this.bolts[i].mesh);
     this.combat.vfx.remove(this.bolts[i].mesh);
     this.bolts.splice(i, 1);
   }
@@ -1587,7 +1793,7 @@ export class EnemySystem {
         return out;
       },
       shapeOwner: (shape) => this.byShape.get(shape) ?? null,
-      hurt: (id, amount, dot) => {
+      hurt: (id, amount, dot, weapon) => {
         const e = this.enemies.get(id);
         if (!e) return null;
         const saved = absorbedDamage(amount, e.armor);
@@ -1596,13 +1802,19 @@ export class EnemySystem {
         const overkill = amount - saved - e.hp; // how far below 0 this hit alone would take it
         e.hp -= damage;
         const dealt = saved + damage;
-        if (!dot) e.flash = 0.08;
+        if (!dot) {
+          e.flash = 0.08;
+          // Purple ichor hit splash on the sea creatures
+          if (dealt > 0 && (e.kind === 'crawler' || e.kind === 'seahorse')) {
+            this.combat.blood.splash(e.pos.clone().setY(e.pos.y + bodyY(e)), e.kind === 'seahorse' ? 1.0 : 0.85);
+          }
+        }
         if (e.hp > 0) {
           this.alert(e);
-          if (flies(e.kind) && !e.frozen) e.heat = Math.min(enemyTuning.drone.dodgeHeatMax, e.heat + enemyTuning.drone.dodgeHeat);
+          if (flies(e.kind) && !e.frozen) e.heat = Math.min(droneTune(e.kind).dodgeHeatMax, e.heat + droneTune(e.kind).dodgeHeat);
           return { dealt, killed: false };
         }
-        this.kill(e, true, overkill);
+        this.kill(e, true, overkill, weapon);
         return { dealt, killed: true };
       },
       corrupt: (id, seconds) => {
@@ -1723,6 +1935,7 @@ export class EnemySystem {
     for (const kind of ALL_KINDS) {
       const m = this.meshes[kind];
       m.count = Math.min(counts[kind], CAPACITY);
+      this.outlines[kind].count = m.count;
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
     }
@@ -1851,7 +2064,8 @@ export class EnemySystem {
     let aware = 0;
     for (const e of this.enemies.values()) byKind[e.kind]++, (aware += +e.aware);
     const list = [...this.enemies.values()].map((e) => ({ id: e.id, hp: e.hp, armor: e.armor, pos: e.pos.toArray().map((n) => +n.toFixed(2)), aware: e.aware, heat: +e.heat.toFixed(2), speed: +e.vel.length().toFixed(2) }));
-    return { alive: byKind, aware, bolts: this.bolts.length, stats: { ...this.stats }, enemies: list };
+    const spawners = Object.fromEntries([...this.spawners].map(([k, s]) => [k, { active: s.active, alive: s.alive.size, cleared: s.cleared }]));
+    return { alive: byKind, aware, bolts: this.bolts.length, stats: { ...this.stats }, enemies: list, spawners };
   }
 }
 

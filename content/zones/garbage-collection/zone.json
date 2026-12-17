@@ -28,7 +28,8 @@
     {
       "id": "spawn",
       "type": "spawn",
-      "position": [-4400, 0.06, 0.7]
+      "position": [-4400, 0.06, 0.7],
+      "rotation": [0, 90, 0]
     },
     {
       "id": "inspection-deck",
@@ -150,14 +151,473 @@
       "solid": false
     },
     {
+      "id": "climb-1",
+      "group": "climb",
+      "type": "box",
+      "position": [-4402.5, 0.5, 11],
+      "size": [7, 1, 5],
+      "color": "#4f4059"
+    },
+    {
+      "id": "climb-1-trim-n",
+      "group": "climb",
+      "type": "box",
+      "position": [-4402.5, 1.03, 8.62],
+      "size": [6.8, 0.06, 0.24],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-1-trim-s",
+      "group": "climb",
+      "type": "box",
+      "position": [-4402.5, 1.03, 13.38],
+      "size": [6.8, 0.06, 0.24],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-1-trim-w",
+      "group": "climb",
+      "type": "box",
+      "position": [-4405.88, 1.03, 11],
+      "size": [0.24, 0.06, 4.8],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-1-trim-e",
+      "group": "climb",
+      "type": "box",
+      "position": [-4399.12, 1.03, 11],
+      "size": [0.24, 0.06, 4.8],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-2",
+      "group": "climb",
+      "type": "box",
+      "position": [-4392, 1.5, 15.5],
+      "size": [7, 1, 7],
+      "color": "#4f4059"
+    },
+    {
+      "id": "climb-2-trim-n",
+      "group": "climb",
+      "type": "box",
+      "position": [-4392, 2.03, 12.12],
+      "size": [6.8, 0.06, 0.24],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-2-trim-s",
+      "group": "climb",
+      "type": "box",
+      "position": [-4392, 2.03, 18.88],
+      "size": [6.8, 0.06, 0.24],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-2-trim-w",
+      "group": "climb",
+      "type": "box",
+      "position": [-4395.38, 2.03, 15.5],
+      "size": [0.24, 0.06, 6.8],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-2-trim-e",
+      "group": "climb",
+      "type": "box",
+      "position": [-4388.62, 2.03, 15.5],
+      "size": [0.24, 0.06, 6.8],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-3",
+      "group": "climb",
+      "type": "box",
+      "position": [-4383.5, 7, 23],
+      "size": [8, 1, 8],
+      "color": "#4f4059"
+    },
+    {
+      "id": "climb-3-trim-n",
+      "group": "climb",
+      "type": "box",
+      "position": [-4383.5, 7.53, 19.12],
+      "size": [7.8, 0.06, 0.24],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-3-trim-s",
+      "group": "climb",
+      "type": "box",
+      "position": [-4383.5, 7.53, 26.88],
+      "size": [7.8, 0.06, 0.24],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-3-trim-w",
+      "group": "climb",
+      "type": "box",
+      "position": [-4387.38, 7.53, 23],
+      "size": [0.24, 0.06, 7.8],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-3-trim-e",
+      "group": "climb",
+      "type": "box",
+      "position": [-4379.62, 7.53, 23],
+      "size": [0.24, 0.06, 7.8],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-4",
+      "group": "climb",
+      "type": "box",
+      "position": [-4378, 12.5, 13.5],
+      "size": [8, 1, 8],
+      "color": "#4f4059"
+    },
+    {
+      "id": "climb-4-trim-n",
+      "group": "climb",
+      "type": "box",
+      "position": [-4378, 13.03, 9.62],
+      "size": [7.8, 0.06, 0.24],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-4-trim-s",
+      "group": "climb",
+      "type": "box",
+      "position": [-4378, 13.03, 17.38],
+      "size": [7.8, 0.06, 0.24],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-4-trim-w",
+      "group": "climb",
+      "type": "box",
+      "position": [-4381.88, 13.03, 13.5],
+      "size": [0.24, 0.06, 7.8],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-4-trim-e",
+      "group": "climb",
+      "type": "box",
+      "position": [-4374.12, 13.03, 13.5],
+      "size": [0.24, 0.06, 7.8],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-5",
+      "group": "climb",
+      "type": "box",
+      "position": [-4368.5, 18, 4.5],
+      "size": [8, 1, 8],
+      "color": "#4f4059"
+    },
+    {
+      "id": "climb-5-trim-n",
+      "group": "climb",
+      "type": "box",
+      "position": [-4368.5, 18.53, 0.62],
+      "size": [7.8, 0.06, 0.24],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-5-trim-s",
+      "group": "climb",
+      "type": "box",
+      "position": [-4368.5, 18.53, 8.38],
+      "size": [7.8, 0.06, 0.24],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-5-trim-w",
+      "group": "climb",
+      "type": "box",
+      "position": [-4372.38, 18.53, 4.5],
+      "size": [0.24, 0.06, 7.8],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-5-trim-e",
+      "group": "climb",
+      "type": "box",
+      "position": [-4364.62, 18.53, 4.5],
+      "size": [0.24, 0.06, 7.8],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-6",
+      "group": "climb",
+      "type": "box",
+      "position": [-4364, 25.5, 13],
+      "size": [9, 1, 9],
+      "color": "#4f4059"
+    },
+    {
+      "id": "climb-6-trim-n",
+      "group": "climb",
+      "type": "box",
+      "position": [-4364, 26.03, 8.62],
+      "size": [8.8, 0.06, 0.24],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-6-trim-s",
+      "group": "climb",
+      "type": "box",
+      "position": [-4364, 26.03, 17.38],
+      "size": [8.8, 0.06, 0.24],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-6-trim-w",
+      "group": "climb",
+      "type": "box",
+      "position": [-4368.38, 26.03, 13],
+      "size": [0.24, 0.06, 8.8],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-6-trim-e",
+      "group": "climb",
+      "type": "box",
+      "position": [-4359.62, 26.03, 13],
+      "size": [0.24, 0.06, 8.8],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "climb-pad-1",
+      "group": "climb",
+      "type": "jumpPad",
+      "position": [-4392, 2.03, 16.5],
+      "radius": 1.7,
+      "target": [-4383.5, 7.55, 22],
+      "apex": 4.5,
+      "guided": true,
+      "color": "#ffb45c"
+    },
+    {
+      "id": "climb-pad-2",
+      "group": "climb",
+      "type": "jumpPad",
+      "position": [-4383.5, 7.53, 25.5],
+      "radius": 1.7,
+      "target": [-4378, 13.05, 12.5],
+      "apex": 4.5,
+      "guided": true,
+      "color": "#ffb45c"
+    },
+    {
+      "id": "climb-pad-3",
+      "group": "climb",
+      "type": "jumpPad",
+      "position": [-4378, 13.03, 15.5],
+      "radius": 1.7,
+      "target": [-4368.5, 18.55, 3.5],
+      "apex": 4.5,
+      "guided": true,
+      "color": "#ffb45c"
+    },
+    {
+      "id": "climb-pad-4",
+      "group": "climb",
+      "type": "jumpPad",
+      "position": [-4368.5, 18.53, 6.5],
+      "radius": 1.7,
+      "target": [-4364, 26.05, 13],
+      "apex": 5.5,
+      "guided": true,
+      "color": "#ffb45c"
+    },
+    {
+      "id": "sky-stream",
+      "name": "Collector stream",
+      "group": "overhead-stream",
+      "type": "surfRamp",
+      "position": [0, 0, 0],
+      "points": [
+        { "p": [-4368.5, 26, 13], "out": [-10.5, -0.8, 0] },
+        { "p": [-4400, 23.6, 13], "in": [11.25, 0.967, 0], "out": [-11.25, -0.967, 0] },
+        { "p": [-4436, 20.2, 13], "in": [11.833, 1.167, 0], "out": [-11.833, -1.167, 0] },
+        { "p": [-4471, 16.6, 13], "in": [11.667, 1.333, 0], "out": [-11.667, -1.333, 0] },
+        { "p": [-4506, 12.2, 13], "in": [11.667, 1.467, 0] }
+      ],
+      "profile": "halfpipe",
+      "halfWidth": 4.2,
+      "thickness": 0.4,
+      "depth": 1.4,
+      "surface": "skate",
+      "texture": "waves",
+      "drift": 1.4,
+      "color": "#a866ff"
+    },
+    {
+      "id": "stream-landing",
+      "group": "stream-landing",
+      "type": "box",
+      "position": [-4515, 11.7, 13],
+      "size": [18, 1, 14],
+      "color": "#4f4059"
+    },
+    {
+      "id": "stream-landing-trim-n",
+      "group": "stream-landing",
+      "type": "box",
+      "position": [-4515, 12.23, 6.12],
+      "size": [17.8, 0.06, 0.24],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "stream-landing-trim-s",
+      "group": "stream-landing",
+      "type": "box",
+      "position": [-4515, 12.23, 19.88],
+      "size": [17.8, 0.06, 0.24],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "stream-landing-trim-w",
+      "group": "stream-landing",
+      "type": "box",
+      "position": [-4523.88, 12.23, 13],
+      "size": [0.24, 0.06, 13.8],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "stream-landing-trim-e",
+      "group": "stream-landing",
+      "type": "box",
+      "position": [-4506.12, 12.23, 13],
+      "size": [0.24, 0.06, 13.8],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "stream-landing-back",
+      "group": "stream-landing",
+      "type": "box",
+      "position": [-4524.4, 13.4, 13],
+      "size": [1, 2.4, 14.4],
+      "color": "#3a2f48"
+    },
+    {
+      "id": "stream-landing-rail-n",
+      "group": "stream-landing",
+      "type": "box",
+      "position": [-4515, 12.9, 5.8],
+      "size": [19.2, 1.4, 0.6],
+      "color": "#3a2f48"
+    },
+    {
+      "id": "stream-landing-rail-n-top",
+      "group": "stream-landing",
+      "type": "box",
+      "position": [-4515, 13.63, 5.8],
+      "size": [19, 0.05, 0.24],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
+      "id": "stream-landing-rail-s",
+      "group": "stream-landing",
+      "type": "box",
+      "position": [-4515, 12.9, 20.2],
+      "size": [19.2, 1.4, 0.6],
+      "color": "#3a2f48"
+    },
+    {
+      "id": "stream-landing-rail-s-top",
+      "group": "stream-landing",
+      "type": "box",
+      "position": [-4515, 13.63, 20.2],
+      "size": [19, 0.05, 0.24],
+      "color": "#ff972f",
+      "glow": 2.2,
+      "solid": false
+    },
+    {
       "id": "boss-arena-transit",
       "name": "Transit to Garbage Collector Arena",
+      "group": "stream-landing",
       "type": "teleporter",
-      "position": [-4410.5, 0, 3.6],
+      "position": [-4516.5, 12.2, 13],
       "rotation": [0, 90, 0],
-      "size": 3,
+      "size": 7,
       "target": "garbage-collector-arena/inspection-deck-transit",
       "color": "#8e7bac"
+    },
+    {
+      "id": "deck-return-pad",
+      "name": "Return to inspection deck",
+      "group": "stream-landing",
+      "type": "jumpPad",
+      "position": [-4508.5, 12.23, 7.3],
+      "radius": 1.2,
+      "target": [-4412, 0.05, 1.5],
+      "apex": 10,
+      "guided": true,
+      "color": "#6ac1e4"
     }
   ]
 }

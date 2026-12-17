@@ -30,6 +30,10 @@ export interface SaveData {
   zone?: string;
   /** Weapons picked up (ids); a new game starts unarmed. */
   weapons?: string[];
+  /** Hidden requisition currency granted by tasks (stations/armory). */
+  currency?: number;
+  /** Activated service terminal keys (e.g. "hub/armory-terminal"). */
+  stations?: string[];
   savedAt: number;
 }
 
@@ -47,7 +51,7 @@ export class Progress {
   /** Loaded save (for restoring the story and triggers), or null. */
   loaded: SaveData | null = null;
   /** Gathers the rest of the save (story state, fired triggers) when saving. */
-  collect?: () => Partial<Pick<SaveData, 'fired' | 'story' | 'tutorial' | 'flags' | 'difficulty' | 'zone'>>;
+  collect?: () => Partial<Pick<SaveData, 'fired' | 'story' | 'tutorial' | 'flags' | 'difficulty' | 'zone' | 'weapons' | 'currency' | 'stations'>>;
   /** An arena was just completed. */
   onComplete?: (zone: string) => void;
   lastSaved = 0;
@@ -157,7 +161,7 @@ function read(key: string): SaveData | null {
     const d = JSON.parse(raw) as SaveData;
     if (!d || d.version !== 1 || !Array.isArray(d.completed)) return null;
     const difficulty = (d.difficulty as string) === 'easy' ? 'normal' : d.difficulty; // renamed
-    return { ...d, difficulty, fired: d.fired ?? [], story: d.story ?? null, tutorial: d.tutorial ?? [] };
+    return { ...d, difficulty, fired: d.fired ?? [], story: d.story ?? null, tutorial: d.tutorial ?? [], currency: Math.max(0, Math.floor(d.currency ?? 0)), stations: d.stations ?? [] };
   } catch {
     return null;
   }

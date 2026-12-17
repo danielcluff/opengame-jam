@@ -26,6 +26,27 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   for `__sandbox.bench()` (`gpuMs`). TSL materials: `neonSurface` (level geometry: dark base,
   world-space glowing grid, skate pulse; edge lines are fat lines `look.edgeWidth` px wide, default 2), `toonMaterial` + `outlineMesh` (characters; `userData.flash` for hits).
   Live tuning: MCP `tuning_set { post: {...}, look: {...} }`.
+- Character outlines (`render/outline.ts`): ZZZ-style inverted-hull ink lines on the player, her companion and held
+  guns, every enemy (rigged, static and instanced) and creature bosses. `addCharacterOutlines(root, { color, widthScale })` after the
+  model's materials are assigned (or `instancedCharacterOutline` for InstancedMesh, with its count synced each
+  render). Constant 1080p-pixel width (`outlineLook.widthPx`); smoothed outline normals close seam gaps; hull meshes
+  share geometry/skeleton/morph/instance buffers so animation, morphs, hit flash, corrosion and the player dissolve
+  (`userData.fade`) follow. Player ink is charcoal gray (`PLAYER_OUTLINE_COLOR`); eye/eyelid meshes are skipped
+  (`userData.noCharacterOutline`). The skirt outline is built after SkirtSim (hem joints) and mirrors the GPU hem
+  spring via `displaceCharacterOutlineMaterial`. Outline meshes carry `userData.characterOutline`
+  (`isCharacterOutline`): skip them when collecting character meshes (fracture, skin swaps, previews) and don't
+  dispose their shared skeleton/material.
+- Character cel shading (`render/materials.ts`): `pbrCharacterMaterial` returns `CelCharacterMaterial` — a
+  MeshStandardNodeMaterial whose `setupLighting` is replaced by stepped `toonLook` shading (three diffuse bands:
+  unlit / partial / fully lit, one hard specular step scaled by roughness/metalness, and a crisp rim step). Keeps
+  all standard maps, normal maps, emissive, `userData.flash`, `userData.corrupt` and `userData.fade`. Used by the
+  player, held guns, enemies, creature bosses and companion; holographic hair and world `neonSurface` have their own
+  materials. `toonLook` is exposed on `__sandbox.toonLook` for live tuning. The player's face/eyelids use a procedural
+  `face-light` DataTexture sampled by bind-space `faceUV` (R/G softly rounded face normal for an almost fully lit
+  face, B painted nose-bridge/tip/forehead/cheek highlights, A painted dark nose-tip accent; `face*Tint` bands match
+  the body skin tone, tunable with `faceSoft`/`faceHighlight`/`faceAccent`/`faceGain`) so face illumination is
+  texture-controlled instead of driven by the Meshy mesh normals; eye irises get an iris-masked blue emissive glow
+  (`Eyes` material in `player-avatar.ts`).
 - Backdrops / 3D skyboxes (`render/backdrop.ts`, zone.json `backdrop {zone, origin, anchor, scale=16, fogScale=1}`):
   miniature scenery in its own zone, rendered from the camera mapped into it (origin + (cam - anchor)/scale) into
   `backdropTarget` before each view (main and portal views), shown as the sky background. Backdrop zones are never
@@ -106,9 +127,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   own switch, all scaled by one eased amount, linear over `speedFxTuning.minSpeed`..`maxSpeed` (0..100 horizontal m/s). Screen (one post
   node, weight uniforms, no variants): lines, blur (zoom toward the heading), chroma, vignette, glow, scan. World/camera:
   motes (air streaks), ghosts (afterimages), shake, dolly (`rig.dolly`). On by default: vignette, blur (`blurMax` 0.2),
-  dolly (`dollyMax` 0.7 m), motes (a few, only from `moteMinSpeed` 75 m/s); change them in the dev overlay's
-  "speed fx" drawer (/editor while playing; Alt+1..0; `preview` forces the amount), saved in localStorage `ogj-speedfx-v3`;
-  MCP `tuning_set { speedFx: { lines: true, strength: 1, force: 1 } }`; `__sandbox.speedFx`.
+  dolly (`dollyMax` 0.7 m), motes (a few, only from `moteMinSpeed` 75 m/s); change them through `__sandbox.speedFx`
+  or MCP `tuning_set { speedFx: { lines: true, strength: 1, force: 1 } }` (`force`/`.force` pins the amount 0..1),
+  saved in localStorage `ogj-speedfx-v3`.
 - Experimental holographic player hair (`packages/game/src/hair.ts`): the player model's "Auburn" materials get a second,
   node-material version whose albedo texture (`Copper • glazed`) is used as both an ink-line mask and emissive map.
   Colours step with health (`HAIR_HEALTH_STEPS` / `setHairHealth`, called each tick from `combat.health.hp`): 100+ light
@@ -116,9 +137,22 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   blow out under ACES; step changes blend colours + gain over 2 s, `HAIR_FADE_SECONDS`); no scanlines. Intensity, rim,
   view-dependent sheen and a crown-to-tips sweep (mesh-local height, so every lock matches) are shared uniforms
   (`hairLook`). The original auburn material stays on the meshes and is swapped back when `hairLook.enabled` is false.
-  Live: dev overlay "hair" drawer (`/editor`, sliders persisted in localStorage `ogj-hair-v1`), `__sandbox.hair`, MCP
+  Live: `__sandbox.hair` (`set`/`state`/`reset`/`health`; choices persisted in localStorage `ogj-hair-v1`), MCP
   `tuning_set { hair: {...} }`; `?hair=off` restores the original auburn hair for the session. Hair material also
-  follows `userData.flash` and `userData.fade`.
+  follows `userData.flash`, `userData.fade` and the player derez hook.
+- Player & enemy death VFX (`packages/game/src/death/`, full design in `docs/death-sequence.md`): style follows the
+  killing weapon/hazard via `kill-map.ts` — default **cube-collapse**; **memoryLeak → signal-static** (Memory Leak
+  magenta/pink/violet/cyan palette), **killProcess → stack-overflow** (Kill Process fizzle squares via
+  `railFizzleTexture`, drifting slowly outward, no rings/fountain), **packetBurst → bit-burn**, **bufferOverflow →
+  memory-shard**, kill plane (`PadSystem` 'killed') → **void-uplift** (bottom-up streak cubes, no beam); **glitch-tear**
+  remains unassigned for previews. Player: dying freezes sim ~1.1–1.6 s; `PlayerAvatar` blends into one of 4 procedural
+  poses (`backlash`, `gutfold`, `shortcircuit`, `voidpull`), a 7-mask TSL dissolve (baked `deathPos` bind-space
+  attribute) eats the skinned model with a glowing rim, and `DeathFx` spawns instanced cubes/shards/fizzle squares
+  sampled from the pose (texture colours, delays matched to the mask) plus soft rings/flash/scan bars; leftovers finish
+  after respawn. Enemies: `TargetProvider.hurt(id, amount, dot?, weapon?)` → `EnemySystem.kill` spawns pooled
+  `EnemyDeathFx` bursts and styles the fracture pieces' cut-face colour/life/fizzle/shrink (bit-burn pieces burn up).
+  `?deathPose=<id|random>&deathStyle=<id|random>` seed previews only; `__sandbox.death.play(pose, style, reason?, quiet?)` /
+  `.cancel()` / `.state()` / `.fx()` / `.enemyFx()` / `.styleFor(cause)` / `.poses` / `.styles`. No deploy without approval.
 - `packages/game`: player movement (`pmove.ts`; the mover is Box3D's capsule, but footing works like a flat-bottomed
   cylinder: `footRing` rays hold you on a ledge's edge; `coyoteTime` 0.15 s to jump after walking off one; holding walk
   never steps off an edge, `walkEdgeGuard`; attacks hit an upright cylinder, `playerCylinderDistance`; the
@@ -160,6 +194,35 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   sharing sort group `packet-blast`). A `bounce` projectile that meets level geometry
   under `BOUNCE_MAX_ANGLE` (45°) skips off it once (`bounceImpact` sparks + the `ricochet` sfx, throttle 0.05 s) and
   shatters on the next surface; bodies never ricochet (`Combat.ricochet`).
+  Memory Leak is a caustic corruption stream (`combat/weapons.ts` `FlameDef`: `speed` 27 (75% of the 36 m/s version),
+  `life` 0.8, `gravity` 8.5 m/s²; fired level from standing it falls to the ground ~15 m away, max speed × life ~21.6 m). Each stream packet (`Flame`) carries
+  `Vfx.leak` (a camera-facing hot liquid bead billboard, `leakCoreMaterial`) and an attached `memory-leak-stream` particle
+  effect aimed along its velocity: a dense liquid flamethrower jet (`core` + `liquid` ribbons, `jet` glow packing,
+  long-lived `flame` billow and forward-carrying `spray` droplets, born at the muzzle so the jet starts at the nozzle);
+  on hitting any surface (floor, ramp, wall, ceiling) it leaves a corrupted decal patch. The patch decal (`combat/leak.ts`
+  `LeakFx`, attached to `Combat.leak`) is depth-projected so it wraps around corners and never floats: instanced proxy
+  spheres cover each decal's volume, the shader reconstructs the opaque scene point and normal behind each pixel from
+  `viewportDepthTexture(screenUV)`, projects it into the decal frame (unfolding across a corner by the dominant local
+  normal axis so the art continues in arc length onto adjacent faces), and only shades points inside the volume.
+  It has two layers from 512² procedural `DataTexture`s with 16× anisotropy:
+  the concept sheet's black jagged tear with dark tendrils, glitch pixels and pink crack edges/veins (mark, alpha: carries
+  the full artwork so it stays saturated on bright floors and through mip reduction at range) plus a subtle additive
+  neon accent on the hot cores/pixels (glow). The black tear and dark cracks are a window into another dimension:
+  a separate mask texture (R tear, G cracks, B dark pixels) composites a procedural 512×256 equirectangular digital
+  void (`void` texture: dark indigo haze, sparse pixel specks, sparse neon cyan grid 12×6 cells with magenta-white
+  intersection nodes) into those areas, sampled along the camera's reflected view direction and zoomed ×5
+  (slow drift + ripple), so the lattice shifts as the camera moves and turns (Twilight-like portal). The patch spreads in
+  on spawn (0.28 s), pulses, lingers at full size and fades out over its last 2.6 s via a per-instance `aFade`
+  attribute (never shrinks), refreshes on overlapping hits (patch cap 28, damage 10 s, radius 1.8 m, 25 dps; decal life
+  = damage + `FlameDef.decalFade` = 12.6 s; visual decal radius = 1.2× the damage radius) and spawns
+  `memory-leak-splat` when new. Standing in a patch also corrodes the player (own damage, Q3 self-damage scale 25%,
+  pooled into fixed 0.25 s time ticks regardless of how many patches stack; hurt sound is rate-limited to one per
+  0.4 s in `damagePlayer`). Stream hits and standing in a patch apply corruption (`FlameDef.corrupt`: 24 dps for 3 s, refreshed;
+  `Combat.applyCorruption` / `stepCorruptions`, damage pooled into 0.25 s ticks, `memory-leak-corrupt` rising pixels).
+  `TargetProvider.corrupt?(id, seconds)` feeds visual state: enemies flicker magenta (`Enemy.corrupt`, instanced tint or
+  `rig.meshes[i].userData.corrupt`), Garbage Collector parts lerp toward magenta, dummies set `body.userData.corrupt`;
+  `toonMaterial` and `pbrCharacterMaterial` read `userData.corrupt` as an additive magenta glow uniform. Warm-up draws
+  `Vfx.leak` and a `LeakFx` decal, and clears `Combat.leak`.
   Enemies (`enemies/`): Bit Crawlers, Glitch Drones and Sentinels (they use the player's weapons: crimson = Buffer Overflow,
   spider = a red Kill Process rail, Walker = Packet Burst; ground gunners in `GUNS`; a spider takes turns with the others: 1 s eye laser, aim locks, 1 s of orbs into the eye,
   shot at the locked point, `enemies/rail-telegraph.ts`), kinematic spheres on collision category `ENEMY_CATEGORY`
@@ -171,6 +234,48 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   Garbage Collector tuning in `gcTuning`. MCP: boss_state, boss_reset. Only `SHIPPED_BOSSES` (`bosses/creature.ts`:
   Emberclaw Leviathan) are built and loaded in play; the others (Garbage Collector, Neon Thornburst, Celestial Manta)
   show only in the dev editor and their models stay out of builds (`devModel`).
+  Emberclaw (`bosses/emberclaw.ts`, `emberclawTuning`; model `art/characters/emberclaw-leviathan-boss-game.glb` from
+  the source GLB by `art/characters/split-emberclaw-shell.py`): five `Shell1..5` carapace plates with their own HP
+  pools (no HP-pool contribution), a critical-spot sphere on the crab's own glowing eye in the head (raw (0, -0.315,
+  0.042); also the beam origin), invulnerable `claw` boxes, a torso sphere and eight leg capsules from the rig's leg
+  bones (`legSegmentsRaw`). Legs and claws are solid for the player but not standable: landing on a limb
+  (`isLimbShape`) bounces the player up and outward away from the boss (`limbBounce`), and steep leg capsules slide
+  them off. Each plate's collider is a grid of sloped slab hulls following the top of its ShellN mesh (`buildDeck`,
+  ~80 per plate, `plate.shape` + `plate.shapes`): the player can stand and walk on the carapace, and slab hits count
+  as plate hits via `partOfShape`. Breaking a plate destroys its slabs, hides the mesh and exposes a `Flesh1..5`
+  sphere; standing on exposed flesh burns the player (`fleshBurn`). A rider on any boss shape is carried with the
+  crab's move and turn, and the crab makes no attacks while someone stands on it. The `Flesh` mesh is a thin layer
+  hugging the shell underside, inset from the rim and following the roof's lower envelope, so the intact crab hides
+  it completely; seams between plates stay solid with a dark `ShellSeam` material.
+  Damage rules: single hits `<= armorMinHit` (20: machine gun, shotgun pellets, plasma, flame ticks) bounce off the
+  shell plates — only heavy hits (railgun, rockets, melee) break them and weak spots (eye, exposed flesh) take any
+  weapon. Eye = 2x (`eyeMult`), capped at a third of the core pool (`eyeCapFraction`, `eyeDamage`) after which the
+  crab covers it (`eyeCovered`, no longer targetable). Flesh = 1x (`fleshMult`) while any plate stands, 2x
+  (`fleshBrokenMult`) once all five are gone. Attacks (no projectiles): `beam` (charge 0.9 s thin line to the
+  ground at the player's feet, then the aim sweeps up to the locked chest point over 0.8 s and lingers 0.9 s;
+  additive cylinder meshes; damage ticks while the player capsule is in the beam, clipped at level geometry except
+  boss shapes) and `swipe` (within reach, alternating `swipeSide`: 1.1 s wind-up with no tracking, then a 0.25 s
+  swing hitting the boss-local forward/side box on that claw's side below `maxHeight`; knockback + damage). The
+  boss picks between them (`attacks`), creeps and turns only when idle. Adds (`adds`): regular 10 s waves scale
+  with the HP phase (100-66%: 2 crawlers + 1 seahorse; 66-33%: 4 + 2; 33-0%: 8 + 3); while the player stands on a
+  shell deck (`isShellShape`) the boss sends 2 crawlers onto the shell near them every 2 s (`spawnTopCrawlers`,
+  exact spawn on a slab within 5 m of their height) and an extra seahorse every 5 s; its `tick` never runs attacks
+  then. Phases: `phase1` > 66% HP, `phase2` > 33%, `phase3` <= 33% (`updatePhase`), `hudSuffix()` and `extraState()`
+  (`eyeCovered`, `eyeDamage`, `shellBroken`, `attack`, `fight` counters). `bosses/creature.ts` exposes `buildParts` /
+  `prepareModel` / `setupModel` / `targetable` hooks for it.
+  Enemy `seahorse` (`enemies.ts` `enemyTuning.seahorse`, flier, placeholder mesh until a model is added to
+  `MODELS.seahorse`): drone AI with its own tuning (`droneTune`), settles at ~20 m from the player (`range [20,20]`),
+  hovers 2.5-4.5 m up, keeps drifting while firing (unlike drones which freeze). Its attack is a brood blast
+  (`seahorseBlast`) instead of a bolt: a shotgun cone of `pellets` (8) squirted from the stomach pouch
+  (`stomachDrop` below the body center), `pelletSpread` 0.075 rad half-angle, 34 m/s, 6 damage each (5-10 per
+  pellet: a lucky handful hits, most miss at range) every 1.8-2.6 s. A shot-down suicide crawler (`crawler` kind)
+  detonates where it is (`crawlerBlast`: player damage/knockback + explosion sfx/VFX), never just vanishing.
+  Purple blood (`combat/blood.ts`, `combat.blood`, `bloodTuning`): two instanced layers — flying purple globs
+  (hit splashes `splash`, death sprays `death`, overkill `rain: true` fountain of blood and guts) and procedural
+  purple floor splats (raycast under the death, `splatLife` 16 s, shrink out). Hit splashes on crawler/seahorse
+  (`provider.hurt`), death/rain on seahorse kills (rain when overkill >= `overkillFor(hp)`), every crawler blast,
+  and the Emberclaw's hits/plate breaks/defeat (`bloodHit`, purple ichor). Warmed in `buildWarmup`, cleared on
+  respawn (`Combat.respawn`) and after warm-up.
 - Dialogue (`packages/game/src/dialogue/`): Ink stories in `content/story/` (conventions: its README.md), compiled at
   build time by `packages/editor/src/ink-plugin.ts` (`import story from '….ink'`). `Dialogue` runs conversations
   (pause the game, wheel UI) and barks (`bark_<event>`, own Ink flow, no pause); `dialogueTrigger` entities start
@@ -188,6 +293,22 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   gates open, teleporters appear, triggers fire once met. A teleporter `target` of `zone/id` in an unloaded zone
   travels there. Saved in localStorage (`ogj-save-v1`): completed arenas,
   fired once-only triggers, the Ink story state. `?save=off` / `?save=new`. MCP: progress_state/set/reset.
+- Service terminals and hidden requisition (`packages/game/src/stations/`, `terminal` entity, hub):
+  the player starts unarmed; a Disintegrator pickup in `wake-chamber` gives the infinite-ammo machine gun.
+  Hub has two hostile waves (`hub-crawlers`, `hub-drones`, `when: "!hub-cleared"`) and three `terminal` entities
+  (`armory-terminal` = weapons shop, `ammo-vendor` = free ammo restock beside it in the armory, `medbay-terminal` =
+  health station; E in reach/facing activates a station the first time). Bay interiors are `serviceBay` entities
+  (`zone/bays.ts`: dark steel frame, paneled wall, overhead light, medical cross + green vials, weapons rack and
+  3x3 ammo cabinet; consoles are sloped lecterns with a canvas-texture atlas label ARMORY/RESTOCK/HEAL and cyan
+  strips). Armory wall mounts are `weaponDisplay` entities: `StationSystem.syncWeaponDisplays()` attaches the real
+  gun model from `HeldGun.preview()` (scaled to `length`) and hides it once owned. Activating the armory weapons terminal
+  grants Packet Burst (rocket) and Kill Process (rail) free; its UI lists only the unowned stock weapons
+  (`ARMORY_STOCK`: Memory Leak, Brute Force, Buffer Overflow — never the free pair) with a 3D preview scene
+  (`stations/armory-scene.ts`) and buys one for `ARMORY_COST` hidden requisition. The ammo vendor and health
+  station have no UI: their E prompts restock all ammo / heal health to full for free every time. Killing every hub wave with both stations
+  activated sets `hub-cleared` and grants `HUB_CLEAR_CURRENCY` (1) once; currency (`currency`) and activated
+  stations (`stations`) are saved in `ogj-save-v1`. No HUD currency counter. `__sandbox.stations` + MCP
+  `stations.state/open/close/activate`; `progress_state.stations`. `?zone=hub&loadout=start&save=off` for testing.
 - Flags and difficulty (`packages/game/src/flags.ts`, engine `zone/conditions.ts`): any entity's `when` ("hard",
   "!hard", "<zone>:done", "returnPath !hard": all terms must hold) decides whether it exists; unset = always. Flags:
   `normal`/`hard` (difficulty; for launch always Normal: `DIFFICULTY_CHOICE` off in flags.ts, no menu choice or prompt, Hard saves load as Normal; `?difficulty=` still switches it), `<zone>:done` (arena completed), custom ones set by
@@ -224,6 +345,11 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   in `clinic.ts` (millimetres), and the steel and reflection probe in `finishes.ts`. Re-export the posed mesh with
   `art/characters/export-clinic.py` from the original Midnight Lily remesh. It runs Blender Cloth on the panels in
   `clinic_cloth.py` and bakes their resting shape into the GLB. Keep `CUFF_MM` in sync between the exporter and `clinic.ts`.
+  Lily's menu materials (`menu/lily.ts`) ignore the blurry glTF atlas and generate their textures at startup:
+  a 1024² bare-skin face decal projected in object space (shared by `Skin` and `Portrait`, soft natural pink-flush
+  lips, no makeup), flat dark-charcoal anime-style hair, smooth cotton with soft tone variation and fabric sheen,
+  plus skin mottling/pores. Black inverted-hull ink outlines (`addCharacterOutlines`) cover the whole character and
+  the clinic hardware.
   Shown at startup on `/` in builds and dev (not with `?zone=`; `?menu=off` skips it, `?menu` forces it). While it's open the game is paused and not drawn. The menu scene stays loaded (and compiled) through play, so Quit to main menu shows it at once. `play(slot, difficulty?)`
   in main.ts resets everything to that save and travels to its `zone` (new game: `START_ZONE`, wake-chamber).
   Saves: `SLOTS` (3) slots in `ogj-save-v1:<n>`, last played in `ogj-save-last` (the old single save became slot 1).

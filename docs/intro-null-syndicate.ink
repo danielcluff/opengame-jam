@@ -9,7 +9,6 @@
 VAR heard_room = false
 VAR asked_why = false
 VAR asked_boss = false
-VAR asked_tune = false
 VAR tested_operator = false
 
 -> wake_chamber
@@ -18,9 +17,9 @@ EXTERNAL prompt(id)
 === function prompt(id) ===
 ~ return
 
-// Conversation. A four-note fragment of his eventual boss theme.
+// Conversation.
 === wake_chamber ===
-// @ Black. A man hums four notes, tries a different ending, starts again. Red light comes up. A small machine is hovering over the bed.
+// @ Black. Red light comes up. A small machine is hovering over the bed.
 T0NS: Oh, you're finally here.
 You: Did I miss my stop?
 T0NS: By six. We took you off at South Ferry.
@@ -71,12 +70,6 @@ T0NS: I want you to open a door.
     T0NS: What would you like to say?
     You: You picked the wrong girl.
     T0NS: I'll make sure he gets every word.
-    -> wake_questions
-* {not asked_tune} [That tune… #wheel:r] What were you humming when I woke up?
-    ~ asked_tune = true
-    T0NS: Something I've been working on.
-    You: You keep stopping at the same spot.
-    T0NS: That's where the other parts come in.
     -> wake_questions
 + [Show me the way. #wheel:br] Show me how to get to the Vault.
     T0NS: We go through Central Processing. Just through that door.
@@ -160,12 +153,7 @@ T0NS: Eyes on the stretch you're riding. The exit can wait.
 -> DONE
 
 === surf_clear ===
-{asked_tune:
-    // @ He hums his four notes again, perfectly timed to her landing.
-    T0NS: Right on cue.
-- else:
-    T0NS: Look at that. You're ahead of me.
-}
+T0NS: Look at that. You're ahead of me.
 -> DONE
 
 // Conversation on a safe overlook. The player can inspect TRACE before it can hit her.

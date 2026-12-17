@@ -74,6 +74,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'killPlane', label: 'Kill plane' },
   { type: 'dummy', label: 'Dummy' },
   { type: 'pickup', label: 'Pickup' },
+  { type: 'enemyWave', label: 'Wave encounter' },
   { type: 'enemySpawn', label: 'Enemy spawn' },
   { type: 'enemy', label: 'Enemy' },
   { type: 'waypoint', label: 'Waypoint' },
@@ -87,6 +88,9 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'gate', label: 'Gate' },
   { type: 'door', label: 'Door' },
   { type: 'switch', label: 'Switch' },
+  { type: 'terminal', label: 'Terminal' },
+  { type: 'serviceBay', label: 'Service bay' },
+  { type: 'weaponDisplay', label: 'Weapon display' },
   { type: 'mover', label: 'Mover' },
 ];
 const HELP =
@@ -927,6 +931,10 @@ export class Editor {
       case 'boss':
         def = { position: at(0.02), boss, ai: 'idle', rotation: [0, square(yawDeg + 180), 0] };
         break;
+      case 'enemyWave':
+        // Runs enemySpawn entities in this zone whose `encounter` = this id, grouped by their `wave`
+        def = { position: at(0.02), flag: `${id}-cleared`, waves: 3 };
+        break;
       case 'enemySpawn':
         def = { position: at(0.02), enemy: 'crawler', count: 8, radius: 6 };
         break;
@@ -973,6 +981,18 @@ export class Editor {
         def = { position: at(1.2), rotation: [0, square(yawDeg + 180), 0], target: door?.id ?? '' };
         break;
       }
+      case 'terminal':
+        // Service console (armory / ammo / medbay): choose the service in the inspector
+        def = { position: at(0.02), rotation: [0, square(yawDeg + 180), 0], service: 'armory' };
+        break;
+      case 'serviceBay':
+        // Back wall floor origin; the interior extends toward its facing (-Z)
+        def = { position: at(0.02), rotation: [0, yawDeg, 0], service: 'armory' };
+        break;
+      case 'weaponDisplay':
+        // Wall mount for a real gun model; pick the weapon in the inspector
+        def = { position: at(1.8), rotation: [0, yawDeg, 0], weapon: 'memoryLeak' };
+        break;
       case 'gate':
         // Closed until one arena is completed; set `requires` to specific arena zone ids instead if needed
         def = { position: at(3), rotation: [0, yawDeg, 0], requiresCount: 1 };

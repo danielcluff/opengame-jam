@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forced Uplink · Audio auditions</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1019;--panel:#151b2a;--fg:#f4f5fb;--muted:#aebbd6;--border:#343e56;--accent:#69eada;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:16px/1.55 system-ui,sans-serif}
+header,main,footer{width:min(100% - 40px,1080px);margin-inline:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:20px;padding-block:32px 22px}
+header img{width:clamp(90px,18vw,165px)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(27px,5vw,43px);letter-spacing:-.05em;line-height:1.17}
+header p{color:var(--muted);margin-top:6px}
+h2{font-size:19px;letter-spacing:-.025em}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-top:16px}
+article{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;scroll-margin-top:90px}
+article>p,details{font-size:14px;color:var(--muted)}
+article>p{margin:2px 0 11px}
+.takes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.take{display:flex;flex-direction:column;align-items:center;gap:3px}
+button{min-height:42px;border:1px solid var(--border);border-radius:6px;background:#101624;color:var(--accent);font:600 14px system-ui,sans-serif;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
+.take button{width:100%;font-family:var(--mono)}
+.compare{width:100%;margin-top:8px}
+a{color:inherit;text-underline-offset:3px}
+.take a{font:12px/1.5 var(--mono);color:var(--muted);padding:3px 6px}
+details{margin-top:9px}
+summary{cursor:pointer}
+details p{margin-top:6px}
+.status{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:58px;padding:7px 14px;background:#121e2c;border:1px solid var(--border);border-radius:8px}
+.status p{min-width:0;color:var(--accent);font:13px/1.5 var(--mono)}
+.status button{min-height:36px;padding-inline:14px}
+.status button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+footer{padding-block:20px 36px;color:var(--muted);display:flex;flex-wrap:wrap;gap:16px;font-size:13px}
+@media(max-width:680px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Gameplay audio auditions</h1><p>10 cues, three takes each. Use A, B, or C to play one take, or compare all three in order.</p></div>
+  <img src="../../packages/game/src/menu/forced-uplink.svg" alt="Forced Uplink">
+</header>
+<main>
+<div class="status">
+  <p id="status" role="status">Ready to play</p>
+  <button id="stop" type="button" disabled>Stop</button>
+</div>
+<div class="grid">
+  <article id="water.walk">
+    <h2>Water walk</h2>
+    <p>Slow, soft slosh with a long release.</p>
+    <div class="takes">
+      <div class="take">
+        <button type="button" data-cue="water.walk" data-label="A" data-src="../../art/audio/current-batch/water.walk-A.wav" aria-label="Play Water walk, take A">A</button>
+        <a href="../../art/audio/current-batch/water.walk-A.wav" download aria-label="Download Water walk, take A">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="water.walk" data-label="B" data-src="../../art/audio/current-batch/water.walk-B.wav" aria-label="Play Water walk, take B">B</button>
+        <a href="../../art/audio/current-batch/water.walk-B.wav" download aria-label="Download Water walk, take B">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="water.walk" data-label="C" data-src="../../art/audio/current-batch/water.walk-C.wav" aria-label="Play Water walk, take C">C</button>
+        <a href="../../art/audio/current-batch/water.walk-C.wav" download aria-label="Download Water walk, take C">WAV</a>
+      </div>
+    </div>
+    <button type="button" class="compare" data-cue="water.walk" data-label="A, B, C" data-src="../../art/audio/current-batch/comparisons/water.walk.mp3" data-starts="0.055,1.895,3.735" aria-label="Compare all three water walk takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>One long, gentle slosh from walking slowly through a thin layer of water. A low soft wash swells gradually as the foot displaces the water, rolls outward, and settles over half a second. Smooth and unhurried. Isolated close foley with no hard foot strike, quick double splash, or bright droplets.</p></details>
+  </article>
+  <article id="water.run">
+    <h2>Water run</h2>
+    <p>Solid wet slap with a fuller splash afterward.</p>
+    <div class="takes">
+      <div class="take">
+        <button type="button" data-cue="water.run" data-label="A" data-src="../../art/audio/current-batch/water.run-A.wav" aria-label="Play Water run, take A">A</button>
+        <a href="../../art/audio/current-batch/water.run-A.wav" download aria-label="Download Water run, take A">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="water.run" data-label="B" data-src="../../art/audio/current-batch/water.run-B.wav" aria-label="Play Water run, take B">B</button>
+        <a href="../../art/audio/current-batch/water.run-B.wav" download aria-label="Download Water run, take B">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="water.run" data-label="C" data-src="../../art/audio/current-batch/water.run-C.wav" aria-label="Play Water run, take C">C</button>
+        <a href="../../art/audio/current-batch/water.run-C.wav" download aria-label="Download Water run, take C">WAV</a>
+      </div>
+    </div>
+    <button type="button" class="compare" data-cue="water.run" data-label="A, B, C" data-src="../../art/audio/current-batch/comparisons/water.run.mp3" data-starts="0.055,1.615,3.175" aria-label="Compare all three water run takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>One fast foot strikes shallow water with a broad, low wet slap. Immediately after the thunk, a distinct short fan of water splashes down with many soft little droplets together, like a small sheet of water collapsing. The follow-up splash is broad and audible. Close, one impact only, no echo.</p></details>
+  </article>
+  <article id="jump.push">
+    <h2>Jump push-off</h2>
+    <p>Hollow contact opening into a small upward sweep.</p>
+    <div class="takes">
+      <div class="take">
+        <button type="button" data-cue="jump.push" data-label="A" data-src="../../art/audio/current-batch/jump.push-A.wav" aria-label="Play Jump push-off, take A">A</button>
+        <a href="../../art/audio/current-batch/jump.push-A.wav" download aria-label="Download Jump push-off, take A">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="jump.push" data-label="B" data-src="../../art/audio/current-batch/jump.push-B.wav" aria-label="Play Jump push-off, take B">B</button>
+        <a href="../../art/audio/current-batch/jump.push-B.wav" download aria-label="Download Jump push-off, take B">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="jump.push" data-label="C" data-src="../../art/audio/current-batch/jump.push-C.wav" aria-label="Play Jump push-off, take C">C</button>
+        <a href="../../art/audio/current-batch/jump.push-C.wav" download aria-label="Download Jump push-off, take C">WAV</a>
+      </div>
+    </div>
+    <button type="button" class="compare" data-cue="jump.push" data-label="A, B, C" data-src="../../art/audio/current-batch/comparisons/jump.push.mp3" data-starts="0.055,1.365,2.675" aria-label="Compare all three jump push-off takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>A player pushes off the floor of a digital world. A short hollow panel knock releases into a small rounded upward pressure sweep. Light spring, two textures joined into a single compact sound. Dry electronic game foley, no physical shoe scuff or musical chime.</p></details>
+  </article>
+  <article id="land.soft">
+    <h2>Soft landing</h2>
+    <p>Hollow knock with a rounded low body.</p>
+    <div class="takes">
+      <div class="take">
+        <button type="button" data-cue="land.soft" data-label="A" data-src="../../art/audio/current-batch/land.soft-A.wav" aria-label="Play Soft landing, take A">A</button>
+        <a href="../../art/audio/current-batch/land.soft-A.wav" download aria-label="Download Soft landing, take A">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="land.soft" data-label="B" data-src="../../art/audio/current-batch/land.soft-B.wav" aria-label="Play Soft landing, take B">B</button>
+        <a href="../../art/audio/current-batch/land.soft-B.wav" download aria-label="Download Soft landing, take B">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="land.soft" data-label="C" data-src="../../art/audio/current-batch/land.soft-C.wav" aria-label="Play Soft landing, take C">C</button>
+        <a href="../../art/audio/current-batch/land.soft-C.wav" download aria-label="Download Soft landing, take C">WAV</a>
+      </div>
+    </div>
+    <button type="button" class="compare" data-cue="land.soft" data-label="A, B, C" data-src="../../art/audio/current-batch/comparisons/land.soft.mp3" data-starts="0.055,1.365,2.675" aria-label="Compare all three soft landing takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>A light landing in a digital world. One rounded hollow knock followed immediately by a softly compressed low body settling into place. Compact and dry, subtly electronic and tactically quiet, no real boot tread, boomy impact, or musical note.</p></details>
+  </article>
+  <article id="teleport.out">
+    <h2>Teleporter departure</h2>
+    <p>Short inward fold.</p>
+    <div class="takes">
+      <div class="take">
+        <button type="button" data-cue="teleport.out" data-label="A" data-src="../../art/audio/current-batch/teleport.out-A.wav" aria-label="Play Teleporter departure, take A">A</button>
+        <a href="../../art/audio/current-batch/teleport.out-A.wav" download aria-label="Download Teleporter departure, take A">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="teleport.out" data-label="B" data-src="../../art/audio/current-batch/teleport.out-B.wav" aria-label="Play Teleporter departure, take B">B</button>
+        <a href="../../art/audio/current-batch/teleport.out-B.wav" download aria-label="Download Teleporter departure, take B">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="teleport.out" data-label="C" data-src="../../art/audio/current-batch/teleport.out-C.wav" aria-label="Play Teleporter departure, take C">C</button>
+        <a href="../../art/audio/current-batch/teleport.out-C.wav" download aria-label="Download Teleporter departure, take C">WAV</a>
+      </div>
+    </div>
+    <button type="button" class="compare" data-cue="teleport.out" data-label="A, B, C" data-src="../../art/audio/current-batch/comparisons/teleport.out.mp3" data-starts="0.055,1.365,2.675" aria-label="Compare all three teleporter departure takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>A digital portal departure. A muted square-edged click folds into a compact inward electronic draw, the tone contracting smoothly into a soft cutoff. A single dry gesture, rounded low mids, no wind roar, reverb wash, or melody.</p></details>
+  </article>
+  <article id="teleport.in">
+    <h2>Teleporter arrival</h2>
+    <p>Outward pressure pop and glassy bloom.</p>
+    <div class="takes">
+      <div class="take">
+        <button type="button" data-cue="teleport.in" data-label="A" data-src="../../art/audio/current-batch/teleport.in-A.wav" aria-label="Play Teleporter arrival, take A">A</button>
+        <a href="../../art/audio/current-batch/teleport.in-A.wav" download aria-label="Download Teleporter arrival, take A">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="teleport.in" data-label="B" data-src="../../art/audio/current-batch/teleport.in-B.wav" aria-label="Play Teleporter arrival, take B">B</button>
+        <a href="../../art/audio/current-batch/teleport.in-B.wav" download aria-label="Download Teleporter arrival, take B">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="teleport.in" data-label="C" data-src="../../art/audio/current-batch/teleport.in-C.wav" aria-label="Play Teleporter arrival, take C">C</button>
+        <a href="../../art/audio/current-batch/teleport.in-C.wav" download aria-label="Download Teleporter arrival, take C">WAV</a>
+      </div>
+    </div>
+    <button type="button" class="compare" data-cue="teleport.in" data-label="A, B, C" data-src="../../art/audio/current-batch/comparisons/teleport.in.mp3" data-starts="0.055,1.365,2.675" aria-label="Compare all three teleporter arrival takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>A digital portal arrival. A compact outward pressure pop followed by a short glassy electronic bloom that settles cleanly. Subtle low-mid warmth, no wind hiss or musical chime. One dry, readable materialization gesture.</p></details>
+  </article>
+  <article id="door.open">
+    <h2>Door opening</h2>
+    <p>Seal release, slide, and soft stop.</p>
+    <div class="takes">
+      <div class="take">
+        <button type="button" data-cue="door.open" data-label="A" data-src="../../art/audio/current-batch/door.open-A.wav" aria-label="Play Door opening, take A">A</button>
+        <a href="../../art/audio/current-batch/door.open-A.wav" download aria-label="Download Door opening, take A">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="door.open" data-label="B" data-src="../../art/audio/current-batch/door.open-B.wav" aria-label="Play Door opening, take B">B</button>
+        <a href="../../art/audio/current-batch/door.open-B.wav" download aria-label="Download Door opening, take B">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="door.open" data-label="C" data-src="../../art/audio/current-batch/door.open-C.wav" aria-label="Play Door opening, take C">C</button>
+        <a href="../../art/audio/current-batch/door.open-C.wav" download aria-label="Download Door opening, take C">WAV</a>
+      </div>
+    </div>
+    <button type="button" class="compare" data-cue="door.open" data-label="A, B, C" data-src="../../art/audio/current-batch/comparisons/door.open.mp3" data-starts="0.055,1.625,3.195" aria-label="Compare all three door opening takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>A powered sliding partition in a digital world opens. One soft seal release, a compact textured servo glide, and a muted stop as it clears the frame. Low and precise, no squeal, alarms, or room echo.</p></details>
+  </article>
+  <article id="door.close">
+    <h2>Door closing</h2>
+    <p>Slide and magnetic finish.</p>
+    <div class="takes">
+      <div class="take">
+        <button type="button" data-cue="door.close" data-label="A" data-src="../../art/audio/current-batch/door.close-A.wav" aria-label="Play Door closing, take A">A</button>
+        <a href="../../art/audio/current-batch/door.close-A.wav" download aria-label="Download Door closing, take A">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="door.close" data-label="B" data-src="../../art/audio/current-batch/door.close-B.wav" aria-label="Play Door closing, take B">B</button>
+        <a href="../../art/audio/current-batch/door.close-B.wav" download aria-label="Download Door closing, take B">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="door.close" data-label="C" data-src="../../art/audio/current-batch/door.close-C.wav" aria-label="Play Door closing, take C">C</button>
+        <a href="../../art/audio/current-batch/door.close-C.wav" download aria-label="Download Door closing, take C">WAV</a>
+      </div>
+    </div>
+    <button type="button" class="compare" data-cue="door.close" data-label="A, B, C" data-src="../../art/audio/current-batch/comparisons/door.close.mp3" data-starts="0.055,1.625,3.195" aria-label="Compare all three door closing takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>A powered sliding partition in a digital world closes. A soft even servo glide leads into one rounded magnetic clunk as the panels seat. Low, precise, compact, no squeal, alarms, or echo.</p></details>
+  </article>
+  <article id="switch.press">
+    <h2>Switch press</h2>
+    <p>A compact digital click and knock.</p>
+    <div class="takes">
+      <div class="take">
+        <button type="button" data-cue="switch.press" data-label="A" data-src="../../art/audio/current-batch/switch.press-A.wav" aria-label="Play Switch press, take A">A</button>
+        <a href="../../art/audio/current-batch/switch.press-A.wav" download aria-label="Download Switch press, take A">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="switch.press" data-label="B" data-src="../../art/audio/current-batch/switch.press-B.wav" aria-label="Play Switch press, take B">B</button>
+        <a href="../../art/audio/current-batch/switch.press-B.wav" download aria-label="Download Switch press, take B">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="switch.press" data-label="C" data-src="../../art/audio/current-batch/switch.press-C.wav" aria-label="Play Switch press, take C">C</button>
+        <a href="../../art/audio/current-batch/switch.press-C.wav" download aria-label="Download Switch press, take C">WAV</a>
+      </div>
+    </div>
+    <button type="button" class="compare" data-cue="switch.press" data-label="A, B, C" data-src="../../art/audio/current-batch/comparisons/switch.press.mp3" data-starts="0.055,1.365,2.675" aria-label="Compare all three switch press takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>One virtual wall switch actuates. A small hollow digital click seats into a rounded low knock with a faint electrical tick at the same instant. Quick, tactile, muted, dry, no melodic beep.</p></details>
+  </article>
+  <article id="pad.launch">
+    <h2>Launch pad</h2>
+    <p>Magnetic snap and a quick upward sweep.</p>
+    <div class="takes">
+      <div class="take">
+        <button type="button" data-cue="pad.launch" data-label="A" data-src="../../art/audio/current-batch/pad.launch-A.wav" aria-label="Play Launch pad, take A">A</button>
+        <a href="../../art/audio/current-batch/pad.launch-A.wav" download aria-label="Download Launch pad, take A">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="pad.launch" data-label="B" data-src="../../art/audio/current-batch/pad.launch-B.wav" aria-label="Play Launch pad, take B">B</button>
+        <a href="../../art/audio/current-batch/pad.launch-B.wav" download aria-label="Download Launch pad, take B">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="pad.launch" data-label="C" data-src="../../art/audio/current-batch/pad.launch-C.wav" aria-label="Play Launch pad, take C">C</button>
+        <a href="../../art/audio/current-batch/pad.launch-C.wav" download aria-label="Download Launch pad, take C">WAV</a>
+      </div>
+    </div>
+    <button type="button" class="compare" data-cue="pad.launch" data-label="A, B, C" data-src="../../art/audio/current-batch/comparisons/pad.launch.mp3" data-starts="0.055,1.365,2.675" aria-label="Compare all three launch pad takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>A virtual launch pad releases one quick burst of lift. A rounded low magnetic snap springs upward into a short elastic electronic sweep, with a soft cutoff. Dry and solid, no engine, wind roar, or tune.</p></details>
+  </article>
+</div>
+</main>
+<footer><a href="README.md">Audio plan</a><a href="effects.csv">Effects inventory</a><a href="../../art/audio/current-batch/manifest.json">Generation settings</a></footer>
+<script>
+const player = new Audio();
+const status = document.getElementById('status');
+const stopButton = document.getElementById('stop');
+let active;
+let playbackToken = 0;
+function stop(message = 'Ready to play') {
+  playbackToken++;
+  player.pause();
+  if (player.currentTime) player.currentTime = 0;
+  active?.setAttribute('aria-pressed', 'false');
+  active = undefined;
+  stopButton.disabled = true;
+  status.textContent = message;
+}
+function cueName(button) {
+  return button.closest('article').querySelector('h2').textContent;
+}
+for (const button of document.querySelectorAll('button[data-src]')) {
+  button.setAttribute('aria-pressed', 'false');
+  button.onclick = async () => {
+    if (active === button) return stop();
+    stop();
+    active = button;
+    button.setAttribute('aria-pressed', 'true');
+    stopButton.disabled = false;
+    const token = playbackToken;
+    status.textContent = cueName(button) + ' · ' + (button.dataset.starts ? 'A' : button.dataset.label);
+    player.src = button.dataset.src;
+    try {
+      await player.play();
+    } catch (error) {
+      if (token === playbackToken) stop('Unable to play ' + cueName(button));
+    }
+  };
+}
+player.addEventListener('timeupdate', () => {
+  if (!active?.dataset.starts) return;
+  const starts = active.dataset.starts.split(',').map(Number);
+  const i = starts.reduce((last, start, index) => player.currentTime >= start ? index : last, 0);
+  status.textContent = cueName(active) + ' · ' + ['A', 'B', 'C'][i];
+});
+player.addEventListener('ended', () => stop());
+stopButton.onclick = () => stop();
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') stop();
+});
+</script>
+</body>
+</html>

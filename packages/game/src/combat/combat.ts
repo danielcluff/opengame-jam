@@ -12,10 +12,12 @@ import { capsule, playerCylinderDistance, type Player } from '../pmove';
 import { objectBody, type PortalBody } from '../doorways';
 import { Health, HEALTH_RULES } from './health';
 import { CombatHud } from './hud';
-import { Sfx } from './sfx';
+import { Sfx, type ProjectileSound } from './sfx';
 import { Vfx } from './vfx';
 import { RailFx } from './rail';
 import { LeakFx, type LeakHandle } from './leak';
+import { BloodFx } from './blood';
+import type { DeathCause } from '../death/kill-map';
 import type { ParticleEffect, ParticleWorld } from 'elate-particles/three';
 import {
   BOUNCE_LIFE,
@@ -68,8 +70,9 @@ export interface TargetProvider {
   /**
    * Apply damage. Returns damage dealt and whether it killed, or null if not ours / already dead.
    * `dot`: damage over time (Memory Leak corrosion): no white hit flash or hit-marker ticks.
+   * `weapon`: the weapon that dealt this damage (drives the death VFX style, e.g. Packet Burst → Bit Burn).
    */
-  hurt(id: string, amount: number, dot?: boolean): { dealt: number; killed: boolean } | null;
+  hurt(id: string, amount: number, dot?: boolean, weapon?: WeaponId): { dealt: number; killed: boolean } | null;
   /** Memory Leak's corrosion: mark the target corrupted for `seconds` (refreshed by hits). Optional visual state. */
   corrupt?(id: string, seconds: number): void;
 }
@@ -89,6 +92,7 @@ interface DummyState {
 }
 interface Projectile {
   def: ProjectileDef | BfgDef;
+  sound?: ProjectileSound;
   pos: THREE.Vector3;
   vel: THREE.Vector3;
   life: number;
@@ -175,11 +179,14 @@ export class Combat {
   readonly rail: RailFx;
   /** Memory Leak ground patches: the corrupted decal layer (combat/leak.ts). */
   readonly leak: LeakFx;
+  /** Purple ichor splashes and floor splats for the sea creatures and the Emberclaw (combat/blood.ts). */
+  readonly blood: BloodFx;
   readonly sfx = new Sfx();
   readonly hud = new CombatHud();
   /** Counters for tests and tuning. */
   stats = { shots: 0, damageDealt: 0, kills: 0, selfDamage: 0 };
-  onPlayerDeath?: (reason: string) => void;
+  /** Called when the player dies: death message + the weapon/hazard that killed them (if known). */
+  onPlayerDeath?: (reason: string, cause?: DeathCause) => void;
 
   private time = 0;
   /**
@@ -237,6 +244,7 @@ export class Combat {
     // Particles are asked for lazily: the sandbox hands combat its ParticleWorld after construction
     this.rail = new RailFx(scene, () => this.particles);
     this.leak = new LeakFx(scene);
+    this.blood = new BloodFx(physics, scene);
     this.providers.push(this.dummyProvider());
     this.respawn();
   }
@@ -269,6 +277,7 @@ export class Combat {
   respawn(fresh = false) {
     this.health.reset();
     this.clearDrops();
+    this.clearProjectiles();
     for (const id of this.owned) {
       const a = WEAPONS[id].ammo;
       if (a) this.ammo[id] = Math.max(this.ammo[id] ?? 0, a.start);
@@ -286,6 +295,7 @@ export class Combat {
     this.hurtSoundT = 0;
     for (const p of this.patches) this.leak.remove(p.decal);
     this.patches.length = 0;
+    this.blood.clear();
     if (this.devAllWeapons) this.giveAll();
   }
 
@@ -315,6 +325,20 @@ export class Combat {
     if (have >= a.max) return false;
     this.ammo[id] = Math.min(a.max, have + n);
     return true;
+  }
+
+  /** Med station: refill every owned weapon's finite ammo to its maximum. Returns whether anything changed. */
+  restockAmmo() {
+    let changed = false;
+    for (const id of this.owned) {
+      const a = WEAPONS[id].ammo;
+      if (!a) continue;
+      if ((this.ammo[id] ?? 0) < a.max) {
+        this.ammo[id] = a.max;
+        changed = true;
+      }
+    }
+    return changed;
   }
 
   select(id: WeaponId) {
@@ -635,7 +659,7 @@ export class Combat {
    * Damage the player. `self` = from the player's own weapon: scaled by selfDamageScale (25%), knockback is applied by
    * the caller at full strength. Returns damage taken (health + armor).
    */
-  damagePlayer(amount: number, self: boolean, reason = self ? 'fragged yourself' : 'you died', from?: THREE.Vector3) {
+  damagePlayer(amount: number, self: boolean, reason = self ? 'fragged yourself' : 'you died', from?: THREE.Vector3, cause?: DeathCause) {
     if (amount <= 0 || this.health.dead) return 0;
     const dmg = self ? amount * HEALTH_RULES.selfDamageScale : amount;
     this.health.damage(dmg);
@@ -646,18 +670,18 @@ export class Combat {
       this.sfx.play('hurt');
       this.hurtSoundT = HURT_SOUND_INTERVAL;
     }
-    if (this.health.dead) this.onPlayerDeath?.(reason);
+    if (this.health.dead) this.onPlayerDeath?.(reason, cause);
     return dmg;
   }
 
   /** Apply damage to a target id (a dummy, or PLAYER_TARGET). Returns damage dealt. `dot` = corrosion tick. */
-  damage(id: string, amount: number, dot = false) {
+  damage(id: string, amount: number, dot = false, weapon?: WeaponId) {
     if (amount <= 0) return 0;
-    if (id === PLAYER_TARGET) return this.damagePlayer(amount, false);
+    if (id === PLAYER_TARGET) return this.damagePlayer(amount, false, undefined, undefined, weapon);
     const target = this.findTarget(id);
     if (!target) return 0;
     let r: { dealt: number; killed: boolean } | null = null;
-    for (const p of this.providers) if ((r = p.hurt(id, amount, dot))) break;
+    for (const p of this.providers) if ((r = p.hurt(id, amount, dot, weapon))) break;
     if (!r) return 0;
     const dealt = r.dealt;
     if (target.quiet) return dealt;
@@ -682,11 +706,11 @@ export class Combat {
    * (`ProjectileDef.impact`, scaled to the radius) and the surface `normal` it was struck on (so the fire cones
    * and ground ring lie against it; omitted = open air / upward).
    */
-  private splash(point: THREE.Vector3, amount: number, radius: number, color: number, exclude?: string, impact?: { effect: string; normal?: THREE.Vector3; scale?: number }) {
+  private splash(point: THREE.Vector3, amount: number, radius: number, color: number, exclude?: string, impact?: { effect: string; normal?: THREE.Vector3; scale?: number }, sound?: ProjectileSound, weapon?: WeaponId) {
     for (const t of this.targets()) {
       if (t.id === exclude) continue;
       const d = t.distance(point);
-      if (d < radius) this.damage(t.id, amount * (1 - d / radius));
+      if (d < radius) this.damage(t.id, amount * (1 - d / radius), false, weapon);
     }
     const pd = this.surfaceDistance(point, this.player.position, this.player.capsule);
     if (pd < radius) {
@@ -697,7 +721,7 @@ export class Combat {
       v.x += dir.x * pts * KNOCKBACK_PER_DAMAGE;
       v.y += dir.y * pts * KNOCKBACK_PER_DAMAGE;
       v.z += dir.z * pts * KNOCKBACK_PER_DAMAGE;
-      this.damagePlayer(pts, true);
+      this.damagePlayer(pts, true, undefined, undefined, weapon);
     }
     this.physics.explode(point, radius, 1, amount * 0.2);
     // Rocket-sized blasts get the layered dome; a small plasma splash is just a brief glow under its particles
@@ -707,7 +731,8 @@ export class Combat {
       const q = new THREE.Quaternion().setFromUnitVectors(UP, impact.normal?.clone().normalize() ?? UP);
       this.particles.spawn(impact.effect, { position: point, rotation: q, scale: impact.scale ?? radius / 3.75 });
     }
-    this.sfx.play('explode', point);
+    if (sound) this.sfx.playProjectile(sound, 'Impact', point);
+    else this.sfx.play('explode', point);
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -791,7 +816,7 @@ export class Combat {
     if (w.pierce) {
       // Push every body the beam passed through (before damage: breaking a prop destroys its body)
       for (const h of piercedHits) this.pushBody(h, path.dir, w.push);
-      for (const id of pierced) this.damage(id, w.damage);
+      for (const id of pierced) this.damage(id, w.damage, false, w.id);
       // Each body it went through gets a burst where it punched in (no scorch: only the level is marked)
       for (const h of piercedHits) this.rail.impact(w.color, { at: v3(h.point).clone(), normal: v3(h.normal), mark: false });
     }
@@ -799,7 +824,7 @@ export class Combat {
       const target = this.targetOfHit(hit);
       // Push first: props are targets too, and a hit that breaks one destroys its body
       this.pushBody(hit, path.dir, w.push);
-      if (target) this.damage(target, w.damage);
+      if (target) this.damage(target, w.damage, false, w.id);
       // A rail burns a mark into the level it stops on; a body it pierced gets the burst but no scorch
       if (w.pierce) this.rail.impact(w.color, { at: v3(end).clone(), normal: v3(hit.normal), mark: !target });
       else this.vfx.burst(end, 0.25, w.color, 0.15);
@@ -819,6 +844,7 @@ export class Combat {
 
   private launchProjectiles(w: ProjectileDef) {
     const { muzzle, dir } = this.aim(w);
+    const sound = w === WEAPONS.packetBurst ? 'packet' : w === WEAPONS.bufferOverflow ? 'buffer' : undefined;
     for (let i = 0; i < w.pellets; i++) {
       const d = this.spread(dir, w.spread);
       const cube = w.look === 'cube';
@@ -830,8 +856,9 @@ export class Combat {
       mesh.position.copy(muzzle);
       // The cube's trail starts at its rear face, not its centre: the glow never covers the cube itself
       const trailAt = cube ? muzzle.clone().addScaledVector(d, -w.size * CUBE_TRAIL_BACK) : muzzle;
-      this.projectiles.push({
+      const projectile: Projectile = {
         def: w,
+        sound,
         pos: muzzle.clone(),
         vel: d.multiplyScalar(w.speed),
         life: w.life,
@@ -841,9 +868,12 @@ export class Combat {
         roll: this.rng() * Math.PI * 2,
         axis: cube ? new THREE.Vector3(this.rng() - 0.5, this.rng() - 0.5, this.rng() - 0.5).normalize() : undefined,
         trail: this.startTrail(w, trailAt),
-      });
+      };
+      this.projectiles.push(projectile);
+      if (sound) this.sfx.trackProjectile(mesh, sound, projectile.pos);
     }
-    this.sfx.play(w.splashDamage > 50 ? 'heavy' : 'shoot');
+    if (sound) this.sfx.playProjectile(sound, 'Fire');
+    else this.sfx.play(w.splashDamage > 50 ? 'heavy' : 'shoot');
   }
 
   private launchBfg(w: BfgDef) {
@@ -856,7 +886,7 @@ export class Combat {
   private detonateBfg(p: Projectile, at: THREE.Vector3, combo: boolean) {
     const w = p.def as BfgDef;
     const radius = w.splashRadius * (combo ? w.comboScale : 1);
-    this.splash(at, w.damage * (combo ? w.comboDamageScale : 1), radius, w.color);
+    this.splash(at, w.damage * (combo ? w.comboDamageScale : 1), radius, w.color, undefined, undefined, undefined, w.id);
     if (combo) {
       this.vfx.burst(at, radius, 0xffffff, 0.5);
       this.hud.message('ZERO DAY COMBO');
@@ -898,6 +928,16 @@ export class Combat {
     p.trail = undefined;
   }
 
+  /** World transitions and fresh lives discard projectiles and their attached effects. */
+  clearProjectiles() {
+    for (const p of this.projectiles) {
+      this.sfx.forgetProjectile(p.mesh);
+      this.endTrail(p);
+      this.vfx.remove(p.mesh);
+    }
+    this.projectiles.length = 0;
+  }
+
   private stepProjectiles(dt: number) {
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
@@ -924,7 +964,7 @@ export class Combat {
           continue;
         } else {
           if (hit) this.pushBody(hit, dir, p.def.push); // before damage: breaking a prop destroys its body
-          if (direct) this.damage(direct, p.def.damage);
+          if (direct) this.damage(direct, p.def.damage, false, p.def.id);
           if (p.def.splashRadius > 0) {
             // A blast's impact effect is sized for a Packet Burst blast; smaller splash weapons keep their own scale
             const impact = p.def.impact
@@ -934,7 +974,7 @@ export class Combat {
                   scale: Math.max(1, p.def.splashRadius / 3.75) * (direct ? (p.def.hitScale ?? 1) : 1),
                 }
               : undefined;
-            this.splash(at, p.def.splashDamage, p.def.splashRadius, p.def.color, direct ?? undefined, impact);
+            this.splash(at, p.def.splashDamage, p.def.splashRadius, p.def.color, direct ?? undefined, impact, p.sound, p.def.id);
           }
           else if (p.def.impact && this.particles) {
             // Splatter oriented off the surface (the effect's cones point along +Y); a body hit bursts wider
@@ -943,6 +983,7 @@ export class Combat {
           } else if (hit) this.vfx.burst(at, 0.2, p.def.color, 0.12);
         }
         if (p.trail) p.trail.setTransform(at); // the trail reaches the impact
+        this.sfx.forgetProjectile(p.mesh);
         this.endTrail(p);
         this.vfx.remove(p.mesh);
         this.projectiles.splice(i, 1);
@@ -1065,7 +1106,7 @@ export class Combat {
         if (f.hit.has(tgt.id)) continue;
         if (tgt.distance(f.pos) < radius) {
           f.hit.add(tgt.id);
-          this.damage(tgt.id, w.damage);
+          this.damage(tgt.id, w.damage, false, w.id);
           this.applyCorruption(tgt.id, w.corrupt.dps, w.corrupt.duration);
         }
       }
@@ -1123,7 +1164,7 @@ export class Combat {
       if (c.acc >= 0.25) {
         const amount = c.acc;
         c.acc = 0;
-        this.damage(id, amount, true);
+        this.damage(id, amount, true, 'memoryLeak'); // corruption only comes from Memory Leak
       }
     }
   }
@@ -1156,7 +1197,7 @@ export class Combat {
       // Corrodes anything standing in it (a target whose surface comes within the patch radius)
       for (const t of this.targets()) {
         if (t.distance(p.pos) < reach) {
-          this.damage(t.id, w.patch.dps * dt);
+          this.damage(t.id, w.patch.dps * dt, false, w.id);
           this.applyCorruption(t.id, w.corrupt.dps, w.corrupt.duration);
         }
       }
@@ -1176,7 +1217,7 @@ export class Combat {
         const amount = this.patchSelfAcc;
         this.patchSelfAcc = 0;
         this.patchSelfT = 0;
-        this.damagePlayer(amount, true, 'corroded in your own Memory Leak');
+        this.damagePlayer(amount, true, 'corroded in your own Memory Leak', undefined, 'memoryLeak');
       }
     }
   }
@@ -1187,7 +1228,7 @@ export class Combat {
     for (const [a, b] of segs) this.vfx.line(a, b, w.color, 0.06);
     const first = hit ? this.targetOfHit(hit) : null;
     if (!first) return;
-    this.damage(first, w.damage);
+    this.damage(first, w.damage, false, w.id);
     // Chain to nearby targets
     const visited = new Set([first]);
     let from = first;
@@ -1204,7 +1245,7 @@ export class Combat {
       if (!next) break;
       dmg *= w.chain.falloff;
       this.vfx.line(a, this.center(next.id), w.color, 0.06, 0.7);
-      this.damage(next.id, dmg);
+      this.damage(next.id, dmg, false, w.id);
       visited.add(next.id);
       from = next.id;
     }
@@ -1300,7 +1341,7 @@ export class Combat {
         if (!def.weapon || DISABLED_WEAPONS.has(def.weapon)) return null;
         const w = WEAPONS[def.weapon];
         const had = this.owned.has(def.weapon);
-        if (had && w.ammo && (this.ammo[def.weapon] ?? 0) >= w.ammo.max) return null;
+        if (had && (!w.ammo || (this.ammo[def.weapon] ?? 0) >= w.ammo.max)) return null;
         const isNew = this.giveWeapon(def.weapon);
         if (isNew) this.select(def.weapon);
         return w.name;
@@ -1349,6 +1390,7 @@ export class Combat {
     this.vfx.update(dt);
     this.rail.update(dt);
     this.leak.update(dt, this.time);
+    this.blood.update(dt);
     this.hud.frameIndicators(dt, camera, new THREE.Vector3(this.player.position.x, this.player.position.y, this.player.position.z));
     this.hud.update({
       hp: this.health.hp,

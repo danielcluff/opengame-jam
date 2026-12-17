@@ -4,8 +4,29 @@
 
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { abs, cameraPosition, dot, float, fract, normalWorld, positionLocal, positionWorld, pow, sin, smoothstep, time, uniform } from 'three/tsl';
-import { edgeLines, objectTint, setGlow, setTint, sharedGlowSurface, sharedNeonSurface } from './materials';
+import {
+  abs,
+  cameraFar,
+  cameraNear,
+  cameraPosition,
+  dot,
+  float,
+  fract,
+  normalWorld,
+  perspectiveDepthToViewZ,
+  positionLocal,
+  positionView,
+  positionWorld,
+  pow,
+  screenUV,
+  sin,
+  smoothstep,
+  step,
+  time,
+  uniform,
+  viewportDepthTexture,
+} from 'three/tsl';
+import { edgeLines, hologramDepthCopy, objectTint, setGlow, setTint, sharedGlowSurface, sharedNeonSurface } from './materials';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -41,13 +62,17 @@ let arrowSurface: THREE.MeshBasicNodeMaterial | null = null;
 
 /**
  * Holographic neon chevron: translucent flat body, bright fresnel rim and bevels, and a bright band
- * sweeping up the arrow. Static in the pad's frame (no camera-facing twist). Color per mesh via
- * setTint (userData.tint); per-arrow phase via userData.holoPhase. One material for every pad/color.
+ * sweeping up the arrow. Static in the pad's frame (no camera-facing twist). Drawn after glass ramps
+ * (renderOrder 1) and depth-tested against the opaque scene depth copy instead of the depth buffer,
+ * so glass never paints over arrows in front of it (and holograms stay visible through glass).
+ * Color per mesh via setTint (userData.tint); per-arrow phase via userData.holoPhase. One material
+ * for every pad/color.
  */
 export function sharedJumpPadArrowSurface() {
   if (arrowSurface) return arrowSurface;
   const m = new THREE.MeshBasicNodeMaterial();
   m.transparent = true;
+  m.depthTest = false;
   m.depthWrite = false;
   m.toneMapped = false;
   const tint: N = objectTint();
@@ -58,9 +83,12 @@ export function sharedJumpPadArrowSurface() {
   const rimHot: N = pow(float(1).sub(facing), 4.5);
   const band: N = smoothstep(0.8, 1.0, fract(positionLocal.y.mul(2.3).sub(time.mul(0.65)).add(phase)));
   const flicker: N = float(0.95).add(sin(time.mul(31).add(phase.mul(5))).mul(0.035)).add(sin(time.mul(7.3).add(phase.mul(2))).mul(0.015));
+  // Hidden only by opaque geometry: viewport depth copy is taken before transparent geometry (hologramDepthCopy).
+  const sceneZ: N = perspectiveDepthToViewZ(viewportDepthTexture(screenUV).x, cameraNear, cameraFar);
+  const shown: N = step(sceneZ.sub(0.02), positionView.z);
   const bright: N = float(0.42).add(band.mul(0.42)).add(rim.mul(1.7)).add(rimHot.mul(0.9)).mul(flicker);
-  m.colorNode = tint.mul(bright);
-  m.opacityNode = float(0.56).add(band.mul(0.18)).add(rim.mul(0.42)).add(rimHot.mul(0.24)).mul(flicker).clamp(0, 1);
+  m.colorNode = tint.mul(bright).mul(shown);
+  m.opacityNode = float(0.56).add(band.mul(0.18)).add(rim.mul(0.42)).add(rimHot.mul(0.24)).mul(flicker).mul(shown).clamp(0, 1);
   m.userData.shared = true;
   arrowSurface = m;
   return arrowSurface;
@@ -236,7 +264,9 @@ function arrowStack(R: number, color: number, localDir: THREE.Vector3, count: nu
     arrow.scale.setScalar(S);
     arrow.position.y = S * 0.8 + i * spacing;
     arrow.userData.holoPhase = i * 0.27;
+    arrow.renderOrder = 1; // after glass ramps; depth is tested against the opaque copy in the shader
     group.add(arrow);
   }
+  group.add(hologramDepthCopy()); // copies opaque depth before transparents (renderOrder -10)
   return group;
 }
