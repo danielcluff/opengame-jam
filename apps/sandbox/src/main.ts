@@ -4,9 +4,9 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, parseZone, postTuning, toonLight, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
+import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, HUB_CLEAR_FLAG, HUB_PREWAVE_FLAG, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
+import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, HUB_CLEAR_FLAG, HUB_PREWAVE_FLAG, TeleportFx, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
 import { hair, loadHair, setHairHealth } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -126,6 +126,8 @@ async function main() {
   // Particle effects (packages/game/src/particles.ts): one world, effects from content/effects/*.fx.json
   const particles = createParticles(renderer);
   scene.add(particles.object);
+  // Teleporter arrival swirl bursts (pooled pixel cubes around the exit pad)
+  const teleportFx = new TeleportFx(scene);
 
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight;
@@ -353,6 +355,13 @@ async function main() {
   // Enemy death bursts (same styles, lighter pooled FX): EnemySystem picks the style from the killing weapon.
   const enemyDeathFx = new EnemyDeathFx(scene);
   enemies.deathFx = enemyDeathFx;
+  // Teleporter arrival: orange voxel shell on the player + a swirl of pixel cubes around the exit pad.
+  const teleporterArrived = (exit: { position: [number, number, number]; rotation: [number, number, number]; size: number; color?: number | string }) => {
+    const color = colorNumber(exit.color ?? 0xff6e12);
+    teleportFx.burst({ position: exit.position, rotation: exit.rotation, size: exit.size * TELEPORT_VISUAL_SCALE, color });
+    avatar.teleportEffect(color);
+  };
+  pads.onTeleporter = (_exitKey, exitDef) => teleporterArrived(exitDef);
   // Sense-of-speed overlays (speedfx.ts): saved choices (can be changed via __sandbox.speedFx / MCP tuning_set)
   const speedFx = new SpeedFx(avatar.trail);
   scene.add(speedFx.group);
@@ -639,6 +648,7 @@ async function main() {
     if (dyingNow) rig.dolly = -0.42 * deathDirector!.zoom;
     deathFx.update(lastFrameDt, camera); // debris/layers; also finishes any leftovers after respawn
     enemyDeathFx.update(lastFrameDt, camera); // pooled weapon-driven enemy derez bursts
+    teleportFx.update(dialogue.active || traveling ? 0 : lastFrameDt); // exit swirl bursts
     // The zone the camera is looking from: across a portal while the arm reaches through one
     const viewZone = (rig.through ? world.zones.get(rig.through.exitZone) : null) ?? world.current;
     applyAmbient(viewZone);
@@ -982,6 +992,7 @@ async function main() {
         if (exit?.def.type === 'teleporter') {
           rig.yaw += teleport(player, from, exit.def);
           pads.arrive(targetKey);
+          teleporterArrived(exit.def);
         } else {
           console.warn(`[teleporter] target "${targetKey}" isn't a teleporter`);
           respawn();
@@ -1628,6 +1639,7 @@ async function main() {
       waves,
       bosses,
       props,
+      teleportFx,
       fracture,
       fractureTuning,
       dialogue,

@@ -45,6 +45,9 @@ export const teleportLook = {
 /** Brightness of the white floor ring (values above 1 bloom; kept modest so the halo stays tight). */
 const RING_BRIGHTNESS = 1.5;
 
+/** Visuals are built 10% larger than the teleporter's trigger `size` (ring, tower and motes scale together). */
+export const TELEPORT_VISUAL_SCALE = 1.1;
+
 let pixelSurface: THREE.MeshBasicNodeMaterial | null = null;
 
 /**
@@ -155,7 +158,8 @@ export interface TeleporterVisualOptions {
 
 /** Build a teleporter's floor ring + holographic voxel pyramid (the field). */
 export function buildTeleporterVisual(opts: TeleporterVisualOptions): THREE.Group {
-  const { size: s, color, oneWay, editorView } = opts;
+  const { size, color, oneWay, editorView } = opts;
+  const s = size * TELEPORT_VISUAL_SCALE;
   const group = new THREE.Group();
   group.name = 'teleporter';
 

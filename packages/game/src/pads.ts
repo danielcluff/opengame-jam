@@ -9,12 +9,17 @@ import type { Player } from './pmove';
 const tmp = new THREE.Vector3();
 const seg = [new THREE.Vector3(), new THREE.Vector3()];
 
+/** Teleporter trigger footprint as a fraction of the pad `size` (the ring is drawn at the full size). */
+const TELEPORT_TRIGGER_SCALE = 0.5;
+
 export class PadSystem {
   private touching = new Set<string>();
   /** Accel zone boosts in progress, by entity key (one per pass: touching the zone again after leaving restarts it). */
   private boosts = new Map<string, { dir: THREE.Vector3; left: number; rate: number; cap: number; time: number }>();
   /** Called after a teleport with the yaw change (radians): the view turns with the player. */
   onTeleport?: (yawDelta: number, from: string, to: string) => void;
+  /** Called after a teleporter (not a see-through portal) delivers the player to `exitKey`. */
+  onTeleporter?: (exitKey: string, exitDef: TeleporterDef) => void;
   private warned = new Set<string>();
   /** Teleporters whose requirement isn't met don't work (progress). */
   canUse?: (key: string, def: Entity) => boolean;
@@ -107,7 +112,9 @@ export class PadSystem {
       }
       if (def.type === 'teleporter') {
         if (def.oneWay) continue; // exit only
-        if (!capsuleInBox(player, def.position, eulerQuat(def.rotation).invert(), def.size, def.size, def.size, def.size / 2)) continue;
+        // Central column only: the player has to walk well inside the ring/hologram before it fires.
+        const trigger = def.size * TELEPORT_TRIGGER_SCALE;
+        if (!capsuleInBox(player, def.position, eulerQuat(def.rotation).invert(), trigger, def.size, trigger, def.size / 2)) continue;
         now.add(key);
         if (this.touching.has(key) || key === arrived || !def.target) continue; // fires on entering only
         if (this.canUse && !this.canUse(key, def)) continue;
@@ -126,6 +133,7 @@ export class PadSystem {
         now.add(exitKey); // standing in the exit doesn't send you back until you leave it
         arrived = exitKey;
         this.onTeleport?.(yaw, key, exitKey);
+        this.onTeleporter?.(exitKey, exit.def);
         continue;
       }
       if (def.type !== 'jumpPad' && def.type !== 'accelZone') continue;
@@ -209,7 +217,7 @@ export function yawOf(turn: THREE.Quaternion) {
   return Math.atan2(-f.x, -f.z);
 }
 
-export type TeleporterDef = { position: [number, number, number]; rotation: [number, number, number]; size: number };
+export type TeleporterDef = { position: [number, number, number]; rotation: [number, number, number]; size: number; color?: number | string };
 
 /** Does the player's capsule overlap an oriented box (center = position + up·lift in local space)? */
 function capsuleInBox(player: Player, position: [number, number, number], qInv: THREE.Quaternion, w: number, h: number, l: number, lift = 0) {

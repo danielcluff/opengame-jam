@@ -785,13 +785,13 @@ export const DialogueTriggerEntity = v.object({
 });
 
 /**
- * Teleporter: a square holographic pad under a cube-shaped trigger volume (`size` = edge length, always a cube)
- * standing on `position` (white floor ring and a holographic voxel-pixel tower). Walking in moves the
- * player to the `target` teleporter instantly, keeping their speed and their facing relative to the teleporter:
- * enter heading along local -Z and you leave along the target's local -Z. Same rotation on both = same direction
- * and velocity out as in. `target` is an id in the same zone, or "<zone>/<id>" (another zone: the game travels
- * there). Empty = exit only. With `requires`, it's hidden and inactive until they're met (e.g. an arena's way back
- * to the hub, after its boss).
+ * Teleporter: a square holographic pad standing on `position` (`size` sets its scale: the white floor ring and
+ * voxel-pixel tower are drawn 1.1×`size`; the trigger is the central 0.5×`size` column, so the player walks well
+ * inside the ring/hologram before it fires). Walking in moves the player to the `target` teleporter instantly,
+ * keeping their speed and their facing relative to the teleporter: enter heading along local -Z and you leave
+ * along the target's local -Z. Same rotation on both = same direction and velocity out as in. `target` is an id
+ * in the same zone, or "<zone>/<id>" (another zone: the game travels there). Empty = exit only. With `requires`,
+ * it's hidden and inactive until they're met (e.g. an arena's way back to the hub, after its boss).
  */
 export const TeleporterEntity = v.object({
   ...base,

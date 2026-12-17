@@ -9,6 +9,7 @@ import { TwoBoneIK } from './two-bone-ik';
 import { SkirtSim } from './skirt';
 import { createHairMaterial, hairLook } from './hair';
 import { deathSample, type DeathUniforms } from './death/dissolve';
+import { teleportSkinSample, TELEPORT_SKIN_DURATION, type TeleportSkinUniforms } from './teleport-skin';
 import { applyDeathPose, deathSnap, getDeathPose, type DeathPoseId, type DeathRig } from './death/poses';
 import { getDeathStyle, type DeathStyle } from './death/styles';
 import type { DeathFrame, DeathSample } from './death/death-fx';
@@ -242,7 +243,7 @@ function setFaceUV(mesh: THREE.Mesh, b: FaceBounds) {
   mesh.geometry.setAttribute('faceUV', new THREE.BufferAttribute(uvData, 2));
 }
 
-function playerMaterial(src: THREE.MeshStandardMaterial, intensity: ReturnType<typeof bootLight>, death: DeathUniforms) {
+function playerMaterial(src: THREE.MeshStandardMaterial, intensity: ReturnType<typeof bootLight>, death: DeathUniforms, teleport: TeleportSkinUniforms) {
   const material = pbrCharacterMaterial(src);
   // Eyes: a subtle blue glow from the blue/cyan irises only (the shared atlas also carries whites and lashes).
   if (src.name.startsWith('Eyes') && src.map) {
@@ -269,19 +270,22 @@ function playerMaterial(src: THREE.MeshStandardMaterial, intensity: ReturnType<t
   }
   // Derez: the mask drops pixels (through the existing dithered opacity test) and a hot edge glows into emissive.
   const { visible, edge: rim, glow } = deathSample(death);
-  material.emissiveNode = (material.emissiveNode as THREE.Node<'vec3'>).add(glow.mul(rim).mul(rim.mul(0.8).add(0.6)));
+  // Teleport: an orange voxel shell covers the skin and briefly assembles the body out of pixel blocks.
+  const tp = teleportSkinSample(teleport);
+  material.emissiveNode = (material.emissiveNode as THREE.Node<'vec3'>).add(glow.mul(rim).mul(rim.mul(0.8).add(0.6))).add(tp.glow);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  material.opacityNode = (material.opacityNode as any).mul(visible);
+  material.opacityNode = (material.opacityNode as any).mul(visible).mul(tp.visible);
   return material;
 }
 
 /** Experimental holographic hair material (hair.ts), with the same derez hook as every player material. */
-function hairPlayerMaterial(src: THREE.MeshStandardMaterial, death: DeathUniforms) {
+function hairPlayerMaterial(src: THREE.MeshStandardMaterial, death: DeathUniforms, teleport: TeleportSkinUniforms) {
   const material = createHairMaterial(src);
   const { visible, edge: rim, glow } = deathSample(death);
-  material.emissiveNode = (material.emissiveNode as THREE.Node<'vec3'>).add(glow.mul(rim).mul(rim.mul(0.8).add(0.6)));
+  const tp = teleportSkinSample(teleport);
+  material.emissiveNode = (material.emissiveNode as THREE.Node<'vec3'>).add(glow.mul(rim).mul(rim.mul(0.8).add(0.6))).add(tp.glow);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  material.opacityNode = (material.opacityNode as any).mul(visible);
+  material.opacityNode = (material.opacityNode as any).mul(visible).mul(tp.visible);
   return material;
 }
 
@@ -410,6 +414,12 @@ export class PlayerAvatar {
     edge: uniform(0.06),
     bias: uniform(0.14),
   };
+  // Teleport shell (see teleport-skin.ts): uniform shared by every player material, driven per frame in update().
+  private readonly teleportU: TeleportSkinUniforms = {
+    t: uniform(TELEPORT_SKIN_DURATION),
+    color: uniform(new THREE.Color(0xff6e12)),
+  };
+  private teleportAge = TELEPORT_SKIN_DURATION;
   private deathRig!: DeathRig;
   private deathSampleDefs: DeathSampleDef[] = [];
   private deathMeshes: THREE.Mesh[] = [];
@@ -457,8 +467,8 @@ export class PlayerAvatar {
       if (src.name.startsWith('Auburn')) {
         if (!hairMats.has(src)) {
           hairMats.set(src, {
-            base: playerMaterial(src, this.light, this.deathU),
-            holo: hairPlayerMaterial(src, this.deathU),
+            base: playerMaterial(src, this.light, this.deathU, this.teleportU),
+            holo: hairPlayerMaterial(src, this.deathU, this.teleportU),
           });
         }
         const pair = hairMats.get(src)!;
@@ -468,7 +478,7 @@ export class PlayerAvatar {
         return;
       }
       if (!materials.has(src)) {
-        const mat = playerMaterial(src, this.light, this.deathU);
+        const mat = playerMaterial(src, this.light, this.deathU, this.teleportU);
         if (faceLit && faceBounds) mat.faceLightMap = getFaceLightMap();
         materials.set(src, mat);
       }
@@ -945,8 +955,19 @@ export class PlayerAvatar {
     for (const h of this.hairSwap) h.mesh.material = this.hairOn ? h.holo : h.base;
   }
 
+  /** Start the orange voxel-shell teleport effect on the player's materials. */
+  teleportEffect(color = 0xff6e12) {
+    this.teleportAge = 0;
+    this.teleportU.t.value = 0;
+    this.teleportU.color.value.setHex(color);
+  }
+
   update(dt: number, player: Player, yaw: number, pitch: number, supportLift: number | null, stopped: boolean) {
     this.syncHair();
+    if (this.teleportAge < TELEPORT_SKIN_DURATION) {
+      this.teleportAge = Math.min(TELEPORT_SKIN_DURATION, this.teleportAge + (stopped ? 0 : dt));
+      this.teleportU.t.value = this.teleportAge;
+    }
     const half = (player.capsule.c2.y + player.capsule.radius) / 2;
     this.figure.position.y = -half;
     const speed = stopped ? 0 : player.horizontalSpeed;
