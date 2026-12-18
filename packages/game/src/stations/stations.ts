@@ -5,7 +5,7 @@
 //   and shows an acquisition overlay before the purchase UI.
 // - Armory UI (service `armory`): first-open acquisition overlay for the granted weapons, then a list of only the
 //   stock weapons the player does not own (never the free rocket / railgun), lets the player pick one to preview
-//   in 3D, and buys it with requisition (`ARMORY_COST`).
+//   in 3D, and buys it with requisition (`ARMORY_COST`); bought weapons arrive fully stocked at max ammo.
 // - Ammo vendor (service `ammo`): no UI. Using it restocks every owned weapon's finite ammo to maximum for free
 //   every time (the prompt shows the E key).
 // - Health station (service `medbay`): no UI. Using it restores health to full for free every time.
@@ -382,6 +382,8 @@ export class StationSystem {
     if (!ARMORY_STOCK.includes(id) || this.combat.owned.has(id) || this.currency < ARMORY_COST) return false;
     this.currency -= ARMORY_COST;
     this.combat.giveWeapon(id);
+    const max = WEAPONS[id].ammo?.max;
+    if (max) this.combat.addAmmo(id, max); // bought weapons arrive fully stocked
     this.combat.select(id);
     this.combat.hud.message(`ACQUIRED · ${WEAPONS[id].name}`);
     this.combat.sfx.playWeaponPickup();
