@@ -511,8 +511,19 @@ export class ZoneRuntime {
     return this.zoneMeta.neighbours;
   }
 
-  /** Change the zone's name or neighbours (editor). */
-  setMeta(patch: { name?: string; neighbours?: string[]; sky?: ZoneSky; skyFrom?: string | null; backdrop?: unknown; completeFlags?: string[] }) {
+  /** Change the zone's metadata: name, neighbours, sky, backdrop, complete flags or manual bounds (editor). */
+  setMeta(patch: { name?: string; neighbours?: string[]; sky?: ZoneSky; skyFrom?: string | null; backdrop?: unknown; completeFlags?: string[]; bounds?: NonNullable<Zone['bounds']> | null }) {
+    if (patch.bounds !== undefined) {
+      if (patch.bounds === null) this.zoneMeta.bounds = undefined;
+      else {
+        const { min, max } = patch.bounds;
+        for (let i = 0; i < 3; i++) {
+          if (!Number.isFinite(min[i]) || !Number.isFinite(max[i])) throw new Error('zone bounds must be finite');
+          if (!(max[i] > min[i])) throw new Error('zone bounds max must be greater than min on every axis');
+        }
+        this.zoneMeta.bounds = { min: [min[0], min[1], min[2]], max: [max[0], max[1], max[2]] };
+      }
+    }
     if (patch.completeFlags !== undefined) {
       for (const f of patch.completeFlags) if (!FLAG_PATTERN.test(f)) throw new Error(`invalid flag "${f}"`);
       this.zoneMeta.completeFlags = patch.completeFlags.length ? [...new Set(patch.completeFlags)] : undefined;

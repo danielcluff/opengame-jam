@@ -1,12 +1,15 @@
 // Undo/redo over whole-entity snapshots. Every editor edit goes through here.
 
 import type { Entity, ZoneRuntime } from '@game/engine';
+import type { ZoneBounds } from './resize';
 
 export type Change =
   | { kind: 'set'; id: string; before: Entity | null; after: Entity | null }
   | { kind: 'rename'; from: string; to: string }
   /** Entity order in the zone (outliner drag and drop): ids before and after. */
   | { kind: 'order'; before: string[]; after: string[] }
+  /** Zone bounds resize (null = automatic bounds from the geometry, omitted in zone.json). */
+  | { kind: 'zoneBounds'; before: ZoneBounds | null; after: ZoneBounds | null }
   /** An edit outside the edited zone (e.g. a portal partner in another zone): applied/undone by `run`. */
   | { kind: 'call'; run(reverse: boolean): void };
 
@@ -49,6 +52,14 @@ export class History {
     this.onChange?.();
   }
 
+  /** Record a non-entity change that was already applied live (e.g. a zone bounds drag). */
+  recordChange(change: Change) {
+    if (change.kind === 'zoneBounds' && JSON.stringify(change.before) === JSON.stringify(change.after)) return;
+    this.undoStack.push([change]);
+    this.redoStack = [];
+    this.onChange?.();
+  }
+
   undo() {
     const group = this.undoStack.pop();
     if (!group) return false;
@@ -84,6 +95,7 @@ export class History {
     if (c.kind === 'call') return c.run(reverse);
     const zone = this.zone();
     if (c.kind === 'order') return zone.reorder(reverse ? c.before : c.after);
+    if (c.kind === 'zoneBounds') return zone.setMeta({ bounds: reverse ? c.before : c.after });
     if (c.kind === 'set') zone.replace(c.id, reverse ? c.before : c.after);
     else if (reverse) zone.rename(c.to, c.from);
     else zone.rename(c.from, c.to);

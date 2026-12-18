@@ -234,11 +234,32 @@ export class Editor {
         if (!this.active || !this.selected || this.proxySelected || this.curve.hasControl || this.gizmo.dragging) return null;
         return this.host.zone().entities.get(this.selected)?.def ?? null;
       },
+      zone: () => {
+        if (!this.active || !this.zoneSelected || this.curve.hasControl || this.gizmo.dragging) return null;
+        const zone = this.host.zone();
+        const b = zone.bounds();
+        if (b.isEmpty()) return null;
+        const authored = zone.toJSON().bounds;
+        return {
+          box: {
+            min: [b.min.x, b.min.y, b.min.z] as [number, number, number],
+            max: [b.max.x, b.max.y, b.max.z] as [number, number, number],
+          },
+          authored: authored
+            ? {
+                min: [authored.min[0], authored.min[1], authored.min[2]] as [number, number, number],
+                max: [authored.max[0], authored.max[1], authored.max[2]] as [number, number, number],
+              }
+            : null,
+        };
+      },
       preview: (id, patch) => this.host.zone().update(id, patch),
       commit: (id, before) => {
         const after = this.host.zone().entities.get(id)?.def;
         if (after) this.history.record(id, before, after);
       },
+      previewZone: (bounds) => this.host.zone().setMeta({ bounds }),
+      commitZone: (before, after) => this.history.recordChange({ kind: 'zoneBounds', before, after }),
     });
     // Ramp boosts: start/end/middle handles on their ramp's surface (boosts have no gizmo)
     this.boostTool = new RampBoostHandles(this.camera, canvas, {
@@ -2327,6 +2348,7 @@ export class Editor {
       `Flags set when this arena's boss is defeated (comma separated), besides the built-in "${zone.id}:done"`,
     );
     const b = zone.bounds();
+    const authored = zone.toJSON().bounds;
     if (!b.isEmpty()) {
       const size = b.getSize(new THREE.Vector3());
       const r = (v: THREE.Vector3) => `${r2(v.x)}, ${r2(v.y)}, ${r2(v.z)}`;
@@ -2338,7 +2360,9 @@ export class Editor {
       mk(
         'div',
         'ed-muted',
-        'Move/rotate the whole zone with the gizmo (one undo step). The boundary is the geometry plus a 10 m gutter. ' +
+        'Drag the white face cubes to resize the zone bounds (Alt = both sides; Ctrl = no snap). ' +
+          (authored ? 'Bounds are set manually in zone.json. ' : 'Bounds follow the geometry plus a 10 m gutter until you drag a handle. ') +
+          'Move/rotate the whole zone with the gizmo (one undo step). ' +
           'Jump pads in other zones that land here keep their targets: fix those after moving.',
       ),
       err,

@@ -4,12 +4,23 @@
 //
 // Supported: box, cylinder (height), door, crate (dynamicBox), accel zone,
 // dialogue trigger, kill plane (width and length). Teleporters are not resizable (their scale is internal).
-// Surf ramps use their own pen tool.
+// Surf ramps use their own pen tool. When the whole zone is selected (outliner top row), the same handles
+// resize its world-space `bounds` box (authored in zone.json; no rotation, no entity movement).
 
 import * as THREE from 'three/webgpu';
 import { eulerQuat, type Entity } from '@game/engine';
 
 type Axis = 0 | 1 | 2;
+
+/** Zone bounds box in world space (zone.json `bounds`). */
+export type ZoneBounds = { min: [number, number, number]; max: [number, number, number] };
+
+export interface ZoneResizeTarget {
+  /** The box the handles sit on (authored bounds, or the automatic bounds from the geometry). */
+  box: { min: [number, number, number]; max: [number, number, number] };
+  /** Authored bounds before this drag (null = automatic bounds, omitted in zone.json). */
+  authored: ZoneBounds | null;
+}
 
 /** An entity's resizable box in its local space (origin = `position`, rotated by `rotation`). */
 interface SizeSpec {
@@ -116,10 +127,28 @@ export function sizeSpec(def: Entity): SizeSpec | null {
 export interface ResizeCallbacks {
   /** The selected entity to show handles on (null = none). */
   target(): Entity | null;
+  /** Whole-zone resize target when no entity target is active (null = none). */
+  zone?(): ZoneResizeTarget | null;
   /** Apply a patch live while dragging (not an undo step). */
   preview(id: string, patch: Record<string, unknown>): void;
   /** Drag ended: record one undo step from `before` to the current state. */
   commit(id: string, before: Entity): void;
+  /** Zone bounds live update while dragging (not an undo step). */
+  previewZone?(bounds: ZoneBounds): void;
+  /** Zone bounds drag ended: record one undo step from `before` (null = automatic) to `after`. */
+  commitZone?(before: ZoneBounds | null, after: ZoneBounds): void;
+}
+
+/** World-space bounds box (zone selection): 6 axis handles, no rotation, writes `{ bounds }` fields. */
+function zoneSizeSpec(min: THREE.Vector3, max: THREE.Vector3): SizeSpec {
+  return {
+    min: min.clone(),
+    max: max.clone(),
+    axes: [0, 1, 2],
+    minSize: 0.25,
+    fields: (a, b) => ({ bounds: { min: [r3(a.x), r3(a.y), r3(a.z)], max: [r3(b.x), r3(b.y), r3(b.z)] } }),
+    origin: center,
+  };
 }
 
 const SCREEN_SIZE = 0.012; // handle size as a fraction of the view height
@@ -133,6 +162,13 @@ interface Handle {
   mesh: THREE.Mesh;
 }
 
+type ResolvedTarget =
+  | { kind: 'entity'; def: Entity; spec: SizeSpec; pos: THREE.Vector3; quat: THREE.Quaternion }
+  | { kind: 'zone'; spec: SizeSpec; authored: ZoneBounds | null };
+
+const ZERO = new THREE.Vector3();
+const IDENTITY = new THREE.Quaternion();
+
 export class ResizeHandles {
   readonly root = new THREE.Group();
   enabled = true;
@@ -144,8 +180,11 @@ export class ResizeHandles {
   private raycaster = new THREE.Raycaster();
   private drag?: {
     handle: Handle;
+    kind: 'entity' | 'zone';
     id: string;
-    before: Entity;
+    before?: Entity;
+    zoneBefore?: ZoneBounds | null;
+    zoneAfter?: ZoneBounds;
     spec: SizeSpec;
     pos: THREE.Vector3;
     quat: THREE.Quaternion;
@@ -178,17 +217,35 @@ export class ResizeHandles {
     addEventListener('pointerup', this.onPointerUp);
   }
 
-  /** Per frame: place the handles on the selected entity's faces. */
+  private resolve(): ResolvedTarget | null {
+    if (!this.enabled) return null;
+    const def = this.cb.target();
+    if (def) {
+      const spec = sizeSpec(def);
+      if (spec) return { kind: 'entity', def, spec, pos: new THREE.Vector3(...def.position), quat: eulerQuat(def.rotation) };
+    }
+    const z = this.cb.zone?.();
+    if (!z) return null;
+    const min = new THREE.Vector3(...z.box.min);
+    const max = new THREE.Vector3(...z.box.max);
+    if (!(max.x > min.x && max.y > min.y && max.z > min.z)) return null;
+    const authored: ZoneBounds | null = z.authored
+      ? { min: [...z.authored.min] as [number, number, number], max: [...z.authored.max] as [number, number, number] }
+      : null;
+    return { kind: 'zone', spec: zoneSizeSpec(min, max), authored };
+  }
+
+  /** Per frame: place the handles on the selected entity's faces (or the selected zone's bounds box). */
   update() {
-    const def = this.enabled ? this.cb.target() : null;
-    const spec = def && sizeSpec(def);
-    if (!def || !spec) {
+    const t = this.resolve();
+    if (!t) {
       this.root.visible = false;
       return;
     }
     this.root.visible = true;
-    const pos = new THREE.Vector3(...def.position);
-    const quat = eulerQuat(def.rotation);
+    const spec = t.spec;
+    const pos = t.kind === 'entity' ? t.pos : ZERO;
+    const quat = t.kind === 'entity' ? t.quat : IDENTITY;
     const c = center(spec.min, spec.max);
     const cam = this.camera;
     const tanH = 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
@@ -237,12 +294,11 @@ export class ResizeHandles {
   private onPointerDown = (e: PointerEvent) => {
     if (!this.enabled || e.button !== 0) return;
     const handle = this.pick(e);
-    const def = this.cb.target();
-    const spec = def && sizeSpec(def);
-    if (!handle || !def || !spec) return;
+    const t = this.resolve();
+    if (!handle || !t) return;
     e.stopImmediatePropagation(); // not a selection click
-    const pos = new THREE.Vector3(...def.position);
-    const quat = eulerQuat(def.rotation);
+    const pos = t.kind === 'entity' ? t.pos.clone() : new THREE.Vector3();
+    const quat = t.kind === 'entity' ? t.quat.clone() : new THREE.Quaternion();
     const axisWorld = new THREE.Vector3().setComponent(handle.axis, 1).applyQuaternion(quat);
     // Plane containing the axis through the handle, facing the camera as much as possible
     const at = handle.mesh.position.clone();
@@ -252,7 +308,20 @@ export class ResizeHandles {
     const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal.normalize(), at);
     const startHit = new THREE.Vector3();
     if (!this.ray(e).intersectPlane(plane, startHit)) startHit.copy(at);
-    this.drag = { handle, id: def.id, before: def, spec, pos, quat, axisWorld, plane, startHit, last: '' };
+    this.drag = {
+      handle,
+      kind: t.kind,
+      id: t.kind === 'entity' ? t.def.id : '',
+      before: t.kind === 'entity' ? t.def : undefined,
+      zoneBefore: t.kind === 'zone' ? t.authored : undefined,
+      spec: t.spec,
+      pos,
+      quat,
+      axisWorld,
+      plane,
+      startHit,
+      last: '',
+    };
     this.dragging = true;
   };
 
@@ -292,6 +361,19 @@ export class ResizeHandles {
     const dragged = both ? 'center' : handle.sign > 0 ? 'min' : 'max';
     resizeAxis(a, size, dragged);
 
+    if (d.kind === 'zone') {
+      const bounds = (spec.fields(min, max) as { bounds: ZoneBounds }).bounds;
+      const key = JSON.stringify(bounds);
+      if (key === d.last) return;
+      d.last = key;
+      d.zoneAfter = bounds;
+      try {
+        this.cb.previewZone?.(bounds);
+      } catch {
+        /* invalid: keep the last valid bounds */
+      }
+      return;
+    }
     // New origin: the old box's frame, moved to where the new box's origin point lands
     const originLocal = spec.origin(min, max);
     const pos = originLocal.applyQuaternion(d.quat).add(d.pos);
@@ -311,6 +393,9 @@ export class ResizeHandles {
     const d = this.drag;
     this.drag = undefined;
     this.dragging = false;
-    if (d.last) this.cb.commit(d.id, d.before);
+    if (!d.last) return;
+    if (d.kind === 'zone') {
+      if (d.zoneAfter) this.cb.commitZone?.(d.zoneBefore ?? null, d.zoneAfter);
+    } else if (d.before) this.cb.commit(d.id, d.before);
   };
 }

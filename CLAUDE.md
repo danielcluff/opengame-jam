@@ -549,8 +549,11 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   there so relative URLs work; dev only, the editor isn't in builds). `?zone=<id>` = start in that zone, no menu. `window.__sandbox` exposes internals (`world`, `zone` = edited zone).
 - Editor + streaming: the editor shows the whole world (every zone's boundary = geometry + 10 m gutter; zones within the
   toolbar's load range of the editor camera stream in, shown as a ring) and edits one zone at a time (toolbar picker, or click an entity in another zone). The
-  outliner's top row selects the whole zone so the gizmo moves/rotates it. Save writes every zone with unsaved edits.
-  MCP live entity tools take an optional `zone`; `world_state` / `world_travel` for streaming; `editor_view {zone}`.
+  outliner's top row selects the whole zone so the gizmo moves/rotates it; the white face cubes on its boundary box
+  resize the zone's `bounds` in world space like an entity resize (drag one face, Alt = both sides, Ctrl = no snap,
+  one undo step; works from automatic geometry bounds and writes explicit `bounds` to zone.json, undo clears back to
+  automatic). Save writes every zone with unsaved edits. MCP live entity tools take an optional `zone`; `world_state` /
+  `world_travel` for streaming; `editor_view {zone}`.
 - Hub gate buildings (`hub`, south gate = template for the others): a platform (top y 2, `prism`) pushed back past
   the hub's door face, building at its back, five steps (prisms) on its three front faces: the hub's long diagonal walls
   continue straight past their corners (the side flights end on that line) up to the platform's side corners, then the
