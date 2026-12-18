@@ -302,6 +302,10 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `brute-shard-trail` while flying, `brute-shard-shatter` on impact, shard fire/impact sounds throttled by
   `shardImpactT`). A shot-down suicide crawler (`crawler` kind)
   detonates where it is (`crawlerBlast`: player damage/knockback + explosion sfx/VFX), never just vanishing.
+  Enemy drops: `enemy` / `enemySpawn` entities take `drop` (pickup item) and `dropWeapon` (weapon id for `weapon` /
+  `ammo`); a set `drop` is guaranteed on a player kill and replaces the kind's random `drops` table in `enemyTuning`
+  (crawler `healthSmall` 20%, drone `armorShard` 30% / `ammo` 35%, seahorse `armorShard` 25%). Drops are temporary
+  thrown pickups (`Combat.spawnDrop`: fall, bounce, settle; despawn after 20 s).
   Purple blood (`combat/blood.ts`, `combat.blood`, `bloodTuning`): two instanced layers — flying purple globs
   (hit splashes `splash`, death sprays `death`, overkill `rain: true` fountain of blood and guts) and procedural
   purple floor splats (raycast under the death, `splatLife` 16 s, shrink out). Hit splashes on crawler/seahorse
@@ -385,7 +389,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
 - Hub placed enemies (`enemy` entities with `ai: "patrol"`, `activation: 300` so they all exist on entering the
   hub; `syncPlaced` only spawns placed enemies in `world.current` zone): each gate area has 3 drones floating in
   its `patrolVolume` (`hub-patrol-gc` south, `hub-patrol-fw` NE, `hub-patrol-ac` NW) plus a ground-floor walker
-  (`hub-gc-walker`, `hub-fw-walker`, `hub-ac-walker`); 3 rooftop walkers (`hub-roof-walker-{front,medbay,armory}`
+  (`hub-gc-walker`, `hub-fw-walker`, `hub-ac-walker`, each with `drop: "health"` so it drops a 25-health pickup); 3 rooftop walkers (`hub-roof-walker-{front,medbay,armory}`
   — front block y24, medbay/armory roofs y72); and 6 ambient wall spiders (`hub-spider-{s-w,s-e,ne-e,ne-s,nw-w,nw-s}`,
   group `hub-spiders`) mounted ON the building walls they sit beside. Wall spiders are not counted by objectives but
   each has its own `clearFlag`, so a killed spider stays dead. The hub platform is 20% smaller horizontally (XZ

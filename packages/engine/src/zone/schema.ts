@@ -662,6 +662,12 @@ export const EnemySpawnEntity = v.object({
   /** Seconds after its wave begins before this group spawns (stagger packs inside a wave). */
   spawnDelay: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
   /** Facing (rotation yaw) is used as the initial facing of the spawned enemies. */
+  /**
+   * Specific item each spawned enemy drops on a player kill, instead of the kind's random drop table.
+   * Unset = random drops only. For `weapon` / `ammo`, `dropWeapon` picks the weapon.
+   */
+  drop: v.optional(v.picklist(['health', 'healthSmall', 'megaHealth', 'armorShard', 'armor', 'heavyArmor', 'weapon', 'ammo'])),
+  dropWeapon: v.optional(WeaponId),
 });
 
 /**
@@ -693,6 +699,12 @@ export const EnemyEntity = v.object({
    * in that plane, turning to face along the wall, and stays on it.
    */
   wallNormal: v.optional(Vec3),
+  /**
+   * Specific item dropped on a player kill, instead of the kind's random drop table. Unset = random drops only.
+   * For `weapon` / `ammo`, `dropWeapon` picks the weapon.
+   */
+  drop: v.optional(v.picklist(['health', 'healthSmall', 'megaHealth', 'armorShard', 'armor', 'heavyArmor', 'weapon', 'ammo'])),
+  dropWeapon: v.optional(WeaponId),
 });
 
 /**

@@ -454,10 +454,18 @@ export interface SpawnOptions {
   yaw?: number;
   /** Spider only: mount on a wall with this outward normal. `at` is the contact point ON the surface. */
   wallNormal?: THREE.Vector3;
+  /** Specific item dropped on a player kill, instead of the kind's random drop table. */
+  drop?: PickupItem;
+  /** Weapon for a `drop` of weapon/ammo. */
+  dropWeapon?: WeaponId;
 }
 
 interface Enemy {
   skinColor?: number;
+  /** Specific item dropped on a player kill (overrides the kind's random drops). */
+  drop?: PickupItem;
+  /** Weapon for a `drop` of weapon/ammo. */
+  dropWeapon?: WeaponId;
   /** Friendly Sentinel (future): blue eye, never alerted. */
   friendly: boolean;
   id: string;
@@ -1081,6 +1089,8 @@ export class EnemySystem {
       aggro: def.aggro,
       patrol: this.resolvePatrol(spawnerKey, def),
       yaw: (def.rotation[1] * Math.PI) / 180,
+      drop: def.drop,
+      dropWeapon: def.dropWeapon,
     });
     for (const id of ids) st.alive.add(id);
     return ids;
@@ -1149,7 +1159,7 @@ export class EnemySystem {
       else if (kind === 'walker' && aware) fireT = 0.45 + this.rng() * 0.45;
       else if (flies(kind) && aware) fireT = this.flyerEngageDelay(undefined, p, spawner);
       const e: Enemy = {
-        id, kind, skinColor: opts.skinColor, friendly: opts.friendly ?? false, hp: authored[kind]?.hp ?? t.hp, armor: authored[kind]?.armor ?? 0, pos: p, vel: new THREE.Vector3(), body, shapes, hitShapes, frozen: opts.frozen ?? opts.held ?? false, held: opts.held ?? false, broken: false, script: null, spawner,
+        id, kind, skinColor: opts.skinColor, drop: opts.drop, dropWeapon: opts.dropWeapon, friendly: opts.friendly ?? false, hp: authored[kind]?.hp ?? t.hp, armor: authored[kind]?.armor ?? 0, pos: p, vel: new THREE.Vector3(), body, shapes, hitShapes, frozen: opts.frozen ?? opts.held ?? false, held: opts.held ?? false, broken: false, script: null, spawner,
         fireT, hover: this.between(droneTune(kind).hover),
         range: this.between(droneTune(kind).range), flash: 0, corrupt: 0, grounded: false, fuse: -1, charging: -1, shots: 0, shotT: 0, relocate: null, aim: null, wallCornerFreeAt: 0,
         aware, aggro: opts.aggro ?? defaultAggro(kind), senseT: this.rng() * enemyTuning.senseInterval,
@@ -1215,14 +1225,20 @@ export class EnemySystem {
     this.breakUp(e, overkill, style);
     if (byPlayer) {
       this.stats.killed++;
-      const roll = this.rng();
-      let acc = 0;
-      for (const d of tuningOf(e.kind).drops) {
-        acc += d.chance;
-        if (roll < acc) {
-          this.combat.spawnDrop(e.pos.clone(), d.item);
-          this.stats.drops++;
-          break;
+      if (e.drop) {
+        // Authored specific drop: guaranteed, and replaces the kind's random drop roll.
+        this.combat.spawnDrop(e.pos.clone(), e.drop, e.dropWeapon);
+        this.stats.drops++;
+      } else {
+        const roll = this.rng();
+        let acc = 0;
+        for (const d of tuningOf(e.kind).drops) {
+          acc += d.chance;
+          if (roll < acc) {
+            this.combat.spawnDrop(e.pos.clone(), d.item);
+            this.stats.drops++;
+            break;
+          }
         }
       }
     }
@@ -1436,7 +1452,7 @@ export class EnemySystem {
       if (this.time < st.readyAt) continue;
       const d = Math.hypot(feet.x - def.position[0], feet.y - def.position[1], feet.z - def.position[2]);
       if (d > def.activation) continue;
-      const ids = this.spawn(def.enemy, new THREE.Vector3(...def.position), def.count, def.radius, key, { aware: false, aggro: def.aggro, patrol: this.resolvePatrol(key, def) });
+      const ids = this.spawn(def.enemy, new THREE.Vector3(...def.position), def.count, def.radius, key, { aware: false, aggro: def.aggro, patrol: this.resolvePatrol(key, def), drop: def.drop, dropWeapon: def.dropWeapon });
       st.active = true;
       st.cleared = false;
       for (const id of ids) st.alive.add(id);
@@ -3006,7 +3022,7 @@ export class EnemySystem {
       seen.add(key);
       const zone = key.slice(0, key.indexOf('/'));
       const skinColor = supportsEnemySkin(def.enemy) && def.skinColor !== undefined ? colorNumber(def.skinColor) : undefined;
-      const sig = [def.enemy, def.ai, def.patrol, def.aggro, def.clearFlag ?? '', def.wallNormal?.join(',') ?? ''].join('|');
+      const sig = [def.enemy, def.ai, def.patrol, def.aggro, def.clearFlag ?? '', def.wallNormal?.join(',') ?? '', def.drop ?? '', def.dropWeapon ?? ''].join('|');
       const pose = [...def.position, def.rotation[1]].join(',');
       let st = this.placed.get(key);
       if (!st) {
@@ -3057,6 +3073,8 @@ export class EnemySystem {
         patrol: def.ai === 'patrol' ? this.resolvePatrol(key, def) : null,
         yaw: (def.rotation[1] * Math.PI) / 180,
         wallNormal: def.wallNormal ? new THREE.Vector3(...def.wallNormal) : undefined,
+        drop: def.drop,
+        dropWeapon: def.dropWeapon,
       });
       st.id = id;
     }
@@ -3120,7 +3138,7 @@ export class EnemySystem {
     const byKind = Object.fromEntries(ALL_KINDS.map((k) => [k, 0])) as Record<EnemyKind, number>;
     let aware = 0;
     for (const e of this.enemies.values()) byKind[e.kind]++, (aware += +e.aware);
-    const list = [...this.enemies.values()].map((e) => ({ id: e.id, hp: e.hp, armor: e.armor, pos: e.pos.toArray().map((n) => +n.toFixed(2)), aware: e.aware, eye: supportsEnemySkin(e.kind) ? sentinelEyeState(e) : undefined, heat: +e.heat.toFixed(2), speed: +e.vel.length().toFixed(2), broken: e.broken || undefined, held: e.held || undefined, script: e.script ? (e.script.done ? 'done' : 'flying') : undefined }));
+    const list = [...this.enemies.values()].map((e) => ({ id: e.id, hp: e.hp, armor: e.armor, pos: e.pos.toArray().map((n) => +n.toFixed(2)), aware: e.aware, eye: supportsEnemySkin(e.kind) ? sentinelEyeState(e) : undefined, heat: +e.heat.toFixed(2), speed: +e.vel.length().toFixed(2), broken: e.broken || undefined, held: e.held || undefined, drop: e.drop || undefined, script: e.script ? (e.script.done ? 'done' : 'flying') : undefined }));
     const spawners = Object.fromEntries([...this.spawners].map(([k, s]) => [k, { active: s.active, alive: s.alive.size, cleared: s.cleared, managed: !!s.managed }]));
     return { alive: byKind, aware, bolts: this.bolts.length, stats: { ...this.stats }, enemies: list, spawners };
   }

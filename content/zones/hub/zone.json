@@ -1582,7 +1582,8 @@
       "enemy": "walker",
       "ai": "patrol",
       "activation": 300,
-      "clearFlag": "hub-gc-walker"
+      "clearFlag": "hub-gc-walker",
+      "drop": "health"
     },
     {
       "id": "hub-fw-walker",
@@ -1595,7 +1596,8 @@
       "enemy": "walker",
       "ai": "patrol",
       "activation": 300,
-      "clearFlag": "hub-fw-walker"
+      "clearFlag": "hub-fw-walker",
+      "drop": "health"
     },
     {
       "id": "hub-ac-walker",
@@ -1608,7 +1610,8 @@
       "enemy": "walker",
       "ai": "patrol",
       "activation": 300,
-      "clearFlag": "hub-ac-walker"
+      "clearFlag": "hub-ac-walker",
+      "drop": "health"
     },
     {
       "id": "hub-wave-central",
