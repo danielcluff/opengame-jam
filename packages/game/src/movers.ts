@@ -32,6 +32,8 @@ type Vec = { x: number; y: number; z: number };
 
 /** Moved further than this in one tick (m): a teleport, not movement. */
 const TELEPORT_STEP = 3;
+/** Moving movers only drive the audible drive loop while the player is within this distance (m): no sound from other chambers. */
+const MOVER_SOUND_RANGE = 34;
 
 export class MoverSystem {
   private movers = new Map<string, MoverState>();
@@ -42,6 +44,12 @@ export class MoverSystem {
   private rideFrom: Vec = { x: 0, y: 0, z: 0 };
   /** Off while the editor is open: targets sit where they're placed. */
   enabled = true;
+  /** True while an enabled mover advanced this tick within earshot of the player (false at stops/dwell or far away). */
+  private moving = false;
+
+  get anyMoving() {
+    return this.moving;
+  }
 
   constructor(
     private world: World,
@@ -67,8 +75,12 @@ export class MoverSystem {
 
   /** Fixed tick, before the player moves. */
   tick(player: Player, dt: number) {
-    if (!this.enabled) return;
+    if (!this.enabled) {
+      this.moving = false;
+      return;
+    }
     this.targetOf.clear();
+    let moving = false;
     for (const { key, def } of this.world.entities()) {
       if (def.type !== 'mover') continue;
       const s = this.state(key, def);
@@ -77,12 +89,20 @@ export class MoverSystem {
       const [ox, oy, oz] = s.path.offsetAt((def.ease ? moverEase(s.u) : s.u) * s.path.length);
       s.delta = [ox - s.offset[0], oy - s.offset[1], oz - s.offset[2]];
       s.offset = [ox, oy, oz];
+      if (Math.abs(s.delta[0]) + Math.abs(s.delta[1]) + Math.abs(s.delta[2]) > 1e-6) {
+        // Distance from the player to this mover's current position: only nearby chambers hear its drive loop.
+        const dx = def.position[0] + ox - player.position.x;
+        const dy = def.position[1] + oy - player.position.y;
+        const dz = def.position[2] + oz - player.position.z;
+        if (dx * dx + dy * dy + dz * dz <= MOVER_SOUND_RANGE * MOVER_SOUND_RANGE) moving = true;
+      }
       s.moved = moverTargetIds(def, this.world.zones.get(key.slice(0, key.indexOf('/')))).map((id) => keyOfTarget(key, id));
       for (const t of s.moved) {
         this.world.setOffset(t, ox, oy, oz); // no-op unless it changed (or the target was rebuilt)
         this.targetOf.set(t, key);
       }
     }
+    this.moving = moving;
     this.movePlayer(player, dt);
   }
 
@@ -92,6 +112,7 @@ export class MoverSystem {
     this.movers.clear();
     this.targetOf.clear();
     this.ride = null;
+    this.moving = false;
   }
 
   /** For debugging (`__sandbox.movers.snapshot()`). */
