@@ -584,17 +584,17 @@ export class Sfx {
 
   /** Brute Force 15-shard volley fire: approved vial-batch take B. */
   playShardFire() {
-    if (this.master) this.startSample('shardFire', this.master, .78, false);
+    if (this.master) this.startSample('shardFire', this.master, .95, false);
   }
 
   /** Brute Force crystal shards shatter on contact: approved blast-batch take C. */
   playShardImpact(at: Vec3Like) {
-    this.playWorldSample('shardImpact', at, .85);
+    this.playWorldSample('shardImpact', at, 1.15);
   }
 
   /** Brute Force shard skips off a surface: approved clink-batch take A. */
   playShardSkip(at: Vec3Like) {
-    this.playWorldSample('shardSkip', at, .8, .95 + Math.random() * .1);
+    this.playWorldSample('shardSkip', at, 1.05, .95 + Math.random() * .1);
   }
 
   /** Organic enemy piece lands on the floor: approved clink-batch takes A/B/C, randomized with slight pitch variation. */
@@ -605,17 +605,17 @@ export class Sfx {
 
   /** Disintegrator bolt launch: approved crisp-batch take B. */
   playAmberFire() {
-    if (this.master) this.startSample('amberFire', this.master, .72, false);
+    if (this.master) this.startSample('amberFire', this.master, .8, false);
   }
 
   /** Disintegrator bolt hit: approved clink-batch take B. */
   playAmberImpact(at: Vec3Like) {
-    this.playWorldSample('amberImpact', at, .85);
+    this.playWorldSample('amberImpact', at, 1.05);
   }
 
   /** Memory Leak new ground patch: approved acid-batch splat take A. */
   playLeakSplat(at: Vec3Like) {
-    this.playWorldSample('leakSplat', at, .85);
+    this.playWorldSample('leakSplat', at, 1.35);
   }
 
   /** Water entry splash: approved gator-batch water.enter take A, louder with faster entry. */
@@ -650,13 +650,13 @@ export class Sfx {
 
   /** Kill Process / spider rail fire: approved melt-batch take B. */
   playRailFire(at?: Vec3Like) {
-    if (at) this.playWorldSample('railFire', at, .9);
-    else if (this.master) this.startSample('railFire', this.master, .82, false);
+    if (at) this.playWorldSample('railFire', at, 1.15);
+    else if (this.master) this.startSample('railFire', this.master, 1.1, false);
   }
 
   /** Kill Process / spider rail impact: approved sear-batch take A (hit + lingering sizzle). */
   playRailImpact(at: Vec3Like) {
-    this.playWorldSample('railImpact', at, .85);
+    this.playWorldSample('railImpact', at, 1.2);
   }
 
   /** Emberclaw beam fire: approved melt-batch take C, a spatial loop. Returns a stop function. */
@@ -900,7 +900,12 @@ export class Sfx {
     }
     if (at && this.distance(at) >= sfxTuning.maxDistance) return;
     const spatial = at ? this.makeSpatial(ctx, at) : undefined;
-    const level = phase === 'Impact' ? .85 : at ? .72 : 1.2;
+    // Levels are balanced on each sample's measured RMS so weapons sit at a similar loudness;
+    // Packet Burst's rocket blast stays the deliberate exception (an explosion, not a splat).
+    const player = at ? 0.6 : 1;
+    const level = phase === 'Impact'
+      ? (kind === 'packet' ? 1.9 : .73)
+      : (kind === 'packet' ? .8 : .55) * player;
     const sample = this.startSample(key, spatial?.gain ?? this.master, level, false);
     if (sample && spatial) sample.source.addEventListener('ended', () => this.disconnectSpatial(spatial), { once: true });
   }
@@ -975,8 +980,9 @@ export class Sfx {
 
   private flightGain(kind: FlightSound, distance: number) {
     if (kind === 'ember') return .85 * (1 - Math.max(0, (distance - 30) / 10));
-    // The approved Buffer flight WAV already includes its 25% gain.
-    return (kind === 'packet' ? .65 : 1) * (1 - Math.max(0, (distance - 28) / 12));
+    // The Buffer flight WAV is mastered much quieter than the packet loop (RMS ~0.008 vs 0.060):
+    // boost it so both travel loops read at a comparable level (~0.04 RMS at close range).
+    return (kind === 'packet' ? .65 : 4.5) * (1 - Math.max(0, (distance - 28) / 12));
   }
 
   /** Live flying drone sources (EnemySystem reports them each tick); positions are read by reference. */
