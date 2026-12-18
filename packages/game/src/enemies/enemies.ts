@@ -2604,7 +2604,7 @@ export class EnemySystem {
         return out;
       },
       shapeOwner: (shape) => this.byShape.get(shape) ?? null,
-      hurt: (id, amount, dot, weapon) => {
+      hurt: (id, amount, dot, weapon, feedback = !dot) => {
         const e = this.enemies.get(id);
         if (!e) return null;
         const saved = absorbedDamage(amount, e.armor);
@@ -2613,8 +2613,8 @@ export class EnemySystem {
         const overkill = amount - saved - e.hp; // how far below 0 this hit alone would take it
         e.hp -= damage;
         const dealt = saved + damage;
+        if (feedback) e.flash = 0.08; // rate-limited by Combat with the hit sound/marker
         if (!dot) {
-          e.flash = 0.08;
           // Purple ichor hit splash on the sea creatures
           if (dealt > 0 && (e.kind === 'crawler' || e.kind === 'seahorse')) {
             this.combat.blood.splash(this.bodyCenter(e), e.kind === 'seahorse' ? 1.0 : 0.85);

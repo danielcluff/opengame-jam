@@ -71,8 +71,9 @@ export interface TargetProvider {
    * Apply damage. Returns damage dealt and whether it killed, or null if not ours / already dead.
    * `dot`: damage over time (Memory Leak corrosion): no white hit flash or hit-marker ticks.
    * `weapon`: the weapon that dealt this damage (drives the death VFX style, e.g. Packet Burst → Bit Burn).
+   * `feedback`: apply the rate-limited white hit flash now (Combat also plays the hit sound/marker on these ticks).
    */
-  hurt(id: string, amount: number, dot?: boolean, weapon?: WeaponId): { dealt: number; killed: boolean } | null;
+  hurt(id: string, amount: number, dot?: boolean, weapon?: WeaponId, feedback?: boolean): { dealt: number; killed: boolean } | null;
   /** Memory Leak's corrosion: mark the target corrupted for `seconds` (refreshed by hits). Optional visual state. */
   corrupt?(id: string, seconds: number): void;
 }
@@ -169,8 +170,10 @@ const UP = new THREE.Vector3(0, 1, 0);
 export const CUBE_TRAIL_BACK = 0.7;
 const leakDir = new THREE.Vector3();
 const leakQ = new THREE.Quaternion();
-/** Minimum seconds between player hurt sounds (stacked damage ticks share one sound). */
-const HURT_SOUND_INTERVAL = 0.4;
+/** Minimum seconds between player hurt sounds and pain callouts (stacked damage ticks share one sound). */
+const HURT_SOUND_INTERVAL = 1;
+/** Minimum seconds between one target's hit feedback (white flash, hit sound, hit marker): damage-over-time weapons stay readable. */
+const HIT_FEEDBACK_INTERVAL = 1;
 /** Seconds between Memory Leak patch self-damage ticks (fixed in time, even when patches stack). */
 const PATCH_SELF_TICK = 0.25;
 
@@ -228,6 +231,8 @@ export class Combat {
   /** Guns can't fire for a moment after a melee swing. */
   private gunLock = 0;
   private hitSoundT = 0;
+  /** Last fixed-tick time each target showed hit feedback (synced white flash, hit sound and hit marker). */
+  private hitFeedbackAt = new Map<string, number>();
   /** Throttles the player's hurt sound so repeated damage ticks (or stacked hazards) make one sound per interval. */
   private hurtSoundT = 0;
   /** Throttles the ricochet sound: a burst of shards skipping off a wall is one sound, not fifteen. */
@@ -318,6 +323,7 @@ export class Combat {
     this.windup = null;
     this.gunLock = 0;
     this.corruptions.clear();
+    this.hitFeedbackAt.clear();
     this.patchSelfAcc = 0;
     this.patchSelfT = 0;
     this.hurtSoundT = 0;
@@ -662,12 +668,12 @@ export class Combat {
         if (!st) return null;
         return st.deadUntil > 0 ? 'dead' : owner!;
       },
-      hurt: (id, amount, dot) => {
+      hurt: (id, amount, dot, _weapon, feedback = !dot) => {
         const st = this.dummies.get(id);
         if (!st || st.deadUntil > 0) return null;
         const dealt = Math.min(amount, st.hp);
         st.hp -= amount;
-        if (!dot) st.flash = 0.1;
+        if (feedback) st.flash = 0.1;
         if (st.hp > 0) return { dealt, killed: false };
         const def = world.get(id)!.def as DummyDef;
         st.deadUntil = this.time + Math.max(def.respawn, 0.01);
@@ -707,14 +713,23 @@ export class Combat {
     return dmg;
   }
 
+  /** True once per target per HIT_FEEDBACK_INTERVAL, starting its new feedback window. */
+  private hitFeedbackDue(id: string) {
+    const last = this.hitFeedbackAt.get(id);
+    if (last !== undefined && this.time - last < HIT_FEEDBACK_INTERVAL) return false;
+    this.hitFeedbackAt.set(id, this.time);
+    return true;
+  }
+
   /** Apply damage to a target id (a dummy, or PLAYER_TARGET). Returns damage dealt. `dot` = corrosion tick. */
   damage(id: string, amount: number, dot = false, weapon?: WeaponId) {
     if (amount <= 0) return 0;
     if (id === PLAYER_TARGET) return this.damagePlayer(amount, false, undefined, undefined, weapon);
     const target = this.findTarget(id);
     if (!target) return 0;
+    const feedback = !dot && this.hitFeedbackDue(id);
     let r: { dealt: number; killed: boolean } | null = null;
-    for (const p of this.providers) if ((r = p.hurt(id, amount, dot, weapon))) break;
+    for (const p of this.providers) if ((r = p.hurt(id, amount, dot, weapon, feedback))) break;
     if (!r) return 0;
     const dealt = r.dealt;
     if (target.quiet) return dealt;
@@ -723,7 +738,7 @@ export class Combat {
     if (r.killed) {
       this.stats.kills++;
       this.hud.hit(true);
-    } else if (!dot) {
+    } else if (feedback) {
       this.hud.hit(false);
       if (this.hitSoundT <= 0) {
         this.sfx.playHitConfirm();

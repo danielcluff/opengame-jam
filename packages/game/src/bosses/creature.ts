@@ -227,7 +227,7 @@ export class CreatureBoss {
     this.chaseAndShoot(dt, 0.3 * this.profile.scale);
   }
 
-  hurt(id: string, amount: number, dot = false) {
+  hurt(id: string, amount: number, dot = false, _feedback = !dot) {
     const p = this.parts[0];
     if (id !== p.id || this.phase !== 'phase1') return null;
     const saved = absorbedDamage(amount, this.armor);

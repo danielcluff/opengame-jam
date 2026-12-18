@@ -217,7 +217,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   = damage + `FlameDef.decalFade` = 12.6 s; visual decal radius = 1.2× the damage radius) and spawns
   `memory-leak-splat` when new. Standing in a patch also corrodes the player (own damage, Q3 self-damage scale 25%,
   pooled into fixed 0.25 s time ticks regardless of how many patches stack; hurt sound is rate-limited to one per
-  0.4 s in `damagePlayer`). Stream hits and standing in a patch apply corruption (`FlameDef.corrupt`: 24 dps for 3 s, refreshed;
+  1 s in `damagePlayer`). Stream hits and standing in a patch apply corruption (`FlameDef.corrupt`: 24 dps for 3 s, refreshed;
   `Combat.applyCorruption` / `stepCorruptions`, damage pooled into 0.25 s ticks, `memory-leak-corrupt` rising pixels).
   `TargetProvider.corrupt?(id, seconds)` feeds visual state: enemies flicker magenta (`Enemy.corrupt`, instanced tint or
   `rig.meshes[i].userData.corrupt`), Garbage Collector parts lerp toward magenta, dummies set `body.userData.corrupt`;

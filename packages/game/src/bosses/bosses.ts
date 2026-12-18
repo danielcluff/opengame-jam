@@ -323,13 +323,13 @@ class GarbageCollector {
   }
 
   /** Damage a part. Returns dealt/killed for combat, or null if it can't be hurt now. */
-  hurt(partId: string, amount: number, dot = false) {
+  hurt(partId: string, amount: number, dot = false, feedback = !dot) {
     const part = this.parts.find((p) => p.id === partId);
     if (!part || !part.alive || this.phase === 'dormant' || this.phase === 'defeated') return null;
     if (part.kind === 'core' && !this.coreExposed) return null;
     const dealt = Math.min(amount, part.hp);
     part.hp -= amount;
-    if (!dot) part.flash = 0.08;
+    if (feedback) part.flash = 0.08;
     if (part.hp > 0) return { dealt, killed: false };
     part.alive = false;
     part.hp = 0;
@@ -625,11 +625,11 @@ export class BossSystem {
         }
         return null;
       },
-      hurt: (id, amount, dot) => {
+      hurt: (id, amount, dot, _weapon, feedback = !dot) => {
         const f = find(id);
         if (!f) return null;
         if (f.b.phase === 'dormant' && f.b.def.ai === 'patrol') f.b.tick(0);
-        return f.b.hurt(id, amount, dot);
+        return f.b.hurt(id, amount, dot, feedback);
       },
       corrupt: (id, seconds) => {
         const f = find(id);

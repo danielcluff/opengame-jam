@@ -830,7 +830,7 @@ export class EmberclawBoss extends CreatureBoss {
     this.sys.combat.vfx.burst(at, 1.0, 0xff7a3a, 0.25);
   }
 
-  override hurt(id: string, amount: number, dot = false) {
+  override hurt(id: string, amount: number, dot = false, feedback = !dot) {
     if (this.phase === 'dormant' || this.phase === 'defeated') return null;
     const part = this.parts.find((p) => p.id === id);
     if (!part || !part.alive || !this.targetable(part)) return null;
@@ -841,7 +841,7 @@ export class EmberclawBoss extends CreatureBoss {
       if (amount <= t.armorMinHit) return null;
       const dealt = Math.min(amount, part.hp);
       part.hp -= amount;
-      if (!dot) {
+      if (feedback) {
         part.flash = 0.08;
         if (dealt > 0) this.bloodHit(part, 0.9);
       }
@@ -864,13 +864,12 @@ export class EmberclawBoss extends CreatureBoss {
       const dealt = Math.min(amount * t.eyeMult, room, core.hp);
       core.hp -= dealt;
       this.eyeDamage += dealt;
-      if (!dot) {
+      if (feedback) {
         part.flash = 0.08;
         core.flash = 0.12;
         if (dealt > 0) this.bloodHit(part, 1.4);
-      } else {
-        part.corrupt = Math.max(part.corrupt ?? 0, 3);
       }
+      if (dot) part.corrupt = Math.max(part.corrupt ?? 0, 3);
       if (this.eyeDamage >= cap - 1e-6) this.coverEye();
       if (core.hp <= 0) {
         core.hp = 0;
@@ -886,13 +885,12 @@ export class EmberclawBoss extends CreatureBoss {
       const dmg = amount * mult;
       const dealt = Math.min(dmg, core.hp);
       core.hp -= dmg;
-      if (!dot) {
+      if (feedback) {
         part.flash = 0.08;
         core.flash = 0.12;
         if (dealt > 0) this.bloodHit(part, 1.5);
-      } else {
-        part.corrupt = Math.max(part.corrupt ?? 0, 3);
       }
+      if (dot) part.corrupt = Math.max(part.corrupt ?? 0, 3);
       if (core.hp <= 0) {
         core.hp = 0;
         this.defeat();
