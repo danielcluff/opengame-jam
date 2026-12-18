@@ -330,7 +330,11 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   with the HUD/menu/pause/dialogue/station/editor states): present from the first moment of play and driven by
   saved custom flags. Stages: briefing → talk to the companion (Ink `hub_intro` trigger `intro-talk` sits at the
   wake-chamber spawn and sets `met_companion`; `?story=off` treats the intro as seen) → travel → "Make your way to
-  Central Processing" (arriving on the hub's main platform sets `hub-arrived`) → clear → "Clear out Central
+  Central Processing" (arriving on the hub's main platform sets `hub-arrived`; 10 s later, while the player is
+  still up on the platform and no gate area is cleared yet, the tracker sets `hub-gate-guided`, emits
+  `hub-gate-guided`, auto-pings only `hub/wp-gc` for 8 s and plays `hub_gate_hint` directing them to Garbage
+  Collection first; clearing the first gate area — whichever one — shows the prominent `nav` Q prompt) →
+  clear → "Clear out Central
   Processing" with one required sub-objective per gate area (Garbage Collection gate / Firewall gate / Access
   Control gate, 3 gate drones + 1 ground-floor walker each; each enemy carries its own `clearFlag` and
   `when: "!<flag>"`) plus the optional "Clear the rooftops" objective (3 rooftop walkers: front block, medbay
@@ -433,7 +437,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `PROMPTS` holds the definitions; keep their keys in step with the input handlers in `apps/sandbox/src/main.ts`. Teach
   a mechanic later with `tutorial.show(id)`, Ink `~ prompt("id")` (e.g. a `dialogueTrigger` with mode bark on a
   knot like `tut_walk`; Ink prompts are urgent: they show at once, bumping the oldest prompt back to the queue;
-  the wake chamber hallway teaches crouch and jump this way: `tut_crouch` / `tut_jump`), or MCP `tutorial_show`. Finished prompts are saved (`tutorial` in `ogj-save-v1`).
+  the wake chamber hallway teaches crouch and jump this way: `tut_crouch` / `tut_jump`; clearing the first gate area
+  (any of the three) shows the prominent `nav` prompt — Q pings the active navigation waypoints, and Q switches a
+  focused auto-ping to the full list), or MCP `tutorial_show`. Finished prompts are saved (`tutorial` in `ogj-save-v1`).
   `?tutorial=off`. MCP: tutorial_state/show/reset.
 - OpenGame (`@opengamehq/sdk`, docs https://docs.opengame.io, index at /llms.txt): `og.init()` at startup, `og.ready()`
   after the first rendered frame (OpenGame times "playable" from it), `og.onPause` stops the simulation, `og.audio.onHostMute`

@@ -192,6 +192,8 @@ export class WaypointSystem {
   private lastViews: WaypointView[] = [];
   private lastAlpha = 0;
   private lastAllowed = true;
+  /** Optional key filter for an automatic ping (null = all active waypoints; Q shows all). */
+  private focusKeys: Set<string> | null = null;
 
   constructor(
     private world: World,
@@ -215,18 +217,26 @@ export class WaypointSystem {
     return (this.root = root);
   }
 
-  /** Toggle the hint: show the active waypoints for hintDuration, or hide them if already showing. */
+  /**
+   * Toggle the hint: show all active waypoints for hintDuration, or hide them if already showing. If an automatic
+   * focused ping is on screen, the first press switches it to the full list of active nav items instead of hiding.
+   */
   toggleHint() {
-    if (this.remaining > 1e-3) return this.hide();
+    if (this.remaining > 1e-3 && !this.focusKeys) return this.hide();
     return this.show();
   }
 
-  /** Show the active waypoints now (for `seconds`, default the hint duration). Returns false (and calls onNoHint) when none match. */
-  show(seconds = waypointTuning.hintDuration) {
-    if (!this.eligible().length) {
+  /**
+   * Show the active waypoints now (for `seconds`, default the hint duration). With `keys`, restrict the ping to those
+   * waypoint entity keys (e.g. a single objective). Returns false (and calls onNoHint) when none match.
+   */
+  show(seconds = waypointTuning.hintDuration, keys?: readonly string[]) {
+    const focus = keys && keys.length ? new Set(keys) : null;
+    if (!this.eligible(focus).length) {
       this.opts.onNoHint?.();
       return false;
     }
+    this.focusKeys = focus;
     this.remaining = Math.max(0.2, seconds);
     this.age = 0;
     return true;
@@ -236,6 +246,7 @@ export class WaypointSystem {
   hide() {
     this.remaining = 0;
     this.age = 0;
+    this.focusKeys = null;
     this.clearVisuals();
   }
 
@@ -250,6 +261,7 @@ export class WaypointSystem {
       remaining: +Math.max(0, this.remaining).toFixed(3),
       alpha: +this.lastAlpha.toFixed(3),
       allowed: this.lastAllowed,
+      focus: this.focusKeys ? [...this.focusKeys] : null,
       visible: this.lastViews.map((v) => ({ ...v })),
       tuning: { ...waypointTuning },
     };
@@ -273,6 +285,7 @@ export class WaypointSystem {
     }
     if (this.remaining <= 0) {
       if (this.markers.size || (this.root && this.root.style.display !== 'none') || this.post.overlayVisible) this.clearVisuals();
+      this.focusKeys = null;
       this.lastViews = [];
       this.lastAlpha = 0;
       return;
@@ -282,6 +295,7 @@ export class WaypointSystem {
     this.age += step;
     this.remaining = Math.max(0, this.remaining - step);
     if (this.remaining <= 0) {
+      this.focusKeys = null;
       this.clearVisuals();
       return;
     }
@@ -291,7 +305,7 @@ export class WaypointSystem {
     camera.updateMatrixWorld();
     const camPos = camera.position;
     const root = this.ensureDom();
-    const entries = this.eligible()
+    const entries = this.eligible(this.focusKeys)
       .map((e) => {
         const p = e.inst.def.position;
         return { ...e, dist: Math.hypot(p[0] - camPos.x, p[1] - camPos.y, p[2] - camPos.z) };
@@ -426,14 +440,15 @@ export class WaypointSystem {
     this.lastViews = views;
   }
 
-  /** Waypoints in the current zone that are active hints right now. */
-  private eligible(): { inst: EntityInstance; label: string; objective: string }[] {
+  /** Waypoints in the current zone that are active hints right now (optionally only `focus` keys). */
+  private eligible(focus?: Set<string> | null): { inst: EntityInstance; label: string; objective: string }[] {
     const out: { inst: EntityInstance; label: string; objective: string }[] = [];
     const zone = this.world.current;
     if (!zone) return out;
     const prefix = `${zone.id}/`;
     for (const inst of zone.entities.values()) {
       if (inst.hidden || !inst.key.startsWith(prefix)) continue;
+      if (focus && !focus.has(inst.key)) continue;
       const def = inst.def;
       if (def.type !== 'waypoint') continue;
       const objective = def.objective.trim();

@@ -44,6 +44,8 @@ export interface PromptDef {
   ready?: (f: TutorialFrame) => boolean;
   /** Seconds before it goes away by itself. */
   timeout?: number;
+  /** Stand-out centered callout style for a prompt that must be noticed (e.g. `nav` after the first gate). */
+  prominent?: boolean;
 }
 
 export const tutorialTuning = {
@@ -103,6 +105,16 @@ export const PROMPTS: Record<string, PromptDef> = {
   },
   stow: { id: 'stow', keys: 'G', label: 'Holster / draw weapon', hint: 'move faster, see more', done: (f) => f.stowChanged },
   // Not in the start sequence: for triggers / Ink / tools
+  /** First gate cleared (any gate area): a prominent Q prompt pings the active navigation waypoints. */
+  nav: {
+    id: 'nav',
+    keys: 'Q',
+    label: 'Show waypoints',
+    hint: 'ping objectives and gates',
+    prominent: true,
+    timeout: 30,
+    done: (f) => f.events.has('nav'),
+  },
   /** Surf chambers (surf-1): hold forward on a ramp to stay on it and steer with the camera. */
   surf: {
     id: 'surf',
@@ -155,6 +167,23 @@ const css = `
 #tutorial .lbl b { display: block; text-shadow: 0 0 8px #0ff; letter-spacing: 0.06em; }
 #tutorial .lbl span { display: block; margin-top: 3px; font-size: 11px; font-weight: 400; color: #8bb; }
 #tutorial .lbl span:empty { display: none; }
+#tutorial .tp.prominent { position: fixed; left: 50%; top: 23%; transform: translate(-50%, -14px) scale(0.96); gap: 16px;
+  padding: 14px 24px 14px 16px; background: rgba(18, 10, 2, 0.9); border: 2px solid #ffd27a; border-left-width: 4px;
+  box-shadow: 0 0 28px rgba(255, 170, 60, 0.55), inset 0 0 18px rgba(255, 170, 60, 0.12);
+  animation: nav-callout 1.6s ease-in-out infinite; }
+#tutorial .tp.prominent.in { transform: translate(-50%, 0) scale(1); }
+#tutorial .tp.prominent.done, #tutorial .tp.prominent.out { opacity: 0; transform: translate(-50%, -10px) scale(1.04); }
+#tutorial .tp.prominent .kc { min-width: 44px; height: 44px; padding: 0 12px; font-size: 20px; color: #fff3e0;
+  border-color: #ffd27a; background: linear-gradient(#3a2308, #160b02);
+  box-shadow: 0 0 16px rgba(255, 180, 80, 0.8), inset 0 0 8px rgba(255, 180, 80, 0.25); text-shadow: 0 0 8px #ffb45c;
+  animation: nav-key 1.2s ease-in-out infinite; }
+#tutorial .tp.prominent .lbl b { font-size: 19px; letter-spacing: 0.08em; color: #fff2d2;
+  text-shadow: 0 0 12px rgba(255, 180, 80, 0.9); }
+#tutorial .tp.prominent .lbl span { margin-top: 4px; font-size: 12px; color: #ffd9a0; }
+@keyframes nav-callout { 0%, 100% { box-shadow: 0 0 24px rgba(255, 170, 60, 0.45), inset 0 0 16px rgba(255, 170, 60, 0.1); }
+  50% { box-shadow: 0 0 42px rgba(255, 190, 90, 0.75), inset 0 0 22px rgba(255, 170, 60, 0.2); } }
+@keyframes nav-key { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { #tutorial .tp.prominent, #tutorial .tp.prominent .kc { animation: none; } }
 body.talking #tutorial, body.editing #tutorial { display: none; }
 ${keycapCss}
 `;
@@ -305,7 +334,7 @@ export class Tutorial {
 
   private present(def: PromptDef, f: TutorialFrame) {
     const el = document.createElement('div');
-    el.className = 'tp';
+    el.className = `tp${def.prominent ? ' prominent' : ''}`;
     el.dataset.id = def.id;
     const lbl = document.createElement('div');
     lbl.className = 'lbl';

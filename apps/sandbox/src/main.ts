@@ -443,7 +443,10 @@ async function main() {
       if (!stations.interact() && doors.interact()) combat.sfx.playSwitch();
     }
     if (e.code === 'KeyG') combat.setStowed(!combat.stowed);
-    if (e.code === 'KeyQ' && !e.repeat && !document.body.classList.contains('in-menu')) waypoints?.toggleHint();
+    if (e.code === 'KeyQ' && !e.repeat && !document.body.classList.contains('in-menu')) {
+      waypoints?.toggleHint();
+      tutorial.did('nav');
+    }
     if (import.meta.env.DEV && e.code === 'KeyH' && !e.repeat) enemies.hitboxes = !enemies.hitboxes; // debug: outline enemy hitboxes
     const slot = /^Digit([1-9])$/.exec(e.code);
     if (slot) combat.selectSlot(Number(slot[1]));
@@ -643,7 +646,7 @@ async function main() {
     player.crouchSnap = false;
     doors.tick(player, TICK, input.yaw ?? rig.yaw);
     stations.tick(player, TICK, input.yaw ?? rig.yaw);
-    objectives.tick();
+    objectives.tick(TICK);
     const padsKill = pads.tick(player, TICK);
     if (padLaunched) {
       if (live && !difficultyPrompt.classList.contains('show')) barks.jumpPad();
@@ -1043,13 +1046,20 @@ async function main() {
       return enc ? { wave: enc.wave, waves: enc.waves, phase: enc.phase } : null;
     },
     onEvent: (e) => {
-      if (e.type === 'gc-gate-entered') {
+      if (e.type === 'hub-gate-guided') {
+        // 10 s after arriving in the upper hub: point at Garbage Collection first and ping its gate (no Q prompt yet).
+        if (world.current?.id === 'hub') waypoints?.show(8, ['hub/wp-gc']);
+        if (storyOn) dialogue.barkKnot('hub_gate_hint', 'hub_gate_hint', true);
+      } else if (e.type === 'gc-gate-entered') {
         if (storyOn) dialogue.barkKnot('gc_rocket_prompt', 'gc_rocket_prompt', true);
       } else if (e.type === 'gates-cleared') {
         stations.grantCurrency(HUB_CLEAR_CURRENCY);
         combat.hud.message(`GATES SECURED · ARMORY AND HEALTH STATION ONLINE · REQUISITION +${HUB_CLEAR_CURRENCY}`);
         combat.sfx.play('pickup');
       } else if (e.type === 'gate-cleared') {
+        // Clearing the first gate area — whichever of the three the player chose — is a calmer beat to teach the
+        // Q waypoint ping, with a prominent callout that won't be missed mid-fight.
+        if (e.count === 1) tutorial.show('nav', true, true);
         if (storyOn) {
           const knot = e.count === 1 ? 'bark_gate_one' : e.count === 2 ? 'bark_gate_two' : e.count >= e.total ? 'bark_gates_cleared' : null;
           if (knot) dialogue.barkKnot(knot, knot, true); // forced: the final kill's bark_kill must not swallow it
@@ -1966,7 +1976,7 @@ async function main() {
         get state() {
           return waypoints?.state() ?? null;
         },
-        show: () => waypoints?.show() ?? false,
+        show: (seconds?: number, keys?: string[]) => waypoints?.show(seconds, keys) ?? false,
         hide: () => waypoints?.hide(),
         toggle: () => waypoints?.toggleHint(),
         views: () => waypoints?.views() ?? [],

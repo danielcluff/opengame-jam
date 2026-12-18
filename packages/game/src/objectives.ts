@@ -24,6 +24,10 @@ export const HUB_ARRIVED_FLAG = 'hub-arrived';
 export const HUB_ARMED_FLAG = 'hub-armed';
 export const HUB_CENTRAL_FLAG = 'hub-central-arrived';
 export const HUB_BREACH_FLAG = 'hub-central-wave-cleared';
+/** Set once after arriving in the upper hub when the delayed first-gate direction has fired (saved). */
+export const HUB_GUIDE_FLAG = 'hub-gate-guided';
+/** Seconds after arriving in the upper hub before the companion points at the first gate (Garbage Collection). */
+export const HUB_GUIDE_DELAY = 10;
 
 export interface GateObjectiveDef {
   id: string;
@@ -109,7 +113,9 @@ export type ObjectiveEvent =
   | { type: 'gate-cleared'; count: number; total: number }
   | { type: 'optional-cleared' }
   /** The armed player stepped into the Garbage Collection gate box while the debris pile still stands. */
-  | { type: 'gc-gate-entered' };
+  | { type: 'gc-gate-entered' }
+  /** 10 s after arriving in the upper hub: point out Garbage Collection as the first gate. */
+  | { type: 'hub-gate-guided' };
 
 export interface ObjectiveCallbacks {
   /** Ink VAR `met_companion` (set once the opening conversation with the companion has run). */
@@ -164,6 +170,10 @@ export class ObjectiveTracker {
   private lastOptionalDone: boolean | null = null;
   private lastGatesDone: number | null = null;
   private inGcGate = false;
+  /** Delayed first-gate hint after arriving in the upper hub. */
+  private guideTimer = 0;
+  private guideStarted = false;
+  private guidePending = false;
 
   constructor(
     private world: World,
@@ -181,11 +191,14 @@ export class ObjectiveTracker {
     this.lastOptionalDone = null;
     this.lastGatesDone = null;
     this.inGcGate = false;
+    this.guideTimer = 0;
+    this.guideStarted = false;
+    this.guidePending = false;
     this.render(this.buildState());
   }
 
   /** Fixed tick: progress hub arrival/arming/central triggers, emit change events, update the tracker. */
-  tick() {
+  tick(dt = 1 / 120) {
     const met = !!this.cb.metCompanion();
     const inHub = this.world.current?.id === 'hub';
     const p = this.player.position;
@@ -193,6 +206,33 @@ export class ObjectiveTracker {
     // Arriving on the hub's main platform (the portal in the middle arrives at y≈2, the lower ramp is y≈-100).
     if (met && !this.flags.has(HUB_ARRIVED_FLAG) && inHub && p.y > -2 && this.lastStage && this.lastStage !== 'briefing') {
       this.flags.set(HUB_ARRIVED_FLAG, true);
+    }
+
+    // After arriving in the upper hub, run a 10 s timer before the companion points out the first gate to clear:
+    // Garbage Collection (the ramp lands the player facing it). One shot, saved once it has fired. If the player
+    // has already cleared any gate area (they are free to pick one), the direction isn't needed.
+    const anyGateDone = HUB_GATES.some((g) => g.flags.every((f) => this.flags.has(f)));
+    this.guidePending = this.flags.has(HUB_ARRIVED_FLAG) && !this.flags.has(HUB_GUIDE_FLAG) && !this.flags.has(HUB_CLEAR_FLAG) && !anyGateDone;
+    if (!this.guidePending) {
+      this.guideStarted = false;
+      this.guideTimer = 0;
+    } else {
+      const up = inHub && p.y > -2;
+      if (!this.guideStarted) {
+        if (up) {
+          this.guideStarted = true;
+          this.guideTimer = HUB_GUIDE_DELAY;
+        }
+      } else if (up) {
+        this.guideTimer -= dt;
+        if (this.guideTimer <= 0) {
+          this.guideTimer = 0;
+          this.guideStarted = false;
+          this.guidePending = false;
+          this.flags.set(HUB_GUIDE_FLAG, true);
+          this.cb.onEvent?.({ type: 'hub-gate-guided' });
+        }
+      }
     }
 
     // One of the three required gate areas wiped out. Emit once per newly completed area (the first tick after a
@@ -255,12 +295,16 @@ export class ObjectiveTracker {
   }
 
   /** Current tracker content + underlying flags (for tests / MCP). */
-  state(): ObjectiveState & { flags: Record<string, boolean> } {
+  state(): ObjectiveState & { flags: Record<string, boolean>; hubGuide: { pending: boolean; started: boolean; remaining: number } } {
     const flags: Record<string, boolean> = {};
     for (const g of HUB_GATES) for (const f of g.flags) flags[f] = this.flags.has(f);
     for (const f of HUB_ROOFTOPS.flags) flags[f] = this.flags.has(f);
-    for (const f of [HUB_ARRIVED_FLAG, HUB_CLEAR_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_GC_BREACHED_FLAG, HUB_BREACH_FLAG]) flags[f] = this.flags.has(f);
-    return { ...this.buildState(), flags };
+    for (const f of [HUB_ARRIVED_FLAG, HUB_CLEAR_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_GC_BREACHED_FLAG, HUB_BREACH_FLAG, HUB_GUIDE_FLAG]) flags[f] = this.flags.has(f);
+    return {
+      ...this.buildState(),
+      flags,
+      hubGuide: { pending: this.guidePending, started: this.guideStarted, remaining: +Math.max(0, this.guideTimer).toFixed(2) },
+    };
   }
 
   private garbageGatePos(): [number, number, number] {

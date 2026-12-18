@@ -121,9 +121,10 @@ Companion: Up there is the door to Central Processing. Once we go through, we'll
 Companion: Clear out the enemies and I'll be able to regain some control over the area. #shot:reveal
 -> END
 
-// Hub main platform, after riding the ramp up from the hub bottom arrival (arrival checkpoint bark).
+// Hub main platform, 10 s after arriving in the upper area (arrival checkpoint timer, played by main.ts).
+// The Q waypoint prompt is taught later, when the player clears their first gate area.
 === hub_gate_hint ===
-Companion: We need to clear out the processes gathered at the gates at the edge of the area.
+Companion: Head to the Garbage Collection gate first. Clear out the processes gathered there.
 -> DONE
 
 // Hub armory, after arming at the terminal (dialogueTrigger armory-dialog, when "hub-armed"): conversation.
