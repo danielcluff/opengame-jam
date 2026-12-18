@@ -1,5 +1,5 @@
-// Skybox press. Local Y=0 is the anvil's working face. All lengths are in die widths; `width` scales the press
-// vertically and `CRUSHER_WIDTH_SCALE` widens its column (perimeter) horizontally without changing the height.
+// Skybox press. Local Y=0 is the anvil's working face. All lengths are in die widths, and `width` uniformly
+// scales the whole press including the stroke gap between ram and anvil.
 import * as THREE from 'three/webgpu';
 import {
   abs, float, fract, fwidth, max, min, mix, mx_noise_float, normalLocal, positionLocal,
@@ -19,8 +19,6 @@ const CORNER = 0.017;
 export const CRUSHER_PERIOD = 17;
 /** Seconds into a period when the ram reaches contact with the anvil. */
 export const CRUSHER_STRIKE_T = 10;
-/** Horizontal footprint multiplier (column perimeter): widens the press without scaling its height. */
-export const CRUSHER_WIDTH_SCALE = 5;
 const PERIOD = CRUSHER_PERIOD;
 type Point = [number, number];
 
@@ -150,7 +148,7 @@ export class Crusher extends THREE.Group {
   private ram: THREE.Mesh;
   constructor(width: number, private phase: number, private powered = true) {
     super();
-    this.scale.set(width * CRUSHER_WIDTH_SCALE, width, width * CRUSHER_WIDTH_SCALE);
+    this.scale.setScalar(width);
     this.ram = buildHead(powered);
     this.add(buildFrame(powered), this.ram);
     this.pose(0);

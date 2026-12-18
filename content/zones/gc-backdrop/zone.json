@@ -4,8 +4,8 @@
   "name": "Garbage Collection presses (3D skybox)",
   "neighbours": [],
   "bounds": {
-    "min": [-11500, -400, -1400],
-    "max": [-8500, 400, 1400]
+    "min": [-11600, -3700, -1500],
+    "max": [-8400, 3900, 1500]
   },
   "grid": false,
   "entities": [
@@ -15,7 +15,7 @@
       "type": "crusher",
       "position": [-10000, -2.08, -1250],
       "when": "!garbage-collector-arena:done",
-      "width": 27,
+      "width": 270,
       "powered": false
     },
     {
@@ -24,7 +24,7 @@
       "type": "crusher",
       "position": [-10000, -2.08, -1250],
       "when": "garbage-collector-arena:done",
-      "width": 27,
+      "width": 270,
       "phase": 0.25
     },
     {
@@ -33,7 +33,7 @@
       "type": "crusher",
       "position": [-10000, -2.08, 1250],
       "when": "!garbage-collector-arena:done",
-      "width": 27,
+      "width": 270,
       "powered": false
     },
     {
@@ -42,7 +42,7 @@
       "type": "crusher",
       "position": [-10000, -2.08, 1250],
       "when": "garbage-collector-arena:done",
-      "width": 27,
+      "width": 270,
       "phase": 0.75
     },
     {
@@ -51,7 +51,7 @@
       "type": "crusher",
       "position": [-11250, -2.08, 0],
       "when": "!garbage-collector-arena:done",
-      "width": 27,
+      "width": 270,
       "powered": false
     },
     {
@@ -60,7 +60,7 @@
       "type": "crusher",
       "position": [-11250, -2.08, 0],
       "when": "garbage-collector-arena:done",
-      "width": 27,
+      "width": 270,
       "phase": 0.5
     },
     {
@@ -69,7 +69,7 @@
       "type": "crusher",
       "position": [-8750, -2.08, 0],
       "when": "!garbage-collector-arena:done",
-      "width": 27,
+      "width": 270,
       "powered": false
     },
     {
@@ -78,7 +78,7 @@
       "type": "crusher",
       "position": [-8750, -2.08, 0],
       "when": "garbage-collector-arena:done",
-      "width": 27
+      "width": 270
     },
     {
       "id": "press-east-stream",
