@@ -255,7 +255,7 @@ async function main() {
     bosses.reset(); // and a fresh boss fight
     props.reset(); // broken crates come back, spawned boxes go
     if (!deathQuiet) {
-      // In a room with a companion hint: repeat the hint (and its control prompt) on every death; otherwise the respawn bark.
+      // In a room with a companion hint: repeat it (and its control prompt) on some deaths (about 1 in 3); otherwise the respawn bark.
       if (!triggers.replayHint()) barks.respawned();
     }
   };

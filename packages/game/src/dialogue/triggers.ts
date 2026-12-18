@@ -8,6 +8,8 @@ import type { Player } from '../pmove';
 import type { Dialogue } from './dialogue';
 
 const tmp = new THREE.Vector3();
+/** After a room hint first plays, a death replays its line about one in three times (otherwise the respawn bark). */
+const HINT_REPLAY_CHANCE = 1 / 3;
 
 /** Fires `dialogueTrigger` entities when the player walks into them. */
 export class DialogueTriggers {
@@ -62,12 +64,15 @@ export class DialogueTriggers {
 
   /**
    * Repeat the companion's hint for the room being tried (the last room hint that fired), if any: forced so it
-   * plays on every death (not once), and its control prompt is re-shown. Clears the room's bark cooldown so
-   * walking back into the room after respawning says it again too. Returns false if the player wasn't in a hint room.
+   * plays over a recent bark cooldown, and its control prompt is re-shown. After the hint first plays, only about
+   * one in three deaths replays it so a bad run doesn't hear the same line every respawn. Clears the room's bark
+   * cooldown so walking back into the room after respawning says it again too. Returns false if the hint wasn't
+   * replayed (no hint room, or skipped this death: the caller falls back to the respawn bark).
    */
   replayHint(): boolean {
     const h = this.roomHint;
     if (!h) return false;
+    if (Math.random() >= HINT_REPLAY_CHANCE) return false;
     this.dialogue.barkKnot(h.knot, h.key, true, true);
     this.dialogue.clearBarkCooldown(h.key);
     return true;
