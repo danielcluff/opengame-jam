@@ -5441,8 +5441,7 @@
       "position": [447.5, -556.5, -34],
       "knot": "hint_surf_1",
       "mode": "bark",
-      "size": [10.5, 8, 11],
-      "once": false
+      "size": [10.5, 8, 11]
     },
     {
       "id": "hint-surf-2",
@@ -5452,8 +5451,7 @@
       "position": [447.5, -556.5, 39],
       "knot": "hint_surf_2",
       "mode": "bark",
-      "size": [10.5, 8, 10.5],
-      "once": false
+      "size": [10.5, 8, 10.5]
     },
     {
       "id": "hint-surf-3",
@@ -5463,8 +5461,7 @@
       "position": [416, -556.5, 128.75],
       "knot": "hint_surf_3",
       "mode": "bark",
-      "size": [18, 8, 21],
-      "once": false
+      "size": [18, 8, 21]
     },
     {
       "id": "hint-surf-jump",
@@ -5474,8 +5471,7 @@
       "position": [426.5, -551.6, 151],
       "knot": "hint_surf_jump",
       "mode": "bark",
-      "size": [12, 8, 22],
-      "once": false
+      "size": [12, 8, 22]
     },
     {
       "id": "hint-surf-turn",
@@ -5485,8 +5481,7 @@
       "position": [627, -551.6, 106.75],
       "knot": "hint_surf_turn",
       "mode": "bark",
-      "size": [16, 8, 12],
-      "once": false
+      "size": [16, 8, 12]
     },
     {
       "id": "hint-bhop",
@@ -5496,8 +5491,7 @@
       "position": [495.8, -552.6, -42.83],
       "knot": "hint_bhop",
       "mode": "bark",
-      "size": [10, 8, 9.5],
-      "once": false
+      "size": [10, 8, 9.5]
     },
     {
       "id": "bhop-end",
@@ -5507,8 +5501,7 @@
       "position": [561.9, -552.6, -42.83],
       "knot": "bhop_end",
       "mode": "bark",
-      "size": [10, 8, 9.5],
-      "once": false
+      "size": [10, 8, 9.5]
     },
     {
       "id": "box-32-copy",
@@ -6240,7 +6233,7 @@
       "knot": "hint_armory",
       "mode": "bark",
       "size": [7, 8, 8.5],
-      "once": false
+      "replayOnDeath": false
     },
     {
       "id": "armory-beam-core",
@@ -6687,8 +6680,7 @@
       "position": [670.8, -551.8, -43],
       "knot": "hint_drones",
       "mode": "bark",
-      "size": [7.5, 8, 11],
-      "once": false
+      "size": [7.5, 8, 11]
     },
     {
       "id": "drone-wall-e-n",

@@ -34,6 +34,7 @@ export class DialogueTriggers {
     const now = new Set<string>();
     for (const { key, def } of this.world.entities()) {
       if (def.type !== 'dialogueTrigger') continue;
+      const hint = def.mode === 'bark' && def.knot.startsWith('hint_');
       // Capsule center in trigger space, against the box grown by the capsule's half height
       tmp.set(p.x - def.position[0], p.y + (c.c1.y + c.c2.y) / 2 - def.position[1], p.z - def.position[2]).applyQuaternion(eulerQuat(def.rotation).invert());
       const [w, h, l] = def.size;
@@ -41,20 +42,21 @@ export class DialogueTriggers {
       if (Math.abs(tmp.x) > w / 2 + r || Math.abs(tmp.y) > h / 2 + 0.9 || Math.abs(tmp.z) > l / 2 + r) continue;
       now.add(key);
       if (this.inside.has(key)) continue;
-      if (def.once && this.fired.has(key)) continue;
+      // Room hints fire once per playthrough on entry; repeated lines come only from death replays (replayHint).
+      if ((def.once || hint) && this.fired.has(key)) continue;
       if (this.canFire && !this.canFire(def)) continue;
       if (!this.dialogue.has(def.knot)) {
         if (!this.warned.has(key)) console.warn(`[dialogue] trigger ${key}: no knot "${def.knot}" in the story`);
         this.warned.add(key);
         continue;
       }
-      // Room hints (knot starts with hint_) say it again on every entry: only the short gap between any two barks applies
-      if (def.mode === 'bark' && def.knot.startsWith('hint_')) this.dialogue.clearBarkCooldown(key);
+      // Room hints (knot starts with hint_) are tracked for death replays; only the short gap between barks applies.
+      if (hint) this.dialogue.clearBarkCooldown(key);
       // A bark knot with no line (e.g. one that only calls prompt()) still counts once it ran
       const ok = def.mode === 'bark' ? this.dialogue.barkKnot(def.knot, key, def.force) !== null || this.dialogue.barkRan : this.dialogue.start(def.knot);
       if (ok) {
         this.fired.add(key);
-        if (def.mode === 'bark' && def.knot.startsWith('hint_')) this.roomHint = { key, knot: def.knot };
+        if (hint) this.roomHint = def.replayOnDeath === false ? null : { key, knot: def.knot };
       } else {
         now.delete(key); // couldn't play now (conversation running, bark cooldown / gap): try again while inside
       }
@@ -63,18 +65,17 @@ export class DialogueTriggers {
   }
 
   /**
-   * Repeat the companion's hint for the room being tried (the last room hint that fired), if any: forced so it
-   * plays over a recent bark cooldown, and its control prompt is re-shown. After the hint first plays, only about
-   * one in three deaths replays it so a bad run doesn't hear the same line every respawn. Clears the room's bark
-   * cooldown so walking back into the room after respawning says it again too. Returns false if the hint wasn't
-   * replayed (no hint room, or skipped this death: the caller falls back to the respawn bark).
+   * Repeat the companion's hint for the room being tried (the last replayable room hint that fired), if any:
+   * forced so it plays over a recent bark cooldown, and its control prompt is re-shown. After the hint first plays,
+   * only about one in three deaths replays it so a bad run doesn't hear the same line every respawn. Returns false
+   * if the hint wasn't replayed (no hint room, a one-time hint, or skipped this death: the caller falls back to the
+   * respawn bark).
    */
   replayHint(): boolean {
     const h = this.roomHint;
     if (!h) return false;
     if (Math.random() >= HINT_REPLAY_CHANCE) return false;
     this.dialogue.barkKnot(h.knot, h.key, true, true);
-    this.dialogue.clearBarkCooldown(h.key);
     return true;
   }
 

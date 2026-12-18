@@ -803,7 +803,8 @@ export const FogVolumeEntity = v.object({
 /**
  * Dialogue trigger: a box (centered on position, `size` = full extents, rotated). When the player walks in,
  * it starts the Ink knot `knot` as a conversation (pauses the game) or plays it as a bark (one line, no pause).
- * `once` triggers fire a single time per session.
+ * `once` triggers fire a single time per playthrough (the fired set is saved with progress). Room hint barks
+ * (`hint_*`) always fire once on entry; `replayOnDeath` controls whether they repeat after a death.
  */
 export const DialogueTriggerEntity = v.object({
   ...base,
@@ -816,6 +817,8 @@ export const DialogueTriggerEntity = v.object({
   force: v.optional(v.boolean(), false),
   size: v.optional(v.tuple([v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0))]), () => [6, 4, 6]),
   once: v.optional(v.boolean(), true),
+  /** Barks only: room hints (`hint_*`) replay after a death while they are the current hint; false = one-time line only. */
+  replayOnDeath: v.optional(v.boolean(), true),
 });
 
 /**

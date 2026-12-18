@@ -58,7 +58,7 @@ const TYPE_LABELS: Record<string, Record<string, string>> = {
   teleporter: { oneWay: 'one way (exit only; only the white ring shows in game)', target: 'target (id or zone/id)', requires: 'requires (zone ids)', requiresCount: 'requires N arenas' },
   checkpoint: { spawn: 'spawn (checkpointSpawn id)', story: 'story events (blank = walk-in)' },
   gate: { requires: 'requires (zone ids)', requiresCount: 'requires N arenas' },
-  dialogueTrigger: { requires: 'requires (zone ids)', requiresCount: 'requires N arenas' },
+  dialogueTrigger: { requires: 'requires (zone ids)', requiresCount: 'requires N arenas', replayOnDeath: 'repeat on death (room hints)' },
   rampBoost: { from: 'start (m along ramp)', to: 'end (m along ramp)', height: 'height above surface (m)' },
 };
 
