@@ -92,6 +92,7 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'serviceBay', label: 'Service bay' },
   { type: 'weaponDisplay', label: 'Weapon display' },
   { type: 'mover', label: 'Mover' },
+  { type: 'model', label: 'Model (set piece)' },
 ];
 const HELP =
   'RMB drag look (or \\ toggles look) · WASD fly, Space up, Shift down (wheel = speed) · LMB select (⌘/Ctrl/Shift-click adds; Shift-click a range in the list) · drag arrows/squares to move, arcs to rotate, white face cubes to resize (Alt = both sides; Ctrl = no snap) · F focus · ' +
@@ -1013,6 +1014,10 @@ export class Editor {
       case 'weaponDisplay':
         // Wall mount for a real gun model; pick the weapon in the inspector
         def = { position: at(1.8), rotation: [0, yawDeg, 0], weapon: 'memoryLeak' };
+        break;
+      case 'model':
+        // Streamed set piece (pick it and its scale in the inspector); floats ~8 m up so the big ones clear the floor
+        def = { position: at(8), rotation: [0, yawDeg, 0] };
         break;
       case 'gate':
         // Closed until one arena is completed; set `requires` to specific arena zone ids instead if needed

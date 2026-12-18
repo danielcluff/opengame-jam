@@ -985,6 +985,23 @@ export const WeaponDisplayEntity = v.object({
   color: v.optional(Color, 0xff9a2a),
 });
 
+/**
+ * Streamed glTF set piece (game: `ModelProps` loads it with the zone and attaches it; editor: its bounds outline).
+ * Models are authored about 1 m long and blown up by `scale`. No collider.
+ */
+export const MODEL_PROP_IDS = ['disintegratorPlatform'] as const;
+/** Each model's size at scale 1 (m, local x/y/z), for the editor outline and zone bounds before it loads. */
+export const MODEL_PROP_SIZE: Record<(typeof MODEL_PROP_IDS)[number], [number, number, number]> = {
+  disintegratorPlatform: [0.98, 0.301, 0.219], // barrel along -X
+};
+export const ModelPropEntity = v.object({
+  ...base,
+  type: v.literal('model'),
+  model: v.optional(v.picklist(MODEL_PROP_IDS), 'disintegratorPlatform'),
+  /** Uniform scale. */
+  scale: v.optional(v.pipe(v.number(), v.gtValue(0)), 40),
+});
+
 /** One anchor of a curved mover path: offset in meters from the targets' placed position (world axes). */
 export const MoverCurvePoint = v.object({
   p: Vec3,
@@ -1073,6 +1090,7 @@ export const Entity = v.variant('type', [
   ServiceBayEntity,
   WeaponDisplayEntity,
   MoverEntity,
+  ModelPropEntity,
 ]);
 export type Entity = v.InferOutput<typeof Entity>;
 export type EntityInput = v.InferInput<typeof Entity>;

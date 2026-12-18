@@ -24,7 +24,7 @@ import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedBeamShellSurface, share
 import { buildJumpPadVisual } from '../render/jumpPad';
 import { buildTeleporterVisual } from '../render/teleport';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
-import { colorNumber, parseEntity, parseZone, parseZoneBackdrop, parseZoneSky, type Entity, type Zone, type ZoneSky } from './schema';
+import { MODEL_PROP_SIZE, colorNumber, parseEntity, parseZone, parseZoneBackdrop, parseZoneSky, type Entity, type Zone, type ZoneSky } from './schema';
 import { hollowGeometry, hollowInner, hollowSlabs } from './hollow';
 import { buildServiceBayVisual, buildTerminalVisual, buildWeaponMountVisual } from './bays';
 import { trimEdges, unionSolid, type UnionDef } from './union';
@@ -1707,6 +1707,20 @@ export class ZoneRuntime {
         const slab = new THREE.Mesh(box, cachedMat(`gate:${color}`, () => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));
         slab.add(new THREE.LineSegments(new THREE.EdgesGeometry(box), lineMat));
         const bars: number[] = [];
+      case 'model': {
+        // Streamed set piece: the game's ModelProps attaches the model to this group once it loads. Until then (and
+        // in the editor) its bounds outline stands in, which also gives the zone its size before the model streams.
+        const [x, y, z] = MODEL_PROP_SIZE[def.model].map((n) => n * def.scale);
+        const group = new THREE.Group();
+        const outline = new THREE.LineSegments(
+          new THREE.EdgesGeometry(new THREE.BoxGeometry(x, y, z)),
+          cachedMat('modelPropLine', () => new THREE.LineBasicMaterial({ color: 0xffb428, toneMapped: false })),
+        );
+        outline.userData.editorOnly = true;
+        outline.visible = this._editorView;
+        group.add(outline);
+        return { def, object: place(group), shapes: [] };
+      }
         const rows = Math.max(2, Math.round(h / 1));
         for (let i = 1; i < rows; i++) {
           const y = -h / 2 + (h / rows) * i;

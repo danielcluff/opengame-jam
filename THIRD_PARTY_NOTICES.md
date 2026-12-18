@@ -24,6 +24,7 @@ work is included.
 | Asset | Tool | Source | Used for |
 |---|---|---|---|
 | `art/weapons/{disintegrator,brute-force,memory-leak,packet-burst,kill-process,buffer-overflow}-game.glb` | Tripo H3.5 image-to-3D (via fal.ai), cleaned up by `art/weapons/export-generated-guns.py` | Our concept sheets in `art/weapons/concepts/` (Nano Banana 3 via fal.ai) | Disintegrator, Brute Force, Memory Leak, Packet Burst, Kill Process and Buffer Overflow held weapons |
+| `art/weapons/disintegrator-platform-game.glb` | Tripo H3.5 image-to-3D (via fal.ai), cleaned up by `art/weapons/export-disintegrator-platform.py` (energy core and containment glass split in Blender) | Our concept sheet `art/weapons/generated/disintegrator-platform-concept-c.png` (Nano Banana 3 via fal.ai) | Giant Disintegrator weapon platform set piece |
 | `art/characters/character-assembly-39-game.glb` | Meshy, assembled, retopologized and rigged in Blender | Generated in Meshy for this game | Player character |
 | `art/characters/clinic-lily.glb` | Meshy, posed and cloth-baked by `art/characters/export-clinic.py` | Its own Meshy generation from separate concept art of the same character (dark hair, her own clothes), made for this game | Main menu clinic scene |
 | `art/characters/{companion-sentinel,enemy-sentinel,crimson-sentinel,crimson-sentinel-spider,crimson-tripod-sentinel}-game.glb` | Meshy, cleaned up in Blender | Generated in Meshy for this game | Companion and enemies |

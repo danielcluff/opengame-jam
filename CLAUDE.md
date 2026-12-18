@@ -206,7 +206,10 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   Memory Leak and Packet Burst export a separate `FloatingCore` with a centered pivot. `HeldGun` rotates it on the
   simulation clock. The left hand reaches half a hand-width forward on every model using the same two-bone IK as
   the surf pose. Each model's `supportLift` seats the palm against its underside. Both scripts write
-  `art/weapons/<name>-game.glb`. Live Wire and Zero Day have no model yet. Concept sheets live on the
+  `art/weapons/<name>-game.glb`. Live Wire and Zero Day have no model yet. Set pieces: the `model` zone entity (`model-props.ts`, `ModelProps`, streamed with its zone, cloned onto the
+  entity's object at `scale`; the editor shows a bounds outline) places the giant Disintegrator platform, exported by
+  `art/weapons/export-disintegrator-platform.py` (shell = cel material, `ContainmentGlass` = see-through sleeve,
+  `EnergyCore` = additive TSL lightning tuned by `platformCoreLook`). Concept sheets live on the
   `art/weapon-concepts` branch in `art/weapons/concepts/`. The Disintegrator fires amber bolts (`look: 'bolt'`)
   with particle `trail`/`impact` effects (`amber-bolt-trail`, `amber-bolt-impact`; projectile defs name them).
   Brute Force throws 15 crystal shards (`look: 'shard'`: a procedural faceted splinter + `DataTexture`, `Vfx.crystal`,

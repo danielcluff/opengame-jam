@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, rampRevealLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, HUB_GC_BREACHED_FLAG, HEALTH_RULES, SurfVocals, RampReveal, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
+import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, ModelProps, HUB_GC_BREACHED_FLAG, HEALTH_RULES, SurfVocals, RampReveal, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
 import { hair, idleTuning, IDLE_ROUTINE_DURATION, loadHair, setHairHealth } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -691,6 +691,7 @@ async function main() {
       aimFarSuns(null, world.zones.values()); // and suns at their real size
       speedFx.idle(); // no speed effects in the editor view
       combat.syncPickupModels(); // show real gun models on weapon pickups while editing too
+      modelProps.sync();
       waypoints?.update(0, editor.camera, false);
       post.render(editor.camera);
       return;
@@ -699,6 +700,7 @@ async function main() {
     junk.update(lastFrameDt); // flying pile cubes
     world.syncDynamics(simulationSeconds);
     props.render();
+    modelProps.sync();
     fracture.render();
     const a = acc / TICK;
     const ip = {
@@ -1149,6 +1151,8 @@ async function main() {
   // Static purple cube piles blocking the gateways + the 66 baked loose cubes scattered around the hub. The GC
   // pile is a rocket target: one Packet Burst hit blows it apart.
   const junk = new HubJunk(physics, world, flags, combat, { onGcPileShot: () => breachGcPile() });
+  // Streamed glTF set pieces (`model` entities, e.g. the giant Disintegrator platform)
+  const modelProps = new ModelProps(world);
   // Objective waypoint hints (Q): active waypoints in the current zone, shown by WaypointSystem (3D overlay
   // markers + off-screen edge arrows). Created after the tracker: waypoint `objective` ids match active objectives.
   const waypointsSystem = new WaypointSystem(world, physics, post, {
@@ -1470,7 +1474,7 @@ async function main() {
   // Models stream with their zones (assets.ts): the start zone's load now, its neighbours' in the background, the
   // rest when their zones load. New ones compile their shaders in the background before they show.
   setModelWarmer(makeWarmer({ renderer, scene, camera: () => camera, targets: () => [post.sceneTarget, backdropTarget] }));
-  const zoneAssets = new ZoneAssets(world, assets, [enemies.assetProvider, bosses.assetProvider, heldGun.assetProvider, bowlFractureProvider]);
+  const zoneAssets = new ZoneAssets(world, assets, [enemies.assetProvider, bosses.assetProvider, heldGun.assetProvider, bowlFractureProvider, modelProps.assetProvider]);
   loadingStep('loading models');
   await Promise.all([
     avatar.load(),
@@ -2050,6 +2054,7 @@ async function main() {
       waves,
       objectives,
       junk,
+      modelProps,
       waypoints: {
         get state() {
           return waypoints?.state() ?? null;

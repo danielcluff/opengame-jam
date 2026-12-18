@@ -51,3 +51,4 @@ export * from './hub-junk';
 export * from './idle-pose';
 export * from './surf-vocals';
 export * from './ramp-reveal';
+export * from './model-props';
