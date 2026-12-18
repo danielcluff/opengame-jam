@@ -369,6 +369,8 @@ export const SurfRampEntity = v.object({
   /** oneSided only: which side (relative to the curve direction) the surfable face is on. */
   side: v.optional(v.picklist(['left', 'right']), 'left'),
   halfWidth: v.optional(v.pipe(v.number(), v.gtValue(0)), 5),
+  /** star only: half width at the last anchor, blending linearly from halfWidth (0 = no taper). */
+  halfWidthEnd: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
   angle: v.optional(v.pipe(v.number(), v.gtValue(0), v.ltValue(90)), 60),
   thickness: v.optional(v.pipe(v.number(), v.gtValue(0)), 1),
   /** star only: number of points (ridges). Default 5 = a five-point star. */

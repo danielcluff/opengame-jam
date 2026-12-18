@@ -32,6 +32,8 @@ export interface SurfRampParams {
   profile: 'surf' | 'oneSided' | 'flat' | 'ribbon' | 'star';
   side: 'left' | 'right';
   halfWidth: number;
+  /** star only: half width at the last anchor (0 = same as halfWidth); the width blends linearly along the curve. */
+  halfWidthEnd?: number;
   angle: number;
   thickness: number;
   /** star: number of points. */
@@ -63,6 +65,8 @@ export interface CurveSample {
   tangent: THREE.Vector3;
   right: THREE.Vector3;
   up: THREE.Vector3;
+  /** Cross-section scale here (tapering stars, set by buildSurfRamp / RampPath); unset = 1. */
+  scale?: number;
 }
 
 const v3 = (a: [number, number, number]) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -246,6 +250,17 @@ export function rideSurface(
   return [[-hw, 0], [0, h], [hw, 0]];
 }
 
+/**
+ * Cross-section scale at distance `s` of `length` along the curve: a star with `halfWidthEnd` narrows (or widens)
+ * linearly from halfWidth at the first anchor to halfWidthEnd at the last. 1 for every other profile.
+ */
+export function widthScale(p: Pick<SurfRampParams, 'profile' | 'halfWidth' | 'halfWidthEnd'>, s: number, length: number) {
+  const end = p.halfWidthEnd ?? 0;
+  if (p.profile !== 'star' || !(end > 0) || end === p.halfWidth || !(length > 0)) return 1;
+  const t = Math.min(1, Math.max(0, s / length));
+  return 1 + (end / p.halfWidth - 1) * t;
+}
+
 /** Segments per bowed star face (smooth shading across them; the tips stay sharp). */
 const STAR_FACE_SEGMENTS = 8;
 
@@ -331,8 +346,15 @@ export function buildSurfRamp(p: SurfRampParams) {
   const joins = loop ? S : S - 1;
   const prof = profilePoints(p);
   const K = prof.length;
-  const ring = (s: CurveSample, [x, y]: [number, number]) =>
-    s.pos.clone().addScaledVector(s.right, x).addScaledVector(s.up, y);
+  // Distance along the curve per sample, and the cross-section scale there (tapering stars)
+  const along = [0];
+  for (let r = 1; r < S; r++) along.push(along[r - 1] + samples[r].pos.distanceTo(samples[r - 1].pos));
+  const scale = along.map((d) => widthScale(p, d, along[S - 1]));
+  for (let r = 0; r < S; r++) samples[r].scale = scale[r];
+  const ring = (s: CurveSample, [x, y]: [number, number]) => {
+    const k = s.scale ?? 1;
+    return s.pos.clone().addScaledVector(s.right, x * k).addScaledVector(s.up, y * k);
+  };
 
   // --- collision: K vertices per ring, quads between rings, fan caps ---
   const cv: number[] = [];
@@ -385,8 +407,6 @@ export function buildSurfRamp(p: SurfRampParams) {
   }
   // Flow (skate pulses): distance along the curve. Loops get a whole number of pulse spacings so the
   // pulses wrap around the seam, and a duplicate seam ring (flow = full length) so it doesn't run backwards.
-  const along = [0];
-  for (let r = 1; r < S; r++) along.push(along[r - 1] + samples[r].pos.distanceTo(samples[r - 1].pos));
   let total = along[S - 1] + (loop ? samples[S - 1].pos.distanceTo(samples[0].pos) : 0);
   if (loop && total > 0) {
     const fit = Math.max(1, Math.round(total / SKATE_PULSE.spacing)) * SKATE_PULSE.spacing;
@@ -414,11 +434,12 @@ export function buildSurfRamp(p: SurfRampParams) {
       const smp = samples[r % S];
       const d = r === S ? total : along[r];
       const f = flowOf(d);
+      const k = smp.scale ?? 1;
       for (let j = 0; j < m; j++) {
         rv.push(...ring(smp, prof[run[j]]).toArray());
         rf.push(f);
-        ru.push(d, around[j]);
-        re.push(around[j], around[m - 1] - around[j]);
+        ru.push(d, around[j] * k);
+        re.push(around[j] * k, (around[m - 1] - around[j]) * k);
       }
     }
     if (loop) for (let j = 0; j < m; j++) seamPairs.push([base + j, base + S * m + j]);
@@ -440,7 +461,8 @@ export function buildSurfRamp(p: SurfRampParams) {
     for (const q of prof) {
       rv.push(...ring(samples[ringIndex], q).toArray());
       rf.push(flowOf(along[ringIndex]));
-      ru.push(q[0], q[1]); // caps: the profile plane
+      const k = samples[ringIndex].scale ?? 1;
+      ru.push(q[0] * k, q[1] * k); // caps: the profile plane
       re.push(1000, 1000); // no edge glow on caps
     }
     for (const [a, b, c] of forward) {
@@ -488,10 +510,11 @@ function railGeometry(samples: CurveSample[], prof: [number, number][], sharp: b
     if (!sharp[k]) continue;
     const base = pos.length / 3;
     for (const smp of samples) {
+      const w = smp.scale ?? 1;
       for (const [x, y] of sq) {
         p.copy(smp.pos)
-          .addScaledVector(smp.right, prof[k][0] + x * RAIL_HALF)
-          .addScaledVector(smp.up, prof[k][1] + y * RAIL_HALF);
+          .addScaledVector(smp.right, prof[k][0] * w + x * RAIL_HALF)
+          .addScaledVector(smp.up, prof[k][1] * w + y * RAIL_HALF);
         pos.push(p.x, p.y, p.z);
       }
     }

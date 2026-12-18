@@ -50,8 +50,8 @@ export function rampSurfacePoint(ramp: SurfRampDef, object: THREE.Object3D, path
   const m = surfaceMiddle(ramp, faces);
   return f.pos
     .clone()
-    .addScaledVector(f.right, m.x + m.n[0] * lift)
-    .addScaledVector(f.up, m.y + m.n[1] * lift)
+    .addScaledVector(f.right, m.x * (f.scale ?? 1) + m.n[0] * lift)
+    .addScaledVector(f.up, m.y * (f.scale ?? 1) + m.n[1] * lift)
     .applyMatrix4(object.matrixWorld);
 }
 
@@ -110,7 +110,7 @@ export class RampBoostHandles {
 
   /** The ramp's path, cached while the ramp is unchanged. */
   private pathOf(ramp: SurfRampDef) {
-    const key = JSON.stringify([ramp.points, ramp.resolution, ramp.closed]);
+    const key = JSON.stringify([ramp.points, ramp.resolution, ramp.closed, ramp.twist, ramp.twistOffset, ramp.orbit, ramp.profile, ramp.halfWidth, ramp.halfWidthEnd]);
     if (this.path?.key !== key) this.path = { key, path: new RampPath(ramp) };
     return this.path.path;
   }

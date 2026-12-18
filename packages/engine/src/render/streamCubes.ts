@@ -18,6 +18,8 @@ export interface StreamCubeSample {
   right: THREE.Vector3;
   up: THREE.Vector3;
   tangent: THREE.Vector3;
+  /** Cross-section scale (tapering streams); unset = 1. */
+  scale?: number;
 }
 
 /** Tuning for stream cubes (live: edit values). */
@@ -106,7 +108,6 @@ export function buildStreamCubes(samples: StreamCubeSample[], outline: [number, 
   const e = new THREE.Euler();
   const p = new THREE.Vector3();
   const sc = new THREE.Vector3();
-  let k = 0;
   for (let n = 0; n < count; n++) {
     const s = rand() * length;
     let i = 1;
@@ -128,14 +129,14 @@ export function buildStreamCubes(samples: StreamCubeSample[], outline: [number, 
         break;
       }
     }
+    const k = (a.scale ?? 1) + ((b.scale ?? 1) - (a.scale ?? 1)) * t;
     p.lerpVectors(a.pos, b.pos, t)
-      .addScaledVector(a.right.clone().lerp(b.right, t), x)
-      .addScaledVector(a.up.clone().lerp(b.up, t), y);
+      .addScaledVector(a.right.clone().lerp(b.right, t), x * k)
+      .addScaledVector(a.up.clone().lerp(b.up, t), y * k);
     q.setFromEuler(e.set(rand() * Math.PI * 2, rand() * Math.PI * 2, rand() * Math.PI * 2));
-    mesh.setMatrixAt(k, m.compose(p, q, sc.setScalar(size)));
-    glow[k * 2] = 0.45 + rand() * 0.75;
-    glow[k * 2 + 1] = rand() * Math.PI * 2;
-    k++;
+    mesh.setMatrixAt(n, m.compose(p, q, sc.setScalar(size * Math.min(1, k))));
+    glow[n * 2] = 0.45 + rand() * 0.75;
+    glow[n * 2 + 1] = rand() * Math.PI * 2;
   }
   geo.setAttribute('cubeGlow', new THREE.InstancedBufferAttribute(glow, 2));
   mesh.instanceMatrix.needsUpdate = true;

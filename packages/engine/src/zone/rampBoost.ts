@@ -9,7 +9,7 @@ import * as THREE from 'three/webgpu';
 import { abs, attribute, fract, min, smoothstep } from 'three/tsl';
 import { loopTime } from '../render/clock';
 import { objectTint } from '../render/materials';
-import { rideSurface, sampleCurve, type CurveSample, type CurveTwist } from './curve';
+import { rideSurface, sampleCurve, widthScale, type CurveSample, type CurveTwist, type SurfRampParams } from './curve';
 import type { Entity } from './schema';
 
 type N = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -30,12 +30,14 @@ export class RampPath {
   readonly arc: number[];
   readonly length: number;
 
-  constructor(ramp: Pick<SurfRampDef, 'points' | 'resolution' | 'closed'> & CurveTwist) {
+  constructor(ramp: Pick<SurfRampDef, 'points' | 'resolution' | 'closed'> & CurveTwist & Partial<Pick<SurfRampParams, 'profile' | 'halfWidth' | 'halfWidthEnd'>>) {
     // At least 2 samples a meter: boosts start and end between samples, and the trigger follows the curve
     this.samples = sampleCurve(ramp.points, Math.max(ramp.resolution, 2), ramp.closed, ramp);
     this.arc = [0];
     for (let i = 1; i < this.samples.length; i++) this.arc.push(this.arc[i - 1] + this.samples[i].pos.distanceTo(this.samples[i - 1].pos));
     this.length = this.arc[this.arc.length - 1];
+    if (ramp.profile && ramp.halfWidth)
+      for (let i = 0; i < this.samples.length; i++) this.samples[i].scale = widthScale(ramp as SurfRampParams, this.arc[i], this.length);
   }
 
   /** Index i of the segment (sample i → i + 1) containing distance s. */
@@ -65,6 +67,7 @@ export class RampPath {
       tangent: a.tangent.clone().lerp(b.tangent, t).normalize(),
       right: a.right.clone().lerp(b.right, t).normalize(),
       up: a.up.clone().lerp(b.up, t).normalize(),
+      scale: (a.scale ?? 1) + ((b.scale ?? 1) - (a.scale ?? 1)) * t,
     };
   }
 
@@ -182,14 +185,16 @@ export class RampBoostVolume {
     const f = this.path.frameAt(s);
     const rel = p.clone().sub(f.pos);
     if (Math.abs(rel.dot(f.tangent)) > r + 0.5) return null; // past either end
-    const x = rel.dot(f.right),
-      y = rel.dot(f.up);
+    // Tapering star: compare in the unscaled cross-section, heights back in meters
+    const k = f.scale ?? 1;
+    const x = rel.dot(f.right) / k,
+      y = rel.dot(f.up) / k;
     for (const e of this.edges) {
       const qx = x - e.a[0],
         qy = y - e.a[1];
       const w = qx * e.d[0] + qy * e.d[1];
-      const h = qx * e.n[0] + qy * e.n[1];
-      if (w >= -r && w <= e.len + r && h >= -BELOW - r && h <= this.height + r) {
+      const h = (qx * e.n[0] + qy * e.n[1]) * k;
+      if (w >= -r / k && w <= e.len + r / k && h >= -BELOW - r && h <= this.height + r) {
         const m = new THREE.Matrix3().setFromMatrix4(this.toWorld);
         return f.tangent.clone().multiplyScalar(this.dir).applyMatrix3(m).normalize();
       }
@@ -220,8 +225,8 @@ export function buildRampBoost(ramp: SurfRampDef, boost: RampBoostDef, toWorld: 
   const at = (f: CurveSample, j: number, lift: number) =>
     f.pos
       .clone()
-      .addScaledVector(f.right, pts[j][0] + nrm[j][0] * lift)
-      .addScaledVector(f.up, pts[j][1] + nrm[j][1] * lift);
+      .addScaledVector(f.right, pts[j][0] * (f.scale ?? 1) + nrm[j][0] * lift)
+      .addScaledVector(f.up, pts[j][1] * (f.scale ?? 1) + nrm[j][1] * lift);
 
   const pos: number[] = [];
   const edge: number[] = [];

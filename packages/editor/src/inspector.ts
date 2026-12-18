@@ -40,6 +40,7 @@ const LABELS: Record<string, string> = {
   when: 'when (flags)',
   skinColor: 'Skin color',
   halfWidth: 'half width',
+  halfWidthEnd: 'end half width',
   apex: 'apex height',
   speed: 'speed (m/s)',
   angle: 'side angle (°)',
