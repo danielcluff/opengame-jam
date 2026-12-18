@@ -25,7 +25,7 @@
   },
   "backdrop": {
     "zone": "gc-backdrop",
-    "origin": [-2012.5, 0, 0],
+    "origin": [-10000, 0, 0],
     "anchor": [-4600, 0, 0],
     "scale": 1.2,
     "fogScale": 1.4

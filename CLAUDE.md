@@ -52,8 +52,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `backdropTarget` before each view (main and portal views), shown as the sky background. Backdrop zones are never
   drawn directly and stay loaded with the zones using them (`World.backdropOf`, shared by `skyFrom`). Fog distances
   are in full-size meters. `?zone=garbage-collection` starts on the inspection deck overlooking the animated
-  presses in `gc-backdrop` (x -2000). A `crusher` entity's origin is the anvil face. Its `width` sizes both dies
-  and its `phase` offsets the stroke in fractions of a cycle.
+  presses in `gc-backdrop` (x -10000). A `crusher` entity's origin is the anvil face. Its `width` scales the press
+  (height and base die width; `CRUSHER_WIDTH_SCALE` in `crusher.ts` widens the column 5× horizontally without
+  changing the height) and its `phase` offsets the stroke in fractions of a cycle.
 - Sky groups: a zone's `skyFrom: "<zone id>"` uses that zone's sky and ambient light (joined zones sharing one look).
 - Sky and fog (`packages/engine/src/render/atmosphere.ts`): one TSL sky (`scene.backgroundNode`: gradient, horizon glow,
   sun disc with optional stripes) and one fog node (distance fog fading to the sky color in that direction, plus a low
