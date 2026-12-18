@@ -49,29 +49,38 @@ export class ArmoryScene {
     ring.position.set(0, -0.47, 0);
     this.scene.add(ring);
 
-    for (const id of ARMORY_STOCK) {
-      const preview = heldGun.preview(id);
-      if (!preview) continue;
-      const wrapper = new THREE.Group();
-      const holder = new THREE.Group();
-      holder.add(preview.object);
-      holder.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(preview.object);
-      const center = box.getCenter(new THREE.Vector3());
-      const size = box.getSize(new THREE.Vector3());
-      preview.object.position.sub(center);
-      holder.scale.setScalar(1.1 / Math.max(size.x, size.y, size.z, 0.001));
-      wrapper.add(holder);
-      wrapper.visible = false;
-      wrapper.userData.holder = holder;
-      this.scene.add(wrapper);
-      this.models.set(id, wrapper);
-    }
+    this.heldGun = heldGun;
+    for (const id of ARMORY_STOCK) if (heldGun.loaded(id)) this.addModel(id); // others stream in when shown
+  }
+
+  private readonly heldGun: HeldGun;
+
+  /** Build a stock weapon's preview once its gun model has streamed in (false while it's still loading). */
+  private addModel(id: WeaponId): boolean {
+    if (this.models.has(id)) return true;
+    const preview = this.heldGun.preview(id);
+    if (!preview) return false;
+    const wrapper = new THREE.Group();
+    const holder = new THREE.Group();
+    holder.add(preview.object);
+    holder.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(preview.object);
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    preview.object.position.sub(center);
+    holder.scale.setScalar(1.1 / Math.max(size.x, size.y, size.z, 0.001));
+    wrapper.add(holder);
+    wrapper.visible = id === this.current;
+    wrapper.userData.holder = holder;
+    this.scene.add(wrapper);
+    this.models.set(id, wrapper);
+    return true;
   }
 
   /** Show one weapon (null: the pedestal alone). */
   show(id: WeaponId | null) {
     this.current = id;
+    if (id) this.addModel(id);
     for (const [key, model] of this.models) model.visible = key === id;
     if (id) {
       const color = WEAPONS[id].color;
@@ -82,6 +91,7 @@ export class ArmoryScene {
 
   update(dt: number, aspect: number) {
     this.time = (this.time + dt) % 3600;
+    if (this.current && !this.models.has(this.current)) this.addModel(this.current); // streamed in since show()
     this.camera.aspect = aspect > 0 ? aspect : 16 / 9;
     this.camera.updateProjectionMatrix();
     this.camera.position.set(0, 0.46, 2.45);

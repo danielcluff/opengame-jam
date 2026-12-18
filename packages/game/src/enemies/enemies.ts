@@ -434,6 +434,8 @@ interface ScriptedFlight {
 }
 
 export interface SpawnOptions {
+  /** false: don't start streaming the kind's model (shader warm-up: draws what's loaded or the placeholder). */
+  loadModel?: boolean;
   skinColor?: number;
   /** Friendly Sentinel (future): blue eye, never alerted by the player. */
   friendly?: boolean;
@@ -1120,7 +1122,7 @@ export class EnemySystem {
 
   /** Spawn `count` enemies around a point (spawners and tools). Returns their ids. */
   spawn(kind: EnemyKind, at: THREE.Vector3, count = 1, radius = 0, spawner: string | null = null, opts: SpawnOptions = {}) {
-    if (!this.modelReady.has(kind)) void this.ensure(kind);
+    if (!this.modelReady.has(kind) && opts.loadModel !== false) void this.ensure(kind);
     const ids: string[] = [];
     for (let i = 0; i < count; i++) {
       const a = this.rng() * Math.PI * 2;

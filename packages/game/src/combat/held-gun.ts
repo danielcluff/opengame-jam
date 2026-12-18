@@ -10,7 +10,8 @@
 
 import * as THREE from 'three/webgpu';
 import { PLAYER_OUTLINE_COLOR, addCharacterOutlines, pbrCharacterMaterial } from '@game/engine';
-import { assets, warmModel } from '../assets';
+import { assets, warmModel, type AssetProvider } from '../assets';
+import type { Entity } from '@game/engine';
 import type { WeaponId } from './weapons';
 import disintegratorUrl from '../../../../art/optimized/weapons/disintegrator-game.glb?url';
 import bruteForceUrl from '../../../../art/optimized/weapons/brute-force-game.glb?url';
@@ -68,6 +69,14 @@ const GUN_MODELS: Partial<Record<WeaponId, GunModel>> = {
   },
 };
 
+/** The gun a zone entity shows: a weapon pickup or an armory wall display. */
+function gunOf(def: Entity): WeaponId | null {
+  const d = def as { type: string; item?: string; weapon?: WeaponId };
+  if (d.type === 'weaponDisplay') return d.weapon ?? null;
+  if (d.type === 'pickup' && d.item === 'weapon') return d.weapon ?? null;
+  return null;
+}
+
 const UP = new THREE.Vector3(0, 1, 0);
 const m4 = new THREE.Matrix4();
 const ORIGIN = new THREE.Vector3();
@@ -89,39 +98,86 @@ export class HeldGun {
     this.object.visible = false;
   }
 
-  /** Load every gun model (await before the shader warm-up so their materials compile behind the loading screen). */
+  private loading = new Map<WeaponId, Promise<void>>();
+
+  /** The model URL for a weapon (null = no model yet). Zone asset provider: pickups and armory displays. */
+  static url(id: WeaponId): string | null {
+    return GUN_MODELS[id]?.url ?? null;
+  }
+
+  /**
+   * Stream one gun's model: loaded the first time anything needs it (owned, equipped, a pickup or armory display
+   * in a loaded zone, a preview), compiled in the background, then kept (the player carries it everywhere).
+   * Until it's ready the hands are free and previews return null (callers retry).
+   */
+  ensure(id: WeaponId): Promise<void> {
+    if (this.models.has(id) || !GUN_MODELS[id]) return Promise.resolve();
+    let p = this.loading.get(id);
+    if (!p) {
+      p = this.loadModel(id).catch((err) => {
+        this.loading.delete(id);
+        console.error(`[held gun] ${id} model failed to load`, err);
+      });
+      this.loading.set(id, p);
+    }
+    return p;
+  }
+
+  /** Is this gun's model loaded (no fetch)? */
+  loaded(id: WeaponId): boolean {
+    return this.models.has(id);
+  }
+
+  /** Start loading every gun in `ids` that isn't loaded yet (per frame with the owned weapons: cheap). */
+  want(ids: Iterable<WeaponId>) {
+    for (const id of ids) if (!this.models.has(id) && !this.loading.has(id)) void this.ensure(id);
+  }
+
+  /** Zone streaming (assets.ts): weapon pickups and armory displays load their gun with the zone. */
+  readonly assetProvider: AssetProvider = {
+    urls: (def) => {
+      const id = gunOf(def);
+      const url = id && HeldGun.url(id);
+      return url ? [url] : [];
+    },
+    prepare: (def) => {
+      const id = gunOf(def);
+      if (id) return this.ensure(id);
+    },
+  };
+
+  /** Every gun model (tools, previews of everything). */
   async load() {
-    let outlineProbe: THREE.Mesh | undefined;
-    await Promise.all(
-      Object.entries(GUN_MODELS).map(async ([id, spec]) => {
-        const gltf = await assets.keep(spec.url); // the player carries it everywhere
-        const scale = spec.length / spec.fileLength;
-        // Holder frame: hand at the origin, barrel along +Z
-        const holder = new THREE.Group();
-        holder.rotation.y = Math.PI / 2; // file -X -> +Z
-        holder.scale.setScalar(scale);
-        gltf.scene.position.copy(spec.grip).negate();
-        holder.add(gltf.scene);
-        const mats = new Map<THREE.Material, THREE.Material>();
-        gltf.scene.traverse((o) => {
-          const mesh = o as THREE.Mesh;
-          if (!mesh.isMesh) return;
-          const src = mesh.material as THREE.MeshStandardMaterial;
-          if (!mats.has(src)) mats.set(src, pbrCharacterMaterial(src, heldGunTuning.glow));
-          mesh.material = mats.get(src)!;
-        });
-        const outlines = addCharacterOutlines(gltf.scene, { color: PLAYER_OUTLINE_COLOR, widthScale: 0.8 });
-        outlineProbe ??= outlines[0] && new THREE.Mesh(outlines[0].geometry, outlines[0].material);
-        holder.updateMatrixWorld(true);
-        const tip = spec.tip.clone().applyMatrix4(gltf.scene.matrixWorld);
-        holder.visible = false;
-        this.object.add(holder);
-        const core = gltf.scene.getObjectByName('FloatingCore');
-        this.models.set(id as WeaponId, { root: holder, tip, core, supportLift: spec.supportLift, length: spec.length });
-      }),
-    );
-    // Compile the static-mesh outline pipeline (guns are hidden during the scene warm-up) behind the loading screen.
-    if (outlineProbe) await warmModel(outlineProbe);
+    await Promise.all((Object.keys(GUN_MODELS) as WeaponId[]).map((id) => this.ensure(id)));
+  }
+
+  private async loadModel(id: WeaponId) {
+    const spec = GUN_MODELS[id]!;
+    const gltf = await assets.keep(spec.url); // the player carries it everywhere
+    const scale = spec.length / spec.fileLength;
+    // Holder frame: hand at the origin, barrel along +Z
+    const holder = new THREE.Group();
+    holder.rotation.y = Math.PI / 2; // file -X -> +Z
+    holder.scale.setScalar(scale);
+    gltf.scene.position.copy(spec.grip).negate();
+    holder.add(gltf.scene);
+    const mats = new Map<THREE.Material, THREE.Material>();
+    gltf.scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const src = mesh.material as THREE.MeshStandardMaterial;
+      if (!mats.has(src)) mats.set(src, pbrCharacterMaterial(src, heldGunTuning.glow));
+      mesh.material = mats.get(src)!;
+    });
+    addCharacterOutlines(gltf.scene, { color: PLAYER_OUTLINE_COLOR, widthScale: 0.8 });
+    holder.updateMatrixWorld(true);
+    const tip = spec.tip.clone().applyMatrix4(gltf.scene.matrixWorld);
+    // Compile its pipelines (gun + outline) off to the side before it can show
+    await warmModel(holder);
+    holder.visible = false;
+    this.object.add(holder);
+    const core = gltf.scene.getObjectByName('FloatingCore');
+    this.models.set(id, { root: holder, tip, core, supportLift: spec.supportLift, length: spec.length });
   }
 
   /** Null means the hands are free, including while the model is loading. */
@@ -131,11 +187,14 @@ export class HeldGun {
 
   /**
    * A fresh copy of a weapon's visual for previews (armory): shares geometry, materials and outlines with the held
-   * gun, so it costs no new pipelines. Hidden until `load()` has finished.
+   * gun, so it costs no new pipelines. Null (and starts loading it) until the model is ready.
    */
   preview(id: WeaponId): { object: THREE.Object3D; length: number } | null {
     const model = this.models.get(id);
-    if (!model) return null;
+    if (!model) {
+      void this.ensure(id);
+      return null;
+    }
     const object = model.root.clone(true);
     object.visible = true;
     return { object, length: model.length };
@@ -167,6 +226,7 @@ export class HeldGun {
   /** Per frame: show `weapon`'s model (null = none), held by a body at the player mesh's origin aiming along `dir`. */
   update(weapon: WeaponId | null, dir: THREE.Vector3, hand: THREE.Vector3, seconds: number) {
     this.animatedHand.copy(hand);
+    if (weapon && !this.models.has(weapon)) void this.ensure(weapon);
     let any = false;
     for (const [id, m] of this.models) {
       m.root.visible = id === weapon;

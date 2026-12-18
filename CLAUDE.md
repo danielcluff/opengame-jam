@@ -97,14 +97,18 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `tools/assets` once and KTX-Software's `ktx` on PATH; skips unchanged models, `--force` redoes all, a name argument
   filters). Every shipped model is listed in `tools/assets/models.json`. New model: add an entry (`src` master, `out`
   under `art/optimized/`), run the script, import the `out` path with `?url`. Settings: characters, enemies and the
-  boss use UASTC (image quality; enemies and companion capped at 1024 px to keep the first load under 50 MB, the
-  boss full size since it streams with its arena), guns use ETC1S; the player and menu Lily keep their source
+  boss use UASTC (image quality; enemies and companion capped at 1024 px, the boss full size), guns use ETC1S; the player and menu Lily keep their source
   textures (`textures: "none"`: `player-avatar.ts` and `menu/lily.ts` read them on the CPU, which KTX2 can't do).
   No flatten/join/instance/quantize: code finds meshes by name and reads raw positions; Draco is `sequential` (keeps
   vertex order) and decodes to float32. Decoders: `gltfLoader()` (Draco) + `configureModelDecoders(renderer)` (KTX2,
   after `renderer.init()`), files in `content/decoders/` (served at `./decoders/`). Dev: the two loaders are in
   `optimizeDeps.exclude` (pre-bundled they pulled a second copy of three's core and broke TSL).
 - Asset streaming (`packages/game/src/assets.ts`): glTF models load with the zones that use them, not at startup.
+  Before the menu only menu Lily, the player and the companion download (~13 MB cold); zone models (`ZoneAssets`)
+  don't stream while the menu is up: `play()` awaits the start zone's, its neighbours follow in the background.
+  Guns stream too (`HeldGun.ensure`/`want`/`assetProvider`: owned guns, pickups and armory displays in loaded
+  zones; `preview()` starts the load and returns null until ready). The shader warm-up never fetches a model
+  (`spawn(..., { loadModel: false })`, `heldGun.loaded()`).
   `assets` (one `AssetStreamer`): cached load per URL, owners per URL (zone ids, `acquire()` holds while in use),
   freed `unloadDelay` (20) s after nothing needs it; `keep()` = never freed (companion, enemy models). `ZoneAssets`
   asks providers (`enemies.assetProvider`, `bosses.assetProvider`: `urls(def, zone)` + `prepare`) for each loaded

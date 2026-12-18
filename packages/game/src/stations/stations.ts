@@ -111,7 +111,7 @@ export class StationSystem {
   /** Compile the preview pipelines behind the loading screen. */
   warmArmory(renderer: THREE.WebGPURenderer) {
     if (!this.armory) return;
-    const stock = ARMORY_STOCK.find((id) => this.heldGun.preview(id));
+    const stock = ARMORY_STOCK.find((id) => this.heldGun.loaded(id)); // never fetches: guns stream on demand
     this.armory.show(stock ?? null);
     this.armory.update(0, 16 / 9);
     this.armory.render(renderer);

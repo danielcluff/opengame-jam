@@ -730,6 +730,7 @@ async function main() {
         const water = world.waterAt(player.position);
         combat.sfx.playFootstep(player.horizontalSpeed, player.crouched, water !== null && water > player.position.y);
       }
+      heldGun.want(combat.owned); // guns stream: owned ones load in the background (cheap once loaded)
       heldGun.update(equipped, aimDir, avatar.hand, simulationSeconds);
     }
 
@@ -1316,6 +1317,9 @@ async function main() {
     try {
       await travelTo(savedZone);
       loaded = true;
+      // Zone models (enemies, guns on display, bosses) don't stream while the menu is up: fetch this zone's now,
+      // behind the travel cover; its neighbours follow in the background.
+      if (world.current) await zoneAssets.ready(world.current.id);
     } catch (err) {
       console.error('[menu] could not load the saved zone, starting over at the start zone', err);
       await travelTo(START_ZONE);
@@ -1427,17 +1431,16 @@ async function main() {
   // Models stream with their zones (assets.ts): the start zone's load now, its neighbours' in the background, the
   // rest when their zones load. New ones compile their shaders in the background before they show.
   setModelWarmer(makeWarmer({ renderer, scene, camera: () => camera, targets: () => [post.sceneTarget, backdropTarget] }));
-  const zoneAssets = new ZoneAssets(world, assets, [enemies.assetProvider, bosses.assetProvider, bowlFractureProvider]);
+  const zoneAssets = new ZoneAssets(world, assets, [enemies.assetProvider, bosses.assetProvider, heldGun.assetProvider, bowlFractureProvider]);
   loadingStep('loading models');
   await Promise.all([
     avatar.load(),
     menuScene?.load().catch((err) => console.error('[menu] character failed to load', err)),
     companion.load().catch((err) => console.error('[companion] model failed to load', err)),
-    heldGun.load().catch((err) => console.error('[held gun] model failed to load', err)),
-    world.current ? zoneAssets.ready(world.current.id) : undefined,
+    world.current && !menu ? zoneAssets.ready(world.current.id) : undefined, // menu: zone models wait for play()
     bosses.prepare(),
   ]); // before the warm-up, so their materials compile behind the loading screen
-  stations.prepareArmory(); // clones the held-gun models for the armory preview (after heldGun.load)
+  stations.prepareArmory(); // the armory preview scene (its gun models stream in as they load)
   loadingStep('compiling shaders');
   await new Promise((r) => setTimeout(r, 0)); // let the loading text paint
   {
@@ -1565,7 +1568,9 @@ async function main() {
     else world.update(player.position);
     syncGameMusic();
     gameMusic?.setActive(playing && !musicPaused && !document.hidden);
-    zoneAssets.tick();
+    // Zone models stream only in play (or with no menu: ?zone=, the editor). Before the first play() the startup
+    // download is just the menu, the player and the companion.
+    if (playing || !menu || editor?.active) zoneAssets.tick();
     if (editor?.active) {
       applyAmbient(zone());
       applySky(zone());
