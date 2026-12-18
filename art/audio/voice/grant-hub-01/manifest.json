@@ -1,0 +1,144 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model_id": "eleven_v4",
+  "batch": "grant-hub-01",
+  "generated_at": "2026-12-18T03:37:34+00:00",
+  "run_credits": 140.0,
+  "voice": {
+    "name": "Grant",
+    "voice_id": "JT6JlLsNCIFkPtexGwcM",
+    "character": "Male companion",
+    "direction": "Matter-of-fact, calm and a little smug. Audio tag: [matter-of-fact, faintly smug]."
+  },
+  "scope": "Companion barks in the Hub: arrival on the main platform after the ramp (hub_gate_hint), plus gate-objective progress callouts (bark_gate_one, bark_gate_two, bark_gates_cleared).",
+  "processing": {
+    "loudness_target_lufs": -20.1,
+    "true_peak_cap_dbtp": -1.5,
+    "trim_threshold_db": -45,
+    "fade_in_s": 0.005,
+    "fade_out_s": 0.02,
+    "note": "All lines trimmed to speech, mono 44.1 kHz 16-bit, matched to one integrated loudness."
+  },
+  "lines": [
+    {
+      "index": "01",
+      "cue": "hub_gate_hint",
+      "trigger": "hub/hub-gate-hint",
+      "tag": "matter-of-fact, faintly smug",
+      "text": "We need to clear out the processes gathered at the gates at the edge of the area.",
+      "prompt": "[matter-of-fact, faintly smug] We need to clear out the processes gathered at the gates at the edge of the area.",
+      "wav": "01-hub_gate_hint.wav",
+      "original": "original/01-hub_gate_hint.mp3",
+      "wav_sha256": "b0263520c36550352ff2726b364612f62909983c4f3aa362e284cf0255c14b34",
+      "source_sha256": "63aa014d9047f91dbda8674515dfa3b8783f3a87c3566dc10a9b60f3898eb119",
+      "generation_id": "AujnAkJVCX4aj50Mh2um",
+      "flow_id": "2pnU7gbBtobhhH3tMTv8",
+      "node_id": "vdZVCIjzKfXLU21pxZbW",
+      "generation_price_credits": 56.0,
+      "measurements": {
+        "duration_s": 4.0,
+        "channels": 1,
+        "integrated_lufs": -20.1,
+        "true_peak_dbtp": -1.5
+      },
+      "edit": {
+        "trim_start_s": 0.11,
+        "trim_end_s": 4.11,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 7.1,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "02",
+      "cue": "bark_gate_one",
+      "trigger": "hub objective: first gate area cleared",
+      "tag": "matter-of-fact, faintly smug",
+      "text": "That's one down.",
+      "prompt": "[matter-of-fact, faintly smug] That's one down.",
+      "wav": "02-bark_gate_one.wav",
+      "original": "original/02-bark_gate_one.mp3",
+      "wav_sha256": "8f772bc115501c0ccb2fa3e6323ab704e51d63bfdb0fb8088f90e14f684f396c",
+      "source_sha256": "c3f2614d7bb15bd2b26ffa2199d9762460a70b3a5d5b342deabceaf4d08df26e",
+      "generation_id": "0M80UtDdWWMXS5XpYNPb",
+      "flow_id": "2pnU7gbBtobhhH3tMTv8",
+      "node_id": "jtNOSVQzwaZplX44wZsQ",
+      "generation_price_credits": 23.0,
+      "measurements": {
+        "duration_s": 1.39,
+        "channels": 1,
+        "integrated_lufs": -20.1,
+        "true_peak_dbtp": -6.4
+      },
+      "edit": {
+        "trim_start_s": 0.13,
+        "trim_end_s": 1.52,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 7.8,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "03",
+      "cue": "bark_gate_two",
+      "trigger": "hub objective: second gate area cleared",
+      "tag": "matter-of-fact, faintly smug",
+      "text": "One to go.",
+      "prompt": "[matter-of-fact, faintly smug] One to go.",
+      "wav": "03-bark_gate_two.wav",
+      "original": "original/03-bark_gate_two.mp3",
+      "wav_sha256": "9770464f137000afed69097b5ae1d6c2689254601b5060822f7daf8212228bd3",
+      "source_sha256": "201dbf5f68873223817e9b44275e8ea2310bde422b6d2120335ed2d1d320737f",
+      "generation_id": "c7kndMHi3vdTkGTE7w0d",
+      "flow_id": "2pnU7gbBtobhhH3tMTv8",
+      "node_id": "NmENHICCdYPDdCfOfRbA",
+      "generation_price_credits": 20.0,
+      "measurements": {
+        "duration_s": 1.26,
+        "channels": 1,
+        "integrated_lufs": -20.1,
+        "true_peak_dbtp": -7.0
+      },
+      "edit": {
+        "trim_start_s": 0.1,
+        "trim_end_s": 1.36,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 9.6,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "04",
+      "cue": "bark_gates_cleared",
+      "trigger": "hub objective: all three gate areas cleared",
+      "tag": "matter-of-fact, faintly smug",
+      "text": "That's the last of the programs. Head to the armory!",
+      "prompt": "[matter-of-fact, faintly smug] That's the last of the programs. Head to the armory!",
+      "wav": "04-bark_gates_cleared.wav",
+      "original": "original/04-bark_gates_cleared.mp3",
+      "wav_sha256": "e608366ca5cf6e041690233ae3b9ff8153bab90abfcb67d2a91dca414972635b",
+      "source_sha256": "ca6b4f475bb8c5cbd6dedae7b894b4adbb5ad26d1dd39d9ec36d7fa1d0929f16",
+      "generation_id": "38zwPzXFoHq5OxnK1mFy",
+      "flow_id": "2pnU7gbBtobhhH3tMTv8",
+      "node_id": "Z33lpmK3nvezlSjgmusb",
+      "generation_price_credits": 41.0,
+      "measurements": {
+        "duration_s": 2.9,
+        "channels": 1,
+        "integrated_lufs": -20.1,
+        "true_peak_dbtp": -3.6
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.9,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 4.3,
+        "trim_threshold_db": -45
+      }
+    }
+  ]
+}

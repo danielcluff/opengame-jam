@@ -1,0 +1,324 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model_id": "eleven_v4",
+  "batch": "male-02",
+  "generated_at": "2026-12-17T21:22:22+00:00",
+  "run_credits": 220.0,
+  "line": {
+    "speaker": "Companion (male character)",
+    "text": "Walk onto the ramp to surf to the other side.",
+    "direction": "Companion instruction in the wake chamber. Clear, conversational and unhurried.",
+    "source": "content/story/main.ink · hint_surf_1",
+    "prompt": "Walk onto the ramp to surf to the other side."
+  },
+  "processing": {
+    "loudness_target_lufs": -22.3,
+    "true_peak_cap_dbtp": -1.5,
+    "trim_threshold_db": -45,
+    "fade_in_s": 0.005,
+    "fade_out_s": 0.015,
+    "note": "All clips trimmed to speech, mono 44.1 kHz 16-bit, matched to one integrated loudness."
+  },
+  "voices": [
+    {
+      "index": "01",
+      "name": "Grant",
+      "voice_id": "JT6JlLsNCIFkPtexGwcM",
+      "category": "professional",
+      "description": "Rich, warm and distinctly British; deep, mature voice combining a natural Southern English accent with unhurried delivery.",
+      "note": "Professional · middle-aged · British · warm, deep and natural.",
+      "wav": "01-grant.wav",
+      "original": "original/01-grant.mp3",
+      "wav_sha256": "70e734186ba8dc27029f0f92e1fa13c5a85ed2e9688880d8cb41d63974d8b410",
+      "source_sha256": "b92bf1cc0a160aa869e45470519e47e8f88b863a5ee7beb5cbd444dd86757eae",
+      "generation_id": "71r5pv6qViczLP1ljnp4",
+      "flow_id": "ZT5TTBjinaSweYzHltZO",
+      "node_id": "CZyYwoqSJPRbQkU4wvwW",
+      "generation_price_credits": 22.0,
+      "measurements": {
+        "duration_s": 2.64,
+        "channels": 1,
+        "integrated_lufs": -22.3,
+        "true_peak_dbtp": -6.5
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.64,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 0.6,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "02",
+      "name": "Connor DeLeon",
+      "voice_id": "TS1Emh17hL9ySqC8yfIr",
+      "category": "professional",
+      "description": "A deep, low-pitched American male voice with a calm, deliberate pace and a candid, unscripted delivery.",
+      "note": "Professional · young · American · deep, calm and direct.",
+      "wav": "02-connor-deleon.wav",
+      "original": "original/02-connor-deleon.mp3",
+      "wav_sha256": "a80a832328739bb1f133efdc2cd26130c37c2383733a5f029b1045d0d3f6fcf1",
+      "source_sha256": "7af934a867bee6d211e23e2baa1ad186d75f3d8c474d6238e9c13ca3c00a2f51",
+      "generation_id": "mwZOFN86F0HZMwkWbEKw",
+      "flow_id": "ZT5TTBjinaSweYzHltZO",
+      "node_id": "CAkABE3KeOy9yfhjAk3g",
+      "generation_price_credits": 22.0,
+      "measurements": {
+        "duration_s": 2.64,
+        "channels": 1,
+        "integrated_lufs": -22.3,
+        "true_peak_dbtp": -6.7
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.64,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 0.2,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "03",
+      "name": "Viktor",
+      "voice_id": "uaxKHICSWYoCjpdMFP7V",
+      "category": "professional",
+      "description": "A deep, resonant masculine American voice with a naturally commanding presence and deliberate pacing.",
+      "note": "Professional · middle-aged · American (Southern) · low and controlled.",
+      "wav": "03-viktor.wav",
+      "original": "original/03-viktor.mp3",
+      "wav_sha256": "4460b5ea95a9b55277a2027e3b0743edb0a657326e4bf7811e67d4fc21d77e1d",
+      "source_sha256": "62eec891d23a27df14d0480b0887bb71a317a5521972ae6cf70f22ce1a0e9a45",
+      "generation_id": "LkbNmVUoaIKNuL1YJ1cz",
+      "flow_id": "ZT5TTBjinaSweYzHltZO",
+      "node_id": "Epp7VBXvMPeym9jUUgyJ",
+      "generation_price_credits": 22.0,
+      "measurements": {
+        "duration_s": 2.72,
+        "channels": 1,
+        "integrated_lufs": -22.3,
+        "true_peak_dbtp": -1.5
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.72,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 21.3,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "04",
+      "name": "Jacob L.",
+      "voice_id": "MLmBbCIDVDZvIlWwWvFk",
+      "category": "professional",
+      "description": "A natural American male voice for everyday conversations, realistic dialogue, podcasts and interviews.",
+      "note": "Professional · middle-aged · American · everyday conversation.",
+      "wav": "04-jacob-l..wav",
+      "original": "original/04-jacob-l..mp3",
+      "wav_sha256": "18b74ae18c4776fb3685a29922da413f93efe021e1fff774c207a15ba5f11cf6",
+      "source_sha256": "91fc16cdeb1f53d8516e021f7bcdcd2108d04cbe3c712ab1f58b228fff577839",
+      "generation_id": "hLQbshhL0EMfCSDy6SNY",
+      "flow_id": "ZT5TTBjinaSweYzHltZO",
+      "node_id": "Ett6yZwWqxOPCgbgNGZo",
+      "generation_price_credits": 22.0,
+      "measurements": {
+        "duration_s": 2.68,
+        "channels": 1,
+        "integrated_lufs": -22.3,
+        "true_peak_dbtp": -6.2
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.68,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 5.4,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "05",
+      "name": "Nick",
+      "voice_id": "dyfENWqeC8qEwXOWVnSG",
+      "category": "professional",
+      "description": "A warm, natural American male voice from real podcast conversations. Relaxed, curious and easy to listen to.",
+      "note": "Professional · middle-aged · American · warm, natural conversations.",
+      "wav": "05-nick.wav",
+      "original": "original/05-nick.mp3",
+      "wav_sha256": "354c95f6794f4a66c99ea6ce34bd0dd4ecf5e5f5dfa6d59713b83700943d9d99",
+      "source_sha256": "c4c7f0151446f1229b606febefc171f104e974f1889ddbd3cfd248c4f1681aae",
+      "generation_id": "Ub4k6cu12YrpF86U0Vg8",
+      "flow_id": "ZT5TTBjinaSweYzHltZO",
+      "node_id": "mNOVORiCuMERrbqM6PmK",
+      "generation_price_credits": 22.0,
+      "measurements": {
+        "duration_s": 2.78,
+        "channels": 1,
+        "integrated_lufs": -22.3,
+        "true_peak_dbtp": -4.7
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.78,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 2.9,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "06",
+      "name": "Micah",
+      "voice_id": "hiprxSq58Ak2ya40kHTN",
+      "category": "professional",
+      "description": "A natural, relaxed young American male voice with a calm, genuine, unscripted feel.",
+      "note": "Professional · young · American · natural conversational.",
+      "wav": "06-micah.wav",
+      "original": "original/06-micah.mp3",
+      "wav_sha256": "e53f1a32a1c75e29fc7431906b4a40046d5596d64fd8ed8f65d0538b0fd55f0b",
+      "source_sha256": "f47e2ccabcbeac225e46a915680d687287465fa73d70f18c76a991a0450a1c13",
+      "generation_id": "OXIP8eUZhELMfbHz43nO",
+      "flow_id": "ZT5TTBjinaSweYzHltZO",
+      "node_id": "Lnkz1jplhjcZuOS6cT13",
+      "generation_price_credits": 22.0,
+      "measurements": {
+        "duration_s": 2.56,
+        "channels": 1,
+        "integrated_lufs": -22.3,
+        "true_peak_dbtp": -2.4
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.56,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 7.5,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "07",
+      "name": "Kevin",
+      "voice_id": "J7ID9tN0yJ9kHM8jTl4l",
+      "category": "professional",
+      "description": "A young, friendly American male voice with clear diction, a steady pace and quiet confidence.",
+      "note": "Professional · young · American · friendly and steady.",
+      "wav": "07-kevin.wav",
+      "original": "original/07-kevin.mp3",
+      "wav_sha256": "0101de5810077b64963db6b19f61b7a44f266c8feb1aac107c07c507f40e8ec8",
+      "source_sha256": "92ee408dd941483a9aeca5b02713f9eb93a565a3981f2a9f26a619c1831b9d4e",
+      "generation_id": "onnyc8vaQZ8vgkDV5zTC",
+      "flow_id": "ZT5TTBjinaSweYzHltZO",
+      "node_id": "EIJ5rCa2qGOZkTPLMe7R",
+      "generation_price_credits": 22.0,
+      "measurements": {
+        "duration_s": 2.56,
+        "channels": 1,
+        "integrated_lufs": -22.3,
+        "true_peak_dbtp": -5.7
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.56,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 4.2,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "08",
+      "name": "Justin",
+      "voice_id": "WG1YjSnJV4tEYgMFAoRQ",
+      "category": "professional",
+      "description": "A calm, warm, friendly and relaxed conversational voice.",
+      "note": "Professional · young · American · calm and friendly.",
+      "wav": "08-justin.wav",
+      "original": "original/08-justin.mp3",
+      "wav_sha256": "b804090666538c8fd59e2aa47ebc0c0a4331acc472b2b7ea26391adce0558d50",
+      "source_sha256": "e916f8ce28c61c552e5933ee7e689de852e96f35f951cd0b3c2fd774cf6832c3",
+      "generation_id": "jDCht1z5eyS3qkWrjkWt",
+      "flow_id": "ZT5TTBjinaSweYzHltZO",
+      "node_id": "ygq2YF1SozcogGSCowtw",
+      "generation_price_credits": 22.0,
+      "measurements": {
+        "duration_s": 2.84,
+        "channels": 1,
+        "integrated_lufs": -22.3,
+        "true_peak_dbtp": -2.8
+      },
+      "edit": {
+        "trim_start_s": 0.04,
+        "trim_end_s": 2.88,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 3.7,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "09",
+      "name": "Wess",
+      "voice_id": "B40dBDDylx2TqZcYNWYw",
+      "category": "professional",
+      "description": "A calm and empathetic young American voice, great for podcasts.",
+      "note": "Professional · young · American · calm and empathetic.",
+      "wav": "09-wess.wav",
+      "original": "original/09-wess.mp3",
+      "wav_sha256": "8b9039b646223446d02980980fe7fca0624baa92ed5b09ea9ac464cd74def5c0",
+      "source_sha256": "82b8683a18540218708e24809ac71488f9839fafeb87a0c9b7193526871aab80",
+      "generation_id": "IHln6PtDbyWQwJNuBRJE",
+      "flow_id": "ZT5TTBjinaSweYzHltZO",
+      "node_id": "io3pD4KckZl5RzRGbWoG",
+      "generation_price_credits": 22.0,
+      "measurements": {
+        "duration_s": 2.85,
+        "channels": 1,
+        "integrated_lufs": -22.3,
+        "true_peak_dbtp": -4.6
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.85,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 1.9,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "10",
+      "name": "Sean",
+      "voice_id": "kjMXDZ1FZCDxgK0qxTZG",
+      "category": "professional",
+      "description": "A realistic, calm and conversational young Australian male voice.",
+      "note": "Professional · young · Australian · calm, conversational.",
+      "wav": "10-sean.wav",
+      "original": "original/10-sean.mp3",
+      "wav_sha256": "5bee29105266b13efe596c807c255e71283f3bba6df96c73e1d387544e9f3d80",
+      "source_sha256": "cab4013a0124e9fa13cb9463ce4dd48fa4449d6cee6a49ff07f0e8d65fc2cbc4",
+      "generation_id": "KCTtI5gKsfuIeU6RfIs0",
+      "flow_id": "ZT5TTBjinaSweYzHltZO",
+      "node_id": "OdI29smIe7J8hXZ5Kp50",
+      "generation_price_credits": 22.0,
+      "measurements": {
+        "duration_s": 2.8,
+        "channels": 1,
+        "integrated_lufs": -22.3,
+        "true_peak_dbtp": -6.4
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.8,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 2.6,
+        "trim_threshold_db": -45
+      }
+    }
+  ]
+}

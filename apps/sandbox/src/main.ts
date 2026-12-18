@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
+import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, SurfVocals, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
 import { hair, loadHair, setHairHealth } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -232,6 +232,8 @@ async function main() {
       player.velocity = { x: 0, y: 0, z: 0 };
       player.sliding = false;
     }
+    combat.sfx.stopVoiceLine();
+    combat.sfx.playDeathScream();
     deathDirector?.start(pose && getDeathPose(pose) ? pose : randomPose(), style && getDeathStyle(style) ? style : DEFAULT_DEATH_STYLE);
   };
   /**
@@ -587,6 +589,7 @@ async function main() {
     const entryFall = Math.abs(player.velocity.y);
     const jumped = player.tick(input, TICK);
     if (live && !difficultyPrompt.classList.contains('show')) {
+      surfVocals.tick(TICK, player, combat.sfx);
       if (!wasSwim && player.state === 'swim') combat.sfx.playWaterEnter(entryFall / 12);
       if (jumped) {
         combat.sfx.playJump();
@@ -891,12 +894,14 @@ async function main() {
     document.body.classList.toggle('talking', on);
     if (on) stage.begin(player.position, cutscene?.active ? cutscene.dialogueViewYaw : rig.yaw);
     else {
+      combat.sfx.stopVoiceLine();
       stage.end();
       cutscene?.onDialogueEnd(knot); // opening conversation over: stand up and hand control back
       if (playing) void canvas.requestPointerLock()?.catch?.(() => undefined); // back to looking (refused: pause menu)
       saveStory(knot ? `dialogue:${knot}` : undefined); // conversation ended: autosave at its story checkpoint
     }
     if (on) {
+      combat.sfx.stopVoiceLine();
       keys.clear();
       firing = aiming = false;
       if (document.pointerLockElement) document.exitPointerLock(); // free the mouse for the wheel
@@ -904,13 +909,18 @@ async function main() {
   };
   const stage = new ConversationStage(physics, companion, camera);
   stage.mask = NO_ENEMIES;
-  dialogue.onBark = (line) => {
+  dialogue.onBark = (line, knot) => {
     if (line.speaker?.toLowerCase() === companion.name.toLowerCase()) companion.speak(0.6 + line.text.length / 25);
+    combat.sfx.playVoiceLine(knot, line.text);
+  };
+  dialogue.onLine = (line, knot) => {
+    if (knot) combat.sfx.playVoiceLine(knot, line.text);
   };
   /** ?story=off: dialogue triggers don't fire (the hub intro gets in the way of testing). */
   const storyOn = params.get('story') !== 'off';
   const triggers = new DialogueTriggers(world, player, dialogue);
   const barks = new BarkEvents(dialogue, player, combat, bosses);
+  const surfVocals = new SurfVocals();
   enemies.onAggro = () => barks.aggroed();
   world.on((e) => {
     if (e.kind !== 'entered') return;
@@ -951,6 +961,7 @@ async function main() {
   // Station and currency changes autosave at the zone's story checkpoint (if any).
   const stations = new StationSystem(world, combat, heldGun, () => saveStory('station'), (flag) => flags.has(flag));
   stations.onUIOpen = () => {
+    combat.sfx.stopVoiceLine();
     keys.clear();
     firing = aiming = false;
     document.body.classList.add('station-open');
@@ -1000,6 +1011,11 @@ async function main() {
         stations.grantCurrency(HUB_CLEAR_CURRENCY);
         combat.hud.message(`GATES SECURED · ARMORY AND HEALTH STATION ONLINE · REQUISITION +${HUB_CLEAR_CURRENCY}`);
         combat.sfx.play('pickup');
+      } else if (e.type === 'gate-cleared') {
+        if (storyOn) {
+          const knot = e.count === 1 ? 'bark_gate_one' : e.count === 2 ? 'bark_gate_two' : e.count >= e.total ? 'bark_gates_cleared' : null;
+          if (knot) dialogue.barkKnot(knot, knot, true); // forced: the final kill's bark_kill must not swallow it
+        }
       } else if (e.type === 'optional-cleared') {
         combat.hud.message('OPTIONAL · ROOFTOPS CLEARED');
       } else if (e.type === 'stage') {
@@ -1116,6 +1132,7 @@ async function main() {
   triggers.canFire = (def) => progress.met(def);
   /** Start over in another zone: unloads everything else. The caller places the player. */
   async function travelTo(id: string) {
+    combat.sfx.stopVoiceLine();
     combat.clearProjectiles();
     await world.start(id);
     checkpoints.reset();
@@ -1242,6 +1259,7 @@ async function main() {
   /** Esc in game (or the mouse let go): the pause menu over the paused game. Not on /editor (the editor's Esc). */
   pause = () => {
     if (!menu || menu.open || menu.waiting || !gameReady || editor?.active || dialogue.active || stations.uiOpen || traveling || cutscene?.blocking) return false;
+    combat.sfx.stopVoiceLine();
     keys.clear();
     firing = aiming = false;
     menu.showPause();
@@ -1350,12 +1368,18 @@ async function main() {
   void ogStarted.then(() => {
     og.onPause((paused) => {
       hostPaused = paused;
-      if (paused) combat.sfx.stopMovement();
+      if (paused) {
+        combat.sfx.stopMovement();
+        combat.sfx.stopVoiceLine();
+      }
     });
     og.audio.onHostMute((muted) => (combat.sfx.muted = muted));
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) combat.sfx.stopMovement();
+    if (document.hidden) {
+      combat.sfx.stopMovement();
+      combat.sfx.stopVoiceLine();
+    }
   });
 
   renderer.setAnimationLoop(() => {

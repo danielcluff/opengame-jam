@@ -713,13 +713,17 @@ export class Combat {
     if (amount <= 0 || this.health.dead) return 0;
     const dmg = self ? amount * HEALTH_RULES.selfDamageScale : amount;
     const { saved } = this.health.damage(dmg);
+    const lethal = this.health.dead;
     if (self) this.stats.selfDamage += dmg;
     this.hud.hurtFlash(dmg);
     if (from && !self) this.hud.damageFrom(from, dmg);
     if (this.hurtSoundT <= 0) {
       // Energy shield absorption dominates the hit: play the approved shield cue instead of the body impact.
       if (saved > 0 && saved >= dmg - saved) this.sfx.playArmorHit();
-      else this.sfx.playPlayerImpact(self);
+      else {
+        this.sfx.playPlayerImpact(self);
+        if (!lethal) this.sfx.playPlayerHitVoice(); // non-lethal hit grunt; lethal hits get the death scream
+      }
       this.hurtSoundT = HURT_SOUND_INTERVAL;
     }
     if (this.health.dead) this.onPlayerDeath?.(reason, cause);

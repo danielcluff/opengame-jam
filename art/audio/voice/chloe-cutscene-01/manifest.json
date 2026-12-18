@@ -1,0 +1,207 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model_id": "eleven_v4",
+  "batch": "chloe-cutscene-01",
+  "generated_at": "2026-12-17T23:36:52+00:00",
+  "run_credits": 90.0,
+  "prior_takes_credits": 22.0,
+  "total_credits": 112.0,
+  "voice": {
+    "name": "Chloe",
+    "voice_id": "1RgOAZT1cscKjTFOVVW6",
+    "category": "professional",
+    "description": "A natural, energetic American female voice in her late 20s with an approachable, girl-next-door charm.",
+    "note": "Professional · young · American · bright, relatable.",
+    "picked_from": "art/audio/voice/player-01/manifest.json",
+    "direction": "Lines 01–03: groggy, hazy, still adjusting. Lines 04–05: plain, guarded delivery."
+  },
+  "scope": "All player (\"You\") lines in the hub_intro conversation cutscene in content/story/main.ink: the two first-choice questions, the automatic Null Syndicate follow-up, the Defiance option and the shared goal-route question. Five unique lines; \"What do you want me to do?\" is reused in the Defiance route and the Goal choice. Lines 01–03 re-recorded groggy/hazy (still adjusting); lines 04–05 kept as approved.",
+  "processing": {
+    "loudness_target_lufs": -19.5,
+    "true_peak_cap_dbtp": -1.5,
+    "trim_threshold_db": -45,
+    "fade_in_s": 0.005,
+    "fade_out_s": 0.015,
+    "note": "All lines trimmed to speech, mono 44.1 kHz 16-bit, matched to one integrated loudness."
+  },
+  "lines": [
+    {
+      "index": "01",
+      "cue": "player_what_place",
+      "text": "What is this place?",
+      "direction": "Hazy, groggy and disoriented — still adjusting.",
+      "uses": [
+        "hub_intro · first choice"
+      ],
+      "trigger": "conversation cutscene (hub_intro)",
+      "delivery_tag": "groggy, hazy, still adjusting",
+      "prompt": "[groggy, hazy, still adjusting] What is this place?",
+      "status": "Re-recorded: groggy, hazy, still adjusting",
+      "wav": "01-player_what_place.wav",
+      "original": "original/01-player_what_place.mp3",
+      "wav_sha256": "cb3ee597eeb254128f68a0de91644a565378306539b9f4d37c7db8e9756e6890",
+      "source_sha256": "47db7ebffccc2d929068d0e0fa9a86cb85a01e1c93692ca43e2ec50fe39f6044",
+      "generation_id": "tLC5lf4mmSuyXDl9npWj",
+      "flow_id": "J1Q8cH7ZNwo8ENs8MWl5",
+      "node_id": "GrcTyUMMrYpDOeup7Jkk",
+      "generation_price_credits": 25.0,
+      "measurements": {
+        "duration_s": 2.13,
+        "channels": 1,
+        "integrated_lufs": -19.5,
+        "true_peak_dbtp": -5.0
+      },
+      "edit": {
+        "trim_start_s": 0.03,
+        "trim_end_s": 2.16,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 11.0,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "02",
+      "cue": "player_who",
+      "text": "Who are you?",
+      "direction": "Groggy and guarded — still adjusting.",
+      "uses": [
+        "hub_intro · first choice"
+      ],
+      "trigger": "conversation cutscene (hub_intro)",
+      "delivery_tag": "groggy, hazy, still adjusting",
+      "prompt": "[groggy, hazy, still adjusting] Who are you?",
+      "status": "Re-recorded: groggy, hazy, still adjusting",
+      "wav": "02-player_who.wav",
+      "original": "original/02-player_who.mp3",
+      "wav_sha256": "050eea5278ca503ba49cc063c05c1e6cb31b552e26214ae94da710fe10413d8d",
+      "source_sha256": "1058f5fbf4aa5259eb8e164b9353dea7f237f388f519c83182068b8656d72c3e",
+      "generation_id": "nxraPbW3EedFDUupJFsY",
+      "flow_id": "J1Q8cH7ZNwo8ENs8MWl5",
+      "node_id": "De3up1cAoo7icIKiMxmR",
+      "generation_price_credits": 22.0,
+      "measurements": {
+        "duration_s": 1.84,
+        "channels": 1,
+        "integrated_lufs": -19.5,
+        "true_peak_dbtp": -5.1
+      },
+      "edit": {
+        "trim_start_s": 0.01,
+        "trim_end_s": 1.85,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 8.7,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "03",
+      "cue": "player_null_syndicate",
+      "text": "Null Syndicate?",
+      "direction": "Groggy, hazy and testing the name.",
+      "uses": [
+        "hub_intro · automatic follow-up"
+      ],
+      "trigger": "conversation cutscene (hub_intro)",
+      "delivery_tag": "groggy, hazy, still adjusting",
+      "prompt": "[groggy, hazy, still adjusting] Null Syndicate?",
+      "status": "Re-recorded: groggy, hazy, still adjusting",
+      "wav": "03-player_null_syndicate.wav",
+      "original": "original/03-player_null_syndicate.mp3",
+      "wav_sha256": "b67058d3beeb816ea1d8b3df15c03e2062f1fa11e68120302e8c81e70d36f63e",
+      "source_sha256": "fdf9165026887847b3ffe0a1c4af48de65d8b1fb9dd12fd18dda8311f4aa21b3",
+      "generation_id": "3t5ASTlmtV8sUQGH5Qm0",
+      "flow_id": "J1Q8cH7ZNwo8ENs8MWl5",
+      "node_id": "13IpI6At2RGYYye9e23P",
+      "generation_price_credits": 23.0,
+      "measurements": {
+        "duration_s": 2.08,
+        "channels": 1,
+        "integrated_lufs": -19.5,
+        "true_peak_dbtp": -5.9
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.08,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 10.8,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "04",
+      "cue": "player_if_not",
+      "text": "And if I don't?",
+      "direction": "Level defiance, not shouted.",
+      "uses": [
+        "hub_intro · second choice (Defiance)"
+      ],
+      "trigger": "conversation cutscene (hub_intro)",
+      "delivery_tag": "",
+      "prompt": "And if I don't?",
+      "status": "Kept (approved)",
+      "wav": "04-player_if_not.wav",
+      "original": "original/04-player_if_not.mp3",
+      "wav_sha256": "be348ce6a625fb0f88709ab9e183f22fe22ee7087eec29c003495b05d768802f",
+      "source_sha256": "004d8858f28ba6b20d35989ceabb11d080120cd9091aa2d60465a0854905e3ac",
+      "generation_id": "zapHKyGT965N5fGFfbLJ",
+      "flow_id": "J1Q8cH7ZNwo8ENs8MWl5",
+      "node_id": "Uq5e0l1zsuSJ4vsAUrQK",
+      "generation_price_credits": 7.0,
+      "measurements": {
+        "duration_s": 1.2,
+        "channels": 1,
+        "integrated_lufs": -19.5,
+        "true_peak_dbtp": -3.7
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.2,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 10.3,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "05",
+      "cue": "player_what_do",
+      "text": "What do you want me to do?",
+      "direction": "Cautious and measured.",
+      "uses": [
+        "hub_intro · Defiance route",
+        "hub_intro · second choice (Goal)"
+      ],
+      "trigger": "conversation cutscene (hub_intro)",
+      "delivery_tag": "",
+      "prompt": "What do you want me to do?",
+      "status": "Kept (approved)",
+      "wav": "05-player_what_do.wav",
+      "original": "original/05-player_what_do.mp3",
+      "wav_sha256": "f0f6d411fa0ab8ea2793f18089eaac763bdc56e98681382b14558b31a9a6d631",
+      "source_sha256": "80fa05a97d42b442948167d5f7b3f6eccfb670d662a3dec0ef2b905a30f2696e",
+      "generation_id": "9kodgGY3fY0y7jckjZXx",
+      "flow_id": "J1Q8cH7ZNwo8ENs8MWl5",
+      "node_id": "Hqlf7sVbHR4fzhRUOJbO",
+      "generation_price_credits": 13.0,
+      "measurements": {
+        "duration_s": 1.51,
+        "channels": 1,
+        "integrated_lufs": -19.5,
+        "true_peak_dbtp": -7.1
+      },
+      "edit": {
+        "trim_start_s": 0.01,
+        "trim_end_s": 1.52,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 4.9,
+        "trim_threshold_db": -45
+      }
+    }
+  ],
+  "in_game": true,
+  "trigger": "hub_intro conversation cutscene (Dialogue.onLine → Sfx.playVoiceLine, keyed by exact Ink text)"
+}

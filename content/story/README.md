@@ -22,10 +22,16 @@ Companion: Line text.                           // "Name: text" sets the speaker
   `[label]` is shown as the player (`You`) speaking.
 - **Wheel:** 2–6 choices. Without `#wheel:` tags they fill top-right, right, bottom-right, then the left side.
   Keys 1–6 pick in the order written.
+- **Camera shot:** a line ending in `#shot:door` frames both characters from behind their midpoint with the
+  conversation's doorway centered between them (used by the wake-chamber closing line). `#shot:reveal` holds a
+  long-lens shot on the conversation's destination doorway, then pulls back into a wide two-shot of both characters
+  with the route up ahead in frame (used by `hub_bottom_arrival`; tag every line of that beat so the move continues).
+  Without a target either falls back to the normal two-shot.
 - **Conversations pause the game.** End them with `-> END` (or `-> DONE`).
 - **Barks** are one-line knots named `bark_<event>`, played during gameplay without pausing (`barks.ink`).
   Events: `kill`, `low_health`, `aggro`, `surf`, `jump`, `boss_wake`, `respawn`, `enter_<zone id, - as _>`. Use `{~a|b}`
-  shuffles so repeats vary, and `{first|{~later|lines}}` for a one-time first line. Cooldowns: 25 s per event
+  shuffles so repeats vary; for a one-time first line, check the knot's visit count in the knot itself
+  (e.g. `=== bark_respawn ===` with `{bark_respawn == 1: Companion: First line.}` and `{bark_respawn > 1: {~Companion: Later line.}}`). Cooldowns: 25 s per event
   (`aggro` 10 s), 5 s between any barks (`dialogueTuning`).
 - **Variables the game sets:** `completedArenas` (arenas whose boss is defeated). The story state (VARs, choices,
   which lines played) is saved with the game's progress, so renaming or removing a VAR can invalidate old saves

@@ -1,0 +1,350 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model_id": "eleven_v4",
+  "batch": "chloe-01",
+  "generated_at": "2026-12-17T20:05:52+00:00",
+  "run_credits": 128.0,
+  "voice": {
+    "name": "Chloe",
+    "voice_id": "1RgOAZT1cscKjTFOVVW6",
+    "category": "professional",
+    "description": "A natural, energetic American female voice in her late 20s with an approachable, girl-next-door charm.",
+    "note": "Professional · young · American · bright, relatable.",
+    "picked_from": "art/audio/voice/player-01/manifest.json"
+  },
+  "scene": {
+    "script": "Opening draft",
+    "knot": "wake_chamber",
+    "note": "All ten player (“You”) lines from the opening wake_chamber conversation, in order."
+  },
+  "processing": {
+    "loudness_target_lufs": -19.5,
+    "true_peak_cap_dbtp": -1.5,
+    "trim_threshold_db": -45,
+    "fade_in_s": 0.005,
+    "fade_out_s": 0.015,
+    "note": "All lines trimmed to speech, mono 44.1 kHz 16-bit, matched to one integrated loudness."
+  },
+  "lines": [
+    {
+      "index": "01",
+      "cue_id": "draft.wake_chamber.02",
+      "slug": "wake_chamber.02",
+      "text": "Did I miss my stop?",
+      "subtitle": "Did I miss my stop?",
+      "direction": "Groggy. A real question before the room comes into focus.",
+      "source": "docs/intro-null-syndicate.ink#L24",
+      "prompt": "Did I miss my stop?",
+      "wav": "01-wake_chamber.02.wav",
+      "original": "original/01-wake_chamber.02.mp3",
+      "wav_sha256": "a42743f2e69205d0a740520e3270860e446fb91ea69cbaa3bbd653a88532e897",
+      "source_sha256": "b490308d542dab405027b7453f42b743cdcc56668ce99240d2d480c362205825",
+      "generation_id": "lp5bYUmNqN6gTLbMQcdL",
+      "flow_id": "1KrayYjRjfVKX8g9eCqq",
+      "node_id": "7O4uRX4CVVNt2J9hy2Mk",
+      "generation_price_credits": 9.0,
+      "measurements": {
+        "duration_s": 1.41,
+        "channels": 1,
+        "integrated_lufs": -19.5,
+        "true_peak_dbtp": -3.7
+      },
+      "edit": {
+        "trim_start_s": 0.03,
+        "trim_end_s": 1.44,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 8.9,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "02",
+      "cue_id": "draft.wake_chamber.04",
+      "slug": "wake_chamber.04",
+      "text": "Who's “we”?",
+      "subtitle": "Who's “we”?",
+      "direction": "Catching one word that suddenly matters.",
+      "source": "docs/intro-null-syndicate.ink#L26",
+      "prompt": "Who's “we”?",
+      "wav": "02-wake_chamber.04.wav",
+      "original": "original/02-wake_chamber.04.mp3",
+      "wav_sha256": "bfd270fb42637680a70d13184854748fe666aab7f3f95c93abb3f7507ea18853",
+      "source_sha256": "b1f4dca148e1886d416499a8bd542b42d21ddf968d2aa71b4fc3d105537f4f44",
+      "generation_id": "ZHEjIaQJVzE8aXUNVBzl",
+      "flow_id": "1KrayYjRjfVKX8g9eCqq",
+      "node_id": "Mc7TzRL0G1rgP9M9Ia0Z",
+      "generation_price_credits": 5.0,
+      "measurements": {
+        "duration_s": 1.15,
+        "channels": 1,
+        "integrated_lufs": -19.5,
+        "true_peak_dbtp": -6.7
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.15,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 7.4,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "03",
+      "cue_id": "draft.wake_chamber.06",
+      "slug": "wake_chamber.06",
+      "text": "Get away from me.",
+      "subtitle": "Get away from me.",
+      "direction": "Fear breaks through. Keep the words precise.",
+      "source": "docs/intro-null-syndicate.ink#L28",
+      "prompt": "Get away from me.",
+      "wav": "03-wake_chamber.06.wav",
+      "original": "original/03-wake_chamber.06.mp3",
+      "wav_sha256": "15c1830d596980582838c3c4d18f3d90502f4e04d0e60ede95873f13abfe8404",
+      "source_sha256": "c5f1cbda79bd66f2179c2c288fe849d794beb0713ed13cf468dd3fcc80d8a480",
+      "generation_id": "dcEFM1j91CwxqI085ZuS",
+      "flow_id": "1KrayYjRjfVKX8g9eCqq",
+      "node_id": "JwIVqKfHUBgTbBjL8jzh",
+      "generation_price_credits": 8.0,
+      "measurements": {
+        "duration_s": 1.36,
+        "channels": 1,
+        "integrated_lufs": -19.5,
+        "true_peak_dbtp": -5.8
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.36,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 7.3,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "04",
+      "cue_id": "draft.wake_chamber.07",
+      "slug": "wake_chamber.07",
+      "text": "Further.",
+      "subtitle": "Further.",
+      "direction": "Lower and firmer on the second request.",
+      "source": "docs/intro-null-syndicate.ink#L30",
+      "prompt": "Further.",
+      "wav": "04-wake_chamber.07.wav",
+      "original": "original/04-wake_chamber.07.mp3",
+      "wav_sha256": "ef7fdf255fd332e8ba055375551e46167cdbb4fc8f73a8da6f8a593a4aa9fded",
+      "source_sha256": "1dfe371b727195ab598e43329127b5a0a4ce83b9c6216a0ef6719d8d951e49f7",
+      "generation_id": "Sn4j6OGdKzLuBITOnbOQ",
+      "flow_id": "1KrayYjRjfVKX8g9eCqq",
+      "node_id": "DWJuBKzvngrVttyOYGAm",
+      "generation_price_credits": 4.0,
+      "measurements": {
+        "duration_s": 0.79,
+        "channels": 1,
+        "integrated_lufs": -19.5,
+        "true_peak_dbtp": -4.3
+      },
+      "edit": {
+        "trim_start_s": 0.01,
+        "trim_end_s": 0.8,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 5.4,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "05",
+      "cue_id": "draft.wake_chamber.08",
+      "slug": "wake_chamber.08",
+      "text": "Why can I still hear you like that?",
+      "subtitle": "Why can I still hear you like that?",
+      "direction": "An experiment. He moved, his voice did not.",
+      "source": "docs/intro-null-syndicate.ink#L32",
+      "prompt": "Why can I still hear you like that?",
+      "wav": "05-wake_chamber.08.wav",
+      "original": "original/05-wake_chamber.08.mp3",
+      "wav_sha256": "5e34bfa4e02d278b93c3f51b17346f7ccb759a4f42818829d2637e8a54c4a6b1",
+      "source_sha256": "1e3428bb515cd29e597cd09fe293e5b0a817beac41ef7cd9379babe706785b80",
+      "generation_id": "iXU6RUCIXYoKEVspPWMv",
+      "flow_id": "1KrayYjRjfVKX8g9eCqq",
+      "node_id": "q9Nk0vA12GYKxeFntiuZ",
+      "generation_price_credits": 17.0,
+      "measurements": {
+        "duration_s": 2.16,
+        "channels": 1,
+        "integrated_lufs": -19.5,
+        "true_peak_dbtp": -1.8
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.16,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 8.7,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "06",
+      "cue_id": "draft.wake_chamber.10",
+      "slug": "wake_chamber.10",
+      "text": "I don't have a link.",
+      "subtitle": "I don't have a link.",
+      "direction": "Quietly certain.",
+      "source": "docs/intro-null-syndicate.ink#L34",
+      "prompt": "I don't have a link.",
+      "wav": "06-wake_chamber.10.wav",
+      "original": "original/06-wake_chamber.10.mp3",
+      "wav_sha256": "4d440340a81b7dd9e2e4bda3a0d5267e05f0d23ff0cb21c5a18b6078c2b3a7e7",
+      "source_sha256": "96f44edf6edee6a5044856a58430b05921c032ce10e2ef96b7cb82f659e5566b",
+      "generation_id": "d931o79pIYl7p24yDkiQ",
+      "flow_id": "1KrayYjRjfVKX8g9eCqq",
+      "node_id": "lfNo1LHtE1mPTzC7WcBw",
+      "generation_price_credits": 10.0,
+      "measurements": {
+        "duration_s": 1.39,
+        "channels": 1,
+        "integrated_lufs": -19.5,
+        "true_peak_dbtp": -5.2
+      },
+      "edit": {
+        "trim_start_s": 0.05,
+        "trim_end_s": 1.44,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 6.8,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "07",
+      "cue_id": "draft.wake_chamber.13",
+      "slug": "wake_chamber.13",
+      "text": "Evermind? The people who back you up in case you die?",
+      "subtitle": "Evermind? The people who back you up in case you die?",
+      "direction": "Recognition first, then a quick check.",
+      "source": "docs/intro-null-syndicate.ink#L38",
+      "prompt": "Evermind? The people who back you up in case you die?",
+      "wav": "07-wake_chamber.13.wav",
+      "original": "original/07-wake_chamber.13.mp3",
+      "wav_sha256": "7ed8129a98da697dfce19dca8e3c129df03ead3112a42b7aca16ce908d06b594",
+      "source_sha256": "09b4c2a6bdfa06722c9dd571f35becb6d8c3862e8bf3b26b1789a20f772bd282",
+      "generation_id": "D6F5jcOovuULfDFKECcN",
+      "flow_id": "1KrayYjRjfVKX8g9eCqq",
+      "node_id": "3iJ2saO9cDi4SdXCPyEU",
+      "generation_price_credits": 26.0,
+      "measurements": {
+        "duration_s": 3.44,
+        "channels": 1,
+        "integrated_lufs": -19.5,
+        "true_peak_dbtp": -1.5
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 3.44,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 6.4,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "08",
+      "cue_id": "draft.wake_chamber.15",
+      "slug": "wake_chamber.15",
+      "text": "Then disconnect me, Tones.",
+      "subtitle": "Then disconnect me, Tones.",
+      "direction": "Use his name to regain some control.",
+      "source": "docs/intro-null-syndicate.ink#L40",
+      "prompt": "Then disconnect me, Tones.",
+      "wav": "08-wake_chamber.15.wav",
+      "original": "original/08-wake_chamber.15.mp3",
+      "wav_sha256": "75b2897e2c111e49d86184f66206623fe554f8f29eba7d72b9749cf662b748b6",
+      "source_sha256": "60342135a7c0ae19310a2ba7f9be045cb86a70ce7e4664c20d5b18be30c24488",
+      "generation_id": "9LH5YGuIS4qHcZvpqHIJ",
+      "flow_id": "1KrayYjRjfVKX8g9eCqq",
+      "node_id": "0fNrIucLv08CWtthZgML",
+      "generation_price_credits": 13.0,
+      "measurements": {
+        "duration_s": 2.0,
+        "channels": 1,
+        "integrated_lufs": -19.5,
+        "true_peak_dbtp": -2.4
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.0,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 7.5,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "09",
+      "cue_id": "draft.wake_chamber.17",
+      "slug": "wake_chamber.17",
+      "text": "Whose backup are you after?",
+      "subtitle": "Whose backup are you after?",
+      "direction": "Already following the logic.",
+      "source": "docs/intro-null-syndicate.ink#L42",
+      "prompt": "Whose backup are you after?",
+      "wav": "09-wake_chamber.17.wav",
+      "original": "original/09-wake_chamber.17.mp3",
+      "wav_sha256": "eac4728e26a6d652e969aa5f610b11d3f581a62af061078db5dcd1d09f561e77",
+      "source_sha256": "a00287044382e3f960ccd4ed462e2bcd5e00b2785aca0c33179cf5ec0ac74391",
+      "generation_id": "j959uJq6jvR2K2bnrxBr",
+      "flow_id": "1KrayYjRjfVKX8g9eCqq",
+      "node_id": "hclwWeLIXQPhveOAh7Df",
+      "generation_price_credits": 13.0,
+      "measurements": {
+        "duration_s": 1.84,
+        "channels": 1,
+        "integrated_lufs": -19.5,
+        "true_peak_dbtp": -2.0
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.84,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 7.5,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "10",
+      "cue_id": "draft.wake_chamber.19",
+      "slug": "wake_chamber.19",
+      "text": "You want me to hand you every person in there?",
+      "subtitle": "You want me to hand you every person in there?",
+      "direction": "Horrified by the scale. Stress every person.",
+      "source": "docs/intro-null-syndicate.ink#L44",
+      "prompt": "You want me to hand you every person in there?",
+      "wav": "10-wake_chamber.19.wav",
+      "original": "original/10-wake_chamber.19.mp3",
+      "wav_sha256": "5e9a07870ea8478004e406d55fef2f577bfac48436d059f9545b6fcca539af84",
+      "source_sha256": "db77f95037988803ee4162af867cf0b0ba7d1dc24ae452f52c9b3f8646665702",
+      "generation_id": "uwTEcrvYKTbzcBkxB8jp",
+      "flow_id": "1KrayYjRjfVKX8g9eCqq",
+      "node_id": "VqKiNPEeuLerwmO72yez",
+      "generation_price_credits": 23.0,
+      "measurements": {
+        "duration_s": 2.64,
+        "channels": 1,
+        "integrated_lufs": -19.5,
+        "true_peak_dbtp": -3.9
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.64,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.015,
+        "gain_db": 6.9,
+        "trim_threshold_db": -45
+      }
+    }
+  ]
+}

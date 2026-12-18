@@ -1,0 +1,150 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model_id": "eleven_v4",
+  "batch": "chloe-surf-woo-01",
+  "generated_at": "2026-12-18T03:01:11+00:00",
+  "run_credits": 52.0,
+  "voice": {
+    "name": "Chloe",
+    "voice_id": "1RgOAZT1cscKjTFOVVW6",
+    "category": "professional",
+    "description": "A natural, energetic American female voice in her late 20s with an approachable, girl-next-door charm.",
+    "note": "Professional · young · American · bright, relatable.",
+    "picked_from": "art/audio/voice/player-01/manifest.json",
+    "direction": "Short single surf woo — quick playful excited whoop, one burst only."
+  },
+  "scope": "New surf woo takes for Chloe, four takes of a single quick “Woo!”. Each take was cut at the first inter-burst pause so it contains one woo only (~0.4–0.5 s). Audition only — not wired in game yet.",
+  "processing": {
+    "loudness_target_lufs": -20.0,
+    "true_peak_cap_dbtp": -1.5,
+    "trim_threshold_db": -45,
+    "fade_in_s": 0.005,
+    "fade_out_s": 0.045,
+    "note": "Each generated take was split at the midpoint of the first pause of at least 100 ms between bursts; only the first woo is kept, with a 45 ms fade into the pause. Mono 44.1 kHz 16-bit, matched to one shared integrated loudness."
+  },
+  "cues": [
+    {
+      "cue": "surf_woo",
+      "title": "Surf woo",
+      "prompt": "[quick excited whoop] Woo!",
+      "note": "Single short excited woo — quick and playful, one burst only (about 0.4–0.5 s).",
+      "flow_id": "xSrPaYTK21vHVUtMVxbn",
+      "node_id": "VhIOLcUFuHnqggdUhU7f",
+      "run_credits": 52.0,
+      "takes": [
+        {
+          "label": "A",
+          "wav": "surf_woo-A.wav",
+          "original": "original/surf_woo-A.mp3",
+          "wav_sha256": "7b8f27dc5d6202e1e5ca836ecb4efbd9eb37c82718f9d23ab8845fd8f5875953",
+          "source_sha256": "51ccc23132b66ba93e245d361ebf0f1e67e40b018e2b6aa0334ea31466ec1d7a",
+          "generation_id": "mBVdv9dk9PxO5ZBBlqVg",
+          "generation_price_credits": 13.0,
+          "measurements": {
+            "duration_s": 0.48,
+            "channels": 1,
+            "integrated_lufs": -20.0,
+            "true_peak_dbtp": -5.4
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 0.48,
+            "kept": "first woo only",
+            "second_woo_cut_s": 0.48,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.045,
+            "gain_db": 2.6,
+            "trim_threshold_db": -45
+          }
+        },
+        {
+          "label": "B",
+          "wav": "surf_woo-B.wav",
+          "original": "original/surf_woo-B.mp3",
+          "wav_sha256": "c6cf3a99fbf2a2bc3bb3b3d8fec8e9cc2581d211f643592a7c2a3a4b28f50f19",
+          "source_sha256": "eb65979e8420c97166c408108357b67a5f13fa102af69890fb5059dc8fdb6328",
+          "generation_id": "CnuIbEAaycUBPgHySKgw",
+          "generation_price_credits": 13.0,
+          "measurements": {
+            "duration_s": 0.5,
+            "channels": 1,
+            "integrated_lufs": -20.0,
+            "true_peak_dbtp": -5.4
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 0.5,
+            "kept": "first woo only",
+            "second_woo_cut_s": 0.5,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.045,
+            "gain_db": 2.5,
+            "trim_threshold_db": -45
+          }
+        },
+        {
+          "label": "C",
+          "wav": "surf_woo-C.wav",
+          "original": "original/surf_woo-C.mp3",
+          "wav_sha256": "5566d62ac7bb98c5792f2ac85adfc267daa53868c45d140347d0efbf2ad2a1e0",
+          "source_sha256": "11d7b94c67bbd7e807880fd3bdb21a55f4fc0dbc038fd33c72f9e83ec43e1984",
+          "generation_id": "uhknYfuvlKdsdOkDCXT5",
+          "generation_price_credits": 13.0,
+          "measurements": {
+            "duration_s": 0.5,
+            "channels": 1,
+            "integrated_lufs": -20.0,
+            "true_peak_dbtp": -4.8
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 0.5,
+            "kept": "first woo only",
+            "second_woo_cut_s": 0.5,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.045,
+            "gain_db": 2.1,
+            "trim_threshold_db": -45
+          }
+        },
+        {
+          "label": "D",
+          "wav": "surf_woo-D.wav",
+          "original": "original/surf_woo-D.mp3",
+          "wav_sha256": "8dd26c34b1731705ef48c0e21d542e99e3db2f00d1d4cdbc6e5ac705c9b60c80",
+          "source_sha256": "c524eaa8fc8441315ac85890bd26e08ffeca6fdc97937ed2a80fca90f474d981",
+          "generation_id": "KJ5OeOKgNPGUXb8kLqqI",
+          "generation_price_credits": 13.0,
+          "measurements": {
+            "duration_s": 0.64,
+            "channels": 1,
+            "integrated_lufs": -20.0,
+            "true_peak_dbtp": -6.8
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 0.64,
+            "kept": "first woo only",
+            "second_woo_cut_s": 0.64,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.045,
+            "gain_db": 0.9,
+            "trim_threshold_db": -45
+          }
+        }
+      ]
+    }
+  ],
+  "selections": {
+    "surf_woo": {
+      "take": "D",
+      "status": "Selected for game — wired into the random surf vocal pool.",
+      "takes_rejected": [
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  },
+  "in_game": true
+}

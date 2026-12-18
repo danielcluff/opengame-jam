@@ -1,14 +1,15 @@
 // Barks: one short companion line for a game event. The game plays `bark_<event>` with cooldowns.
 // Events: kill, low_health, aggro, surf, jump, boss_wake, respawn, enter_<zone id with - as _>.
-// Use {~a|b|c} shuffles or {&a|b} cycles so repeats vary; {first|{~later|lines}} plays a line once, then shuffles.
+// Use {~a|b|c} shuffles or {&a|b} cycles so repeats vary. A first-time-only line checks the knot's own
+// visit count (see bark_respawn: {bark_respawn == 1: ...} / {bark_respawn > 1: ...}).
 // PLACEHOLDER WRITING.
 
 === bark_kill ===
-Companion: {~Clean.|Process terminated.|That's one less.|Nice shot.|Gone.}
+Companion: {~Clean.|Process terminated.|That's one less.|Nice shot.|Gone.|Deleted.}
 -> DONE
 
 === bark_low_health ===
-Companion: {~You're fragmenting. Find health!|Integrity's low, get some cover.|Careful, you're coming apart.}
+Companion: {~You're fragmenting.|Integrity's low, get some cover.|Careful, you're coming apart.}
 -> DONE
 
 === bark_aggro ===
@@ -16,7 +17,7 @@ Companion: {~You've been spotted.|They're coming your way.|Oh, here's another on
 -> DONE
 
 === bark_surf ===
-Companion: {There you go. Ride the data.|{~Keep it smooth.|Hold the line.|Nice and fast.}}
+Companion: {~Oh, now that's a sight.|I do love a good ride.|Look at that data fly.|Now this is the fun part.}
 -> DONE
 
 === bark_jump ===
@@ -24,7 +25,7 @@ Companion: {~Nice launch.|Clean line.|Good air.|Easy now.}
 -> DONE
 
 === bark_boss_wake ===
-Companion: {That's the Garbage Collector. Strip its plates, then hit the core.|It's awake again. You know the drill.}
+Companion: That's the Garbage Collector. Strip its plates, then hit the core.
 -> DONE
 
 === bark_creature_wake ===
@@ -32,7 +33,20 @@ Companion: It's awake. Keep moving.
 -> DONE
 
 === bark_respawn ===
-Companion: {~Rebuilding you. Try not to make a habit of it.|Back online. Again.|Restored from backup.}
+{bark_respawn == 1: Companion: I can bring you back, but you might lose yourself in the process, so be careful.}
+{bark_respawn > 1: {~Companion: Rebuilding you.|Companion: Try not to make a habit of it.|Companion: Back online. Again.|Companion: Restored from backup.}}
+-> DONE
+
+=== bark_gate_one ===
+Companion: That's one down.
+-> DONE
+
+=== bark_gate_two ===
+Companion: One to go.
+-> DONE
+
+=== bark_gates_cleared ===
+Companion: That's the last of the programs. Head to the armory!
 -> DONE
 
 === bark_enter_connector_1 ===

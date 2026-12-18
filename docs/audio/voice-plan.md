@@ -1,0 +1,100 @@
+# Player vocal sound plan · Chloe
+
+Short, non-dialogue vocalizations the player makes while moving through the world. Batches are ten clips at a time (usually four cues × four takes, or ten lines), with one shared loudness target and auditions in [voice.html](voice.html). Dialogue lines stay in their own batches from `dialogue.csv`.
+
+## Current starting set: exertion
+
+| Cue | What it is | Prompt |
+| --- | --- | --- |
+| **Jump** | Approved takes A and C saved (breathy h-forward push-off without the p) | `HHUH!!` |
+| **Hit** | Selected **02C, 03D, 04B, 04D** and wired in game (non-lethal player hits, cycling); all four loudness-matched to the same active RMS | `AAH!` / `AHH!` |
+| **Dying** | Approved takes A and D — in game, alternating when the player dies | `AAAAAAAAAGH!!!` |
+| **Fall** | Approved take C saved — full natural-decay “uhngh”, no cut | `Uhngh!` |
+
+**In game:** Chloe’s approved dying screams A and D alternate when the player dies. The selected hit grunts (02C, 03D, 04B, 04D) cycle on non-lethal player hits.
+
+**Dying scream FX audition:** four post-processed versions in [voice.html](voice.html) (default **Dying scream FX** tab). First half is the natural scream; halfway through it stretches, distorts, breaks into fragments and dissolves into a digital code-stream fizz. Built from saved dying screams A and D, matched to −23 LUFS:
+- **A · Tape drag** (from die-A, 1.88 s) — slowing tape-drag plunge, saturation, bit-crush, stutter fragments, code fizz.
+- **B · Code-stream tear** (from die-D, 1.76 s) — pitch-slowed body, granular tearing, ring modulation, gated stutters, rising code stream.
+- **C · Slow dissolve** (from die-A, 1.98 s) — echo/comb drag with closing filter, reversed ghost grains, soft data drift.
+- **D · Packet shatter** (from die-D, 1.66 s) — staccato reversed shard grains, hard bit-crush, stutter gating, data-stream finish.
+
+## Surf enjoyment vocalizations · Chloe (in game)
+
+[chloe-surf-01](../../art/audio/voice/chloe-surf-01/manifest.json) was the first pass: four cues, four takes each — **Surf whoop** (`[excited, thrilled] Woo hoo!`), **Surf laugh** (`[laughing, delighted] Ha ha ha!`), **Surf giggle** (`[giggling, amused] Hehehe!`) and **Surf whee** (`[playful, exhilarated] Wheee!`), ElevenLabs `eleven_v4`, 224 credits, matched to −21.7 LUFS. Feedback: **Surf giggle A** is usable and kept; whoop and whee were dropped as cringe; the laugh and other giggles were too long (the laugh sounded like two separate laughs).
+
+[chloe-surf-02](../../art/audio/voice/chloe-surf-02/manifest.json) is the shorter follow-up: **Short laugh** (`[short delighted laugh] Ha ha!`) and **Short giggle** (`[quick giddy giggle] Hehe!`), four takes each, 112 credits. The model rendered every take as two laughs in a row, so each take was cut at the midpoint of the first inter-laugh pause: only the first laugh burst is kept (with a 45 ms fade into the pause), giving 0.51–0.68 s clips, matched to −20.1 LUFS. Audition tab **Chloe · surf short takes**.
+
+**In game:** `SurfVocals` (`packages/game/src/surf-vocals.ts`, ticked only in live play after the player moves) follows `Player.surfEffect` as a surf session. Every 5 s of surfing it rolls a 35% chance for a vocal; a continuous airborne stretch of 0.85 s is a big-air cue with a 60% chance (once per stretch). A session is capped at **2** vocalizations with a 2.5 s minimum gap, and the timer starts at zero so nothing fires on the first instant of a session. `Sfx.playSurfVocal()` picks randomly from **Short laugh C and D**, **Short giggle A–D**, the kept original **Surf Giggle A** and **Surf Woo D**, never the same take twice in a row. `surfVocalsTuning` holds the numbers.
+
+[chloe-surf-woo-01](../../art/audio/voice/chloe-surf-woo-01/manifest.json) auditions new single **Surf woo** takes (`[quick excited whoop] Woo!`, four takes, 52 credits). The model rendered each as two bursts, so each was cut at the first inter-burst pause to one quick woo (0.48–0.64 s), matched to −20.0 LUFS. Audition tab **Chloe · surf woos**. **Woo D** was picked and is wired into the surf vocal pool in game.
+
+## Companion dialogue · Grant (in game)
+
+Grant (`JT6JlLsNCIFkPtexGwcM`) is the companion voice. His wake-area speech triggers are wired in game: each bark knot plays its Grant take through `Sfx.playVoiceLine`, replacing a previous line, and stops on conversations, pause, death and zone travel. Dying in a hint room replays that room's line through the forced hint bark. Style: affectionately condescending but encouraging, like helping a beloved dim puppy, using plain script text with the acted tags `[warmly]`, `[sarcastic]` and `[mischievously]`. Batch: [grant-wake-01](../../art/audio/voice/grant-wake-01/manifest.json) — 12 lines, ElevenLabs `eleven_v4`, 476 active credits (plus 102 for the replaced `hint_armory` and `hint_drones` takes), matched to −20.7 LUFS. Excludes conversation cutscenes (recorded separately below). `hint_armory` uses the updated weapon-pickup line; `hint_drones` is now the post-clear line “You made quick work of those Glitch Drones.”, fired once both drone-room drones are dead; `tut_crouch` and `hint_hall_portal` are the two hallway barks.
+
+| Knot | Trigger | Tag |
+| --- | --- | --- |
+| `hint_surf_1` | `wake-chamber/hint-surf-1` | `[warmly]` |
+| `hint_surf_2` | `wake-chamber/hint-surf-2` | `[sarcastic]` |
+| `hint_surf_3` | `wake-chamber/hint-surf-3` | `[warmly]` |
+| `hint_surf_jump` | `wake-chamber/hint-surf-jump` | `[warmly]` |
+| `hint_surf_turn` | `wake-chamber/hint-surf-turn` | `[mischievously]` |
+| `hint_bhop` | `wake-chamber/hint-bhop` | `[warmly]` |
+| `bhop_end` | `wake-chamber/bhop-end` | `[sarcastic]` |
+| `hint_armory` | `wake-chamber/hint-armory` | `[warmly]` |
+| `hint_drones` | `wake-chamber/hint-drones` | `[warmly]` |
+| `armory_broken_drone` | armory broken-drone bark | `[mischievously]` |
+| `tut_crouch` | `wake-chamber/tut-crouch` | `[warmly]` |
+| `hint_hall_portal` | `wake-chamber/hint-hall-portal` | `[warmly]` |
+
+
+**Enemy callouts (aggro bark):** [grant-aggro-01](../../art/audio/voice/grant-aggro-01/manifest.json) records all ten random variants of `bark_aggro` (`content/story/barks.ink`) in Grant's voice: sarcastic, snarky and playful, using the verified tags `[sarcastic]` and `[mischievously]`. Ten lines, ElevenLabs `eleven_v4`, 155 credits, matched to −20.6 LUFS. Audition tab **Grant · enemy callouts**. Wired in game: `bark_aggro` plays the matching take for whichever Ink variant it picks, keyed by the exact line text; two lines (“Oh, here's another one.” and “Watch your back.”) are played straight without a tag.
+
+**Conversation cutscene lines:** [grant-cutscene-01](../../art/audio/voice/grant-cutscene-01/manifest.json) records every Companion line from the three conversation cutscenes in `content/story/main.ink`: `hub_intro` (9 spoken variants, including the automatic defiance → goal route), `hub_bottom_arrival` (2 lines) and `hub_armory_dialog` (2 lines). Delivery: matter-of-fact, calm and a little smug — not super condescending or sarcastic — using the audio tag `[matter-of-fact, faintly smug]`. Twelve generated takes plus `hub_intro_4_short` (the first sentence of line 04 cut at 3.67 s, used when the player asked “What is this place?” so the body-abduction sentence stays conditional on asking “Who are you?”), ElevenLabs `eleven_v4`, 766 active credits (plus 319 for replaced takes), matched to −21.5 LUFS. `T0NS (Tones)` is spoken as “Tones”. The target company is **Evermind** (from the Null Syndicate opening draft); `hub_intro_2` and `hub_intro_4` were re-recorded with the new name. Lines 09 and 10 (`hub_bottom_arrival`) were generated together in one take for consistent delivery and split at the pause between the two sentences. Audition tab **Grant · cutscene lines**. Wired in game: every Companion line in `hub_intro`, `hub_bottom_arrival` and `hub_armory_dialog` plays its Grant take through `Dialogue.onLine` → `Sfx.playVoiceLine`, stopping on advance, conversation end, pause, death and travel.
+
+**Player cutscene lines:** [chloe-cutscene-01](../../art/audio/voice/chloe-cutscene-01/manifest.json) records all five unique player (`You`) lines from the `hub_intro` cutscene: “What is this place?”, “Who are you?”, “Null Syndicate?”, “And if I don't?” and “What do you want me to do?” (reused in the Defiance route and the Goal choice). Lines 04–05 approved and kept; lines 01–03 (“What is this place?”, “Who are you?” and “Null Syndicate?”) were re-recorded with the audio tag `[groggy, hazy, still adjusting]` to sound hazy and only just waking up. Plain script text otherwise, ElevenLabs `eleven_v4`, Chloe, 90 active credits (plus 22 for the replaced takes), matched to −19.5 LUFS. Audition tab **Chloe · cutscene lines**. Wired in game: all five takes play through `Dialogue.onLine` → `Sfx.playVoiceLine` (keyed by exact Ink text); “What do you want me to do?” serves both the Defiance route and the Goal choice.
+
+**Hub barks:** [grant-hub-01](../../art/audio/voice/grant-hub-01/manifest.json) records four hub companion barks in the `[matter-of-fact, faintly smug]` delivery, ElevenLabs `eleven_v4`, 140 credits, matched to −20.1 LUFS. Audition tab **Grant · hub barks**. Wired in game via `Sfx.playVoiceLine`:
+- `hub_gate_hint` — “We need to clear out the processes gathered at the gates at the edge of the area.” — the `hub-gate-hint` dialogueTrigger at the hub checkpoint/spawn landing ([479.225, 2, 32.167], 18×6×18 m), fires once before the gates are cleared (`when: "!hub-cleared"`).
+- `bark_gate_one` — “That's one down.” — fired from ObjectiveTracker's `gate-cleared` event when the first required gate area is cleared.
+- `bark_gate_two` — “One to go.” — second required gate area cleared.
+- `bark_gates_cleared` — “That's the last of the programs. Head to the armory!” — all three required gate areas cleared.
+
+The gate progress events fire once per newly completed gate area and only after the tracker has recorded its baseline (so loading a mid-progress save doesn't replay earlier callouts); `main.ts` plays the matching knot as a forced bark so the final kill's `bark_kill` doesn't swallow it.
+
+**Event barks:** [grant-barks-01](../../art/audio/voice/grant-barks-01/manifest.json) records every remaining companion bark in `content/story/barks.ink` (excluding `bark_aggro`, already in `grant-aggro-01`): `bark_kill` (6), `bark_low_health` (3), `bark_surf` (4), `bark_jump` (4), `bark_boss_wake` (1), `bark_creature_wake` (1), `bark_respawn` (5, including the first-respawn-only line) and the two placeholder zone barks (4). Delivery varies per line with natural-language audio tags — playful, boastful, overconfident, smug, teasing and delighted. 28 lines, ElevenLabs `eleven_v4`, 628 credits, matched to −22.5 LUFS. Audition tab **Grant · event barks**. Wired in game: every bark line plays its Grant take via `Sfx.playVoiceLine` → `barkLineSamples` keyed by exact Ink text; the first-respawn line plays once, then the respawn shuffle takes over.
+
+## Broader inventory for a game player character
+
+### Movement and exertion
+- Jump push-off (“hup”) — current batch
+- Long fall / hard landing (“ugh” / “oof”) — current batch
+- Slide start or low crouch effort (short breath)
+- Surf launch / ramp boost (brief breath or exhale; optional under the movement loop)
+- Knockback or rocket-jump effort grunt
+- Respawn / rematerialize inhale or gasp
+
+### Damage and death
+- Light hit grunt — current batch
+- Heavy or critical hit cry (more pained than the light hit)
+- Armor absorbing a hit (optional sharp breath; armor hit currently has its own sample)
+- Dying scream — current batch
+- Low-health strained breathing or weak exhale (optional; the low-health warning cue is retired)
+- Death dissolve tail (fading breath; optional)
+
+### Idle and thinking
+- Idle hums and thinking “hmm”s
+- Soft sighs or impatient breaths
+- Curious “hm?” or small thinking mutter while looking around
+- Quiet uneasy breath or shiver for story beats
+
+### Pickups and combat feedback
+- Health pickup relief (“phew” / sigh)
+- Armor or power-up breath (optional)
+- Weapon pickup reaction (optional)
+- Empty-weapon frustration (soft sigh or tsk; optional)
+- First weapon pickup reaction (optional)
+
+### Story conversation
+- Spoken dialogue lines from the script, generated in separate line batches (`chloe-01` holds the opening `wake_chamber` exchange).

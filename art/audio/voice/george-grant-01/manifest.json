@@ -1,0 +1,84 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model_id": "eleven_v4",
+  "batch": "george-grant-01",
+  "generated_at": "2026-12-17T21:25:29+00:00",
+  "run_credits": 90.0,
+  "line": {
+    "speaker": "Companion (male character)",
+    "text": "I'm your guide in here. They built me to keep you on task. I'd rather just keep you alive.",
+    "direction": "Companion introduction from the wake-chamber conversation. Warm, conversational, a little dry.",
+    "source": "content/story/main.ink · hub_intro (Companion)",
+    "prompt": "I'm your guide in here. They built me to keep you on task. I'd rather just keep you alive."
+  },
+  "processing": {
+    "loudness_target_lufs": -20.8,
+    "true_peak_cap_dbtp": -1.5,
+    "trim_threshold_db": -45,
+    "fade_in_s": 0.005,
+    "fade_out_s": 0.02,
+    "note": "Both clips trimmed to speech, mono 44.1 kHz 16-bit, matched to one integrated loudness."
+  },
+  "voices": [
+    {
+      "index": "01",
+      "name": "George",
+      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+      "category": "premade",
+      "description": "Warm resonance that instantly captivates listeners.",
+      "note": "Premade · mature · British · warm captivating storyteller. Noted top pick in male-01.",
+      "wav": "01-george.wav",
+      "original": "original/01-george.mp3",
+      "wav_sha256": "be18e39871ecd57a2af64e3a04cec84a77cadfed938c7796f2b91a138c8b7679",
+      "source_sha256": "e40e8d9c1b3fc124cbac3790eff1fe71df74b1677258deabb51749e91910dd62",
+      "generation_id": "pJtogKsvvJl3IMUZIscL",
+      "flow_id": "7sPXTgx4m00oGqAyUj0X",
+      "node_id": "ZgXU369rb13DvT3K53G7",
+      "generation_price_credits": 45.0,
+      "measurements": {
+        "duration_s": 5.83,
+        "channels": 1,
+        "integrated_lufs": -20.8,
+        "true_peak_dbtp": -1.5
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 5.83,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 5.3,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "02",
+      "name": "Grant",
+      "voice_id": "JT6JlLsNCIFkPtexGwcM",
+      "category": "professional",
+      "description": "Rich, warm and distinctly British; deep, mature voice combining a natural Southern English accent with unhurried delivery.",
+      "note": "Professional · middle-aged · British · warm, deep and natural. From male-02.",
+      "wav": "02-grant.wav",
+      "original": "original/02-grant.mp3",
+      "wav_sha256": "42a7e290032b961e728aacd891ec3a7f66091687c47fa8453f4aebc916b13fa1",
+      "source_sha256": "3107acec3e946e2ff282160f1b36b876e02bf6460eefca1882f9b2b107af2b71",
+      "generation_id": "bKF6NRLy6uhUQyRtz1fj",
+      "flow_id": "7sPXTgx4m00oGqAyUj0X",
+      "node_id": "hfaG6z5sgn97UtXLcXdp",
+      "generation_price_credits": 45.0,
+      "measurements": {
+        "duration_s": 5.55,
+        "channels": 1,
+        "integrated_lufs": -20.8,
+        "true_peak_dbtp": -3.2
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 5.55,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 4.1,
+        "trim_threshold_db": -45
+      }
+    }
+  ]
+}

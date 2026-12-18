@@ -2,17 +2,17 @@
   "provider": "ElevenLabs MCP (OpenCode)",
   "model_id": "eleven_v4",
   "batch": "player-01",
-  "generated_at": "2026-12-17T19:45:35+00:00",
-  "run_credits": 200.0,
+  "generated_at": "2026-12-17T20:06:35+00:00",
+  "run_credits": 90.0,
   "line": {
     "speaker": "You (player)",
     "text": "Did I miss my stop?",
     "direction": "Groggy. A real question before the room comes into focus.",
     "source": "docs/audio/dialogue.csv · audition_order 2 · draft.wake_chamber.02",
-    "prompt": "[groggy, half-awake] Did I miss my stop?"
+    "prompt": "Did I miss my stop?"
   },
   "processing": {
-    "loudness_target_lufs": -19.0,
+    "loudness_target_lufs": -19.1,
     "true_peak_cap_dbtp": -1.5,
     "trim_threshold_db": -45,
     "fade_in_s": 0.005,
@@ -30,24 +30,24 @@
       "voice_id": "EXAVITQu4vr4xnSDxMaL",
       "wav": "01-sarah.wav",
       "original": "original/01-sarah.mp3",
-      "wav_sha256": "52648cef25d8656af3a531dc15ffa777d7b715109d9e4145da2715f0cf35dc0b",
-      "source_sha256": "6dfad8a42ab9053c4361151ca1750d29bb4e60e6b0fa87847f0155d39b804c74",
-      "generation_id": "oTpSNkvXKjtaUuorCRS2",
-      "flow_id": "uALMGjESEr1Jb0iWFMWp",
-      "node_id": "WTGYQjZKhsDODS44OxHJ",
-      "generation_price_credits": 20.0,
+      "wav_sha256": "cc967c0fba6cfa5e4b7d09ba153e8048eb51e8ff21833127776b230c466cf6e6",
+      "source_sha256": "5ae774fa1f984937c722fa236149cdf09f49ef2a58aec0022fa2da3a366a8db8",
+      "generation_id": "OLTH3gN58VZZJ7TXQBGl",
+      "flow_id": "aMZPUAf4qYBn5pjWTjTY",
+      "node_id": "DGQkaTaT4bIQBmroIIoQ",
+      "generation_price_credits": 9.0,
       "measurements": {
-        "duration_s": 2.12,
+        "duration_s": 1.52,
         "channels": 1,
-        "integrated_lufs": -19.0,
-        "true_peak_dbtp": -5.6
+        "integrated_lufs": -19.1,
+        "true_peak_dbtp": -6.2
       },
       "edit": {
-        "trim_start_s": 0.01,
-        "trim_end_s": 2.13,
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.52,
         "fade_in_s": 0.005,
         "fade_out_s": 0.015,
-        "gain_db": 8.1,
+        "gain_db": 5.9,
         "trim_threshold_db": -45
       }
     },
@@ -61,24 +61,24 @@
       "voice_id": "cgSgspJ2msm6clMCkdW9",
       "wav": "02-jessica.wav",
       "original": "original/02-jessica.mp3",
-      "wav_sha256": "a9ac2b8e5419a3410b5aeb45f9f49dc40a50054d41476f65ebdf4ceb2ca6bc9e",
-      "source_sha256": "e2b2fb998b19a43396406c471f04892201b2bae8e684067f8b12581bdad40884",
-      "generation_id": "HSWpKJZned7fbrQ77qlJ",
-      "flow_id": "uALMGjESEr1Jb0iWFMWp",
-      "node_id": "g9BkzT4hi1st5RDt3ak7",
-      "generation_price_credits": 20.0,
+      "wav_sha256": "a170be4bd24e262d6e77130e4c369fb70d803a635d652b751af01c4180655b20",
+      "source_sha256": "291598cd2c38628fcb7d3e51141e8dd77293e1737a8ea9ac361c94e4838a67f6",
+      "generation_id": "rRzEkll6VJ0QbUsKPSr7",
+      "flow_id": "aMZPUAf4qYBn5pjWTjTY",
+      "node_id": "l7aa4M57jp74yCoCJssg",
+      "generation_price_credits": 9.0,
       "measurements": {
-        "duration_s": 2.0,
+        "duration_s": 1.52,
         "channels": 1,
-        "integrated_lufs": -19.0,
-        "true_peak_dbtp": -5.5
+        "integrated_lufs": -19.1,
+        "true_peak_dbtp": -4.7
       },
       "edit": {
         "trim_start_s": 0.0,
-        "trim_end_s": 2.0,
+        "trim_end_s": 1.52,
         "fade_in_s": 0.005,
         "fade_out_s": 0.015,
-        "gain_db": 11.7,
+        "gain_db": 10.9,
         "trim_threshold_db": -45
       }
     },
@@ -92,24 +92,24 @@
       "voice_id": "1RgOAZT1cscKjTFOVVW6",
       "wav": "03-chloe.wav",
       "original": "original/03-chloe.mp3",
-      "wav_sha256": "0d63564872a4d682b8415e13f79e17a379d5347747eef24643dcad287684276d",
-      "source_sha256": "3fc89cf0d032ea333da1bd2faaa4cbac805187273b954906640cf1f7f28bc3ca",
-      "generation_id": "f640fG7YCJN7Bus49OW4",
-      "flow_id": "uALMGjESEr1Jb0iWFMWp",
-      "node_id": "7lBhM03ZwMEbYz45aE9G",
-      "generation_price_credits": 20.0,
+      "wav_sha256": "0c3eceae812d594fb516ec2e0bb9fe06505e2c8f597c685ecf94e0dfa4d69cd8",
+      "source_sha256": "af52c7290b71abdef093add82696cc9d7f7fca120e08df4226e345107bee2549",
+      "generation_id": "HOVt5z5iq4qCj9H75Jj6",
+      "flow_id": "aMZPUAf4qYBn5pjWTjTY",
+      "node_id": "RA1okuJ1YmeQF4P8PDfx",
+      "generation_price_credits": 9.0,
       "measurements": {
-        "duration_s": 2.09,
+        "duration_s": 1.41,
         "channels": 1,
-        "integrated_lufs": -19.0,
-        "true_peak_dbtp": -5.3
+        "integrated_lufs": -19.1,
+        "true_peak_dbtp": -4.5
       },
       "edit": {
-        "trim_start_s": 0.15,
-        "trim_end_s": 2.24,
+        "trim_start_s": 0.03,
+        "trim_end_s": 1.44,
         "fade_in_s": 0.005,
         "fade_out_s": 0.015,
-        "gain_db": 10.5,
+        "gain_db": 9.4,
         "trim_threshold_db": -45
       }
     },
@@ -123,24 +123,24 @@
       "voice_id": "gwrS2WAgS7ryu6j7RpXm",
       "wav": "04-michelle.wav",
       "original": "original/04-michelle.mp3",
-      "wav_sha256": "081b11a07214fc3b2346846362b1437425d8b981e733838cdbb26410d6da2884",
-      "source_sha256": "fa950c7d7778b769aa9a0eaa0f958a061da98cdab8e1a1a40bd4bb316887ba67",
-      "generation_id": "BgbDXbIOvhKe53kQyQXb",
-      "flow_id": "uALMGjESEr1Jb0iWFMWp",
-      "node_id": "AYoKrcnkiw7Yg4YQ3um0",
-      "generation_price_credits": 20.0,
+      "wav_sha256": "5603c7920bae1e5003967135730bfa15626596a13d61d14a9672190147611c58",
+      "source_sha256": "2309b524cbc0a1777a27b10c472ebd19a5983593ae559a2361dc54e769daf70a",
+      "generation_id": "z9byoOAySjet8JXPQ4g7",
+      "flow_id": "aMZPUAf4qYBn5pjWTjTY",
+      "node_id": "Rqt2ymWXEcagPCW2bPBJ",
+      "generation_price_credits": 9.0,
       "measurements": {
-        "duration_s": 2.05,
+        "duration_s": 1.52,
         "channels": 1,
-        "integrated_lufs": -19.0,
+        "integrated_lufs": -19.1,
         "true_peak_dbtp": -5.6
       },
       "edit": {
-        "trim_start_s": 0.03,
-        "trim_end_s": 2.08,
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.52,
         "fade_in_s": 0.005,
         "fade_out_s": 0.015,
-        "gain_db": 10.8,
+        "gain_db": 9.3,
         "trim_threshold_db": -45
       }
     },
@@ -154,24 +154,24 @@
       "voice_id": "zMpLkQsoxcWvAn6fKm5M",
       "wav": "05-mia-warm.wav",
       "original": "original/05-mia-warm.mp3",
-      "wav_sha256": "3a35207e1b72e926052ce73a278bae877f6df1991ee35cc78e0e3d9caff77cd6",
-      "source_sha256": "6d09291b0dbd7b84ddc358a6fd26aeddee558505c07e16d706ae1ddd2798c790",
-      "generation_id": "6mKb2LjyNvHVmVbf3v2h",
-      "flow_id": "uALMGjESEr1Jb0iWFMWp",
-      "node_id": "6Hhz1lp0bmINaYuqsjEi",
-      "generation_price_credits": 20.0,
+      "wav_sha256": "93db2443b10d6fc6769ef8f5b6b98f290bb2e4c23d1e15f79c60c2cfca479e18",
+      "source_sha256": "ecf8b378fc58228c9d7b3f0c8fb39279e4da2cd43a199fd2b911837bb2688e96",
+      "generation_id": "PoBtVQOfQOcj9uP8QZKd",
+      "flow_id": "aMZPUAf4qYBn5pjWTjTY",
+      "node_id": "90vt6CSq7vaB4thK5R58",
+      "generation_price_credits": 9.0,
       "measurements": {
-        "duration_s": 2.72,
+        "duration_s": 1.42,
         "channels": 1,
-        "integrated_lufs": -19.0,
-        "true_peak_dbtp": -3.7
+        "integrated_lufs": -19.1,
+        "true_peak_dbtp": -5.0
       },
       "edit": {
-        "trim_start_s": 0.0,
-        "trim_end_s": 2.72,
+        "trim_start_s": 0.02,
+        "trim_end_s": 1.44,
         "fade_in_s": 0.005,
         "fade_out_s": 0.015,
-        "gain_db": 22.2,
+        "gain_db": 20.3,
         "trim_threshold_db": -45
       }
     },
@@ -185,24 +185,24 @@
       "voice_id": "lrfe24jkwfbITko9bwYN",
       "wav": "06-sloane.wav",
       "original": "original/06-sloane.mp3",
-      "wav_sha256": "ecb674ab620d2bdf3099300034897236fb8271f9bba6853baf293a4cb1323a7d",
-      "source_sha256": "2413a5e18b626a7126666aa7bba94d0675f7a258a7ed4255ca478dd9d1fff3c5",
-      "generation_id": "diD42waHOd2qR8LW4KtD",
-      "flow_id": "uALMGjESEr1Jb0iWFMWp",
-      "node_id": "grO3d7z3ABAl15ivcN0N",
-      "generation_price_credits": 20.0,
+      "wav_sha256": "fd269b52baa9d2b0230ffb84ffa06d86a74d271ee02995179394e6433cd77d81",
+      "source_sha256": "237794f5f02e07e3bd38234acb5d141ea48dd94723fdaac11d8b689b37c772b5",
+      "generation_id": "RZWt83FSlca3L8K1RFHp",
+      "flow_id": "aMZPUAf4qYBn5pjWTjTY",
+      "node_id": "0n5olP171VoTDm6Jzl7p",
+      "generation_price_credits": 9.0,
       "measurements": {
-        "duration_s": 1.87,
+        "duration_s": 1.36,
         "channels": 1,
-        "integrated_lufs": -19.0,
-        "true_peak_dbtp": -5.3
+        "integrated_lufs": -19.1,
+        "true_peak_dbtp": -6.4
       },
       "edit": {
-        "trim_start_s": 0.13,
-        "trim_end_s": 2.0,
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.36,
         "fade_in_s": 0.005,
         "fade_out_s": 0.015,
-        "gain_db": 8.0,
+        "gain_db": 6.0,
         "trim_threshold_db": -45
       }
     },
@@ -216,24 +216,24 @@
       "voice_id": "uTwFpJfcJ2BPrjaTIqlc",
       "wav": "07-krysti.wav",
       "original": "original/07-krysti.mp3",
-      "wav_sha256": "e493a26e6d46c071a4050e6e1dcb67b1e1e9b90d00c5fdb162a9f61dabb8f83d",
-      "source_sha256": "82c9b8391f8141e6d2ecf8c9b1396fd169451c4a3483b09d7e6bdde5bc56c286",
-      "generation_id": "aLzNitqvui8Sve0KCqjt",
-      "flow_id": "uALMGjESEr1Jb0iWFMWp",
-      "node_id": "J2T5kjbnEQbWTkc7R5x9",
-      "generation_price_credits": 20.0,
+      "wav_sha256": "eb0d48e650109065d8d839d1af186a4c63f06af6527454c8c46ff8ff11f7d994",
+      "source_sha256": "7c243f2482cd9360f3fcfeb977ff891d5bd6a84a88e700a6d849f6b536dcdc65",
+      "generation_id": "MGsr3dNivNf8JmDv58aM",
+      "flow_id": "aMZPUAf4qYBn5pjWTjTY",
+      "node_id": "ZovD7K6CFK2dNH1Lnbca",
+      "generation_price_credits": 9.0,
       "measurements": {
-        "duration_s": 1.87,
+        "duration_s": 1.41,
         "channels": 1,
-        "integrated_lufs": -19.0,
-        "true_peak_dbtp": -5.2
+        "integrated_lufs": -19.1,
+        "true_peak_dbtp": -1.5
       },
       "edit": {
-        "trim_start_s": 0.13,
-        "trim_end_s": 2.0,
+        "trim_start_s": 0.03,
+        "trim_end_s": 1.44,
         "fade_in_s": 0.005,
         "fade_out_s": 0.015,
-        "gain_db": 9.5,
+        "gain_db": 7.6,
         "trim_threshold_db": -45
       }
     },
@@ -247,24 +247,24 @@
       "voice_id": "himC1tMkC8kwMzzibjH2",
       "wav": "08-nya.wav",
       "original": "original/08-nya.mp3",
-      "wav_sha256": "0b7b76dcff85f1941ae3abee78df21d7a8b235165131e9d7f5e75a99a0edbbb3",
-      "source_sha256": "4caa555c9ba35c0231c819a2ddb0782a6fb9fe2525431f3c4c8f05a8b2ebdc3c",
-      "generation_id": "ydZc4KLyVeTTaAuqteH2",
-      "flow_id": "uALMGjESEr1Jb0iWFMWp",
-      "node_id": "to6LXG8ihfxXXOJ9a5Uk",
-      "generation_price_credits": 20.0,
+      "wav_sha256": "c69567a355d02841055b44b0aa02cf60745771c76bbd6af608064112036cc5b8",
+      "source_sha256": "fdcc2eb2c7e8dbb1de1fc1f0cad1a74f850bf1b64906c58f123bc16301566860",
+      "generation_id": "x6A34R0lusCV5Z10DwhR",
+      "flow_id": "aMZPUAf4qYBn5pjWTjTY",
+      "node_id": "MgmnAIUfwPOqaTSj0cVk",
+      "generation_price_credits": 9.0,
       "measurements": {
-        "duration_s": 2.0,
+        "duration_s": 1.56,
         "channels": 1,
-        "integrated_lufs": -19.0,
-        "true_peak_dbtp": -2.4
+        "integrated_lufs": -19.1,
+        "true_peak_dbtp": -4.6
       },
       "edit": {
         "trim_start_s": 0.0,
-        "trim_end_s": 2.0,
+        "trim_end_s": 1.56,
         "fade_in_s": 0.005,
         "fade_out_s": 0.015,
-        "gain_db": 11.1,
+        "gain_db": 9.2,
         "trim_threshold_db": -45
       }
     },
@@ -278,24 +278,24 @@
       "voice_id": "MYaUHY9dHqSH3OMyhKwN",
       "wav": "09-julie.wav",
       "original": "original/09-julie.mp3",
-      "wav_sha256": "537e2aa5dc84ff9170d229ed421f6b6dd2f70525e007b3b83750d87ca3722780",
-      "source_sha256": "490e9e2040cb2546fad91bf0bff10a43cb846f866ceb7867d91184efba149aa9",
-      "generation_id": "OgtV9JZcx6tYFhKG9kOW",
-      "flow_id": "uALMGjESEr1Jb0iWFMWp",
-      "node_id": "aFgvajMbKogLyfUy8W1l",
-      "generation_price_credits": 20.0,
+      "wav_sha256": "727e84df1974d5e4cda12b9a132f53094508409493e57c184aad4f028cee3852",
+      "source_sha256": "563c897adac26b9e77869f6bc7f0fcccc431bb82f755a58e3f9d386f2b0077f8",
+      "generation_id": "X7JVPNtAuwteDxDJhKE2",
+      "flow_id": "aMZPUAf4qYBn5pjWTjTY",
+      "node_id": "GumgJGBEla3H7PipWWfh",
+      "generation_price_credits": 9.0,
       "measurements": {
-        "duration_s": 2.0,
+        "duration_s": 1.44,
         "channels": 1,
-        "integrated_lufs": -19.0,
-        "true_peak_dbtp": -4.7
+        "integrated_lufs": -19.1,
+        "true_peak_dbtp": -4.9
       },
       "edit": {
         "trim_start_s": 0.0,
-        "trim_end_s": 2.0,
+        "trim_end_s": 1.44,
         "fade_in_s": 0.005,
         "fade_out_s": 0.015,
-        "gain_db": 9.4,
+        "gain_db": 9.2,
         "trim_threshold_db": -45
       }
     },
@@ -309,26 +309,32 @@
       "voice_id": "pp21kgdBvMyqnWg2wM1C",
       "wav": "10-mary.wav",
       "original": "original/10-mary.mp3",
-      "wav_sha256": "75c17c24cc93b70ecb55e483b04ca91b698fd078737d413dafe7a0bcdadec916",
-      "source_sha256": "60fd7de351719f9a29b6b39ea0766a471ea0780cec656ecef6b4f304e6be1aea",
-      "generation_id": "u1AR6o4gULT86bqdqzXZ",
-      "flow_id": "uALMGjESEr1Jb0iWFMWp",
-      "node_id": "nLVBGOE5YR5LJeRimZin",
-      "generation_price_credits": 20.0,
+      "wav_sha256": "caa347be2cb68028965e920d435168da36668bd597b05a05eb5c7836959bee59",
+      "source_sha256": "ed467f5a06b1a764ad84090a16aeef8f838386db38a4256ede78e8a7fb394b7b",
+      "generation_id": "S3CJgjK1UfdjAhbep5Df",
+      "flow_id": "aMZPUAf4qYBn5pjWTjTY",
+      "node_id": "bPEk8ayCjit3KLUUPvZc",
+      "generation_price_credits": 9.0,
       "measurements": {
-        "duration_s": 2.07,
+        "duration_s": 1.56,
         "channels": 1,
-        "integrated_lufs": -19.0,
-        "true_peak_dbtp": -4.8
+        "integrated_lufs": -19.1,
+        "true_peak_dbtp": -5.0
       },
       "edit": {
-        "trim_start_s": 0.05,
-        "trim_end_s": 2.12,
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.56,
         "fade_in_s": 0.005,
         "fade_out_s": 0.015,
-        "gain_db": 10.0,
+        "gain_db": 7.4,
         "trim_threshold_db": -45
       }
     }
-  ]
+  ],
+  "selection": {
+    "index": "03",
+    "name": "Chloe",
+    "voice_id": "1RgOAZT1cscKjTFOVVW6",
+    "status": "Selected as the player voice"
+  }
 }

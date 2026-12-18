@@ -1,0 +1,48 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model_id": "eleven_v4",
+  "batch": "chloe-exertion-01",
+  "generated_at": "2026-12-17T20:55:49+00:00",
+  "run_credits": 8.0,
+  "voice": {
+    "name": "Chloe",
+    "voice_id": "1RgOAZT1cscKjTFOVVW6",
+    "description": "A natural, energetic American female voice in her late 20s with an approachable, girl-next-door charm.",
+    "picked_from": "art/audio/voice/player-01/manifest.json"
+  },
+  "processing": {
+    "loudness_target_lufs": -20.0,
+    "true_peak_cap_dbtp": -1.5,
+    "trim_threshold_db": -45,
+    "fade_in_s": 0.005,
+    "fade_out_s": 0.015,
+    "note": "Plain exclamations (no inline tags; bracketed tags are read aloud by the speech node), one prompt per cue, four takes each, trimmed and matched per cue."
+  },
+  "approved_saved_in": "art/audio/voice/saved/manifest.json",
+  "approved": {
+    "jump": [
+      "A",
+      "C"
+    ],
+    "hit-AAH": [
+      "C",
+      "D"
+    ],
+    "hit-AHH": [
+      "D"
+    ],
+    "die": [
+      "A",
+      "D"
+    ],
+    "fall": [
+      "C"
+    ],
+    "hit-short": [
+      "B",
+      "D"
+    ]
+  },
+  "cues": [],
+  "note": "No active exertion auditions right now; approved takes are in the Saved takes tab."
+}

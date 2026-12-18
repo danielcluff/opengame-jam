@@ -1,0 +1,54 @@
+{
+  "batch": "death-fx-01",
+  "note": "Post-processed dying screams built from saved takes A and D. The first half is the natural scream; halfway through, the voice stretches, distorts, breaks into fragments and dissolves into a digital code-stream fizz.",
+  "takes": [
+    {
+      "label": "A",
+      "title": "Tape drag",
+      "style": "drag",
+      "source": "die-A.wav",
+      "wav": "death-fx-A.wav",
+      "duration_s": 1.88,
+      "lufs": -23.0,
+      "true_peak_dbtp": -11.4,
+      "wav_sha256": "93a1d670d93b5332e826eda71d6eee5a147c4f24b1977996a975a31346fcb88e",
+      "note": "Natural opening half, then a slowing tape-drag plunge with saturation, bit-crush, stutter fragments and code-stream fizz."
+    },
+    {
+      "label": "B",
+      "title": "Code-stream tear",
+      "style": "tear",
+      "source": "die-D.wav",
+      "wav": "death-fx-B.wav",
+      "duration_s": 1.76,
+      "lufs": -23.0,
+      "true_peak_dbtp": -10.8,
+      "wav_sha256": "a68ae9aeaaa0b682ce530bd83443d1fdea9c9e8db96de4cfb2365850d580d580",
+      "note": "Natural opening half, then pitch-slowed body, granular tearing, ring modulation, gated stutters and a rising code-stream burst."
+    },
+    {
+      "label": "C",
+      "title": "Slow dissolve",
+      "style": "dissolve",
+      "source": "die-A.wav",
+      "wav": "death-fx-C.wav",
+      "duration_s": 1.98,
+      "lufs": -23.0,
+      "true_peak_dbtp": -11.9,
+      "wav_sha256": "b393815aa84abe9ef04d1fc59be6b031792e32a89af556d2b04293092624a735",
+      "note": "Natural opening half, then echo/comb drag with closing filter, reversed ghost grains and a soft data-stream drift."
+    },
+    {
+      "label": "D",
+      "title": "Packet shatter",
+      "style": "shard",
+      "source": "die-D.wav",
+      "wav": "death-fx-D.wav",
+      "duration_s": 1.66,
+      "lufs": -23.0,
+      "true_peak_dbtp": -10.5,
+      "wav_sha256": "b097bf479d18894e4da1aa7977d20379a16f5bb0af7ab3d0c7881c0f24b12a76",
+      "note": "Natural opening half, then staccato reversed shard grains, hard bit-crush, stutter gating, ring modulation and a data-stream finish."
+    }
+  ]
+}

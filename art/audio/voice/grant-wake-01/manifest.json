@@ -1,0 +1,399 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model_id": "eleven_v4",
+  "batch": "grant-wake-01",
+  "generated_at": "2026-12-17T23:51:35+00:00",
+  "run_credits": 476.0,
+  "prior_takes_credits": 102.0,
+  "total_credits": 578.0,
+  "voice": {
+    "name": "Grant",
+    "voice_id": "JT6JlLsNCIFkPtexGwcM",
+    "character": "Male companion",
+    "direction": "Affectionately condescending but encouraging — helping a beloved, dim puppy. Audio tags: [warmly], [sarcastic], [mischievously]."
+  },
+  "scope": "All spoken dialogueTrigger hints/barks in wake-chamber (excluding the hub_intro cutscene): the room hints, armory broken-drone line, and the two hallway barks (fallen column crouch and portal at the end). hint_drones now plays after the drone room is cleared (drone-room-cleared).",
+  "note": "hint_armory and hint_drones re-recorded for their updated lines; tut_crouch and hint_hall_portal added.",
+  "processing": {
+    "loudness_target_lufs": -20.7,
+    "true_peak_cap_dbtp": -1.5,
+    "trim_threshold_db": -45,
+    "fade_in_s": 0.005,
+    "fade_out_s": 0.02,
+    "note": "All lines trimmed to speech, mono 44.1 kHz 16-bit, matched to one integrated loudness."
+  },
+  "lines": [
+    {
+      "index": "01",
+      "cue": "hint_surf_1",
+      "title": "Green channel — onto the ramp",
+      "trigger": "wake-chamber/hint-surf-1",
+      "tag": "warmly",
+      "text": "Walk onto the ramp to surf to the other side.",
+      "prompt": "[warmly] Walk onto the ramp to surf to the other side.",
+      "wav": "01-hint_surf_1.wav",
+      "original": "original/01-hint_surf_1.mp3",
+      "wav_sha256": "05d48b6ecdc407c0fbcb17909a600f3e00e89be584b9a52a91e4c7d23d5ac120",
+      "source_sha256": "b29af98828baa3fb1a126a57ce45b1973200ea7f9cf8611051bcb555d28b2313",
+      "generation_id": "ythWe1nELFP4UKIvq19x",
+      "flow_id": "62RpkztKA9mVyglo1DKa",
+      "node_id": "cdfYVghCptXDwdq0tsIb",
+      "generation_price_credits": 27.0,
+      "measurements": {
+        "duration_s": 2.65,
+        "channels": 1,
+        "integrated_lufs": -20.7,
+        "true_peak_dbtp": -5.2
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.65,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 1.8,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "02",
+      "cue": "hint_surf_2",
+      "title": "Cyan lanes — between ramps",
+      "trigger": "wake-chamber/hint-surf-2",
+      "tag": "sarcastic",
+      "text": "You'll need to figure out how to move from one ramp to the other.",
+      "prompt": "[sarcastic] You'll need to figure out how to move from one ramp to the other.",
+      "wav": "02-hint_surf_2.wav",
+      "original": "original/02-hint_surf_2.mp3",
+      "wav_sha256": "479e37478c0953d7f1868e3269b2724233fc511bc5726d7860a75e6ec39e213f",
+      "source_sha256": "f2d043ee27da89a90363544737b8346a3aac0d70ec5900e47f1b3e0489e5e8f1",
+      "generation_id": "eGKZCTQMotjzWvUrEuOS",
+      "flow_id": "62RpkztKA9mVyglo1DKa",
+      "node_id": "8YBB3WTV0yLf2bi1SbXx",
+      "generation_price_credits": 38.0,
+      "measurements": {
+        "duration_s": 3.44,
+        "channels": 1,
+        "integrated_lufs": -20.7,
+        "true_peak_dbtp": -5.6
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 3.44,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 1.5,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "03",
+      "cue": "hint_surf_3",
+      "title": "Long wave — go for a ride",
+      "trigger": "wake-chamber/hint-surf-3",
+      "tag": "warmly",
+      "text": "I can't see the end from here. Hang on, let's go for a ride and see where it takes us.",
+      "prompt": "[warmly] I can't see the end from here. Hang on, let's go for a ride and see where it takes us.",
+      "wav": "03-hint_surf_3.wav",
+      "original": "original/03-hint_surf_3.mp3",
+      "wav_sha256": "574cac5780dea405775f8b638f2ae0c5d741732f23b6a8bd78b4550e7444c302",
+      "source_sha256": "bbebd2ac580583370c20ca7f83167d835c76310ce553c4cc6ff9eb5881c7abdd",
+      "generation_id": "peMwg02mHXGedUNFB6dJ",
+      "flow_id": "62RpkztKA9mVyglo1DKa",
+      "node_id": "k8GzLCGWiZ3BM3By0klS",
+      "generation_price_credits": 47.0,
+      "measurements": {
+        "duration_s": 5.18,
+        "channels": 1,
+        "integrated_lufs": -20.7,
+        "true_peak_dbtp": -4.6
+      },
+      "edit": {
+        "trim_start_s": 0.02,
+        "trim_end_s": 5.2,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 2.4,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "04",
+      "cue": "hint_surf_jump",
+      "title": "Big drop — steer to the peak",
+      "trigger": "wake-chamber/hint-surf-jump",
+      "tag": "warmly",
+      "text": "At the end of the ramp, steer towards the peak to get an extra boost to your height.",
+      "prompt": "[warmly] At the end of the ramp, steer towards the peak to get an extra boost to your height.",
+      "wav": "04-hint_surf_jump.wav",
+      "original": "original/04-hint_surf_jump.mp3",
+      "wav_sha256": "32b2b6815cd21ff364ecc8e914bf91b5561a255700116de26eb026fff9c1b538",
+      "source_sha256": "9fc9f0bd8272a2c0e64417a4d145e55d9b7a71bdd3bf39d7498951cb8a79fda0",
+      "generation_id": "1AOUSSYPCXJWU2tZPIjw",
+      "flow_id": "62RpkztKA9mVyglo1DKa",
+      "node_id": "X7adFuECfdNz7IEuK9mM",
+      "generation_price_credits": 46.0,
+      "measurements": {
+        "duration_s": 4.56,
+        "channels": 1,
+        "integrated_lufs": -20.7,
+        "true_peak_dbtp": -4.3
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 4.56,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 2.9,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "05",
+      "cue": "hint_surf_turn",
+      "title": "Long turn — turn where you look",
+      "trigger": "wake-chamber/hint-surf-turn",
+      "tag": "mischievously",
+      "text": "You can change direction in the air by turning where you look. You'll need to do that to get past this obstacle.",
+      "prompt": "[mischievously] You can change direction in the air by turning where you look. You'll need to do that to get past this obstacle.",
+      "wav": "05-hint_surf_turn.wav",
+      "original": "original/05-hint_surf_turn.mp3",
+      "wav_sha256": "422668a7217adc635920738a0efa9d4eeacda4e4a969d8b316af9f975f1fe9c4",
+      "source_sha256": "a889e99f3b2b794d5f351e8d04db0d2b476f828d47d47cc0180cf4e8ffbcdb8a",
+      "generation_id": "BiEA5pRX1MNvoNRIdhvp",
+      "flow_id": "62RpkztKA9mVyglo1DKa",
+      "node_id": "l9sK2sg1qW2IenncUNUc",
+      "generation_price_credits": 64.0,
+      "measurements": {
+        "duration_s": 6.43,
+        "channels": 1,
+        "integrated_lufs": -20.7,
+        "true_peak_dbtp": -1.5
+      },
+      "edit": {
+        "trim_start_s": 0.05,
+        "trim_end_s": 6.48,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 4.0,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "06",
+      "cue": "hint_bhop",
+      "title": "Bunny hop — jump quickly after landing",
+      "trigger": "wake-chamber/hint-bhop",
+      "tag": "warmly",
+      "text": "You can jump quickly after landing to preserve your momentum.",
+      "prompt": "[warmly] You can jump quickly after landing to preserve your momentum.",
+      "wav": "06-hint_bhop.wav",
+      "original": "original/06-hint_bhop.mp3",
+      "wav_sha256": "90f9b0e033144cc395f6b00d60320bb92e5cfb24f7842a9ce414a388c4de2e36",
+      "source_sha256": "040e21e20b34ffde15069446a98971839ecce8c6fca5e4d218221345f7d2d466",
+      "generation_id": "MjI8Sm00P2snMV41zJud",
+      "flow_id": "62RpkztKA9mVyglo1DKa",
+      "node_id": "GMCsNhlupzuEWntrPETm",
+      "generation_price_credits": 35.0,
+      "measurements": {
+        "duration_s": 3.38,
+        "channels": 1,
+        "integrated_lufs": -20.7,
+        "true_peak_dbtp": -4.9
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 3.38,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 2.2,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "07",
+      "cue": "bhop_end",
+      "title": "Bunny hopping",
+      "trigger": "wake-chamber/bhop-end",
+      "tag": "sarcastic",
+      "text": "That's what they call bunny hopping.",
+      "prompt": "[sarcastic] That's what they call bunny hopping.",
+      "wav": "07-bhop_end.wav",
+      "original": "original/07-bhop_end.mp3",
+      "wav_sha256": "4bdd5ff08b51df2e8a4abfd3f1dc78dccf1961f82566d8ebce2d87871d5e0534",
+      "source_sha256": "54dd856c08027490bff9e84a8e8ad1bedaea863a6030acef7fee94f0aadb2d6a",
+      "generation_id": "Bjdn4j3IlFoNfInFxPVy",
+      "flow_id": "62RpkztKA9mVyglo1DKa",
+      "node_id": "fEQTXVuKW5sPFkjecmhw",
+      "generation_price_credits": 24.0,
+      "measurements": {
+        "duration_s": 2.37,
+        "channels": 1,
+        "integrated_lufs": -20.7,
+        "true_peak_dbtp": -3.4
+      },
+      "edit": {
+        "trim_start_s": 0.01,
+        "trim_end_s": 2.38,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 2.9,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "08",
+      "cue": "hint_armory",
+      "title": "Armory — grab your gun",
+      "trigger": "wake-chamber/hint-armory",
+      "tag": "warmly",
+      "text": "This basic Disintegrator should do the trick for now. Pick it up.",
+      "prompt": "[warmly] This basic Disintegrator should do the trick for now. Pick it up.",
+      "wav": "08-hint_armory.wav",
+      "original": "original/08-hint_armory.mp3",
+      "wav_sha256": "a2832c33fe7b860981b8b8b67fac1667eb3c7d656debcffc1ceb93df482ad664",
+      "source_sha256": "f4b9f8c90b5c0a617b73f56300dd6a0efa8185e6693766178af2c503ee947f2b",
+      "generation_id": "uMedq81uf9fcC7JxAYRj",
+      "flow_id": "62RpkztKA9mVyglo1DKa",
+      "node_id": "EK18IWyD0XytpwX98A9g",
+      "generation_price_credits": 37.0,
+      "measurements": {
+        "duration_s": 3.55,
+        "channels": 1,
+        "integrated_lufs": -20.7,
+        "true_peak_dbtp": -4.2
+      },
+      "edit": {
+        "trim_start_s": 0.05,
+        "trim_end_s": 3.6,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 3.5,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "09",
+      "cue": "hint_drones",
+      "title": "Glitch drones cleared",
+      "trigger": "wake-chamber/hint-drones",
+      "tag": "warmly",
+      "text": "You made quick work of those Glitch Drones.",
+      "prompt": "[warmly] You made quick work of those Glitch Drones.",
+      "wav": "09-hint_drones.wav",
+      "original": "original/09-hint_drones.mp3",
+      "wav_sha256": "809f54f1072511c36111067e00a30fcb05f88a5c8515941668b170192e7d451e",
+      "source_sha256": "85cd93173ef2199fe2b56968773d513612216da3480d06ed6a70952beb87c863",
+      "generation_id": "CmV2ph07iZMyKimtAkBR",
+      "flow_id": "BQfKpOVuE4SOF7ONeDM9",
+      "node_id": "FA8ImmbSh3Msu469ybUL",
+      "generation_price_credits": 26.0,
+      "measurements": {
+        "duration_s": 2.43,
+        "channels": 1,
+        "integrated_lufs": -20.7,
+        "true_peak_dbtp": -5.3
+      },
+      "edit": {
+        "trim_start_s": 0.08,
+        "trim_end_s": 2.51,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": -0.1,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "10",
+      "cue": "armory_broken_drone",
+      "title": "Broken drone",
+      "trigger": "armory-event bark",
+      "tag": "mischievously",
+      "text": "Looks like this one's broken, we should still take him out.",
+      "prompt": "[mischievously] Looks like this one's broken, we should still take him out.",
+      "wav": "10-armory_broken_drone.wav",
+      "original": "original/10-armory_broken_drone.mp3",
+      "wav_sha256": "5e24881ee7cf595d646e901fa485891abea7c137d8bf93a88c668633ec47fd6b",
+      "source_sha256": "5be8e34b5c6a230a808c69144c14fdf75293d8f012565726c4866d00344ef7e3",
+      "generation_id": "zIhYUoPoKpOLsV8jWUFH",
+      "flow_id": "62RpkztKA9mVyglo1DKa",
+      "node_id": "sYrwANphUNag271Kt7z8",
+      "generation_price_credits": 37.0,
+      "measurements": {
+        "duration_s": 3.63,
+        "channels": 1,
+        "integrated_lufs": -20.7,
+        "true_peak_dbtp": -3.7
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 3.63,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 4.4,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "11",
+      "cue": "tut_crouch",
+      "title": "Hallway — fallen column (crouch)",
+      "trigger": "wake-chamber/tut-crouch",
+      "tag": "warmly",
+      "text": "Sorry, this area is a bit of a mess right now. You'll need to crouch under here to get through.",
+      "prompt": "[warmly] Sorry, this area is a bit of a mess right now. You'll need to crouch under here to get through.",
+      "wav": "11-tut_crouch.wav",
+      "original": "original/11-tut_crouch.mp3",
+      "wav_sha256": "de00237305660f3c8fec0505e35f8514c0428d5d7b3629de2142182899ef2edb",
+      "source_sha256": "f883049a50a61f721fc5c684ab7038677070e530b143bbf03c35d81b6edf2993",
+      "generation_id": "pN4H4ckwBfii564Wp9Zi",
+      "flow_id": "62RpkztKA9mVyglo1DKa",
+      "node_id": "mvXqKqhVwOM4tOb0XJ4e",
+      "generation_price_credits": 52.0,
+      "measurements": {
+        "duration_s": 5.59,
+        "channels": 1,
+        "integrated_lufs": -20.7,
+        "true_peak_dbtp": -3.3
+      },
+      "edit": {
+        "trim_start_s": 0.01,
+        "trim_end_s": 5.6,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 3.4,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "12",
+      "cue": "hint_hall_portal",
+      "title": "Hallway — portal at the end",
+      "trigger": "wake-chamber/hint-hall-portal",
+      "tag": "warmly",
+      "text": "That portal on the other end of the room will take us to where we need to go.",
+      "prompt": "[warmly] That portal on the other end of the room will take us to where we need to go.",
+      "wav": "12-hint_hall_portal.wav",
+      "original": "original/12-hint_hall_portal.mp3",
+      "wav_sha256": "986b5e1b491be10941eda6959fa6dc3834a710c97d69e8f56f8b9f5fb7de9057",
+      "source_sha256": "0cd70ec8ea239e3af42325594242527a124b4b0bb37f71f1d7798ccd9aa9058b",
+      "generation_id": "TX5dyAJ3emDpgPmskCs8",
+      "flow_id": "62RpkztKA9mVyglo1DKa",
+      "node_id": "n0JNcIP7EJYNncHrpHOe",
+      "generation_price_credits": 43.0,
+      "measurements": {
+        "duration_s": 3.7,
+        "channels": 1,
+        "integrated_lufs": -20.7,
+        "true_peak_dbtp": -2.9
+      },
+      "edit": {
+        "trim_start_s": 0.03,
+        "trim_end_s": 3.73,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 3.3,
+        "trim_threshold_db": -45
+      }
+    }
+  ]
+}

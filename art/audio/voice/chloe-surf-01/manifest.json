@@ -1,0 +1,456 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model_id": "eleven_v4",
+  "batch": "chloe-surf-01",
+  "generated_at": "2026-12-18T02:46:37+00:00",
+  "run_credits": 224.0,
+  "voice": {
+    "name": "Chloe",
+    "voice_id": "1RgOAZT1cscKjTFOVVW6",
+    "category": "professional",
+    "description": "A natural, energetic American female voice in her late 20s with an approachable, girl-next-door charm.",
+    "note": "Professional · young · American · bright, relatable.",
+    "picked_from": "art/audio/voice/player-01/manifest.json",
+    "direction": "Surf enjoyment vocalizations — genuine laughs, whoops, giggles and delighted squeals, like she is having a good time."
+  },
+  "scope": "Player surf enjoyment vocalizations for Chloe: four cues (whoop, laugh, giggle, whee), four takes each. Not wired in game yet.",
+  "processing": {
+    "loudness_target_lufs": -21.700000000000003,
+    "true_peak_cap_dbtp": -1.5,
+    "trim_threshold_db": -45,
+    "fade_in_s": 0.005,
+    "fade_out_s": 0.015,
+    "note": "All takes trimmed to speech, mono 44.1 kHz 16-bit, matched to one shared integrated loudness across the batch."
+  },
+  "cues": [
+    {
+      "cue": "surf_woo",
+      "title": "Surf whoop",
+      "prompt": "[excited, thrilled] Woo hoo!",
+      "note": "Quick joyful whoop when she launches onto a ramp.",
+      "flow_id": "MtMneDvDlGUeBHFMr6xM",
+      "node_id": "zhhCU3QYQh2vsDVlhZQ0",
+      "run_credits": 56.0,
+      "takes": [
+        {
+          "label": "A",
+          "wav": "surf_woo-A.wav",
+          "original": "original/surf_woo-A.mp3",
+          "wav_sha256": "d70f9f3e67f3ffde9e54f39b8faa7b20137d2f055245957f7c5f31e8bd738b36",
+          "source_sha256": "443f683f107b13d5cdae4b67767a2b40747e7ddedd76e030cfb7bdf2439757ef",
+          "generation_id": "lJK4cNPaTj2k32toOGUX",
+          "generation_price_credits": 14.0,
+          "measurements": {
+            "duration_s": 1.34,
+            "channels": 1,
+            "integrated_lufs": -21.7,
+            "true_peak_dbtp": -7.2
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 1.34,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.015,
+            "gain_db": -0.2,
+            "trim_threshold_db": -45
+          }
+        },
+        {
+          "label": "B",
+          "wav": "surf_woo-B.wav",
+          "original": "original/surf_woo-B.mp3",
+          "wav_sha256": "5d581a9825f93afa0bccbfdf71d72ccdf103a99abda4a2ff70a58ed736a2a0ab",
+          "source_sha256": "007e3b0de3f9cecb5e264051ce531e988701f2974bd64eac0f3960851bbc8bd2",
+          "generation_id": "MorLnRfLOlXVbWQCPWjg",
+          "generation_price_credits": 14.0,
+          "measurements": {
+            "duration_s": 1.31,
+            "channels": 1,
+            "integrated_lufs": -21.7,
+            "true_peak_dbtp": -5.5
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 1.31,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.015,
+            "gain_db": -0.0,
+            "trim_threshold_db": -45
+          }
+        },
+        {
+          "label": "C",
+          "wav": "surf_woo-C.wav",
+          "original": "original/surf_woo-C.mp3",
+          "wav_sha256": "2027a512d7cc574cb8f69b1c1343f5a0f2aa6481150f7149b994d67d6b74d285",
+          "source_sha256": "c8b1b3ee01a6dbf825223cd2ba36bb860d17612f2de5ea8dabe16de1a4c34887",
+          "generation_id": "5Kn23tHyxBk8HEvXU4c1",
+          "generation_price_credits": 14.0,
+          "measurements": {
+            "duration_s": 1.34,
+            "channels": 1,
+            "integrated_lufs": -21.7,
+            "true_peak_dbtp": -7.1
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 1.34,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.015,
+            "gain_db": -0.1,
+            "trim_threshold_db": -45
+          }
+        },
+        {
+          "label": "D",
+          "wav": "surf_woo-D.wav",
+          "original": "original/surf_woo-D.mp3",
+          "wav_sha256": "02c5dd8861b8b4098b38eb5cd9de147b9f0e9e8aaf18375620aa5c762f132b5b",
+          "source_sha256": "79ce220a90bc3f7a7ae2f60c47c534ac1b7b5a57a6b9933eeb63f88bd88d5c37",
+          "generation_id": "Gk01GhNebuNXO4eFxTNu",
+          "generation_price_credits": 14.0,
+          "measurements": {
+            "duration_s": 1.31,
+            "channels": 1,
+            "integrated_lufs": -21.7,
+            "true_peak_dbtp": -7.8
+          },
+          "edit": {
+            "trim_start_s": 0.01,
+            "trim_end_s": 1.32,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.015,
+            "gain_db": -0.3,
+            "trim_threshold_db": -45
+          }
+        }
+      ]
+    },
+    {
+      "cue": "surf_laugh",
+      "title": "Surf laugh",
+      "prompt": "[laughing, delighted] Ha ha ha!",
+      "note": "Open, genuine laugh while riding the surf line.",
+      "flow_id": "MtMneDvDlGUeBHFMr6xM",
+      "node_id": "CcEEvvVJkAzkUoNBg0gb",
+      "run_credits": 60.0,
+      "takes": [
+        {
+          "label": "A",
+          "wav": "surf_laugh-A.wav",
+          "original": "original/surf_laugh-A.mp3",
+          "wav_sha256": "0c1bc4df9d7ac9859deb7cd8ab5e1433d41a09fae875a34912bb854b3129c88d",
+          "source_sha256": "eb19b398c849e208266b357e7bd41fb2c9c10634793a36894c04128e756c4afb",
+          "generation_id": "bMOrRGQlpEK8T7FeFXqo",
+          "generation_price_credits": 15.0,
+          "measurements": {
+            "duration_s": 2.42,
+            "channels": 1,
+            "integrated_lufs": -21.7,
+            "true_peak_dbtp": -4.3
+          },
+          "edit": {
+            "trim_start_s": 0.01,
+            "trim_end_s": 2.43,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.015,
+            "gain_db": 2.8,
+            "trim_threshold_db": -45
+          }
+        },
+        {
+          "label": "B",
+          "wav": "surf_laugh-B.wav",
+          "original": "original/surf_laugh-B.mp3",
+          "wav_sha256": "f9eccfbebda9913e4a9b02b8fda6d0bbcda3f67682f929b6646576003dae2d29",
+          "source_sha256": "e906b703e06648a0b9ca4f493c83387fe1a9edbf58935210cb3bf61d2d88d688",
+          "generation_id": "3AftcIaN02QbJt3qNl49",
+          "generation_price_credits": 15.0,
+          "measurements": {
+            "duration_s": 2.48,
+            "channels": 1,
+            "integrated_lufs": -21.7,
+            "true_peak_dbtp": -4.3
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 2.48,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.015,
+            "gain_db": 2.5,
+            "trim_threshold_db": -45
+          }
+        },
+        {
+          "label": "C",
+          "wav": "surf_laugh-C.wav",
+          "original": "original/surf_laugh-C.mp3",
+          "wav_sha256": "e2989c43f9308000a50bbe8ceb8dda1fe7594ce8f607040b6523ca866592cf5e",
+          "source_sha256": "ce6f9a533fc5376bc9a985d3bbe2ad085f8623e75409f71a8d2fe6ed13695644",
+          "generation_id": "pEmpJlY4WPJ0THOGLU58",
+          "generation_price_credits": 15.0,
+          "measurements": {
+            "duration_s": 2.72,
+            "channels": 1,
+            "integrated_lufs": -21.7,
+            "true_peak_dbtp": -3.1
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 2.72,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.015,
+            "gain_db": 3.0,
+            "trim_threshold_db": -45
+          }
+        },
+        {
+          "label": "D",
+          "wav": "surf_laugh-D.wav",
+          "original": "original/surf_laugh-D.mp3",
+          "wav_sha256": "602971f80166ef944afb5f061fd5ce5b0900b6e69c123db701d19f7d07377af6",
+          "source_sha256": "6743645295402106a1cc7916e54ed371c85eb97b18ca39f8327a066baec7965a",
+          "generation_id": "Sl3qcNzGFoXbJRpPVZ4B",
+          "generation_price_credits": 15.0,
+          "measurements": {
+            "duration_s": 2.51,
+            "channels": 1,
+            "integrated_lufs": -21.7,
+            "true_peak_dbtp": -4.5
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 2.51,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.015,
+            "gain_db": 1.8,
+            "trim_threshold_db": -45
+          }
+        }
+      ]
+    },
+    {
+      "cue": "surf_giggle",
+      "title": "Surf giggle",
+      "prompt": "[giggling, amused] Hehehe!",
+      "note": "Giddy, breathless giggle enjoying the ride.",
+      "flow_id": "MtMneDvDlGUeBHFMr6xM",
+      "node_id": "FV1JcWT35v2AqfuwPoM5",
+      "run_credits": 52.0,
+      "takes": [
+        {
+          "label": "A",
+          "wav": "surf_giggle-A.wav",
+          "original": "original/surf_giggle-A.mp3",
+          "wav_sha256": "21751f8a123dddcd12374a6a8189f3d47178c97a584892775f750bf10853e263",
+          "source_sha256": "d59e39836e973fede78741c61089fdfe52d5dc97d159a4cb39285904379f998a",
+          "generation_id": "zybZcZ85uYCFkIE2Shd1",
+          "generation_price_credits": 13.0,
+          "measurements": {
+            "duration_s": 2.17,
+            "channels": 1,
+            "integrated_lufs": -21.7,
+            "true_peak_dbtp": -1.5
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 2.17,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.015,
+            "gain_db": 5.1,
+            "trim_threshold_db": -45
+          }
+        },
+        {
+          "label": "B",
+          "wav": "surf_giggle-B.wav",
+          "original": "original/surf_giggle-B.mp3",
+          "wav_sha256": "33e2f3f38faa3c2744fc7e40c19e218b2d91a94ec4e42ac2751d47279101bd12",
+          "source_sha256": "5e148e4358d95e84a41113088859d22477f1ab8473db32ec2ee79dbc96852489",
+          "generation_id": "6ppCT0cRftVO686wu82u",
+          "generation_price_credits": 13.0,
+          "measurements": {
+            "duration_s": 1.99,
+            "channels": 1,
+            "integrated_lufs": -21.7,
+            "true_peak_dbtp": -3.5
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 1.99,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.015,
+            "gain_db": 4.4,
+            "trim_threshold_db": -45
+          }
+        },
+        {
+          "label": "C",
+          "wav": "surf_giggle-C.wav",
+          "original": "original/surf_giggle-C.mp3",
+          "wav_sha256": "34ff48c42d92667f91843bf527ebd15d78338614f9a1791363b5869eba6c419e",
+          "source_sha256": "8ea301bb1e48290978514bde2000f1ff0133e9cd7fd902be3c635e0de69b4975",
+          "generation_id": "nqDsPpXolZZDur80dPK0",
+          "generation_price_credits": 13.0,
+          "measurements": {
+            "duration_s": 1.95,
+            "channels": 1,
+            "integrated_lufs": -21.7,
+            "true_peak_dbtp": -3.3
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 1.95,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.015,
+            "gain_db": 3.2,
+            "trim_threshold_db": -45
+          }
+        },
+        {
+          "label": "D",
+          "wav": "surf_giggle-D.wav",
+          "original": "original/surf_giggle-D.mp3",
+          "wav_sha256": "82d0ab63719f03ed920e3fbd861ed438422e4f55622eec9927a5cf39443c9b8c",
+          "source_sha256": "1947034bd18e42ae57480f88796cbeec0e43918dc26a8da123d05720aa65ce06",
+          "generation_id": "sEp89TyBxn8Z77E5DVE0",
+          "generation_price_credits": 13.0,
+          "measurements": {
+            "duration_s": 1.91,
+            "channels": 1,
+            "integrated_lufs": -21.7,
+            "true_peak_dbtp": -4.6
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 1.91,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.015,
+            "gain_db": 4.5,
+            "trim_threshold_db": -45
+          }
+        }
+      ]
+    },
+    {
+      "cue": "surf_whee",
+      "title": "Surf whee",
+      "prompt": "[playful, exhilarated] Wheee!",
+      "note": "Playful delighted squeal on a fast ramp.",
+      "flow_id": "MtMneDvDlGUeBHFMr6xM",
+      "node_id": "dOOFB0zcfjJazfua6GYE",
+      "run_credits": 56.0,
+      "takes": [
+        {
+          "label": "A",
+          "wav": "surf_whee-A.wav",
+          "original": "original/surf_whee-A.mp3",
+          "wav_sha256": "da29d39e635ab7c0affd853b305ffece7b75f2e4d556901675cdcf572ccf1891",
+          "source_sha256": "b12e6bbd2448fc6f9b7ee42acb857ca878c59e479fcdad661e652453c66ece02",
+          "generation_id": "FsLlCQcRAm11xc2qGoQn",
+          "generation_price_credits": 14.0,
+          "measurements": {
+            "duration_s": 1.45,
+            "channels": 1,
+            "integrated_lufs": -22.1,
+            "true_peak_dbtp": -9.5
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 1.45,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.015,
+            "gain_db": 4.3,
+            "trim_threshold_db": -45
+          }
+        },
+        {
+          "label": "B",
+          "wav": "surf_whee-B.wav",
+          "original": "original/surf_whee-B.mp3",
+          "wav_sha256": "7432a913433e9b841f116a0290e275672b35a463ba8b2337e73cb39e9455fdd1",
+          "source_sha256": "785062a70b53aacb6bdc6a0b5b7262f8bee3d1f41d350cb24867d379dcce94d7",
+          "generation_id": "1IhOhGK92fAeYQEp8vhi",
+          "generation_price_credits": 14.0,
+          "measurements": {
+            "duration_s": 1.33,
+            "channels": 1,
+            "integrated_lufs": -21.7,
+            "true_peak_dbtp": -9.8
+          },
+          "edit": {
+            "trim_start_s": 0.01,
+            "trim_end_s": 1.34,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.015,
+            "gain_db": 2.8,
+            "trim_threshold_db": -45
+          }
+        },
+        {
+          "label": "C",
+          "wav": "surf_whee-C.wav",
+          "original": "original/surf_whee-C.mp3",
+          "wav_sha256": "103e4b1ed6eac564e1bc6a8a0584540f944138539ca6b4c85a050f98a22971cb",
+          "source_sha256": "38385e8656521774f1d7984cff1d243a94df0f73db45fa552156931d8fdf5b8b",
+          "generation_id": "hPKVkFSLvxt7h6vejnDe",
+          "generation_price_credits": 14.0,
+          "measurements": {
+            "duration_s": 1.43,
+            "channels": 1,
+            "integrated_lufs": -21.7,
+            "true_peak_dbtp": -10.3
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 1.43,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.015,
+            "gain_db": 3.0,
+            "trim_threshold_db": -45
+          }
+        },
+        {
+          "label": "D",
+          "wav": "surf_whee-D.wav",
+          "original": "original/surf_whee-D.mp3",
+          "wav_sha256": "9ee695f0499591ae296dd1ed19e9437338824337ef5eccbaa3aada56ee2d9188",
+          "source_sha256": "752534c8fde8fa53fe798a4708f9d957b6a72ecf0879044832dc79a53544170d",
+          "generation_id": "pYPw5VN2HhIwOR18oKJg",
+          "generation_price_credits": 14.0,
+          "measurements": {
+            "duration_s": 1.44,
+            "channels": 1,
+            "integrated_lufs": -21.7,
+            "true_peak_dbtp": -11.3
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 1.44,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.015,
+            "gain_db": 3.3,
+            "trim_threshold_db": -45
+          }
+        }
+      ]
+    }
+  ],
+  "selections": {
+    "surf_giggle": {
+      "take": "A",
+      "status": "Usable — kept. Other takes too long; shorter giggles in chloe-surf-02.",
+      "in_game_take": "A"
+    },
+    "surf_laugh": {
+      "status": "Rejected: too long, sounds like two separate laughs. Shorter takes in chloe-surf-02."
+    },
+    "surf_woo": {
+      "status": "Rejected: cringe; dropped."
+    },
+    "surf_whee": {
+      "status": "Rejected: cringe; dropped."
+    }
+  },
+  "in_game": true
+}

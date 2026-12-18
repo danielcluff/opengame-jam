@@ -1,0 +1,82 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model_id": "eleven_v4",
+  "batch": "grant-hub-02",
+  "generated_at": "2026-12-18T00:02:00-07:00",
+  "run_credits": 69.99,
+  "voice": {
+    "name": "Grant",
+    "voice_id": "JT6JlLsNCIFkPtexGwcM",
+    "character": "Male companion",
+    "direction": "Matter-of-fact, calm and a little smug. Audio tag: [matter-of-fact, faintly smug]."
+  },
+  "scope": "Hub companion lines added for the post-armory route to Garbage Collection: the head_to_gc follow-up bark after the armory conversation and the gc_rocket_prompt bark at the blocked gateway.",
+  "processing": {
+    "loudness_target_lufs": -20.1,
+    "true_peak_cap_dbtp": -1.5,
+    "trim_threshold_db": -45,
+    "fade_in_s": 0.005,
+    "fade_out_s": 0.02,
+    "note": "Single take per line, trimmed to speech with short fades, mono 44.1 kHz 16-bit, matched to one integrated loudness."
+  },
+  "lines": [
+    {
+      "index": "01",
+      "cue": "head_to_gc",
+      "knot": "head_to_gc",
+      "trigger": "after hub_armory_dialog conversation (bark)",
+      "text": "Let's head over to Garbage Collection.",
+      "wav": "01-head_to_gc.wav",
+      "original": "original/01-head_to_gc.mp3",
+      "wav_sha256": "7d425306e2fe23791f11f7a97fe9e9f64fd90dcdadfb6ace229d0b4fa4bbf32f",
+      "source_sha256": "898730ba341bfa8a501e4dc25a6a8608adad3718a5d68ef3f907263ea71bfa3a",
+      "generation_id": "FAqtm2nTgsSHn09HtAMv",
+      "flow_id": "hsdnCrUdYT2JNLpgUkDK",
+      "node_id": "zdEPxWW6Cvd0behqlMdu",
+      "generation_price_credits": 34.49655,
+      "measurements": {
+        "duration_s": 1.93,
+        "channels": 1,
+        "integrated_lufs": -20.1,
+        "true_peak_dbtp": -4.3
+      },
+      "edit": {
+        "trim_start_s": 0.21,
+        "trim_end_s": 2.14,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 4.3,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "02",
+      "cue": "gc_rocket_prompt",
+      "knot": "gc_rocket_prompt",
+      "trigger": "hub gc gate box before debris is blown (bark)",
+      "text": "Use the rocket launcher to open the way.",
+      "wav": "02-gc_rocket_prompt.wav",
+      "original": "original/02-gc_rocket_prompt.mp3",
+      "wav_sha256": "4fea07246b2443c8938764ae3c9d9cbd8efe275f9f406c2f88a88d9d3c87c986",
+      "source_sha256": "9a55db65534bc65c6351a79165b1df4023932614f677a4da18c87f2ef4b65817",
+      "generation_id": "bxMVNkIF20LBoBw0eRD9",
+      "flow_id": "BHbfTzZTMILcsXO0RJgc",
+      "node_id": "ywFj3K5Zy2ZH8DSyPnlc",
+      "generation_price_credits": 35.49645,
+      "measurements": {
+        "duration_s": 2.1,
+        "channels": 1,
+        "integrated_lufs": -20.1,
+        "true_peak_dbtp": -3.4
+      },
+      "edit": {
+        "trim_start_s": 0.04,
+        "trim_end_s": 2.145,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 5.5,
+        "trim_threshold_db": -45
+      }
+    }
+  ]
+}

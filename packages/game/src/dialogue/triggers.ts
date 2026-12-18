@@ -33,6 +33,9 @@ export class DialogueTriggers {
     const c = this.player.capsule;
     const now = new Set<string>();
     for (const { key, def } of this.world.entities()) {
+      // A conversation started this tick pauses the simulation: other triggers in the same box (e.g. the
+      // holster prompt at the hub arrival cutscene) wait and fire after it ends.
+      if (this.dialogue.active) break;
       if (def.type !== 'dialogueTrigger') continue;
       const hint = def.mode === 'bark' && def.knot.startsWith('hint_');
       // Capsule center in trigger space, against the box grown by the capsule's half height
@@ -52,8 +55,9 @@ export class DialogueTriggers {
       }
       // Room hints (knot starts with hint_) are tracked for death replays; only the short gap between barks applies.
       if (hint) this.dialogue.clearBarkCooldown(key);
-      // A bark knot with no line (e.g. one that only calls prompt()) still counts once it ran
-      const ok = def.mode === 'bark' ? this.dialogue.barkKnot(def.knot, key, def.force) !== null || this.dialogue.barkRan : this.dialogue.start(def.knot);
+      // A bark knot with no line (e.g. one that only calls prompt()) still counts once it ran. A forced trigger
+      // also re-shows its tutorial prompt even if the player finished it before (place-taught controls).
+      const ok = def.mode === 'bark' ? this.dialogue.barkKnot(def.knot, key, def.force, def.force) !== null || this.dialogue.barkRan : this.dialogue.start(def.knot);
       if (ok) {
         this.fired.add(key);
         if (hint) this.roomHint = def.replayOnDeath === false ? null : { key, knot: def.knot };

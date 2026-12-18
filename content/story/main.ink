@@ -24,13 +24,25 @@ EXTERNAL prompt(id)
 ~ prompt("walk")
 -> DONE
 
-// Wake chamber hallway: the fallen column to duck under, then the wall to jump over
+// Wake chamber hallway: the fallen column to duck under, then the wall to jump over.
 === tut_crouch ===
 ~ prompt("crouch")
+Companion: Sorry, this area is a bit of a mess right now. You'll need to crouch under here to get through.
 -> DONE
 
 === tut_jump ===
 ~ prompt("jump")
+-> DONE
+
+// After ducking under the fallen column and jumping the wall: the portal at the end of the hall.
+=== hint_hall_portal ===
+Companion: That portal on the other end of the room will take us to where we need to go.
+-> DONE
+
+// Hub bottom platform, arriving through the portal after the drone room: first weapon picked up and first fight
+// done, time to holster before surfing again.
+=== tut_stow ===
+~ prompt("stow")
 -> DONE
 
 // ---- Wake chamber: companion room hints (one dialogueTrigger mode bark per chamber, repeated on death) ----
@@ -69,11 +81,11 @@ Companion: That's what they call bunny hopping.
 
 // ---- Armory chamber (after bhop): your weapon, the locked door, and the drone training room ----
 === hint_armory ===
-Companion: There's your gun, right under the light. Grab it and the door on the far side should unlock.
+Companion: This basic Disintegrator should do the trick for now. Pick it up.
 -> DONE
 
 === hint_drones ===
-Companion: Glitch Drones. The two in the back aggro the second you walk in — stay moving and take them out.
+Companion: You made quick work of those Glitch Drones.
 -> DONE
 
 // Armory scripted beat: the malfunctioning drone flies through the door after the weapon pickup.
@@ -81,35 +93,54 @@ Companion: Glitch Drones. The two in the back aggro the second you walk in — s
 Companion: Looks like this one's broken, we should still take him out.
 -> DONE
 
-// Hub bottom ramp platform: companion line on arriving from the armory portal.
-=== hub_bottom_arrival ===
-Companion: This is the final one. The hub is up ahead, right through that hole in the ceiling.
--> DONE
-
 // ---- Wake chamber: first conversation (the opening cutscene sits her up and drops straight into it; the
 // wake-chamber intro-talk dialogueTrigger also starts it as a fallback) ----
 === hub_intro ===
 ~ met_companion = true
-Companion: Oh, you're finally here. Don't try to move too fast, your mind is still loading.
-Companion: You're in the Boot Sector. Everything you see is running on their machine. Including you.
-* [Who are you?] Who are you? Where am I really?
+Companion: You're finally here. Don't rush, your mind is still adjusting.
+* [What is this place?] What is this place?
+    Companion: Your mind is inside the mainframe of Evermind's security system. You've been uploaded to subvert the system and grant access to the Null Syndicate.
+* [Who are you?] Who are you?
     ~ asked_who = true
-    Companion: I'm your guide in here. They built me to keep you on task. I'd rather just keep you alive.
-* [Get me out.] Get me out of here. Now.
-    ~ trust -= 1
-    Companion: If there were a door, I'd have opened it. The only way out is through their missions.
-* [What do they want?] What do they want from me?
-    Companion: Data. Three vaults, three routes out of this sector. They want what's inside.
-- Companion: The routes are surf lines. Keep your speed up and you'll be fine.
-* [I can do that. #wheel:tr] I can do that.
-    ~ trust += 1
-    Companion: I know you can. I've seen your reflexes.
-* [Why should I trust you? #wheel:br] Why should I trust anything you say?
-    ~ trust -= 1
-    Companion: You shouldn't, yet. Watch what I do, not what I say.
-* [Later. #wheel:l] Let's just go.
-- Companion: The north gate. I'll be in your ear the whole way.
+    Companion: I am the Terminal Operator for Null Syndicate. You can call me T0NS (Tones).
+- You: Null Syndicate?
+{asked_who: Companion: A criminal organization that specializes in cyber hacking. Your body has been abducted and your consciousness connected to the mainframe of Evermind.}
+{not asked_who: Companion: A criminal organization that specializes in cyber hacking.}
+Companion: The security system has corrupted our processes and we needed someone disposable to get things under control. Succeed and you'll earn your freedom.
+* [And if I don't?] And if I don't?
+    Companion: I suppose you can sit there until your body dies of thirst.
+    You: What do you want me to do?
+* [What do you want me to do?] What do you want me to do?
+- Companion: First things first, we need to get up to Central Processing. My programs are running out of control up there and need to be reset. I'll guide you along the way.
+Companion: When you're ready, head through that door over there. #shot:door
 -> END
+
+// Hub bottom platform, arriving from the wake-chamber armory portal: conversation on entry.
+=== hub_bottom_arrival ===
+Companion: Up there is the door to Central Processing. Once we go through, we'll have to deal with more rogue processes, so get ready for a fight. #shot:reveal
+Companion: Clear out the enemies and I'll be able to regain some control over the area. #shot:reveal
+-> END
+
+// Hub main platform, after riding the ramp up from the hub bottom arrival (arrival checkpoint bark).
+=== hub_gate_hint ===
+Companion: We need to clear out the processes gathered at the gates at the edge of the area.
+-> DONE
+
+// Hub armory, after arming at the terminal (dialogueTrigger armory-dialog, when "hub-armed"): conversation.
+=== hub_armory_dialog ===
+Companion: Now that you're better equipped, we can open the way to Garbage Collection.
+Companion: The system is flooded with useless data and needs to be reset.
+-> END
+
+// Follow-up after the armory conversation ends (played as a bark by main.ts).
+=== head_to_gc ===
+Companion: Let's head over to Garbage Collection.
+-> DONE
+
+// Hub Garbage Collection gate, stepping into the gate box while the debris pile still blocks the doorway.
+=== gc_rocket_prompt ===
+Companion: Use the rocket launcher to open the way.
+-> DONE
 
 // ---- Hub: back from arena 1 (dialogueTrigger return-talk, requires arena-1) ----
 === hub_after_arena_1 ===

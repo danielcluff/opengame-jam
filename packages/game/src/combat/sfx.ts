@@ -68,6 +68,93 @@ const samples = {
   spiderStep: new URL('../../../../art/audio/synth-batch/spider.step-B.wav', import.meta.url).href,
   crawlerStepC: new URL('../../../../art/audio/signal-batch/crawler.step-C.wav', import.meta.url).href,
   deathOnset: new URL('../../../../art/audio/signal-batch/death.snap-A.wav', import.meta.url).href,
+  deathScreamA: new URL('../../../../art/audio/voice/chloe-exertion-01/die-A.wav', import.meta.url).href,
+  deathScreamD: new URL('../../../../art/audio/voice/chloe-exertion-01/die-D.wav', import.meta.url).href,
+  hitGrunt02C: new URL('../../../../art/audio/voice/saved/hit-C.wav', import.meta.url).href,
+  hitGrunt03D: new URL('../../../../art/audio/voice/saved/hit-AHH-D.wav', import.meta.url).href,
+  hitGrunt04B: new URL('../../../../art/audio/voice/saved/hit-short-B.wav', import.meta.url).href,
+  hitGrunt04D: new URL('../../../../art/audio/voice/saved/hit-short-D.wav', import.meta.url).href,
+  grantSurf1: new URL('../../../../art/audio/voice/grant-wake-01/01-hint_surf_1.wav', import.meta.url).href,
+  grantSurf2: new URL('../../../../art/audio/voice/grant-wake-01/02-hint_surf_2.wav', import.meta.url).href,
+  grantSurf3: new URL('../../../../art/audio/voice/grant-wake-01/03-hint_surf_3.wav', import.meta.url).href,
+  grantSurfJump: new URL('../../../../art/audio/voice/grant-wake-01/04-hint_surf_jump.wav', import.meta.url).href,
+  grantSurfTurn: new URL('../../../../art/audio/voice/grant-wake-01/05-hint_surf_turn.wav', import.meta.url).href,
+  grantBhop: new URL('../../../../art/audio/voice/grant-wake-01/06-hint_bhop.wav', import.meta.url).href,
+  grantBhopEnd: new URL('../../../../art/audio/voice/grant-wake-01/07-bhop_end.wav', import.meta.url).href,
+  grantArmory: new URL('../../../../art/audio/voice/grant-wake-01/08-hint_armory.wav', import.meta.url).href,
+  grantDrones: new URL('../../../../art/audio/voice/grant-wake-01/09-hint_drones.wav', import.meta.url).href,
+  grantBrokenDrone: new URL('../../../../art/audio/voice/grant-wake-01/10-armory_broken_drone.wav', import.meta.url).href,
+  grantCrouch: new URL('../../../../art/audio/voice/grant-wake-01/11-tut_crouch.wav', import.meta.url).href,
+  grantHallPortal: new URL('../../../../art/audio/voice/grant-wake-01/12-hint_hall_portal.wav', import.meta.url).href,
+  grantHubGate: new URL('../../../../art/audio/voice/grant-hub-01/01-hub_gate_hint.wav', import.meta.url).href,
+  grantBarkGateOne: new URL('../../../../art/audio/voice/grant-hub-01/02-bark_gate_one.wav', import.meta.url).href,
+  grantBarkGateTwo: new URL('../../../../art/audio/voice/grant-hub-01/03-bark_gate_two.wav', import.meta.url).href,
+  grantBarkGatesCleared: new URL('../../../../art/audio/voice/grant-hub-01/04-bark_gates_cleared.wav', import.meta.url).href,
+  grantBarkKillClean: new URL('../../../../art/audio/voice/grant-barks-01/01-kill_clean.wav', import.meta.url).href,
+  grantBarkKillTerminated: new URL('../../../../art/audio/voice/grant-barks-01/02-kill_terminated.wav', import.meta.url).href,
+  grantBarkKillOneless: new URL('../../../../art/audio/voice/grant-barks-01/03-kill_oneless.wav', import.meta.url).href,
+  grantBarkKillNiceshot: new URL('../../../../art/audio/voice/grant-barks-01/04-kill_niceshot.wav', import.meta.url).href,
+  grantBarkKillGone: new URL('../../../../art/audio/voice/grant-barks-01/05-kill_gone.wav', import.meta.url).href,
+  grantBarkKillDeleted: new URL('../../../../art/audio/voice/grant-barks-01/06-kill_deleted.wav', import.meta.url).href,
+  grantBarkLowFragmenting: new URL('../../../../art/audio/voice/grant-barks-01/07-low_fragmenting.wav', import.meta.url).href,
+  grantBarkLowIntegrity: new URL('../../../../art/audio/voice/grant-barks-01/08-low_integrity.wav', import.meta.url).href,
+  grantBarkLowCareful: new URL('../../../../art/audio/voice/grant-barks-01/09-low_careful.wav', import.meta.url).href,
+  grantBarkSurfSight: new URL('../../../../art/audio/voice/grant-barks-01/10-surf_sight.wav', import.meta.url).href,
+  grantBarkSurfRide: new URL('../../../../art/audio/voice/grant-barks-01/11-surf_ride.wav', import.meta.url).href,
+  grantBarkSurfDatafly: new URL('../../../../art/audio/voice/grant-barks-01/12-surf_datafly.wav', import.meta.url).href,
+  grantBarkSurfFun: new URL('../../../../art/audio/voice/grant-barks-01/13-surf_fun.wav', import.meta.url).href,
+  grantBarkJumpLaunch: new URL('../../../../art/audio/voice/grant-barks-01/14-jump_launch.wav', import.meta.url).href,
+  grantBarkJumpClean: new URL('../../../../art/audio/voice/grant-barks-01/15-jump_clean.wav', import.meta.url).href,
+  grantBarkJumpAir: new URL('../../../../art/audio/voice/grant-barks-01/16-jump_air.wav', import.meta.url).href,
+  grantBarkJumpEasy: new URL('../../../../art/audio/voice/grant-barks-01/17-jump_easy.wav', import.meta.url).href,
+  grantBarkBossGc: new URL('../../../../art/audio/voice/grant-barks-01/18-boss_gc.wav', import.meta.url).href,
+  grantBarkCreatureAwake: new URL('../../../../art/audio/voice/grant-barks-01/19-creature_awake.wav', import.meta.url).href,
+  grantBarkRespawnFirst: new URL('../../../../art/audio/voice/grant-barks-01/20-respawn_first.wav', import.meta.url).href,
+  grantBarkRespawnRebuild: new URL('../../../../art/audio/voice/grant-barks-01/21-respawn_rebuild.wav', import.meta.url).href,
+  grantBarkRespawnHabit: new URL('../../../../art/audio/voice/grant-barks-01/22-respawn_habit.wav', import.meta.url).href,
+  grantBarkRespawnOnline: new URL('../../../../art/audio/voice/grant-barks-01/23-respawn_online.wav', import.meta.url).href,
+  grantBarkRespawnRestored: new URL('../../../../art/audio/voice/grant-barks-01/24-respawn_restored.wav', import.meta.url).href,
+  grantBarkEnterConn1Lane: new URL('../../../../art/audio/voice/grant-barks-01/25-enter_conn1_lane.wav', import.meta.url).href,
+  grantBarkEnterConn1Back: new URL('../../../../art/audio/voice/grant-barks-01/26-enter_conn1_back.wav', import.meta.url).href,
+  grantBarkEnterArenaBig: new URL('../../../../art/audio/voice/grant-barks-01/27-enter_arena_big.wav', import.meta.url).href,
+  grantBarkEnterArenaAgain: new URL('../../../../art/audio/voice/grant-barks-01/28-enter_arena_again.wav', import.meta.url).href,
+  grantAggroSpotted: new URL('../../../../art/audio/voice/grant-aggro-01/01-aggro_spotted.wav', import.meta.url).href,
+  grantAggroComing: new URL('../../../../art/audio/voice/grant-aggro-01/02-aggro_coming.wav', import.meta.url).href,
+  grantAggroAnother: new URL('../../../../art/audio/voice/grant-aggro-01/03-aggro_another.wav', import.meta.url).href,
+  grantAggroAttacked: new URL('../../../../art/audio/voice/grant-aggro-01/04-aggro_attacked.wav', import.meta.url).href,
+  grantAggroInbound: new URL('../../../../art/audio/voice/grant-aggro-01/05-aggro_inbound.wav', import.meta.url).href,
+  grantAggroSeen: new URL('../../../../art/audio/voice/grant-aggro-01/06-aggro_seen.wav', import.meta.url).href,
+  grantAggroCompany: new URL('../../../../art/audio/voice/grant-aggro-01/07-aggro_company.wav', import.meta.url).href,
+  grantAggroHostiles: new URL('../../../../art/audio/voice/grant-aggro-01/08-aggro_hostiles.wav', import.meta.url).href,
+  grantAggroWatchBack: new URL('../../../../art/audio/voice/grant-aggro-01/09-aggro_watch_back.wav', import.meta.url).href,
+  grantAggroContact: new URL('../../../../art/audio/voice/grant-aggro-01/10-aggro_contact.wav', import.meta.url).href,
+  grantCut1: new URL('../../../../art/audio/voice/grant-cutscene-01/01-hub_intro_1.wav', import.meta.url).href,
+  grantCut2: new URL('../../../../art/audio/voice/grant-cutscene-01/02-hub_intro_2.wav', import.meta.url).href,
+  grantCut3: new URL('../../../../art/audio/voice/grant-cutscene-01/03-hub_intro_3.wav', import.meta.url).href,
+  grantCut4: new URL('../../../../art/audio/voice/grant-cutscene-01/04-hub_intro_4.wav', import.meta.url).href,
+  grantCut4Short: new URL('../../../../art/audio/voice/grant-cutscene-01/13-hub_intro_4_short.wav', import.meta.url).href,
+  grantCut5: new URL('../../../../art/audio/voice/grant-cutscene-01/05-hub_intro_5.wav', import.meta.url).href,
+  grantCut6: new URL('../../../../art/audio/voice/grant-cutscene-01/06-hub_intro_6.wav', import.meta.url).href,
+  grantCut7: new URL('../../../../art/audio/voice/grant-cutscene-01/07-hub_intro_7.wav', import.meta.url).href,
+  grantCut8: new URL('../../../../art/audio/voice/grant-cutscene-01/08-hub_intro_8.wav', import.meta.url).href,
+  grantCut9: new URL('../../../../art/audio/voice/grant-cutscene-01/09-hub_bottom_1.wav', import.meta.url).href,
+  grantCut10: new URL('../../../../art/audio/voice/grant-cutscene-01/10-hub_bottom_2.wav', import.meta.url).href,
+  grantCut11: new URL('../../../../art/audio/voice/grant-cutscene-01/11-hub_armory_1.wav', import.meta.url).href,
+  grantCut12: new URL('../../../../art/audio/voice/grant-cutscene-01/12-hub_armory_2.wav', import.meta.url).href,
+  chloeCut1: new URL('../../../../art/audio/voice/chloe-cutscene-01/01-player_what_place.wav', import.meta.url).href,
+  chloeCut2: new URL('../../../../art/audio/voice/chloe-cutscene-01/02-player_who.wav', import.meta.url).href,
+  chloeCut3: new URL('../../../../art/audio/voice/chloe-cutscene-01/03-player_null_syndicate.wav', import.meta.url).href,
+  chloeCut4: new URL('../../../../art/audio/voice/chloe-cutscene-01/04-player_if_not.wav', import.meta.url).href,
+  chloeCut5: new URL('../../../../art/audio/voice/chloe-cutscene-01/05-player_what_do.wav', import.meta.url).href,
+  // Chloe surf enjoyment vocals: short laugh takes C/D, short giggles A-D, the kept original Surf Giggle A and Surf Woo D.
+  surfLaughShortC: new URL('../../../../art/audio/voice/chloe-surf-02/surf_laugh_short-C.wav', import.meta.url).href,
+  surfLaughShortD: new URL('../../../../art/audio/voice/chloe-surf-02/surf_laugh_short-D.wav', import.meta.url).href,
+  surfGiggleShortA: new URL('../../../../art/audio/voice/chloe-surf-02/surf_giggle_short-A.wav', import.meta.url).href,
+  surfGiggleShortB: new URL('../../../../art/audio/voice/chloe-surf-02/surf_giggle_short-B.wav', import.meta.url).href,
+  surfGiggleShortC: new URL('../../../../art/audio/voice/chloe-surf-02/surf_giggle_short-C.wav', import.meta.url).href,
+  surfGiggleShortD: new URL('../../../../art/audio/voice/chloe-surf-02/surf_giggle_short-D.wav', import.meta.url).href,
+  surfGiggleA: new URL('../../../../art/audio/voice/chloe-surf-01/surf_giggle-A.wav', import.meta.url).href,
+  surfWooD: new URL('../../../../art/audio/voice/chloe-surf-woo-01/surf_woo-D.wav', import.meta.url).href,
   respawn: new URL('../../../../art/audio/shape-batch/respawn.form-C.wav', import.meta.url).href,
   playerDerez: new URL('../../../../art/audio/energy-batch/death.derez-A.wav', import.meta.url).href,
   packetFire: new URL('../../../../art/audio/first-pass/packet.fire.wav', import.meta.url).href,
@@ -80,6 +167,95 @@ const samples = {
 
 type Sample = keyof typeof samples;
 const creatureDownSamples = ['creatureDownA', 'creatureDownB', 'creatureDownC'] as const;
+const deathScreamSamples = ['deathScreamA', 'deathScreamD'] as const;
+const hitGruntSamples = ['hitGrunt02C', 'hitGrunt03D', 'hitGrunt04B', 'hitGrunt04D'] as const;
+/** Chloe surf enjoyment pool: short laugh C/D, short giggles A–D, Surf Giggle A and Surf Woo D. */
+const surfVocalSamples = ['surfLaughShortC', 'surfLaughShortD', 'surfGiggleShortA', 'surfGiggleShortB', 'surfGiggleShortC', 'surfGiggleShortD', 'surfGiggleA', 'surfWooD'] as const;
+/** Voiced dialogue barks for the wake-chamber speech triggers and armory broken-drone line (Grant). */
+const voiceLineSamples: Record<string, Sample> = {
+  hint_surf_1: 'grantSurf1',
+  hint_surf_2: 'grantSurf2',
+  hint_surf_3: 'grantSurf3',
+  hint_surf_jump: 'grantSurfJump',
+  hint_surf_turn: 'grantSurfTurn',
+  hint_bhop: 'grantBhop',
+  bhop_end: 'grantBhopEnd',
+  hint_armory: 'grantArmory',
+  hint_drones: 'grantDrones',
+  armory_broken_drone: 'grantBrokenDrone',
+  tut_crouch: 'grantCrouch',
+  hint_hall_portal: 'grantHallPortal',
+  hub_gate_hint: 'grantHubGate',
+};
+/** Grant's enemy callouts: the ten random `bark_aggro` variants, keyed by their exact Ink text. */
+const aggroLineSamples: Record<string, Sample> = {
+  "You've been spotted.": 'grantAggroSpotted',
+  "They're coming your way.": 'grantAggroComing',
+  "Oh, here's another one.": 'grantAggroAnother',
+  "You're under attack.": 'grantAggroAttacked',
+  'Enemy inbound.': 'grantAggroInbound',
+  "They've seen you.": 'grantAggroSeen',
+  "We've got company.": 'grantAggroCompany',
+  'Hostiles inbound.': 'grantAggroHostiles',
+  'Watch your back.': 'grantAggroWatchBack',
+  'Contact.': 'grantAggroContact',
+};
+/** Conversation cutscene lines (Grant and Chloe; hub_intro, hub_bottom_arrival, hub_armory_dialog), keyed by exact Ink text. */
+const cutsceneLineSamples: Record<string, Sample> = {
+  "You're finally here. Don't rush, your mind is still adjusting.": 'grantCut1',
+  "Your mind is inside the mainframe of Evermind's security system. You've been uploaded to subvert the system and grant access to the Null Syndicate.": 'grantCut2',
+  'I am the Terminal Operator for Null Syndicate. You can call me T0NS (Tones).': 'grantCut3',
+  'A criminal organization that specializes in cyber hacking. Your body has been abducted and your consciousness connected to the mainframe of Evermind.': 'grantCut4',
+  'A criminal organization that specializes in cyber hacking.': 'grantCut4Short',
+  "The security system has corrupted our processes and we needed someone disposable to get things under control. Succeed and you'll earn your freedom.": 'grantCut5',
+  'I suppose you can sit there until your body dies of thirst.': 'grantCut6',
+  "First things first, we need to get up to Central Processing. My programs are running out of control up there and need to be reset. I'll guide you along the way.": 'grantCut7',
+  "When you're ready, head through that door over there.": 'grantCut8',
+  "Up there is the door to Central Processing. Once we go through, we'll have to deal with more rogue processes, so get ready for a fight.": 'grantCut9',
+  "Clear out the enemies and I'll be able to regain some control over the area.": 'grantCut10',
+  "Now that you're better equipped, we can open the way to Garbage Collection.": 'grantCut11',
+  'The system is flooded with useless data and needs to be reset.': 'grantCut12',
+  // Chloe — player lines in hub_intro ("What do you want me to do?" is reused in the Defiance route and Goal choice).
+  'What is this place?': 'chloeCut1',
+  'Who are you?': 'chloeCut2',
+  'Null Syndicate?': 'chloeCut3',
+  "And if I don't?": 'chloeCut4',
+  'What do you want me to do?': 'chloeCut5',
+};
+/** Grant's general event barks (kill, low health, surf, jump, boss wake, creature wake, respawn, placeholder zone enter barks), keyed by exact Ink text. */
+const barkLineSamples: Record<string, Sample> = {
+  "Clean.": 'grantBarkKillClean',
+  "Process terminated.": 'grantBarkKillTerminated',
+  "That's one less.": 'grantBarkKillOneless',
+  "Nice shot.": 'grantBarkKillNiceshot',
+  "Gone.": 'grantBarkKillGone',
+  "Deleted.": 'grantBarkKillDeleted',
+  "You're fragmenting.": 'grantBarkLowFragmenting',
+  "Integrity's low, get some cover.": 'grantBarkLowIntegrity',
+  "Careful, you're coming apart.": 'grantBarkLowCareful',
+  "Oh, now that's a sight.": 'grantBarkSurfSight',
+  "I do love a good ride.": 'grantBarkSurfRide',
+  "Look at that data fly.": 'grantBarkSurfDatafly',
+  "Now this is the fun part.": 'grantBarkSurfFun',
+  "Nice launch.": 'grantBarkJumpLaunch',
+  "Clean line.": 'grantBarkJumpClean',
+  "Good air.": 'grantBarkJumpAir',
+  "Easy now.": 'grantBarkJumpEasy',
+  "That's the Garbage Collector. Strip its plates, then hit the core.": 'grantBarkBossGc',
+  "It's awake. Keep moving.": 'grantBarkCreatureAwake',
+  "I can bring you back, but you might lose yourself in the process, so be careful.": 'grantBarkRespawnFirst',
+  "Rebuilding you.": 'grantBarkRespawnRebuild',
+  "Try not to make a habit of it.": 'grantBarkRespawnHabit',
+  "Back online. Again.": 'grantBarkRespawnOnline',
+  "Restored from backup.": 'grantBarkRespawnRestored',
+  "Connector one. Stay on the lane and let the boosts carry you.": 'grantBarkEnterConn1Lane',
+  "Back on the lane.": 'grantBarkEnterConn1Back',
+  "Memory vault. Something big lives here.": 'grantBarkEnterArenaBig',
+  "The vault again.": 'grantBarkEnterArenaAgain',
+  "That's one down.": 'grantBarkGateOne',
+  'One to go.': 'grantBarkGateTwo',
+  "That's the last of the programs. Head to the armory!": 'grantBarkGatesCleared',
+};
 const organicFallSamples = ['organicFallA', 'organicFallB', 'organicFallC'] as const;
 export type ProjectileSound = 'packet' | 'buffer';
 export type FlightSound = ProjectileSound | 'ember';
@@ -120,6 +296,11 @@ export class Sfx {
   private readonly hovers = new Map<string, Hover>();
   private leakPatchLoop?: { loop: Loop; spatial: Spatial };
   private nextCreatureDownSample = 0;
+  private nextDeathScream = 0;
+  private nextHitGrunt = 0;
+  private lastSurfVocal?: Sample;
+  private voiceLine?: Loop;
+  private pendingVoice?: Sample;
   private crawlerStepFlip = false;
   private lastCrawlerStep = -1;
   private mechanicalFallC = true; // start the mechanical-fall alternation on C
@@ -236,6 +417,11 @@ export class Sfx {
       const response = await fetch(samples[key]);
       if (!response.ok) throw new Error('HTTP ' + response.status);
       this.buffers.set(key, await ctx.decodeAudioData(await response.arrayBuffer()));
+      // A voiced bark asked for before its clip finished loading: play it now if it's still the latest one.
+      if (this.pendingVoice === key) {
+        this.pendingVoice = undefined;
+        this.startVoiceLine(key);
+      }
     } catch (error) {
       console.warn('[audio] Could not load ' + key, error);
     } finally {
@@ -548,6 +734,25 @@ export class Sfx {
     if (this.master) this.startSample('playerImpact', this.master, self ? .34 : .67, false);
   }
 
+  /** Player hit-voice grunt: cycles the selected 02C, 03D, 04B and 04D takes (loudness-matched). */
+  playPlayerHitVoice() {
+    if (!this.master) return;
+    const key = hitGruntSamples[this.nextHitGrunt % hitGruntSamples.length];
+    this.nextHitGrunt = (this.nextHitGrunt + 1) % hitGruntSamples.length;
+    this.startSample(key, this.master, .78, false);
+  }
+
+  /** Player surf enjoyment vocal: random selected laugh/giggle, never the same take twice in a row. */
+  playSurfVocal() {
+    if (!this.master) return;
+    const n = surfVocalSamples.length;
+    let i = Math.floor(Math.random() * n);
+    if (surfVocalSamples[i] === this.lastSurfVocal) i = (i + 1 + Math.floor(Math.random() * (n - 1))) % n;
+    const key = surfVocalSamples[i];
+    this.lastSurfVocal = key;
+    this.startSample(key, this.master, .82, false);
+  }
+
   playHitConfirm() {
     if (this.master) this.startSample('hitConfirm', this.master, .72, false);
   }
@@ -600,6 +805,55 @@ export class Sfx {
   /** The instant the death pose begins, before the dissolve. */
   playDeathOnset() {
     if (this.master) this.startSample('deathOnset', this.master, .8, false);
+  }
+
+  /** Player death voice: alternates Chloe's approved dying-scream takes A and D. */
+  playDeathScream() {
+    if (!this.master) return;
+    const key = deathScreamSamples[this.nextDeathScream % deathScreamSamples.length];
+    this.nextDeathScream = (this.nextDeathScream + 1) % deathScreamSamples.length;
+    this.startSample(key, this.master, .84, false);
+  }
+
+  /** Play a voiced dialogue line for a story knot (Grant's wake barks, callouts and cutscene lines); replaces any line still playing. */
+  playVoiceLine(knot: string, text?: string) {
+    if (!this.master) return;
+    const key = voiceLineSamples[knot]
+      ?? (knot === 'bark_aggro' && text ? aggroLineSamples[text] : undefined)
+      ?? (text ? cutsceneLineSamples[text] : undefined)
+      ?? (text ? barkLineSamples[text] : undefined);
+    // A new (even unvoiced) line replaces whatever was still playing.
+    this.stopVoiceLine();
+    if (!key) return;
+    if (!this.buffers.has(key)) {
+      // Still loading: remember it and play as soon as the clip decodes (a newer line or a stop clears it).
+      this.pendingVoice = key;
+      if (this.ctx?.state === 'running' && !this.loading.has(key)) void this.loadSample(this.ctx, key);
+      return;
+    }
+    this.startVoiceLine(key);
+  }
+
+  private startVoiceLine(key: Sample) {
+    if (!this.master) return;
+    const sample = this.startSample(key, this.master, .82, false);
+    if (!sample) return;
+    this.voiceLine = sample;
+    sample.source.addEventListener('ended', () => {
+      if (this.voiceLine === sample) this.voiceLine = undefined;
+    }, { once: true });
+  }
+
+  /** Cut the current voiced dialogue line (new line, conversation start, pause, death, travel). */
+  stopVoiceLine() {
+    this.pendingVoice = undefined;
+    const v = this.voiceLine;
+    if (!v) return;
+    this.voiceLine = undefined;
+    try {
+      v.gain.gain.setTargetAtTime(0, this.ctx!.currentTime, .02);
+      v.source.stop(this.ctx!.currentTime + .08);
+    } catch { /* already finished */ }
   }
 
   /** Player rematerializes at a checkpoint or spawn (not on initial load). */

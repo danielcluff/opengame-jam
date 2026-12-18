@@ -1,0 +1,336 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model_id": "eleven_v4",
+  "batch": "grant-aggro-01",
+  "generated_at": "2026-12-17T22:02:13+00:00",
+  "run_credits": 139.0,
+  "prior_takes_credits": 35.0,
+  "total_credits": 174.0,
+  "voice": {
+    "name": "Grant",
+    "voice_id": "JT6JlLsNCIFkPtexGwcM",
+    "character": "Male companion",
+    "direction": "Sarcastic, snarky and playful enemy callouts, with two played straight. Audio tags: [sarcastic], [mischievously]; straight lines use plain text."
+  },
+  "scope": "All ten random variants of bark_aggro in content/story/barks.ink.",
+  "processing": {
+    "loudness_target_lufs": -20.6,
+    "true_peak_cap_dbtp": -1.5,
+    "trim_threshold_db": -45,
+    "fade_in_s": 0.005,
+    "fade_out_s": 0.02,
+    "note": "All lines trimmed to speech, mono 44.1 kHz 16-bit, matched to one integrated loudness."
+  },
+  "lines": [
+    {
+      "index": "01",
+      "cue": "aggro_spotted",
+      "trigger": "dialogue.bark aggro (bark_aggro)",
+      "tag": "sarcastic",
+      "delivery": "sarcastic",
+      "text": "You've been spotted.",
+      "prompt": "[sarcastic] You've been spotted.",
+      "wav": "01-aggro_spotted.wav",
+      "original": "original/01-aggro_spotted.mp3",
+      "wav_sha256": "df58222b06cf06a8c56630d51be98c88c5287d57fbd48dade6818df7c93b869e",
+      "source_sha256": "15bbce0fa7ca27248b1a49bab65710ba7d8bdd50860d10e270eccd74d12b5997",
+      "generation_id": "HtV08Y8mBTFip068sRgU",
+      "flow_id": "YVMUeUvbrOAMdtC6tHk2",
+      "node_id": "j7vsxwVIzJJNTQF66Rp1",
+      "generation_price_credits": 16.0,
+      "measurements": {
+        "duration_s": 1.83,
+        "channels": 1,
+        "integrated_lufs": -20.6,
+        "true_peak_dbtp": -5.2
+      },
+      "edit": {
+        "trim_start_s": 0.01,
+        "trim_end_s": 1.84,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 4.0,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "02",
+      "cue": "aggro_coming",
+      "trigger": "dialogue.bark aggro (bark_aggro)",
+      "tag": "mischievously",
+      "delivery": "mischievously",
+      "text": "They're coming your way.",
+      "prompt": "[mischievously] They're coming your way.",
+      "wav": "02-aggro_coming.wav",
+      "original": "original/02-aggro_coming.mp3",
+      "wav_sha256": "af0a177788734faa5e4c5990e33107a9317c1e1bdb2e81d2e05398093e5f2ed9",
+      "source_sha256": "adfb210e620c23e221edfac163fa6e82ac152ca0e1ce33ee222ba5de0283e0ed",
+      "generation_id": "7eGvQNddjnDp0VWCGI6u",
+      "flow_id": "YVMUeUvbrOAMdtC6tHk2",
+      "node_id": "fKxg5fnSADLi2yBbU67B",
+      "generation_price_credits": 20.0,
+      "measurements": {
+        "duration_s": 1.83,
+        "channels": 1,
+        "integrated_lufs": -20.6,
+        "true_peak_dbtp": -5.1
+      },
+      "edit": {
+        "trim_start_s": 0.02,
+        "trim_end_s": 1.85,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 6.5,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "03",
+      "cue": "aggro_another",
+      "trigger": "dialogue.bark aggro (bark_aggro)",
+      "tag": "",
+      "delivery": "straight",
+      "text": "Oh, here's another one.",
+      "prompt": "Oh, here's another one.",
+      "wav": "03-aggro_another.wav",
+      "original": "original/03-aggro_another.mp3",
+      "wav_sha256": "92fe97a6f02b029c67573a1d671265a8bd766b3d68c54b6bbc21d9e08f674fe9",
+      "source_sha256": "e33bd174a2571261eb2e3a4e309ef287f0c13a8d7d50ed07adc0ad28bcdc9512",
+      "generation_id": "Cb6a1vMkCYnIdc0Wo71O",
+      "flow_id": "YVMUeUvbrOAMdtC6tHk2",
+      "node_id": "ttfh91SLpd8Y7BjcRdZ2",
+      "generation_price_credits": 11.0,
+      "measurements": {
+        "duration_s": 1.58,
+        "channels": 1,
+        "integrated_lufs": -20.6,
+        "true_peak_dbtp": -3.9
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.58,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 3.3,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "04",
+      "cue": "aggro_attacked",
+      "trigger": "dialogue.bark aggro (bark_aggro)",
+      "tag": "sarcastic",
+      "delivery": "sarcastic",
+      "text": "You're under attack.",
+      "prompt": "[sarcastic] You're under attack.",
+      "wav": "04-aggro_attacked.wav",
+      "original": "original/04-aggro_attacked.mp3",
+      "wav_sha256": "4627384658b4a488c9752635716baa6487a06707d027d08395777afdde3bcb01",
+      "source_sha256": "2f82382bf6037ff93fc1a3fc466b34e31ac852688e59d95cad25e87f524cd0a2",
+      "generation_id": "UVP2YAI552sWkGIyyVTB",
+      "flow_id": "YVMUeUvbrOAMdtC6tHk2",
+      "node_id": "GnzqPokvIs3GlYBIjFKk",
+      "generation_price_credits": 16.0,
+      "measurements": {
+        "duration_s": 1.55,
+        "channels": 1,
+        "integrated_lufs": -20.6,
+        "true_peak_dbtp": -5.3
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.55,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 1.3,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "05",
+      "cue": "aggro_inbound",
+      "trigger": "dialogue.bark aggro (bark_aggro)",
+      "tag": "sarcastic",
+      "delivery": "sarcastic",
+      "text": "Enemy inbound.",
+      "prompt": "[sarcastic] Enemy inbound.",
+      "wav": "05-aggro_inbound.wav",
+      "original": "original/05-aggro_inbound.mp3",
+      "wav_sha256": "e09b582cdb0a416fb70b9eec85db405ba6f78886688612ef3b81629eb526bf90",
+      "source_sha256": "b249014cc84f58c2367b8ee3397d1efd7de5394e8e2152ecdb36a7784493dacf",
+      "generation_id": "GywWLSFJZCkGXVQe4EIw",
+      "flow_id": "YVMUeUvbrOAMdtC6tHk2",
+      "node_id": "jMUEQkZlXbTUGX1184T8",
+      "generation_price_credits": 13.0,
+      "measurements": {
+        "duration_s": 1.39,
+        "channels": 1,
+        "integrated_lufs": -20.6,
+        "true_peak_dbtp": -4.4
+      },
+      "edit": {
+        "trim_start_s": 0.14,
+        "trim_end_s": 1.53,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 1.4,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "06",
+      "cue": "aggro_seen",
+      "trigger": "dialogue.bark aggro (bark_aggro)",
+      "tag": "mischievously",
+      "delivery": "mischievously",
+      "text": "They've seen you.",
+      "prompt": "[mischievously] They've seen you.",
+      "wav": "06-aggro_seen.wav",
+      "original": "original/06-aggro_seen.mp3",
+      "wav_sha256": "0af7e434f4f4168312accd7c5a52a4ac5cc6f4be3027aa4a3692d2bb259189e0",
+      "source_sha256": "e8f7377acf5407892802a865a9094d547091f44a9fbbdca5d720b186505a5bc0",
+      "generation_id": "EErnaymAfiernZOR1Evb",
+      "flow_id": "YVMUeUvbrOAMdtC6tHk2",
+      "node_id": "SLKPgSTZudlqlKgoR3Cz",
+      "generation_price_credits": 16.0,
+      "measurements": {
+        "duration_s": 1.68,
+        "channels": 1,
+        "integrated_lufs": -20.6,
+        "true_peak_dbtp": -3.1
+      },
+      "edit": {
+        "trim_start_s": 0.01,
+        "trim_end_s": 1.69,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 6.2,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "07",
+      "cue": "aggro_company",
+      "trigger": "dialogue.bark aggro (bark_aggro)",
+      "tag": "sarcastic",
+      "delivery": "sarcastic",
+      "text": "We've got company.",
+      "prompt": "[sarcastic] We've got company.",
+      "wav": "07-aggro_company.wav",
+      "original": "original/07-aggro_company.mp3",
+      "wav_sha256": "3dc3977e32e792cdb1152cb2b55aa38d393998d7a1281caae39b49091711d680",
+      "source_sha256": "678addfdefbf2594c59ae1ae50c991f60e795fadf0224ddf16296da8bbdd88a5",
+      "generation_id": "LGd8p1Gw3yqLmhg4RoKj",
+      "flow_id": "YVMUeUvbrOAMdtC6tHk2",
+      "node_id": "Tr3zg7EDGAzFtUlq170L",
+      "generation_price_credits": 15.0,
+      "measurements": {
+        "duration_s": 1.6,
+        "channels": 1,
+        "integrated_lufs": -20.6,
+        "true_peak_dbtp": -4.5
+      },
+      "edit": {
+        "trim_start_s": 0.06,
+        "trim_end_s": 1.66,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 2.4,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "08",
+      "cue": "aggro_hostiles",
+      "trigger": "dialogue.bark aggro (bark_aggro)",
+      "tag": "sarcastic",
+      "delivery": "sarcastic",
+      "text": "Hostiles inbound.",
+      "prompt": "[sarcastic] Hostiles inbound.",
+      "wav": "08-aggro_hostiles.wav",
+      "original": "original/08-aggro_hostiles.mp3",
+      "wav_sha256": "dbb0c54631478ea6fe48637c50c17141d400360dd48518f5a80a598b33fcf247",
+      "source_sha256": "b3a710eb84c5049a4469a91175f37f25ae97fcf85d51c917508503b1a83cf8ab",
+      "generation_id": "ZpSfjaLIKeJFwgNHhCzz",
+      "flow_id": "YVMUeUvbrOAMdtC6tHk2",
+      "node_id": "BO8fnQAJByGVlsAfXgtG",
+      "generation_price_credits": 14.0,
+      "measurements": {
+        "duration_s": 1.72,
+        "channels": 1,
+        "integrated_lufs": -20.6,
+        "true_peak_dbtp": -5.5
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.72,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 2.4,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "09",
+      "cue": "aggro_watch_back",
+      "trigger": "dialogue.bark aggro (bark_aggro)",
+      "tag": "",
+      "delivery": "straight",
+      "text": "Watch your back.",
+      "prompt": "Watch your back.",
+      "wav": "09-aggro_watch_back.wav",
+      "original": "original/09-aggro_watch_back.mp3",
+      "wav_sha256": "2cd39b9ee6ce6f3c59a24be936bdbfcc3813bd026aa823e85eb1ff93bac6fad5",
+      "source_sha256": "86a1db81b17e2c00e57e229c3eca07ba61c21d7556d4a9e1674d661a2518f180",
+      "generation_id": "KFWXDlw2Es8P9maXiRhA",
+      "flow_id": "YVMUeUvbrOAMdtC6tHk2",
+      "node_id": "CUVQxfSgCJjpNfzglTOm",
+      "generation_price_credits": 8.0,
+      "measurements": {
+        "duration_s": 1.08,
+        "channels": 1,
+        "integrated_lufs": -20.6,
+        "true_peak_dbtp": -5.4
+      },
+      "edit": {
+        "trim_start_s": 0.03,
+        "trim_end_s": 1.11,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 2.3,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "10",
+      "cue": "aggro_contact",
+      "trigger": "dialogue.bark aggro (bark_aggro)",
+      "tag": "sarcastic",
+      "delivery": "sarcastic",
+      "text": "Contact.",
+      "prompt": "[sarcastic] Contact.",
+      "wav": "10-aggro_contact.wav",
+      "original": "original/10-aggro_contact.mp3",
+      "wav_sha256": "80127c199b0cf2d7d47f8582a47cf0fa5cb5abe1437d4cfb4812f8cf93f605fc",
+      "source_sha256": "2d358e88f5fda93091483ac5d2557a8d595fc10e44a91c25af84ba6ef059e00b",
+      "generation_id": "80UYFfdJ9G34Hn25B4oy",
+      "flow_id": "YVMUeUvbrOAMdtC6tHk2",
+      "node_id": "3eDpxpqU9FLTCMIGozGz",
+      "generation_price_credits": 10.0,
+      "measurements": {
+        "duration_s": 1.15,
+        "channels": 1,
+        "integrated_lufs": -20.6,
+        "true_peak_dbtp": -1.5
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.15,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 6.7,
+        "trim_threshold_db": -45
+      }
+    }
+  ]
+}

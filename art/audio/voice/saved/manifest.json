@@ -1,0 +1,112 @@
+{
+  "note": "Voice takes kept by approval. Dying scream A and D and the selected hit grunts (02C, 03D, 04B, 04D) are wired into the game; the others are saved here to use when you want them.",
+  "groups": [
+    {
+      "cue": "jump",
+      "title": "Jump exertion",
+      "prompt": "HHUH!!",
+      "note": "Approved takes A and C — breathy h-forward push-off without the p.",
+      "takes": [
+        {
+          "label": "A",
+          "wav": "jump-A.wav"
+        },
+        {
+          "label": "C",
+          "wav": "jump-C.wav"
+        }
+      ]
+    },
+    {
+      "cue": "hit",
+      "title": "Hit grunt · AAH! round",
+      "prompt": "AAH!",
+      "note": "Approved takes C and D from the AAH! round — sharp open pain flinch.",
+      "takes": [
+        {
+          "label": "C",
+          "wav": "hit-C.wav"
+        },
+        {
+          "label": "D",
+          "wav": "hit-D.wav"
+        }
+      ]
+    },
+    {
+      "cue": "hit-ahh",
+      "title": "Hit grunt · AHH! round",
+      "prompt": "AHH!",
+      "note": "Approved take D from the AHH! round — saved for the game.",
+      "takes": [
+        {
+          "label": "D",
+          "wav": "hit-AHH-D.wav"
+        }
+      ]
+    },
+    {
+      "cue": "hit-short",
+      "title": "Hit grunt · short AHH! (0.5 s)",
+      "prompt": "AHH!",
+      "note": "Approved takes B and D, time-fitted to a 0.5 s cap with the full natural decay preserved (no cut).",
+      "takes": [
+        {
+          "label": "B",
+          "wav": "hit-short-B.wav"
+        },
+        {
+          "label": "D",
+          "wav": "hit-short-D.wav"
+        }
+      ]
+    },
+    {
+      "cue": "die",
+      "title": "Dying scream",
+      "prompt": "AAAAAAAAAGH!!!",
+      "note": "Approved takes A and D — wired into the game; they alternate when the player dies.",
+      "takes": [
+        {
+          "label": "A",
+          "wav": "die-A.wav"
+        },
+        {
+          "label": "D",
+          "wav": "die-D.wav"
+        }
+      ]
+    },
+    {
+      "cue": "fall",
+      "title": "Fall / hard landing",
+      "prompt": "Uhngh!",
+      "note": "Approved take C — full natural-decay “uhngh”, no cut.",
+      "takes": [
+        {
+          "label": "C",
+          "wav": "fall-C.wav"
+        }
+      ]
+    }
+  ],
+  "selected_hit_grunts": [
+    {
+      "ref": "02C",
+      "wav": "hit-C.wav"
+    },
+    {
+      "ref": "03D",
+      "wav": "hit-AHH-D.wav"
+    },
+    {
+      "ref": "04B",
+      "wav": "hit-short-B.wav"
+    },
+    {
+      "ref": "04D",
+      "wav": "hit-short-D.wav"
+    }
+  ],
+  "selected_hit_grunts_note": "Chosen for the game hit-grunt set; all four loudness-matched to the same active RMS (-23 dBFS) with the same safe peak headroom."
+}

@@ -1,0 +1,864 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model_id": "eleven_v4",
+  "batch": "grant-barks-01",
+  "generated_at": "2026-12-18T02:31:29+00:00",
+  "run_credits": 628.0,
+  "voice": {
+    "name": "Grant",
+    "voice_id": "JT6JlLsNCIFkPtexGwcM",
+    "character": "Male companion",
+    "direction": "Playful, boastful and overconfident barks — a varied mix of smug, teasing, delighted and swaggering delivery. Natural-language audio tags per line."
+  },
+  "scope": "All spoken companion barks in content/story/barks.ink excluding bark_aggro (already in grant-aggro-01): bark_kill (6), bark_low_health (3), bark_surf (4), bark_jump (4), bark_boss_wake (1), bark_creature_wake (1), bark_respawn (5, including the first-respawn-only line) and the two placeholder zone barks (4).",
+  "processing": {
+    "loudness_target_lufs": -22.5,
+    "true_peak_cap_dbtp": -1.5,
+    "trim_threshold_db": -45,
+    "fade_in_s": 0.005,
+    "fade_out_s": 0.02,
+    "note": "All lines trimmed to speech, mono 44.1 kHz 16-bit, matched to one integrated loudness."
+  },
+  "lines": [
+    {
+      "index": "01",
+      "cue": "kill_clean",
+      "knot": "bark_kill",
+      "text": "Clean.",
+      "tag": "playful, overconfident",
+      "prompt": "[playful, overconfident] Clean.",
+      "wav": "01-kill_clean.wav",
+      "original": "original/01-kill_clean.mp3",
+      "wav_sha256": "dd59cd45f2f98620b16994fd6c79947f6049f9b9eda124c71fd35acff6c6d302",
+      "source_sha256": "77a38c170d5ad5239dfa1b1f459499cdc470d8ad4ab0784048770ac7732d1c1f",
+      "generation_id": "Bhzu1PTfOCRCAODFJMGO",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "sMefbxhYCuAcqBODL5uK",
+      "generation_price_credits": 15.0,
+      "measurements": {
+        "duration_s": 2.16,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -5.9
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.16,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 0.3,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "02",
+      "cue": "kill_terminated",
+      "knot": "bark_kill",
+      "text": "Process terminated.",
+      "tag": "boastful, smug",
+      "prompt": "[boastful, smug] Process terminated.",
+      "wav": "02-kill_terminated.wav",
+      "original": "original/02-kill_terminated.mp3",
+      "wav_sha256": "70a9b7843e53028f349a70f081f4da9f03810f022c570b6fd84eafeb76a0ccb5",
+      "source_sha256": "6a2c4e21fffccea7405c78ad0822da4432b38c3c85fae688f6400ceb1c357d16",
+      "generation_id": "ULxImbWeloTTQn7pfIMH",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "9RzqX3JvrdzYVxokvN5P",
+      "generation_price_credits": 18.0,
+      "measurements": {
+        "duration_s": 1.94,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -4.6
+      },
+      "edit": {
+        "trim_start_s": 0.01,
+        "trim_end_s": 1.95,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 0.1,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "03",
+      "cue": "kill_oneless",
+      "knot": "bark_kill",
+      "text": "That's one less.",
+      "tag": "satisfied, boastful",
+      "prompt": "[satisfied, boastful] That's one less.",
+      "wav": "03-kill_oneless.wav",
+      "original": "original/03-kill_oneless.mp3",
+      "wav_sha256": "a2803cb7eddbc1ef39f2f7aca0bd583f546df654ae6053e09739f453befc4d44",
+      "source_sha256": "8dfcd43ac81af0f93f0c02c11d6caa780eb6e9c81e1b489b4a41b6ae23c9a9df",
+      "generation_id": "CsYZj3wrArW36iwqNjgJ",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "yKu93IdsqkIUjpvXR0lB",
+      "generation_price_credits": 19.0,
+      "measurements": {
+        "duration_s": 1.6,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -7.8
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.6,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": -0.6,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "04",
+      "cue": "kill_niceshot",
+      "knot": "bark_kill",
+      "text": "Nice shot.",
+      "tag": "playfully boastful",
+      "prompt": "[playfully boastful] Nice shot.",
+      "wav": "04-kill_niceshot.wav",
+      "original": "original/04-kill_niceshot.mp3",
+      "wav_sha256": "e15fd36cb6fac68ee461036b37980872a96ce9956e38702b505e73c660311c5e",
+      "source_sha256": "78ee1160284492fb91200b473dbf05a9a2ac450ff1444e674ca2e79d03e24e77",
+      "generation_id": "L2BA85WNEK9cBcFyaVcv",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "CPMB4tkDTXtUUuMsMAnj",
+      "generation_price_credits": 15.0,
+      "measurements": {
+        "duration_s": 1.44,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -6.2
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.44,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": -0.5,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "05",
+      "cue": "kill_gone",
+      "knot": "bark_kill",
+      "text": "Gone.",
+      "tag": "overconfident, amused",
+      "prompt": "[overconfident, amused] Gone.",
+      "wav": "05-kill_gone.wav",
+      "original": "original/05-kill_gone.mp3",
+      "wav_sha256": "f9d834b2d0359258d2e02ffbd69541afdd3bda606c1fc46ba4b083ff6b2aad8f",
+      "source_sha256": "65746535db7ff1dbb5196f8481a1d895306c0178307a4268faafa375f2a5f50b",
+      "generation_id": "EuicR69Z1DOfpzEmy6ig",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "zASvGeU414edF8loikqR",
+      "generation_price_credits": 14.0,
+      "measurements": {
+        "duration_s": 1.36,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -6.0
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.36,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": -0.2,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "06",
+      "cue": "kill_deleted",
+      "knot": "bark_kill",
+      "text": "Deleted.",
+      "tag": "smug, playful",
+      "prompt": "[smug, playful] Deleted.",
+      "wav": "06-kill_deleted.wav",
+      "original": "original/06-kill_deleted.mp3",
+      "wav_sha256": "703caa3c0f279807fa99ed463489035c419f0a41ce7c7498e83507dd962fd13c",
+      "source_sha256": "fe5842292a105b688518f170d71425b3e8d3aca38b5f168d09a058acb4664dbd",
+      "generation_id": "8Bj7OogQnOq03y4tqAX4",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "vzrfgJ0TRVMwebWAYgyd",
+      "generation_price_credits": 12.0,
+      "measurements": {
+        "duration_s": 1.86,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -1.5
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.86,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 6.4,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "07",
+      "cue": "low_fragmenting",
+      "knot": "bark_low_health",
+      "text": "You're fragmenting.",
+      "tag": "playful, overconfident",
+      "prompt": "[playful, overconfident] You're fragmenting.",
+      "wav": "07-low_fragmenting.wav",
+      "original": "original/07-low_fragmenting.mp3",
+      "wav_sha256": "bbc23d71bfc8465cdfc86751b180dc54285ce0873f9cb67f0349ba9b9e3cb738",
+      "source_sha256": "ee70a34cdd3dce7d86ccb09b2e3ac8c12a896e266c69fc64eac9711371307372",
+      "generation_id": "4bXZDDaTP4pUXaI6pg4U",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "vs9ij6ZJm8MrjdXQBVbu",
+      "generation_price_credits": 22.0,
+      "measurements": {
+        "duration_s": 1.55,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -4.8
+      },
+      "edit": {
+        "trim_start_s": 0.02,
+        "trim_end_s": 1.57,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 1.4,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "08",
+      "cue": "low_integrity",
+      "knot": "bark_low_health",
+      "text": "Integrity's low, get some cover.",
+      "tag": "overconfident, teasing",
+      "prompt": "[overconfident, teasing] Integrity's low, get some cover.",
+      "wav": "08-low_integrity.wav",
+      "original": "original/08-low_integrity.mp3",
+      "wav_sha256": "3f4ed0d7fd502df87b8268b2cff336b3521841a19221919e7d092284a5fc9a39",
+      "source_sha256": "f102c7ae2077ffc76e0f9768a78387cdb087234276115409beee135df2c10247",
+      "generation_id": "YlmG9GpLV3WCn4In0cWO",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "xXCHaBXhkFTFhEmop3YP",
+      "generation_price_credits": 28.0,
+      "measurements": {
+        "duration_s": 2.38,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -7.5
+      },
+      "edit": {
+        "trim_start_s": 0.05,
+        "trim_end_s": 2.43,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": -0.9,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "09",
+      "cue": "low_careful",
+      "knot": "bark_low_health",
+      "text": "Careful, you're coming apart.",
+      "tag": "smug, playful",
+      "prompt": "[smug, playful] Careful, you're coming apart.",
+      "wav": "09-low_careful.wav",
+      "original": "original/09-low_careful.mp3",
+      "wav_sha256": "0d4ffaf21365b754d878eb929840f0d142b4425ed8cc1a77a7a79a82332ce228",
+      "source_sha256": "e1f239c2a98a2c370b25e9ec8d478fcdd62403c63f2845123831c673abc2ad0c",
+      "generation_id": "jFgC2R3gxVSVZMOwSCxW",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "ESLvTZaRN7kZpRtcJGmJ",
+      "generation_price_credits": 22.0,
+      "measurements": {
+        "duration_s": 2.35,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -2.5
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.35,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 3.1,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "10",
+      "cue": "surf_sight",
+      "knot": "bark_surf",
+      "text": "Oh, now that's a sight.",
+      "tag": "playfully boastful",
+      "prompt": "[playfully boastful] Oh, now that's a sight.",
+      "wav": "10-surf_sight.wav",
+      "original": "original/10-surf_sight.mp3",
+      "wav_sha256": "6988d18cb5419989ab1cff1098fb0476787e612cabab47c3b116132f897433af",
+      "source_sha256": "3d23795abb3d63e9fdb29a600814eac6fd6de99e183082a0e0b368875ce113ab",
+      "generation_id": "nxFMIuKVwtIaSRQB3iiF",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "T3kEJlUoZarrReflk3c2",
+      "generation_price_credits": 22.0,
+      "measurements": {
+        "duration_s": 2.1,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -3.4
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.1,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 1.7,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "11",
+      "cue": "surf_ride",
+      "knot": "bark_surf",
+      "text": "I do love a good ride.",
+      "tag": "overconfident, playful",
+      "prompt": "[overconfident, playful] I do love a good ride.",
+      "wav": "11-surf_ride.wav",
+      "original": "original/11-surf_ride.mp3",
+      "wav_sha256": "7f7c8156ea6aea54a788a03c92fb03fd74d91dffecd9aa536536ec15b6ad7039",
+      "source_sha256": "d86a20f364b776bc8596d5fd13f5ead5eab40bd69e53a36cc9b96d05ca1c47f1",
+      "generation_id": "puTzcRD7lQVGYOkeQGGw",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "tNfyIIL2WPRqSDUjAoHi",
+      "generation_price_credits": 23.0,
+      "measurements": {
+        "duration_s": 2.03,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -7.0
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.03,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": -0.9,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "12",
+      "cue": "surf_datafly",
+      "knot": "bark_surf",
+      "text": "Look at that data fly.",
+      "tag": "playful, boastful",
+      "prompt": "[playful, boastful] Look at that data fly.",
+      "wav": "12-surf_datafly.wav",
+      "original": "original/12-surf_datafly.mp3",
+      "wav_sha256": "baa7dee75965965ecadf033826d1b31eca93a2bf8e0155b39f663d5f65b62620",
+      "source_sha256": "09e9d7a2637b91ac79c9f78f239a754c8bec6ffbe6e1c1cc072951eda6710ef5",
+      "generation_id": "rZnU8qOo7lWpVTtoCRnb",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "ch7ESLoD4tzcUANJKBsD",
+      "generation_price_credits": 21.0,
+      "measurements": {
+        "duration_s": 2.24,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -7.6
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.24,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": -0.5,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "13",
+      "cue": "surf_fun",
+      "knot": "bark_surf",
+      "text": "Now this is the fun part.",
+      "tag": "overconfident, delighted",
+      "prompt": "[overconfident, delighted] Now this is the fun part.",
+      "wav": "13-surf_fun.wav",
+      "original": "original/13-surf_fun.mp3",
+      "wav_sha256": "32a7b335c3fee047b87d6f72abb569de16f9227f6a67dbc5a7cf2062261664fe",
+      "source_sha256": "096fc7b737f30c0c5200b755b97542a117b3102dd954916aea8ff73a75a2755f",
+      "generation_id": "CXEgR4vKNCFLn00QEMOj",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "5fCyWuoz6361nwpHOPOe",
+      "generation_price_credits": 26.0,
+      "measurements": {
+        "duration_s": 2.3,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -5.6
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.3,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 0.7,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "14",
+      "cue": "jump_launch",
+      "knot": "bark_jump",
+      "text": "Nice launch.",
+      "tag": "playfully boastful",
+      "prompt": "[playfully boastful] Nice launch.",
+      "wav": "14-jump_launch.wav",
+      "original": "original/14-jump_launch.mp3",
+      "wav_sha256": "a8c1209c4d49a85f21aefec355a1d17bfb5521c17929115b2a0723d60bea4940",
+      "source_sha256": "d6a97da9b79d10432257cab15cfdb555e05ce1084fa14f074b6a10df72a31bab",
+      "generation_id": "w3e8d4Kk001NecsnwNiL",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "H9jKB0LSo4iCU1p4zBPA",
+      "generation_price_credits": 16.0,
+      "measurements": {
+        "duration_s": 1.56,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -7.2
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.56,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 0.5,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "15",
+      "cue": "jump_clean",
+      "knot": "bark_jump",
+      "text": "Clean line.",
+      "tag": "smug, confident",
+      "prompt": "[smug, confident] Clean line.",
+      "wav": "15-jump_clean.wav",
+      "original": "original/15-jump_clean.mp3",
+      "wav_sha256": "11110db5b685b0268376eeafc18cbb2fdee3695ebb6c5b615a3334a1c003ab1e",
+      "source_sha256": "a92080776aad34fb7f5759cb1c0501d73e88bc32ddeeffbb080e66a2b0c282ac",
+      "generation_id": "AKwjr9eqczsRkmTMn67h",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "7BH83YI2YTZtQ3zUh8rE",
+      "generation_price_credits": 14.0,
+      "measurements": {
+        "duration_s": 1.44,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -5.9
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.44,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 3.0,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "16",
+      "cue": "jump_air",
+      "knot": "bark_jump",
+      "text": "Good air.",
+      "tag": "overconfident, amused",
+      "prompt": "[overconfident, amused] Good air.",
+      "wav": "16-jump_air.wav",
+      "original": "original/16-jump_air.mp3",
+      "wav_sha256": "3ace677359a1ae4756fbbfb6e7a4a2a3f4b0c7568d0e03d3d1891791d3d4bd26",
+      "source_sha256": "e1570528771c5e8178c265ad898ede7edd960f376b9b66b03ac1bf02abd481d2",
+      "generation_id": "TZhrp1FJHn4JHEyBYZ6Z",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "Hle7vUabBDxm8L1AH5QZ",
+      "generation_price_credits": 16.0,
+      "measurements": {
+        "duration_s": 1.28,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -9.6
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.28,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": -1.2,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "17",
+      "cue": "jump_easy",
+      "knot": "bark_jump",
+      "text": "Easy now.",
+      "tag": "smug, calm",
+      "prompt": "[smug, calm] Easy now.",
+      "wav": "17-jump_easy.wav",
+      "original": "original/17-jump_easy.mp3",
+      "wav_sha256": "4792811efc146e6a32e42fb31074cc4460bda710fd73044569a416551567b8de",
+      "source_sha256": "3269bcc28f14ee0def7b623727defa780cc38febc745c4a7b80626ff20ff59bd",
+      "generation_id": "WHaIAGlBnRa4AnFaTVZW",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "P0ikLh4esUnyNtQxvuE4",
+      "generation_price_credits": 11.0,
+      "measurements": {
+        "duration_s": 1.46,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -7.0
+      },
+      "edit": {
+        "trim_start_s": 0.06,
+        "trim_end_s": 1.52,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 2.9,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "18",
+      "cue": "boss_gc",
+      "knot": "bark_boss_wake",
+      "text": "That's the Garbage Collector. Strip its plates, then hit the core.",
+      "tag": "boastful, playful",
+      "prompt": "[boastful, playful] That's the Garbage Collector. Strip its plates, then hit the core.",
+      "wav": "18-boss_gc.wav",
+      "original": "original/18-boss_gc.mp3",
+      "wav_sha256": "17e5f96766d3b47640b5894e3f96f5b4199541b97163ea87731eba6ca92ab9fc",
+      "source_sha256": "bd7892d29a33f035f5d24d9b07703c404c6115ab601daaf19888ef4ff896e315",
+      "generation_id": "Bn0edQrNhgpdgqkKWAL5",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "yjFAtwgH28oQq7WyxbeD",
+      "generation_price_credits": 43.0,
+      "measurements": {
+        "duration_s": 4.2,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -5.0
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 4.2,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 0.6,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "19",
+      "cue": "creature_awake",
+      "knot": "bark_creature_wake",
+      "text": "It's awake. Keep moving.",
+      "tag": "playfully overconfident",
+      "prompt": "[playfully overconfident] It's awake. Keep moving.",
+      "wav": "19-creature_awake.wav",
+      "original": "original/19-creature_awake.mp3",
+      "wav_sha256": "28b3e9d28a2ba00c2d28deb353fa8f69d1348179872a0896e1763156ff7e9a2b",
+      "source_sha256": "5fb7f80b49a58d616b8ac040449ecdf3f9ec39ff895cdfaba32fd175df3f30e5",
+      "generation_id": "29dIMGupBsnFMUeceQZF",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "Eehk8jpbRZgORxxDHbrC",
+      "generation_price_credits": 25.0,
+      "measurements": {
+        "duration_s": 2.18,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -7.7
+      },
+      "edit": {
+        "trim_start_s": 0.05,
+        "trim_end_s": 2.23,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": -1.4,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "20",
+      "cue": "respawn_first",
+      "knot": "bark_respawn",
+      "text": "I can bring you back, but you might lose yourself in the process, so be careful.",
+      "tag": "boastful, playfully matter-of-fact",
+      "prompt": "[boastful, playfully matter-of-fact] I can bring you back, but you might lose yourself in the process, so be careful.",
+      "wav": "20-respawn_first.wav",
+      "original": "original/20-respawn_first.mp3",
+      "wav_sha256": "479160ced834284b5dfc8903457363455dea46f05085574385b6a7043c4bfdd5",
+      "source_sha256": "04db59bd9f7dd1343a525f7dc136077759e13beb99e303309b67fde4401dc9ca",
+      "generation_id": "MjD3C9rJi0K7tWizrh55",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "H7OdQMu27XHr6Do4vbr7",
+      "generation_price_credits": 58.0,
+      "measurements": {
+        "duration_s": 5.03,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -6.2
+      },
+      "edit": {
+        "trim_start_s": 0.01,
+        "trim_end_s": 5.04,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 1.7,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "21",
+      "cue": "respawn_rebuild",
+      "knot": "bark_respawn",
+      "text": "Rebuilding you.",
+      "tag": "playfully boastful",
+      "prompt": "[playfully boastful] Rebuilding you.",
+      "wav": "21-respawn_rebuild.wav",
+      "original": "original/21-respawn_rebuild.mp3",
+      "wav_sha256": "c13849a1527c2df1abbf44440f4a6b15419246908446c29d41c5d1eecb47cfab",
+      "source_sha256": "8634b98a05c6cedb0a99804a9f43428243af45b11b1b0e5af7ad111b7fc62184",
+      "generation_id": "c3vbRMr83ZaTedNjjnO1",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "FstryNMfpODL3AR6qFqt",
+      "generation_price_credits": 18.0,
+      "measurements": {
+        "duration_s": 1.63,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -6.9
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.63,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 0.0,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "22",
+      "cue": "respawn_habit",
+      "knot": "bark_respawn",
+      "text": "Try not to make a habit of it.",
+      "tag": "smug, playful",
+      "prompt": "[smug, playful] Try not to make a habit of it.",
+      "wav": "22-respawn_habit.wav",
+      "original": "original/22-respawn_habit.mp3",
+      "wav_sha256": "434bc241ca2928d4d4676a181958dee7f16c482716bc7a4a31b9173502655c43",
+      "source_sha256": "5074e7925cc2b4d34ab272972244e3b7f32b7af5c0c6117b96d1abd005eda493",
+      "generation_id": "gmuFIMbQk3hMtqi8H4uu",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "Aqr4o0SMX9iZ4jjYJTAx",
+      "generation_price_credits": 23.0,
+      "measurements": {
+        "duration_s": 2.19,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -4.2
+      },
+      "edit": {
+        "trim_start_s": 0.02,
+        "trim_end_s": 2.21,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 5.9,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "23",
+      "cue": "respawn_online",
+      "knot": "bark_respawn",
+      "text": "Back online. Again.",
+      "tag": "overconfident, amused",
+      "prompt": "[overconfident, amused] Back online. Again.",
+      "wav": "23-respawn_online.wav",
+      "original": "original/23-respawn_online.mp3",
+      "wav_sha256": "50924038103ea61d25122044321d7ce37ddb3494fffda4ecbeb6f742198f66a6",
+      "source_sha256": "4485d5451d2093149f07d8a5e6caf09d9b9d7756e54737a991f27a793b591a81",
+      "generation_id": "bZ9As6359tlyFK35FtIF",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "h3buKNcbpTL9qHgb2w3p",
+      "generation_price_credits": 21.0,
+      "measurements": {
+        "duration_s": 2.31,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -7.4
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.31,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": -1.4,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "24",
+      "cue": "respawn_restored",
+      "knot": "bark_respawn",
+      "text": "Restored from backup.",
+      "tag": "boastful, smug",
+      "prompt": "[boastful, smug] Restored from backup.",
+      "wav": "24-respawn_restored.wav",
+      "original": "original/24-respawn_restored.mp3",
+      "wav_sha256": "4bcf23e16fdd4f81edfea48dd1b39a56a43316dd590af7881d07e675944240f5",
+      "source_sha256": "10231ff042cbe40333bc4c61fb1a041a8b4c94af04a2fed78e518bc3743fb72a",
+      "generation_id": "Y0LFR3yO0MbPFRytPaYd",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "SW3eYm6asDPUZFq2hcHT",
+      "generation_price_credits": 19.0,
+      "measurements": {
+        "duration_s": 2.04,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -6.1
+      },
+      "edit": {
+        "trim_start_s": 0.04,
+        "trim_end_s": 2.08,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 0.6,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "25",
+      "cue": "enter_conn1_lane",
+      "knot": "bark_enter_connector_1",
+      "text": "Connector one. Stay on the lane and let the boosts carry you.",
+      "tag": "playfully boastful",
+      "prompt": "[playfully boastful] Connector one. Stay on the lane and let the boosts carry you.",
+      "wav": "25-enter_conn1_lane.wav",
+      "original": "original/25-enter_conn1_lane.mp3",
+      "wav_sha256": "e81ec56057637fb394fdce5e8795aaf94b114935caa35823b6aad3fa55cc3a71",
+      "source_sha256": "37280d1178f03e5e2f5e285f681479e3dddc5617b95589d212f12875bdbeb0fb",
+      "generation_id": "48SdLUkz2SlSiKc5U30w",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "u2foNk0vY1nADXO9D60S",
+      "generation_price_credits": 41.0,
+      "measurements": {
+        "duration_s": 4.24,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -7.4
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 4.24,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": -1.1,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "26",
+      "cue": "enter_conn1_back",
+      "knot": "bark_enter_connector_1",
+      "text": "Back on the lane.",
+      "tag": "smug, overconfident",
+      "prompt": "[smug, overconfident] Back on the lane.",
+      "wav": "26-enter_conn1_back.wav",
+      "original": "original/26-enter_conn1_back.mp3",
+      "wav_sha256": "cff374ccd3cc85755fe0828e7a91c49b477634266156387436a8b893b072ee55",
+      "source_sha256": "494176e63703d5bd4f8f0fc299a0d0758d1c020f9ed0edeb7ba8d8e86e87ff82",
+      "generation_id": "zHShhGCYU27r4V8Fvqx1",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "df5NMQtdnneg4gOpKoE0",
+      "generation_price_credits": 19.0,
+      "measurements": {
+        "duration_s": 1.52,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -4.7
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.52,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 1.3,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "27",
+      "cue": "enter_arena_big",
+      "knot": "bark_enter_arena_1",
+      "text": "Memory vault. Something big lives here.",
+      "tag": "overconfident, amused",
+      "prompt": "[overconfident, amused] Memory vault. Something big lives here.",
+      "wav": "27-enter_arena_big.wav",
+      "original": "original/27-enter_arena_big.mp3",
+      "wav_sha256": "86ac0e1e612dd2bf09c6ec2743801efb301dea782c442129e12696db0be961a0",
+      "source_sha256": "0a09df7108c763d0357425762d1c6251ba26c0f51fd860c074141d4ebbd42cb7",
+      "generation_id": "Hm2BFpuGnQC4qm3VHP97",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "sjySs563dkX4ckm97cUZ",
+      "generation_price_credits": 31.0,
+      "measurements": {
+        "duration_s": 3.61,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -5.2
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 3.61,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 1.4,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "28",
+      "cue": "enter_arena_again",
+      "knot": "bark_enter_arena_1",
+      "text": "The vault again.",
+      "tag": "smug, playful",
+      "prompt": "[smug, playful] The vault again.",
+      "wav": "28-enter_arena_again.wav",
+      "original": "original/28-enter_arena_again.mp3",
+      "wav_sha256": "ee174c69a2c5d5674f4fbe2c141e866212202e9f12210a9da97366ceabe2a428",
+      "source_sha256": "4d435c778721d1488213472ad564d5af3dcee2836f070045452a82625bbbf816",
+      "generation_id": "Q6mai7U2rNmSyG4G3O0V",
+      "flow_id": "9qrni2O6VSuE8aTiowTT",
+      "node_id": "086j2Xi9Gf7GLkOKx4AQ",
+      "generation_price_credits": 16.0,
+      "measurements": {
+        "duration_s": 2.01,
+        "channels": 1,
+        "integrated_lufs": -22.5,
+        "true_peak_dbtp": -4.7
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.01,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 5.8,
+        "trim_threshold_db": -45
+      }
+    }
+  ]
+}

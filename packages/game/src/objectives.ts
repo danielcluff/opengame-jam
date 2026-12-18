@@ -80,6 +80,7 @@ export interface ObjectiveState {
 export type ObjectiveEvent =
   | { type: 'stage'; stage: ObjectiveStage; previous: ObjectiveStage }
   | { type: 'gates-cleared' }
+  | { type: 'gate-cleared'; count: number; total: number }
   | { type: 'optional-cleared' };
 
 export interface ObjectiveCallbacks {
@@ -132,6 +133,7 @@ export class ObjectiveTracker {
   private sig = '';
   private lastStage: ObjectiveStage | null = null;
   private lastOptionalDone: boolean | null = null;
+  private lastGatesDone: number | null = null;
 
   constructor(
     private world: World,
@@ -147,6 +149,7 @@ export class ObjectiveTracker {
     this.sig = '';
     this.lastStage = null;
     this.lastOptionalDone = null;
+    this.lastGatesDone = null;
     this.render(this.buildState());
   }
 
@@ -161,8 +164,18 @@ export class ObjectiveTracker {
       this.flags.set(HUB_ARRIVED_FLAG, true);
     }
 
+    // One of the three required gate areas wiped out. Emit once per newly completed area (the first tick after a
+    // reset/load only records the baseline, so loading a mid-progress save doesn't replay earlier callouts).
+    const gatesDoneCount = HUB_GATES.filter((g) => g.flags.every((f) => this.flags.has(f))).length;
+    if (this.lastGatesDone !== null && gatesDoneCount > this.lastGatesDone) {
+      for (let n = this.lastGatesDone + 1; n <= gatesDoneCount; n++) {
+        this.cb.onEvent?.({ type: 'gate-cleared', count: n, total: HUB_GATES.length });
+      }
+    }
+    this.lastGatesDone = gatesDoneCount;
+
     // All three gate areas wiped out -> primary cleared: unlock terminals (HUB_CLEAR_FLAG) and grant the reward.
-    const gatesDone = HUB_GATES.every((g) => g.flags.every((f) => this.flags.has(f)));
+    const gatesDone = gatesDoneCount === HUB_GATES.length;
     if (this.flags.has(HUB_ARRIVED_FLAG) && gatesDone && !this.flags.has(HUB_CLEAR_FLAG)) {
       this.flags.set(HUB_CLEAR_FLAG, true);
       this.cb.onEvent?.({ type: 'gates-cleared' });

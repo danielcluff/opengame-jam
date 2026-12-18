@@ -14,9 +14,12 @@ header img{width:clamp(90px,18vw,165px)}
 h1,h2,p{margin:0}
 h1{font-size:clamp(27px,5vw,43px);letter-spacing:-.05em;line-height:1.17}
 header p{color:var(--muted);margin-top:6px}
-h2{font-size:20px;letter-spacing:-.025em}
+h2{font-size:19px;letter-spacing:-.025em;line-height:1.35}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.tab{min-height:44px;padding-inline:18px;border-radius:8px;background:var(--panel)}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
 .status{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:58px;padding:7px 14px;background:#121e2c;border:1px solid var(--border);border-radius:8px}
-.status p{min-width:0;color:var(--accent);font:13px/1.5 var(--mono)}
+.status p{min-width:0;color:var(--accent);font:13px/1.5 var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button{min-height:42px;border:1px solid var(--border);border-radius:6px;background:#101624;color:var(--accent);font:600 14px system-ui,sans-serif;cursor:pointer}
 button:hover{border-color:var(--accent)}
 button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
@@ -30,16 +33,28 @@ button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
 .script-actions{display:flex;flex-direction:column;gap:8px;align-items:stretch}
 .script-actions button{padding-inline:16px;min-height:44px}
 .script-actions button.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.plan-link{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--border);border-radius:6px;background:#101624;color:var(--accent);font:600 14px system-ui,sans-serif;text-decoration:none}
+.plan-link:hover{border-color:var(--accent)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:16px 0 10px}
 article{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
+article.chosen{border-color:var(--accent)}
 .card-head{display:flex;gap:12px;align-items:flex-start}
 .number{font:700 13px/1.4 var(--mono);color:var(--accent);background:#101624;border:1px solid var(--border);border-radius:6px;padding:5px 7px;flex:none}
-.meta{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.45}
+.title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{font:700 10px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--bg);background:var(--accent);border-radius:4px;padding:2px 6px}
+.meta{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.45}
+.cue{font:11px/1.5 var(--mono);color:var(--muted);opacity:.85}
 .desc{font-size:14px;color:var(--muted);flex:1}
-.play{width:100%;font-family:var(--mono);font-size:13px}
-.links{display:flex;gap:12px;font:12px/1.5 var(--mono)}
+.play,.play-group{width:100%;font-family:var(--mono);font-size:13px}
+.takes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.takes.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.take{display:flex;flex-direction:column;align-items:center;gap:3px}
+.take-btn{width:100%;font-family:var(--mono)}
+.compare{margin-top:2px}
+.links{display:flex;flex-wrap:wrap;gap:12px;font:12px/1.5 var(--mono)}
 a{color:var(--muted);text-underline-offset:3px}
 a:hover{color:var(--accent)}
+[hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 footer{padding-block:16px 36px;color:var(--muted);display:flex;flex-wrap:wrap;gap:16px;font-size:13px}
 footer a{color:var(--muted)}
@@ -48,164 +63,2061 @@ footer a{color:var(--muted)}
 </head>
 <body>
 <header>
-  <div><h1>Voice auditions</h1><p>Player voice · one line, ten voices. Pick the voice you want for her.</p></div>
+  <div><h1>Voice auditions</h1><p>Chloe player cutscene lines, takes and dialogue · Grant companion cutscene lines, callouts and wake hints · original voice picks.</p></div>
   <img src="../../packages/game/src/menu/forced-uplink.svg" alt="Forced Uplink">
 </header>
 <main>
+<div class="tabs" role="tablist" aria-label="Voice audio pages">
+  <button type="button" class="tab" role="tab" id="tab-sw" aria-controls="panel-sw" aria-selected="true">Chloe · surf woos · 1 cue</button>
+  <button type="button" class="tab" role="tab" id="tab-s2" aria-controls="panel-s2" aria-selected="false">Chloe · surf short takes · 2 cues</button>
+  <button type="button" class="tab" role="tab" id="tab-sf" aria-controls="panel-sf" aria-selected="false">Chloe · surf enjoyment 1 · 4 cues</button>
+  <button type="button" class="tab" role="tab" id="tab-gb" aria-controls="panel-gb" aria-selected="false">Grant · event barks · 28 lines</button>
+  <button type="button" class="tab" role="tab" id="tab-gh" aria-controls="panel-gh" aria-selected="false">Grant · hub barks · 4 lines</button>
+  <button type="button" class="tab" role="tab" id="tab-cc" aria-controls="panel-cc" aria-selected="false">Chloe · cutscene lines · 5 lines</button>
+  <button type="button" class="tab" role="tab" id="tab-gc" aria-controls="panel-gc" aria-selected="false">Grant · cutscene lines · 13 lines</button>
+  <button type="button" class="tab" role="tab" id="tab-ag" aria-controls="panel-ag" aria-selected="false">Grant · enemy callouts · 10 lines</button>
+  <button type="button" class="tab" role="tab" id="tab-gw" aria-controls="panel-gw" aria-selected="false">Grant · wake hints · 12 lines</button>
+  <button type="button" class="tab" role="tab" id="tab-gg" aria-controls="panel-gg" aria-selected="false">George vs Grant · new line</button>
+  <button type="button" class="tab" role="tab" id="tab-male2" aria-controls="panel-male2" aria-selected="false">Male voice pick 2 · 10 voices</button>
+  <button type="button" class="tab" role="tab" id="tab-male" aria-controls="panel-male" aria-selected="false">Male voice pick 1 · 10 voices</button>
+  <button type="button" class="tab" role="tab" id="tab-fx" aria-controls="panel-fx" aria-selected="false">Dying scream FX · 4 takes</button>
+  <button type="button" class="tab" role="tab" id="tab-saved" aria-controls="panel-saved" aria-selected="false">Saved takes · 6 cues</button>
+  <button type="button" class="tab" role="tab" id="tab-lines" aria-controls="panel-lines" aria-selected="false">Chloe · 10 dialogue lines</button>
+  <button type="button" class="tab" role="tab" id="tab-pick" aria-controls="panel-pick" aria-selected="false">Female voice pick · 10 voices</button>
+</div>
 <div class="status">
   <p id="status" role="status">Ready to play</p>
   <button id="stop" type="button" disabled>Stop</button>
 </div>
-<section class="script" aria-label="Dialogue line being auditioned">
+
+<section class="script" id="exertion-intro" hidden>
   <div>
-    <p class="eyebrow">You (player) · audition line</p>
-    <p class="line">“Did I miss my stop?”</p>
-    <p class="direction">Groggy. A real question before the room comes into focus.</p>
-    <p class="direction">Prompt: <code>[groggy, half-awake] Did I miss my stop?</code> · eleven_v4 · all clips trimmed and matched to one loudness.</p>
+    <p class="eyebrow">Player exertion · Chloe · active edits</p>
+    <p class="line"></p>
+    <p class="direction">A natural, energetic American female voice in her late 20s with an approachable, girl-next-door charm.</p>
+    <p class="direction">New shorter “AHH!” takes, capped at 0.72 s. Approved Jump, Hit, Fall and Dying takes live under Saved takes.</p>
   </div>
   <div class="script-actions">
-    <button type="button" id="play-all" class="primary" aria-pressed="false">Play all 10 in order</button>
-    <p class="script-note">Same line, same direction, same loudness. Only the voice changes.</p>
+    <a class="plan-link" href="voice-plan.md">Player vocal sound plan</a>
+    <p class="script-note">0 active cues · trimmed and matched.</p>
   </div>
 </section>
-<div class="grid">
+<div class="grid" id="panel-exertion" role="tabpanel" aria-labelledby="tab-exertion" hidden>
+
+</div>
+
+<section class="script" id="sw-intro">
+  <div>
+    <p class="eyebrow">Chloe · player · single surf woos</p>
+    <p class="line">Quick single “Woo!” — one burst per clip</p>
+    <p class="direction">New surf woo takes for Chloe, four takes of a single quick “Woo!”. Each take was cut at the first inter-burst pause so it contains one woo only (~0.4–0.5 s). Audition only — not wired in game yet.</p>
+    <p class="direction">Four takes, trimmed to the first woo burst and matched to one loudness.</p>
+  </div>
+  <div class="script-actions">
+    <button type="button" class="play-all primary" data-panel="panel-sw" data-idle="Play all 4 in order" aria-pressed="false">Play all 4 in order</button>
+    <p class="script-note">1 cue · 4 takes · Chloe · eleven_v4 · 52 credits.</p>
+  </div>
+</section>
+<div class="grid" id="panel-sw" role="tabpanel" aria-labelledby="tab-sw">
+  <article id="sw-cue-surf_woo">
+    <div class="card-head">
+      <span class="number">01</span>
+      <div>
+        <h2>Surf woo</h2>
+        <p class="meta">Single short excited woo — quick and playful, one burst only (about 0.4–0.5 s).</p>
+      </div>
+    </div>
+    <p class="cue">Prompt: “[quick excited whoop] Woo!” · 4 takes · Chloe</p>
+    <div class="takes four">
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Surf woo · take A" data-src="../../art/audio/voice/chloe-surf-woo-01/surf_woo-A.wav" aria-pressed="false" aria-label="Play Surf woo, take A">A</button>
+        <a href="../../art/audio/voice/chloe-surf-woo-01/surf_woo-A.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Surf woo · take B" data-src="../../art/audio/voice/chloe-surf-woo-01/surf_woo-B.wav" aria-pressed="false" aria-label="Play Surf woo, take B">B</button>
+        <a href="../../art/audio/voice/chloe-surf-woo-01/surf_woo-B.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Surf woo · take C" data-src="../../art/audio/voice/chloe-surf-woo-01/surf_woo-C.wav" aria-pressed="false" aria-label="Play Surf woo, take C">C</button>
+        <a href="../../art/audio/voice/chloe-surf-woo-01/surf_woo-C.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Surf woo · take D" data-src="../../art/audio/voice/chloe-surf-woo-01/surf_woo-D.wav" aria-pressed="false" aria-label="Play Surf woo, take D">D</button>
+        <a href="../../art/audio/voice/chloe-surf-woo-01/surf_woo-D.wav" download>WAV</a>
+      </div>
+    </div>
+    <button type="button" class="play-group compare" data-target="sw-cue-surf_woo" data-idle="Compare A / B / C / D" aria-pressed="false">Compare A / B / C / D</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-surf-woo-01/original/surf_woo-A.mp3" download>MP3 A</a><a href="../../art/audio/voice/chloe-surf-woo-01/original/surf_woo-B.mp3" download>MP3 B</a><a href="../../art/audio/voice/chloe-surf-woo-01/original/surf_woo-C.mp3" download>MP3 C</a><a href="../../art/audio/voice/chloe-surf-woo-01/original/surf_woo-D.mp3" download>MP3 D</a></p>
+  </article>
+</div>
+
+<section class="script" id="s2-intro" hidden>
+  <div>
+    <p class="eyebrow">Chloe · player · shorter surf laugh and giggle</p>
+    <p class="line">Quick single laugh and giddy giggle — about half as long</p>
+    <p class="direction">Shorter follow-up to chloe-surf-01: two cues (single laugh, single giggle), four takes each. Every take is cut at the first inter-laugh pause so the file contains one laugh only (about 0.4–0.6 s). Previous Surf giggle A is kept as usable; whoop and whee were dropped and the longer laugh/giggles rejected.</p>
+    <p class="direction">Four takes per cue, trimmed and matched to one loudness.</p>
+  </div>
+  <div class="script-actions">
+    <button type="button" class="play-all primary" data-panel="panel-s2" data-idle="Play all 8 in order" aria-pressed="false">Play all 8 in order</button>
+    <p class="script-note">2 cues · 4 takes each · Chloe · eleven_v4 · 112 credits.</p>
+  </div>
+</section>
+<div class="grid" id="panel-s2" role="tabpanel" aria-labelledby="tab-s2" hidden>
+  <article id="s2-cue-surf_laugh_short">
+    <div class="card-head">
+      <span class="number">01</span>
+      <div>
+        <h2>Short laugh</h2>
+        <p class="meta">Single quick delighted laugh — only the first laugh burst is kept, about 0.6 s.</p>
+      </div>
+    </div>
+    <p class="cue">Prompt: “[short delighted laugh] Ha ha!” · 4 takes · Chloe</p>
+    <div class="takes four">
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Short laugh · take A" data-src="../../art/audio/voice/chloe-surf-02/surf_laugh_short-A.wav" aria-pressed="false" aria-label="Play Short laugh, take A">A</button>
+        <a href="../../art/audio/voice/chloe-surf-02/surf_laugh_short-A.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Short laugh · take B" data-src="../../art/audio/voice/chloe-surf-02/surf_laugh_short-B.wav" aria-pressed="false" aria-label="Play Short laugh, take B">B</button>
+        <a href="../../art/audio/voice/chloe-surf-02/surf_laugh_short-B.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Short laugh · take C" data-src="../../art/audio/voice/chloe-surf-02/surf_laugh_short-C.wav" aria-pressed="false" aria-label="Play Short laugh, take C">C</button>
+        <a href="../../art/audio/voice/chloe-surf-02/surf_laugh_short-C.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Short laugh · take D" data-src="../../art/audio/voice/chloe-surf-02/surf_laugh_short-D.wav" aria-pressed="false" aria-label="Play Short laugh, take D">D</button>
+        <a href="../../art/audio/voice/chloe-surf-02/surf_laugh_short-D.wav" download>WAV</a>
+      </div>
+    </div>
+    <button type="button" class="play-group compare" data-target="s2-cue-surf_laugh_short" data-idle="Compare A / B / C / D" aria-pressed="false">Compare A / B / C / D</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-surf-02/original/surf_laugh_short-A.mp3" download>MP3 A</a><a href="../../art/audio/voice/chloe-surf-02/original/surf_laugh_short-B.mp3" download>MP3 B</a><a href="../../art/audio/voice/chloe-surf-02/original/surf_laugh_short-C.mp3" download>MP3 C</a><a href="../../art/audio/voice/chloe-surf-02/original/surf_laugh_short-D.mp3" download>MP3 D</a></p>
+  </article>
+  <article id="s2-cue-surf_giggle_short">
+    <div class="card-head">
+      <span class="number">02</span>
+      <div>
+        <h2>Short giggle</h2>
+        <p class="meta">Single quick giddy giggle — only the first giggle burst is kept, about 0.5–0.6 s.</p>
+      </div>
+    </div>
+    <p class="cue">Prompt: “[quick giddy giggle] Hehe!” · 4 takes · Chloe</p>
+    <div class="takes four">
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Short giggle · take A" data-src="../../art/audio/voice/chloe-surf-02/surf_giggle_short-A.wav" aria-pressed="false" aria-label="Play Short giggle, take A">A</button>
+        <a href="../../art/audio/voice/chloe-surf-02/surf_giggle_short-A.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Short giggle · take B" data-src="../../art/audio/voice/chloe-surf-02/surf_giggle_short-B.wav" aria-pressed="false" aria-label="Play Short giggle, take B">B</button>
+        <a href="../../art/audio/voice/chloe-surf-02/surf_giggle_short-B.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Short giggle · take C" data-src="../../art/audio/voice/chloe-surf-02/surf_giggle_short-C.wav" aria-pressed="false" aria-label="Play Short giggle, take C">C</button>
+        <a href="../../art/audio/voice/chloe-surf-02/surf_giggle_short-C.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Short giggle · take D" data-src="../../art/audio/voice/chloe-surf-02/surf_giggle_short-D.wav" aria-pressed="false" aria-label="Play Short giggle, take D">D</button>
+        <a href="../../art/audio/voice/chloe-surf-02/surf_giggle_short-D.wav" download>WAV</a>
+      </div>
+    </div>
+    <button type="button" class="play-group compare" data-target="s2-cue-surf_giggle_short" data-idle="Compare A / B / C / D" aria-pressed="false">Compare A / B / C / D</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-surf-02/original/surf_giggle_short-A.mp3" download>MP3 A</a><a href="../../art/audio/voice/chloe-surf-02/original/surf_giggle_short-B.mp3" download>MP3 B</a><a href="../../art/audio/voice/chloe-surf-02/original/surf_giggle_short-C.mp3" download>MP3 C</a><a href="../../art/audio/voice/chloe-surf-02/original/surf_giggle_short-D.mp3" download>MP3 D</a></p>
+  </article>
+</div>
+
+<section class="script" id="sf-intro" hidden>
+  <div>
+    <p class="eyebrow">Chloe · player · surf enjoyment vocalizations</p>
+    <p class="line">Laughs, whoops, giggles and delighted squeals — she’s having a good time</p>
+    <p class="direction">Player surf enjoyment vocalizations for Chloe: four cues (whoop, laugh, giggle, whee), four takes each. Not wired in game yet.</p>
+    <p class="direction">Surf enjoyment vocalizations — genuine laughs, whoops, giggles and delighted squeals, like she is having a good time. Four takes per cue, trimmed and matched to one loudness.</p>
+  </div>
+  <div class="script-actions">
+    <button type="button" class="play-all primary" data-panel="panel-sf" data-idle="Play all 16 in order" aria-pressed="false">Play all 16 in order</button>
+    <p class="script-note">4 cues · 4 takes each · Chloe · eleven_v4 · 224 credits.</p>
+  </div>
+</section>
+<div class="grid" id="panel-sf" role="tabpanel" aria-labelledby="tab-sf" hidden>
+  <article id="sf-cue-surf_woo">
+    <div class="card-head">
+      <span class="number">01</span>
+      <div>
+        <h2>Surf whoop</h2>
+        <p class="meta">Quick joyful whoop when she launches onto a ramp.</p>
+      </div>
+    </div>
+    <p class="cue">Prompt: “[excited, thrilled] Woo hoo!” · 4 takes · Chloe</p>
+    <div class="takes four">
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Surf whoop · take A" data-src="../../art/audio/voice/chloe-surf-01/surf_woo-A.wav" aria-pressed="false" aria-label="Play Surf whoop, take A">A</button>
+        <a href="../../art/audio/voice/chloe-surf-01/surf_woo-A.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Surf whoop · take B" data-src="../../art/audio/voice/chloe-surf-01/surf_woo-B.wav" aria-pressed="false" aria-label="Play Surf whoop, take B">B</button>
+        <a href="../../art/audio/voice/chloe-surf-01/surf_woo-B.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Surf whoop · take C" data-src="../../art/audio/voice/chloe-surf-01/surf_woo-C.wav" aria-pressed="false" aria-label="Play Surf whoop, take C">C</button>
+        <a href="../../art/audio/voice/chloe-surf-01/surf_woo-C.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Surf whoop · take D" data-src="../../art/audio/voice/chloe-surf-01/surf_woo-D.wav" aria-pressed="false" aria-label="Play Surf whoop, take D">D</button>
+        <a href="../../art/audio/voice/chloe-surf-01/surf_woo-D.wav" download>WAV</a>
+      </div>
+    </div>
+    <button type="button" class="play-group compare" data-target="sf-cue-surf_woo" data-idle="Compare A / B / C / D" aria-pressed="false">Compare A / B / C / D</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-surf-01/original/surf_woo-A.mp3" download>MP3 A</a><a href="../../art/audio/voice/chloe-surf-01/original/surf_woo-B.mp3" download>MP3 B</a><a href="../../art/audio/voice/chloe-surf-01/original/surf_woo-C.mp3" download>MP3 C</a><a href="../../art/audio/voice/chloe-surf-01/original/surf_woo-D.mp3" download>MP3 D</a></p>
+  </article>
+  <article id="sf-cue-surf_laugh">
+    <div class="card-head">
+      <span class="number">02</span>
+      <div>
+        <h2>Surf laugh</h2>
+        <p class="meta">Open, genuine laugh while riding the surf line.</p>
+      </div>
+    </div>
+    <p class="cue">Prompt: “[laughing, delighted] Ha ha ha!” · 4 takes · Chloe</p>
+    <div class="takes four">
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Surf laugh · take A" data-src="../../art/audio/voice/chloe-surf-01/surf_laugh-A.wav" aria-pressed="false" aria-label="Play Surf laugh, take A">A</button>
+        <a href="../../art/audio/voice/chloe-surf-01/surf_laugh-A.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Surf laugh · take B" data-src="../../art/audio/voice/chloe-surf-01/surf_laugh-B.wav" aria-pressed="false" aria-label="Play Surf laugh, take B">B</button>
+        <a href="../../art/audio/voice/chloe-surf-01/surf_laugh-B.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Surf laugh · take C" data-src="../../art/audio/voice/chloe-surf-01/surf_laugh-C.wav" aria-pressed="false" aria-label="Play Surf laugh, take C">C</button>
+        <a href="../../art/audio/voice/chloe-surf-01/surf_laugh-C.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Surf laugh · take D" data-src="../../art/audio/voice/chloe-surf-01/surf_laugh-D.wav" aria-pressed="false" aria-label="Play Surf laugh, take D">D</button>
+        <a href="../../art/audio/voice/chloe-surf-01/surf_laugh-D.wav" download>WAV</a>
+      </div>
+    </div>
+    <button type="button" class="play-group compare" data-target="sf-cue-surf_laugh" data-idle="Compare A / B / C / D" aria-pressed="false">Compare A / B / C / D</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-surf-01/original/surf_laugh-A.mp3" download>MP3 A</a><a href="../../art/audio/voice/chloe-surf-01/original/surf_laugh-B.mp3" download>MP3 B</a><a href="../../art/audio/voice/chloe-surf-01/original/surf_laugh-C.mp3" download>MP3 C</a><a href="../../art/audio/voice/chloe-surf-01/original/surf_laugh-D.mp3" download>MP3 D</a></p>
+  </article>
+  <article id="sf-cue-surf_giggle">
+    <div class="card-head">
+      <span class="number">03</span>
+      <div>
+        <h2>Surf giggle</h2>
+        <p class="meta">Giddy, breathless giggle enjoying the ride.</p>
+      </div>
+    </div>
+    <p class="cue">Prompt: “[giggling, amused] Hehehe!” · 4 takes · Chloe</p>
+    <div class="takes four">
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Surf giggle · take A" data-src="../../art/audio/voice/chloe-surf-01/surf_giggle-A.wav" aria-pressed="false" aria-label="Play Surf giggle, take A">A</button>
+        <a href="../../art/audio/voice/chloe-surf-01/surf_giggle-A.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Surf giggle · take B" data-src="../../art/audio/voice/chloe-surf-01/surf_giggle-B.wav" aria-pressed="false" aria-label="Play Surf giggle, take B">B</button>
+        <a href="../../art/audio/voice/chloe-surf-01/surf_giggle-B.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Surf giggle · take C" data-src="../../art/audio/voice/chloe-surf-01/surf_giggle-C.wav" aria-pressed="false" aria-label="Play Surf giggle, take C">C</button>
+        <a href="../../art/audio/voice/chloe-surf-01/surf_giggle-C.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Surf giggle · take D" data-src="../../art/audio/voice/chloe-surf-01/surf_giggle-D.wav" aria-pressed="false" aria-label="Play Surf giggle, take D">D</button>
+        <a href="../../art/audio/voice/chloe-surf-01/surf_giggle-D.wav" download>WAV</a>
+      </div>
+    </div>
+    <button type="button" class="play-group compare" data-target="sf-cue-surf_giggle" data-idle="Compare A / B / C / D" aria-pressed="false">Compare A / B / C / D</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-surf-01/original/surf_giggle-A.mp3" download>MP3 A</a><a href="../../art/audio/voice/chloe-surf-01/original/surf_giggle-B.mp3" download>MP3 B</a><a href="../../art/audio/voice/chloe-surf-01/original/surf_giggle-C.mp3" download>MP3 C</a><a href="../../art/audio/voice/chloe-surf-01/original/surf_giggle-D.mp3" download>MP3 D</a></p>
+  </article>
+  <article id="sf-cue-surf_whee">
+    <div class="card-head">
+      <span class="number">04</span>
+      <div>
+        <h2>Surf whee</h2>
+        <p class="meta">Playful delighted squeal on a fast ramp.</p>
+      </div>
+    </div>
+    <p class="cue">Prompt: “[playful, exhilarated] Wheee!” · 4 takes · Chloe</p>
+    <div class="takes four">
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Surf whee · take A" data-src="../../art/audio/voice/chloe-surf-01/surf_whee-A.wav" aria-pressed="false" aria-label="Play Surf whee, take A">A</button>
+        <a href="../../art/audio/voice/chloe-surf-01/surf_whee-A.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Surf whee · take B" data-src="../../art/audio/voice/chloe-surf-01/surf_whee-B.wav" aria-pressed="false" aria-label="Play Surf whee, take B">B</button>
+        <a href="../../art/audio/voice/chloe-surf-01/surf_whee-B.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Surf whee · take C" data-src="../../art/audio/voice/chloe-surf-01/surf_whee-C.wav" aria-pressed="false" aria-label="Play Surf whee, take C">C</button>
+        <a href="../../art/audio/voice/chloe-surf-01/surf_whee-C.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Surf whee · take D" data-src="../../art/audio/voice/chloe-surf-01/surf_whee-D.wav" aria-pressed="false" aria-label="Play Surf whee, take D">D</button>
+        <a href="../../art/audio/voice/chloe-surf-01/surf_whee-D.wav" download>WAV</a>
+      </div>
+    </div>
+    <button type="button" class="play-group compare" data-target="sf-cue-surf_whee" data-idle="Compare A / B / C / D" aria-pressed="false">Compare A / B / C / D</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-surf-01/original/surf_whee-A.mp3" download>MP3 A</a><a href="../../art/audio/voice/chloe-surf-01/original/surf_whee-B.mp3" download>MP3 B</a><a href="../../art/audio/voice/chloe-surf-01/original/surf_whee-C.mp3" download>MP3 C</a><a href="../../art/audio/voice/chloe-surf-01/original/surf_whee-D.mp3" download>MP3 D</a></p>
+  </article>
+</div>
+
+<section class="script" id="gb-intro" hidden>
+  <div>
+    <p class="eyebrow">Grant · male companion · event barks</p>
+    <p class="line">Playful, boastful, overconfident — kill, low health, surf, jump, boss wake, respawn</p>
+    <p class="direction">All spoken companion barks in content/story/barks.ink excluding bark_aggro (already in grant-aggro-01): bark_kill (6), bark_low_health (3), bark_surf (4), bark_jump (4), bark_boss_wake (1), bark_creature_wake (1), bark_respawn (5, including the first-respawn-only line) and the two placeholder zone barks (4).</p>
+    <p class="direction">Natural-language audio tags vary per line · trimmed and matched to one loudness.</p>
+  </div>
+  <div class="script-actions">
+    <button type="button" class="play-all primary" data-panel="panel-gb" data-idle="Play all 28 in order" aria-pressed="false">Play all 28 in order</button>
+    <p class="script-note">28 lines · Grant · eleven_v4 · 628 credits.</p>
+  </div>
+</section>
+<div class="grid" id="panel-gb" role="tabpanel" aria-labelledby="tab-gb" hidden>
+  <article id="gb-01">
+    <div class="card-head">
+      <span class="number">01</span>
+      <div>
+        <h2>“Clean.”</h2>
+        <p class="meta">bark_kill · [playful, overconfident] · 2.16 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · kill_clean</p>
+    <button type="button" class="play" data-label="Grant bark 01 · bark_kill" data-src="../../art/audio/voice/grant-barks-01/01-kill_clean.wav" aria-pressed="false" aria-label="Play Grant bark 01">Play line 01</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/01-kill_clean.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/01-kill_clean.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-02">
+    <div class="card-head">
+      <span class="number">02</span>
+      <div>
+        <h2>“Process terminated.”</h2>
+        <p class="meta">bark_kill · [boastful, smug] · 1.94 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · kill_terminated</p>
+    <button type="button" class="play" data-label="Grant bark 02 · bark_kill" data-src="../../art/audio/voice/grant-barks-01/02-kill_terminated.wav" aria-pressed="false" aria-label="Play Grant bark 02">Play line 02</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/02-kill_terminated.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/02-kill_terminated.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-03">
+    <div class="card-head">
+      <span class="number">03</span>
+      <div>
+        <h2>“That&#x27;s one less.”</h2>
+        <p class="meta">bark_kill · [satisfied, boastful] · 1.6 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · kill_oneless</p>
+    <button type="button" class="play" data-label="Grant bark 03 · bark_kill" data-src="../../art/audio/voice/grant-barks-01/03-kill_oneless.wav" aria-pressed="false" aria-label="Play Grant bark 03">Play line 03</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/03-kill_oneless.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/03-kill_oneless.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-04">
+    <div class="card-head">
+      <span class="number">04</span>
+      <div>
+        <h2>“Nice shot.”</h2>
+        <p class="meta">bark_kill · [playfully boastful] · 1.44 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · kill_niceshot</p>
+    <button type="button" class="play" data-label="Grant bark 04 · bark_kill" data-src="../../art/audio/voice/grant-barks-01/04-kill_niceshot.wav" aria-pressed="false" aria-label="Play Grant bark 04">Play line 04</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/04-kill_niceshot.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/04-kill_niceshot.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-05">
+    <div class="card-head">
+      <span class="number">05</span>
+      <div>
+        <h2>“Gone.”</h2>
+        <p class="meta">bark_kill · [overconfident, amused] · 1.36 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · kill_gone</p>
+    <button type="button" class="play" data-label="Grant bark 05 · bark_kill" data-src="../../art/audio/voice/grant-barks-01/05-kill_gone.wav" aria-pressed="false" aria-label="Play Grant bark 05">Play line 05</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/05-kill_gone.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/05-kill_gone.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-06">
+    <div class="card-head">
+      <span class="number">06</span>
+      <div>
+        <h2>“Deleted.”</h2>
+        <p class="meta">bark_kill · [smug, playful] · 1.86 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · kill_deleted</p>
+    <button type="button" class="play" data-label="Grant bark 06 · bark_kill" data-src="../../art/audio/voice/grant-barks-01/06-kill_deleted.wav" aria-pressed="false" aria-label="Play Grant bark 06">Play line 06</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/06-kill_deleted.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/06-kill_deleted.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-07">
+    <div class="card-head">
+      <span class="number">07</span>
+      <div>
+        <h2>“You&#x27;re fragmenting.”</h2>
+        <p class="meta">bark_low_health · [playful, overconfident] · 1.55 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · low_fragmenting</p>
+    <button type="button" class="play" data-label="Grant bark 07 · bark_low_health" data-src="../../art/audio/voice/grant-barks-01/07-low_fragmenting.wav" aria-pressed="false" aria-label="Play Grant bark 07">Play line 07</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/07-low_fragmenting.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/07-low_fragmenting.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-08">
+    <div class="card-head">
+      <span class="number">08</span>
+      <div>
+        <h2>“Integrity&#x27;s low, get some cover.”</h2>
+        <p class="meta">bark_low_health · [overconfident, teasing] · 2.38 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · low_integrity</p>
+    <button type="button" class="play" data-label="Grant bark 08 · bark_low_health" data-src="../../art/audio/voice/grant-barks-01/08-low_integrity.wav" aria-pressed="false" aria-label="Play Grant bark 08">Play line 08</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/08-low_integrity.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/08-low_integrity.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-09">
+    <div class="card-head">
+      <span class="number">09</span>
+      <div>
+        <h2>“Careful, you&#x27;re coming apart.”</h2>
+        <p class="meta">bark_low_health · [smug, playful] · 2.35 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · low_careful</p>
+    <button type="button" class="play" data-label="Grant bark 09 · bark_low_health" data-src="../../art/audio/voice/grant-barks-01/09-low_careful.wav" aria-pressed="false" aria-label="Play Grant bark 09">Play line 09</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/09-low_careful.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/09-low_careful.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-10">
+    <div class="card-head">
+      <span class="number">10</span>
+      <div>
+        <h2>“Oh, now that&#x27;s a sight.”</h2>
+        <p class="meta">bark_surf · [playfully boastful] · 2.1 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · surf_sight</p>
+    <button type="button" class="play" data-label="Grant bark 10 · bark_surf" data-src="../../art/audio/voice/grant-barks-01/10-surf_sight.wav" aria-pressed="false" aria-label="Play Grant bark 10">Play line 10</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/10-surf_sight.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/10-surf_sight.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-11">
+    <div class="card-head">
+      <span class="number">11</span>
+      <div>
+        <h2>“I do love a good ride.”</h2>
+        <p class="meta">bark_surf · [overconfident, playful] · 2.03 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · surf_ride</p>
+    <button type="button" class="play" data-label="Grant bark 11 · bark_surf" data-src="../../art/audio/voice/grant-barks-01/11-surf_ride.wav" aria-pressed="false" aria-label="Play Grant bark 11">Play line 11</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/11-surf_ride.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/11-surf_ride.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-12">
+    <div class="card-head">
+      <span class="number">12</span>
+      <div>
+        <h2>“Look at that data fly.”</h2>
+        <p class="meta">bark_surf · [playful, boastful] · 2.24 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · surf_datafly</p>
+    <button type="button" class="play" data-label="Grant bark 12 · bark_surf" data-src="../../art/audio/voice/grant-barks-01/12-surf_datafly.wav" aria-pressed="false" aria-label="Play Grant bark 12">Play line 12</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/12-surf_datafly.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/12-surf_datafly.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-13">
+    <div class="card-head">
+      <span class="number">13</span>
+      <div>
+        <h2>“Now this is the fun part.”</h2>
+        <p class="meta">bark_surf · [overconfident, delighted] · 2.3 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · surf_fun</p>
+    <button type="button" class="play" data-label="Grant bark 13 · bark_surf" data-src="../../art/audio/voice/grant-barks-01/13-surf_fun.wav" aria-pressed="false" aria-label="Play Grant bark 13">Play line 13</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/13-surf_fun.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/13-surf_fun.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-14">
+    <div class="card-head">
+      <span class="number">14</span>
+      <div>
+        <h2>“Nice launch.”</h2>
+        <p class="meta">bark_jump · [playfully boastful] · 1.56 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · jump_launch</p>
+    <button type="button" class="play" data-label="Grant bark 14 · bark_jump" data-src="../../art/audio/voice/grant-barks-01/14-jump_launch.wav" aria-pressed="false" aria-label="Play Grant bark 14">Play line 14</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/14-jump_launch.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/14-jump_launch.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-15">
+    <div class="card-head">
+      <span class="number">15</span>
+      <div>
+        <h2>“Clean line.”</h2>
+        <p class="meta">bark_jump · [smug, confident] · 1.44 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · jump_clean</p>
+    <button type="button" class="play" data-label="Grant bark 15 · bark_jump" data-src="../../art/audio/voice/grant-barks-01/15-jump_clean.wav" aria-pressed="false" aria-label="Play Grant bark 15">Play line 15</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/15-jump_clean.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/15-jump_clean.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-16">
+    <div class="card-head">
+      <span class="number">16</span>
+      <div>
+        <h2>“Good air.”</h2>
+        <p class="meta">bark_jump · [overconfident, amused] · 1.28 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · jump_air</p>
+    <button type="button" class="play" data-label="Grant bark 16 · bark_jump" data-src="../../art/audio/voice/grant-barks-01/16-jump_air.wav" aria-pressed="false" aria-label="Play Grant bark 16">Play line 16</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/16-jump_air.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/16-jump_air.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-17">
+    <div class="card-head">
+      <span class="number">17</span>
+      <div>
+        <h2>“Easy now.”</h2>
+        <p class="meta">bark_jump · [smug, calm] · 1.46 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · jump_easy</p>
+    <button type="button" class="play" data-label="Grant bark 17 · bark_jump" data-src="../../art/audio/voice/grant-barks-01/17-jump_easy.wav" aria-pressed="false" aria-label="Play Grant bark 17">Play line 17</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/17-jump_easy.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/17-jump_easy.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-18">
+    <div class="card-head">
+      <span class="number">18</span>
+      <div>
+        <h2>“That&#x27;s the Garbage Collector. Strip its plates, then hit the core.”</h2>
+        <p class="meta">bark_boss_wake · [boastful, playful] · 4.2 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · boss_gc</p>
+    <button type="button" class="play" data-label="Grant bark 18 · bark_boss_wake" data-src="../../art/audio/voice/grant-barks-01/18-boss_gc.wav" aria-pressed="false" aria-label="Play Grant bark 18">Play line 18</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/18-boss_gc.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/18-boss_gc.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-19">
+    <div class="card-head">
+      <span class="number">19</span>
+      <div>
+        <h2>“It&#x27;s awake. Keep moving.”</h2>
+        <p class="meta">bark_creature_wake · [playfully overconfident] · 2.18 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · creature_awake</p>
+    <button type="button" class="play" data-label="Grant bark 19 · bark_creature_wake" data-src="../../art/audio/voice/grant-barks-01/19-creature_awake.wav" aria-pressed="false" aria-label="Play Grant bark 19">Play line 19</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/19-creature_awake.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/19-creature_awake.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-20">
+    <div class="card-head">
+      <span class="number">20</span>
+      <div>
+        <h2>“I can bring you back, but you might lose yourself in the process, so be careful.”</h2>
+        <p class="meta">bark_respawn · [boastful, playfully matter-of-fact] · 5.03 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · respawn_first</p>
+    <button type="button" class="play" data-label="Grant bark 20 · bark_respawn" data-src="../../art/audio/voice/grant-barks-01/20-respawn_first.wav" aria-pressed="false" aria-label="Play Grant bark 20">Play line 20</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/20-respawn_first.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/20-respawn_first.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-21">
+    <div class="card-head">
+      <span class="number">21</span>
+      <div>
+        <h2>“Rebuilding you.”</h2>
+        <p class="meta">bark_respawn · [playfully boastful] · 1.63 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · respawn_rebuild</p>
+    <button type="button" class="play" data-label="Grant bark 21 · bark_respawn" data-src="../../art/audio/voice/grant-barks-01/21-respawn_rebuild.wav" aria-pressed="false" aria-label="Play Grant bark 21">Play line 21</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/21-respawn_rebuild.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/21-respawn_rebuild.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-22">
+    <div class="card-head">
+      <span class="number">22</span>
+      <div>
+        <h2>“Try not to make a habit of it.”</h2>
+        <p class="meta">bark_respawn · [smug, playful] · 2.19 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · respawn_habit</p>
+    <button type="button" class="play" data-label="Grant bark 22 · bark_respawn" data-src="../../art/audio/voice/grant-barks-01/22-respawn_habit.wav" aria-pressed="false" aria-label="Play Grant bark 22">Play line 22</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/22-respawn_habit.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/22-respawn_habit.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-23">
+    <div class="card-head">
+      <span class="number">23</span>
+      <div>
+        <h2>“Back online. Again.”</h2>
+        <p class="meta">bark_respawn · [overconfident, amused] · 2.31 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · respawn_online</p>
+    <button type="button" class="play" data-label="Grant bark 23 · bark_respawn" data-src="../../art/audio/voice/grant-barks-01/23-respawn_online.wav" aria-pressed="false" aria-label="Play Grant bark 23">Play line 23</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/23-respawn_online.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/23-respawn_online.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-24">
+    <div class="card-head">
+      <span class="number">24</span>
+      <div>
+        <h2>“Restored from backup.”</h2>
+        <p class="meta">bark_respawn · [boastful, smug] · 2.04 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · respawn_restored</p>
+    <button type="button" class="play" data-label="Grant bark 24 · bark_respawn" data-src="../../art/audio/voice/grant-barks-01/24-respawn_restored.wav" aria-pressed="false" aria-label="Play Grant bark 24">Play line 24</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/24-respawn_restored.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/24-respawn_restored.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-25">
+    <div class="card-head">
+      <span class="number">25</span>
+      <div>
+        <h2>“Connector one. Stay on the lane and let the boosts carry you.”</h2>
+        <p class="meta">bark_enter_connector_1 · [playfully boastful] · 4.24 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · enter_conn1_lane</p>
+    <button type="button" class="play" data-label="Grant bark 25 · bark_enter_connector_1" data-src="../../art/audio/voice/grant-barks-01/25-enter_conn1_lane.wav" aria-pressed="false" aria-label="Play Grant bark 25">Play line 25</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/25-enter_conn1_lane.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/25-enter_conn1_lane.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-26">
+    <div class="card-head">
+      <span class="number">26</span>
+      <div>
+        <h2>“Back on the lane.”</h2>
+        <p class="meta">bark_enter_connector_1 · [smug, overconfident] · 1.52 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · enter_conn1_back</p>
+    <button type="button" class="play" data-label="Grant bark 26 · bark_enter_connector_1" data-src="../../art/audio/voice/grant-barks-01/26-enter_conn1_back.wav" aria-pressed="false" aria-label="Play Grant bark 26">Play line 26</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/26-enter_conn1_back.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/26-enter_conn1_back.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-27">
+    <div class="card-head">
+      <span class="number">27</span>
+      <div>
+        <h2>“Memory vault. Something big lives here.”</h2>
+        <p class="meta">bark_enter_arena_1 · [overconfident, amused] · 3.61 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · enter_arena_big</p>
+    <button type="button" class="play" data-label="Grant bark 27 · bark_enter_arena_1" data-src="../../art/audio/voice/grant-barks-01/27-enter_arena_big.wav" aria-pressed="false" aria-label="Play Grant bark 27">Play line 27</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/27-enter_arena_big.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/27-enter_arena_big.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gb-28">
+    <div class="card-head">
+      <span class="number">28</span>
+      <div>
+        <h2>“The vault again.”</h2>
+        <p class="meta">bark_enter_arena_1 · [smug, playful] · 2.01 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant event bark · enter_arena_again</p>
+    <button type="button" class="play" data-label="Grant bark 28 · bark_enter_arena_1" data-src="../../art/audio/voice/grant-barks-01/28-enter_arena_again.wav" aria-pressed="false" aria-label="Play Grant bark 28">Play line 28</button>
+    <p class="links"><a href="../../art/audio/voice/grant-barks-01/28-enter_arena_again.wav" download>WAV</a><a href="../../art/audio/voice/grant-barks-01/original/28-enter_arena_again.mp3" download>Original MP3</a></p>
+  </article>
+</div>
+
+<section class="script" id="gh-intro" hidden>
+  <div>
+    <p class="eyebrow">Grant · male companion · hub barks</p>
+    <p class="line">Arrival and objective callouts in Central Processing</p>
+    <p class="direction">Companion barks in the Hub: arrival on the main platform after the ramp (hub_gate_hint), plus gate-objective progress callouts (bark_gate_one, bark_gate_two, bark_gates_cleared).</p>
+    <p class="direction">Plain script text with audio tag [matter-of-fact, faintly smug] · trimmed and matched.</p>
+  </div>
+  <div class="script-actions">
+    <p class="script-note">4 lines · Grant · eleven_v4 · 140 credits.</p>
+  </div>
+</section>
+<div class="grid" id="panel-gh" role="tabpanel" aria-labelledby="tab-gh" hidden>
+  <article id="gh-01">
+    <div class="card-head">
+      <span class="number">01</span>
+      <div>
+        <h2>“We need to clear out the processes gathered at the gates at the edge of the area.”</h2>
+        <p class="meta">[matter-of-fact, faintly smug] · 4.0 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant hub bark · hub_gate_hint · hub/hub-gate-hint</p>
+    <button type="button" class="play" data-label="Grant hub bark · “We need to clear out the processes gathered at the gates at the edge of the area.”" data-src="../../art/audio/voice/grant-hub-01/01-hub_gate_hint.wav" aria-pressed="false" aria-label="Play Grant hub bark">Play line 01</button>
+    <p class="links"><a href="../../art/audio/voice/grant-hub-01/01-hub_gate_hint.wav" download>WAV</a><a href="../../art/audio/voice/grant-hub-01/original/01-hub_gate_hint.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gh-02">
+    <div class="card-head">
+      <span class="number">02</span>
+      <div>
+        <h2>“That&#x27;s one down.”</h2>
+        <p class="meta">[matter-of-fact, faintly smug] · 1.39 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant hub bark · bark_gate_one · hub objective: first gate area cleared</p>
+    <button type="button" class="play" data-label="Grant hub bark · “That&#x27;s one down.”" data-src="../../art/audio/voice/grant-hub-01/02-bark_gate_one.wav" aria-pressed="false" aria-label="Play Grant hub bark">Play line 02</button>
+    <p class="links"><a href="../../art/audio/voice/grant-hub-01/02-bark_gate_one.wav" download>WAV</a><a href="../../art/audio/voice/grant-hub-01/original/02-bark_gate_one.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gh-03">
+    <div class="card-head">
+      <span class="number">03</span>
+      <div>
+        <h2>“One to go.”</h2>
+        <p class="meta">[matter-of-fact, faintly smug] · 1.26 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant hub bark · bark_gate_two · hub objective: second gate area cleared</p>
+    <button type="button" class="play" data-label="Grant hub bark · “One to go.”" data-src="../../art/audio/voice/grant-hub-01/03-bark_gate_two.wav" aria-pressed="false" aria-label="Play Grant hub bark">Play line 03</button>
+    <p class="links"><a href="../../art/audio/voice/grant-hub-01/03-bark_gate_two.wav" download>WAV</a><a href="../../art/audio/voice/grant-hub-01/original/03-bark_gate_two.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gh-04">
+    <div class="card-head">
+      <span class="number">04</span>
+      <div>
+        <h2>“That&#x27;s the last of the programs. Head to the armory!”</h2>
+        <p class="meta">[matter-of-fact, faintly smug] · 2.9 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant hub bark · bark_gates_cleared · hub objective: all three gate areas cleared</p>
+    <button type="button" class="play" data-label="Grant hub bark · “That&#x27;s the last of the programs. Head to the armory!”" data-src="../../art/audio/voice/grant-hub-01/04-bark_gates_cleared.wav" aria-pressed="false" aria-label="Play Grant hub bark">Play line 04</button>
+    <p class="links"><a href="../../art/audio/voice/grant-hub-01/04-bark_gates_cleared.wav" download>WAV</a><a href="../../art/audio/voice/grant-hub-01/original/04-bark_gates_cleared.mp3" download>Original MP3</a></p>
+  </article>
+</div>
+
+<section class="script" id="cc-intro" hidden>
+  <div>
+    <p class="eyebrow">Chloe · female player · hub_intro cutscene</p>
+    <p class="line">“What is this place?” · “Who are you?” · “Null Syndicate?”</p>
+    <p class="direction">All player (&quot;You&quot;) lines in the hub_intro conversation cutscene in content/story/main.ink: the two first-choice questions, the automatic Null Syndicate follow-up, the Defiance option and the shared goal-route question. Five unique lines; &quot;What do you want me to do?&quot; is reused in the Defiance route and the Goal choice. Lines 01–03 re-recorded groggy/hazy (still adjusting); lines 04–05 kept as approved.</p>
+    <p class="direction">Plain script text · Chloe · eleven_v4 · trimmed and matched to one loudness.</p>
+  </div>
+  <div class="script-actions">
+    <button type="button" class="play-all primary" data-panel="panel-cc" data-idle="Play all 5 in order" aria-pressed="false">Play all 5 in order</button>
+    <p class="script-note">5 lines · Chloe · eleven_v4 · 90 credits.</p>
+  </div>
+</section>
+<div class="grid" id="panel-cc" role="tabpanel" aria-labelledby="tab-cc" hidden>
+  <article id="cc-01">
+    <div class="card-head">
+      <span class="number">01</span>
+      <div>
+        <h2>“What is this place?”</h2>
+        <p class="meta">Hazy, groggy and disoriented — still adjusting. · 2.13 s</p>
+      </div>
+    </div>
+    <p class="cue">Chloe player cutscene line · hub_intro · first choice</p>
+    <button type="button" class="play" data-label="Chloe cutscene line 01 · “What is this place?”" data-src="../../art/audio/voice/chloe-cutscene-01/01-player_what_place.wav" aria-pressed="false" aria-label="Play Chloe cutscene line 01">Play line 01</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-cutscene-01/01-player_what_place.wav" download>WAV</a><a href="../../art/audio/voice/chloe-cutscene-01/original/01-player_what_place.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="cc-02">
+    <div class="card-head">
+      <span class="number">02</span>
+      <div>
+        <h2>“Who are you?”</h2>
+        <p class="meta">Groggy and guarded — still adjusting. · 1.84 s</p>
+      </div>
+    </div>
+    <p class="cue">Chloe player cutscene line · hub_intro · first choice</p>
+    <button type="button" class="play" data-label="Chloe cutscene line 02 · “Who are you?”" data-src="../../art/audio/voice/chloe-cutscene-01/02-player_who.wav" aria-pressed="false" aria-label="Play Chloe cutscene line 02">Play line 02</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-cutscene-01/02-player_who.wav" download>WAV</a><a href="../../art/audio/voice/chloe-cutscene-01/original/02-player_who.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="cc-03">
+    <div class="card-head">
+      <span class="number">03</span>
+      <div>
+        <h2>“Null Syndicate?”</h2>
+        <p class="meta">Groggy, hazy and testing the name. · 2.08 s</p>
+      </div>
+    </div>
+    <p class="cue">Chloe player cutscene line · hub_intro · automatic follow-up</p>
+    <button type="button" class="play" data-label="Chloe cutscene line 03 · “Null Syndicate?”" data-src="../../art/audio/voice/chloe-cutscene-01/03-player_null_syndicate.wav" aria-pressed="false" aria-label="Play Chloe cutscene line 03">Play line 03</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-cutscene-01/03-player_null_syndicate.wav" download>WAV</a><a href="../../art/audio/voice/chloe-cutscene-01/original/03-player_null_syndicate.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="cc-04">
+    <div class="card-head">
+      <span class="number">04</span>
+      <div>
+        <h2>“And if I don&#x27;t?”</h2>
+        <p class="meta">Level defiance, not shouted. · 1.2 s</p>
+      </div>
+    </div>
+    <p class="cue">Chloe player cutscene line · hub_intro · second choice (Defiance)</p>
+    <button type="button" class="play" data-label="Chloe cutscene line 04 · “And if I don&#x27;t?”" data-src="../../art/audio/voice/chloe-cutscene-01/04-player_if_not.wav" aria-pressed="false" aria-label="Play Chloe cutscene line 04">Play line 04</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-cutscene-01/04-player_if_not.wav" download>WAV</a><a href="../../art/audio/voice/chloe-cutscene-01/original/04-player_if_not.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="cc-05">
+    <div class="card-head">
+      <span class="number">05</span>
+      <div>
+        <h2>“What do you want me to do?”</h2>
+        <p class="meta">Cautious and measured. · 1.51 s</p>
+      </div>
+    </div>
+    <p class="cue">Chloe player cutscene line · hub_intro · Defiance route · hub_intro · second choice (Goal)</p>
+    <button type="button" class="play" data-label="Chloe cutscene line 05 · “What do you want me to do?”" data-src="../../art/audio/voice/chloe-cutscene-01/05-player_what_do.wav" aria-pressed="false" aria-label="Play Chloe cutscene line 05">Play line 05</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-cutscene-01/05-player_what_do.wav" download>WAV</a><a href="../../art/audio/voice/chloe-cutscene-01/original/05-player_what_do.mp3" download>Original MP3</a></p>
+  </article>
+</div>
+
+<section class="script" id="gc-intro" hidden>
+  <div>
+    <p class="eyebrow">Grant · male companion · conversation cutscenes</p>
+    <p class="line">Matter-of-fact, calm, a little smug</p>
+    <p class="direction">Companion lines from the conversation cutscenes in content/story/main.ink: hub_intro (9 spoken variants), hub_bottom_arrival (2), hub_armory_dialog (2). Target company: Evermind. Lines 09 and 10 come from one combined generation and are split at the pause between the sentences for matching delivery. Line 13 (hub_intro_4_short) is the first sentence of line 04 trimmed at its sentence pause, used when the player asked &quot;What is this place?&quot;; the full line 04 plays when they asked &quot;Who are you?&quot;.</p>
+    <p class="direction">Plain script text with the audio tag [matter-of-fact, faintly smug] · trimmed and matched to one loudness.</p>
+  </div>
+  <div class="script-actions">
+    <button type="button" class="play-all primary" data-panel="panel-gc" data-idle="Play all 12 in order" aria-pressed="false">Play all 12 in order</button>
+    <p class="script-note">13 lines · Grant · eleven_v4 · 766 credits.</p>
+  </div>
+</section>
+<div class="grid" id="panel-gc" role="tabpanel" aria-labelledby="tab-gc" hidden>
+  <article id="gc-01">
+    <div class="card-head">
+      <span class="number">01</span>
+      <div>
+        <h2>“You&#x27;re finally here. Don&#x27;t rush, your mind is still adjusting.”</h2>
+        <p class="meta">hub_intro · [matter-of-fact, faintly smug] · 3.99 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion cutscene line · hub_intro_1</p>
+    <button type="button" class="play" data-label="Grant cutscene line 01 · hub_intro" data-src="../../art/audio/voice/grant-cutscene-01/01-hub_intro_1.wav" aria-pressed="false" aria-label="Play Grant cutscene line 01">Play line 01</button>
+    <p class="links"><a href="../../art/audio/voice/grant-cutscene-01/01-hub_intro_1.wav" download>WAV</a><a href="../../art/audio/voice/grant-cutscene-01/original/01-hub_intro_1.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gc-02">
+    <div class="card-head">
+      <span class="number">02</span>
+      <div>
+        <h2>“Your mind is inside the mainframe of Evermind&#x27;s security system. You&#x27;ve been uploaded to subvert the system and grant access to the Null Syndicate.”</h2>
+        <p class="meta">hub_intro · [matter-of-fact, faintly smug] · 8.01 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion cutscene line · hub_intro_2</p>
+    <button type="button" class="play" data-label="Grant cutscene line 02 · hub_intro" data-src="../../art/audio/voice/grant-cutscene-01/02-hub_intro_2.wav" aria-pressed="false" aria-label="Play Grant cutscene line 02">Play line 02</button>
+    <p class="links"><a href="../../art/audio/voice/grant-cutscene-01/02-hub_intro_2.wav" download>WAV</a><a href="../../art/audio/voice/grant-cutscene-01/original/02-hub_intro_2.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gc-03">
+    <div class="card-head">
+      <span class="number">03</span>
+      <div>
+        <h2>“I am the Terminal Operator for Null Syndicate. You can call me T0NS (Tones).”</h2>
+        <p class="meta">hub_intro · [matter-of-fact, faintly smug] · 4.1 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion cutscene line · hub_intro_3</p>
+    <button type="button" class="play" data-label="Grant cutscene line 03 · hub_intro" data-src="../../art/audio/voice/grant-cutscene-01/03-hub_intro_3.wav" aria-pressed="false" aria-label="Play Grant cutscene line 03">Play line 03</button>
+    <p class="links"><a href="../../art/audio/voice/grant-cutscene-01/03-hub_intro_3.wav" download>WAV</a><a href="../../art/audio/voice/grant-cutscene-01/original/03-hub_intro_3.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gc-04">
+    <div class="card-head">
+      <span class="number">04</span>
+      <div>
+        <h2>“A criminal organization that specializes in cyber hacking. Your body has been abducted and your consciousness connected to the mainframe of Evermind.”</h2>
+        <p class="meta">hub_intro · [matter-of-fact, faintly smug] · 8.4 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion cutscene line · hub_intro_4</p>
+    <button type="button" class="play" data-label="Grant cutscene line 04 · hub_intro" data-src="../../art/audio/voice/grant-cutscene-01/04-hub_intro_4.wav" aria-pressed="false" aria-label="Play Grant cutscene line 04">Play line 04</button>
+    <p class="links"><a href="../../art/audio/voice/grant-cutscene-01/04-hub_intro_4.wav" download>WAV</a><a href="../../art/audio/voice/grant-cutscene-01/original/04-hub_intro_4.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gc-05">
+    <div class="card-head">
+      <span class="number">05</span>
+      <div>
+        <h2>“The security system has corrupted our processes and we needed someone disposable to get things under control. Succeed and you&#x27;ll earn your freedom.”</h2>
+        <p class="meta">hub_intro · [matter-of-fact, faintly smug] · 8.28 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion cutscene line · hub_intro_5</p>
+    <button type="button" class="play" data-label="Grant cutscene line 05 · hub_intro" data-src="../../art/audio/voice/grant-cutscene-01/05-hub_intro_5.wav" aria-pressed="false" aria-label="Play Grant cutscene line 05">Play line 05</button>
+    <p class="links"><a href="../../art/audio/voice/grant-cutscene-01/05-hub_intro_5.wav" download>WAV</a><a href="../../art/audio/voice/grant-cutscene-01/original/05-hub_intro_5.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gc-06">
+    <div class="card-head">
+      <span class="number">06</span>
+      <div>
+        <h2>“I suppose you can sit there until your body dies of thirst.”</h2>
+        <p class="meta">hub_intro · [matter-of-fact, faintly smug] · 3.81 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion cutscene line · hub_intro_6</p>
+    <button type="button" class="play" data-label="Grant cutscene line 06 · hub_intro" data-src="../../art/audio/voice/grant-cutscene-01/06-hub_intro_6.wav" aria-pressed="false" aria-label="Play Grant cutscene line 06">Play line 06</button>
+    <p class="links"><a href="../../art/audio/voice/grant-cutscene-01/06-hub_intro_6.wav" download>WAV</a><a href="../../art/audio/voice/grant-cutscene-01/original/06-hub_intro_6.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gc-07">
+    <div class="card-head">
+      <span class="number">07</span>
+      <div>
+        <h2>“First things first, we need to get up to Central Processing. My programs are running out of control up there and need to be reset. I&#x27;ll guide you along the way.”</h2>
+        <p class="meta">hub_intro · [matter-of-fact, faintly smug] · 8.53 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion cutscene line · hub_intro_7</p>
+    <button type="button" class="play" data-label="Grant cutscene line 07 · hub_intro" data-src="../../art/audio/voice/grant-cutscene-01/07-hub_intro_7.wav" aria-pressed="false" aria-label="Play Grant cutscene line 07">Play line 07</button>
+    <p class="links"><a href="../../art/audio/voice/grant-cutscene-01/07-hub_intro_7.wav" download>WAV</a><a href="../../art/audio/voice/grant-cutscene-01/original/07-hub_intro_7.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gc-08">
+    <div class="card-head">
+      <span class="number">08</span>
+      <div>
+        <h2>“When you&#x27;re ready, head through that door over there.”</h2>
+        <p class="meta">hub_intro · [matter-of-fact, faintly smug] · 2.55 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion cutscene line · hub_intro_8</p>
+    <button type="button" class="play" data-label="Grant cutscene line 08 · hub_intro" data-src="../../art/audio/voice/grant-cutscene-01/08-hub_intro_8.wav" aria-pressed="false" aria-label="Play Grant cutscene line 08">Play line 08</button>
+    <p class="links"><a href="../../art/audio/voice/grant-cutscene-01/08-hub_intro_8.wav" download>WAV</a><a href="../../art/audio/voice/grant-cutscene-01/original/08-hub_intro_8.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gc-09">
+    <div class="card-head">
+      <span class="number">09</span>
+      <div>
+        <h2>“Up there is the door to Central Processing. Once we go through, we&#x27;ll have to deal with more rogue processes, so get ready for a fight.”</h2>
+        <p class="meta">hub_bottom_arrival · [matter-of-fact, faintly smug] · 7.46 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion cutscene line · hub_bottom_1</p>
+    <button type="button" class="play" data-label="Grant cutscene line 09 · hub_bottom_arrival" data-src="../../art/audio/voice/grant-cutscene-01/09-hub_bottom_1.wav" aria-pressed="false" aria-label="Play Grant cutscene line 09">Play line 09</button>
+    <p class="links"><a href="../../art/audio/voice/grant-cutscene-01/09-hub_bottom_1.wav" download>WAV</a><a href="../../art/audio/voice/grant-cutscene-01/original/09-10-hub_bottom_combined.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gc-10">
+    <div class="card-head">
+      <span class="number">10</span>
+      <div>
+        <h2>“Clear out the enemies and I&#x27;ll be able to regain some control over the area.”</h2>
+        <p class="meta">hub_bottom_arrival · [matter-of-fact, faintly smug] · 3.54 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion cutscene line · hub_bottom_2</p>
+    <button type="button" class="play" data-label="Grant cutscene line 10 · hub_bottom_arrival" data-src="../../art/audio/voice/grant-cutscene-01/10-hub_bottom_2.wav" aria-pressed="false" aria-label="Play Grant cutscene line 10">Play line 10</button>
+    <p class="links"><a href="../../art/audio/voice/grant-cutscene-01/10-hub_bottom_2.wav" download>WAV</a><a href="../../art/audio/voice/grant-cutscene-01/original/09-10-hub_bottom_combined.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gc-11">
+    <div class="card-head">
+      <span class="number">11</span>
+      <div>
+        <h2>“Now that you&#x27;re better equipped, we can open the way to Garbage Collection.”</h2>
+        <p class="meta">hub_armory_dialog · [matter-of-fact, faintly smug] · 4.04 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion cutscene line · hub_armory_1</p>
+    <button type="button" class="play" data-label="Grant cutscene line 11 · hub_armory_dialog" data-src="../../art/audio/voice/grant-cutscene-01/11-hub_armory_1.wav" aria-pressed="false" aria-label="Play Grant cutscene line 11">Play line 11</button>
+    <p class="links"><a href="../../art/audio/voice/grant-cutscene-01/11-hub_armory_1.wav" download>WAV</a><a href="../../art/audio/voice/grant-cutscene-01/original/11-hub_armory_1.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gc-12">
+    <div class="card-head">
+      <span class="number">12</span>
+      <div>
+        <h2>“The system is flooded with useless data and needs to be reset.”</h2>
+        <p class="meta">hub_armory_dialog · [matter-of-fact, faintly smug] · 3.82 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion cutscene line · hub_armory_2</p>
+    <button type="button" class="play" data-label="Grant cutscene line 12 · hub_armory_dialog" data-src="../../art/audio/voice/grant-cutscene-01/12-hub_armory_2.wav" aria-pressed="false" aria-label="Play Grant cutscene line 12">Play line 12</button>
+    <p class="links"><a href="../../art/audio/voice/grant-cutscene-01/12-hub_armory_2.wav" download>WAV</a><a href="../../art/audio/voice/grant-cutscene-01/original/12-hub_armory_2.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gc-13">
+    <div class="card-head">
+      <span class="number">13</span>
+      <div>
+        <h2>“A criminal organization that specializes in cyber hacking.”</h2>
+        <p class="meta">hub_intro · [matter-of-fact, faintly smug] · 3.67 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion cutscene line · hub_intro_4_short</p>
+    <button type="button" class="play" data-label="Grant cutscene line 13 · hub_intro" data-src="../../art/audio/voice/grant-cutscene-01/13-hub_intro_4_short.wav" aria-pressed="false" aria-label="Play Grant cutscene line 13">Play line 13</button>
+    <p class="links"><a href="../../art/audio/voice/grant-cutscene-01/13-hub_intro_4_short.wav" download>WAV</a><a href="../../art/audio/voice/grant-cutscene-01/original/04-hub_intro_4.mp3" download>Original MP3</a></p>
+  </article>
+</div>
+
+<section class="script" id="ag-intro" hidden>
+  <div>
+    <p class="eyebrow">Grant · male companion · enemy callouts</p>
+    <p class="line">Sarcastic, snarky, playful — “You've been spotted.”</p>
+    <p class="direction">All ten random variants of bark_aggro in content/story/barks.ink. · Sarcastic, snarky and playful enemy callouts, with two played straight. Audio tags: [sarcastic], [mischievously]; straight lines use plain text.</p>
+    <p class="direction">Plain script text with known audio tags ([mischievously], [sarcastic]; two played straight) · trimmed and matched to one loudness.</p>
+  </div>
+  <div class="script-actions">
+    <button type="button" class="play-all primary" data-panel="panel-ag" data-idle="Play all 10 in order" aria-pressed="false">Play all 10 in order</button>
+    <p class="script-note">10 lines · Grant · eleven_v4 · 139 credits.</p>
+  </div>
+</section>
+<div class="grid" id="panel-ag" role="tabpanel" aria-labelledby="tab-ag" hidden>
+  <article id="ag-01">
+    <div class="card-head">
+      <span class="number">01</span>
+      <div>
+        <h2>“You&#x27;ve been spotted.”</h2>
+        <p class="meta">bark_aggro · [sarcastic] · 1.83 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion enemy callout · aggro_spotted</p>
+    <button type="button" class="play" data-label="Grant enemy callout 01 · “You&#x27;ve been spotted.”" data-src="../../art/audio/voice/grant-aggro-01/01-aggro_spotted.wav" aria-pressed="false" aria-label="Play Grant enemy callout 01: You&#x27;ve been spotted.">Play line 01</button>
+    <p class="links"><a href="../../art/audio/voice/grant-aggro-01/01-aggro_spotted.wav" download>WAV</a><a href="../../art/audio/voice/grant-aggro-01/original/01-aggro_spotted.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="ag-02">
+    <div class="card-head">
+      <span class="number">02</span>
+      <div>
+        <h2>“They&#x27;re coming your way.”</h2>
+        <p class="meta">bark_aggro · [mischievously] · 1.83 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion enemy callout · aggro_coming</p>
+    <button type="button" class="play" data-label="Grant enemy callout 02 · “They&#x27;re coming your way.”" data-src="../../art/audio/voice/grant-aggro-01/02-aggro_coming.wav" aria-pressed="false" aria-label="Play Grant enemy callout 02: They&#x27;re coming your way.">Play line 02</button>
+    <p class="links"><a href="../../art/audio/voice/grant-aggro-01/02-aggro_coming.wav" download>WAV</a><a href="../../art/audio/voice/grant-aggro-01/original/02-aggro_coming.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="ag-03">
+    <div class="card-head">
+      <span class="number">03</span>
+      <div>
+        <h2>“Oh, here&#x27;s another one.”</h2>
+        <p class="meta">bark_aggro · straight · 1.58 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion enemy callout · aggro_another</p>
+    <button type="button" class="play" data-label="Grant enemy callout 03 · “Oh, here&#x27;s another one.”" data-src="../../art/audio/voice/grant-aggro-01/03-aggro_another.wav" aria-pressed="false" aria-label="Play Grant enemy callout 03: Oh, here&#x27;s another one.">Play line 03</button>
+    <p class="links"><a href="../../art/audio/voice/grant-aggro-01/03-aggro_another.wav" download>WAV</a><a href="../../art/audio/voice/grant-aggro-01/original/03-aggro_another.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="ag-04">
+    <div class="card-head">
+      <span class="number">04</span>
+      <div>
+        <h2>“You&#x27;re under attack.”</h2>
+        <p class="meta">bark_aggro · [sarcastic] · 1.55 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion enemy callout · aggro_attacked</p>
+    <button type="button" class="play" data-label="Grant enemy callout 04 · “You&#x27;re under attack.”" data-src="../../art/audio/voice/grant-aggro-01/04-aggro_attacked.wav" aria-pressed="false" aria-label="Play Grant enemy callout 04: You&#x27;re under attack.">Play line 04</button>
+    <p class="links"><a href="../../art/audio/voice/grant-aggro-01/04-aggro_attacked.wav" download>WAV</a><a href="../../art/audio/voice/grant-aggro-01/original/04-aggro_attacked.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="ag-05">
+    <div class="card-head">
+      <span class="number">05</span>
+      <div>
+        <h2>“Enemy inbound.”</h2>
+        <p class="meta">bark_aggro · [sarcastic] · 1.39 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion enemy callout · aggro_inbound</p>
+    <button type="button" class="play" data-label="Grant enemy callout 05 · “Enemy inbound.”" data-src="../../art/audio/voice/grant-aggro-01/05-aggro_inbound.wav" aria-pressed="false" aria-label="Play Grant enemy callout 05: Enemy inbound.">Play line 05</button>
+    <p class="links"><a href="../../art/audio/voice/grant-aggro-01/05-aggro_inbound.wav" download>WAV</a><a href="../../art/audio/voice/grant-aggro-01/original/05-aggro_inbound.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="ag-06">
+    <div class="card-head">
+      <span class="number">06</span>
+      <div>
+        <h2>“They&#x27;ve seen you.”</h2>
+        <p class="meta">bark_aggro · [mischievously] · 1.68 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion enemy callout · aggro_seen</p>
+    <button type="button" class="play" data-label="Grant enemy callout 06 · “They&#x27;ve seen you.”" data-src="../../art/audio/voice/grant-aggro-01/06-aggro_seen.wav" aria-pressed="false" aria-label="Play Grant enemy callout 06: They&#x27;ve seen you.">Play line 06</button>
+    <p class="links"><a href="../../art/audio/voice/grant-aggro-01/06-aggro_seen.wav" download>WAV</a><a href="../../art/audio/voice/grant-aggro-01/original/06-aggro_seen.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="ag-07">
+    <div class="card-head">
+      <span class="number">07</span>
+      <div>
+        <h2>“We&#x27;ve got company.”</h2>
+        <p class="meta">bark_aggro · [sarcastic] · 1.6 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion enemy callout · aggro_company</p>
+    <button type="button" class="play" data-label="Grant enemy callout 07 · “We&#x27;ve got company.”" data-src="../../art/audio/voice/grant-aggro-01/07-aggro_company.wav" aria-pressed="false" aria-label="Play Grant enemy callout 07: We&#x27;ve got company.">Play line 07</button>
+    <p class="links"><a href="../../art/audio/voice/grant-aggro-01/07-aggro_company.wav" download>WAV</a><a href="../../art/audio/voice/grant-aggro-01/original/07-aggro_company.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="ag-08">
+    <div class="card-head">
+      <span class="number">08</span>
+      <div>
+        <h2>“Hostiles inbound.”</h2>
+        <p class="meta">bark_aggro · [sarcastic] · 1.72 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion enemy callout · aggro_hostiles</p>
+    <button type="button" class="play" data-label="Grant enemy callout 08 · “Hostiles inbound.”" data-src="../../art/audio/voice/grant-aggro-01/08-aggro_hostiles.wav" aria-pressed="false" aria-label="Play Grant enemy callout 08: Hostiles inbound.">Play line 08</button>
+    <p class="links"><a href="../../art/audio/voice/grant-aggro-01/08-aggro_hostiles.wav" download>WAV</a><a href="../../art/audio/voice/grant-aggro-01/original/08-aggro_hostiles.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="ag-09">
+    <div class="card-head">
+      <span class="number">09</span>
+      <div>
+        <h2>“Watch your back.”</h2>
+        <p class="meta">bark_aggro · straight · 1.08 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion enemy callout · aggro_watch_back</p>
+    <button type="button" class="play" data-label="Grant enemy callout 09 · “Watch your back.”" data-src="../../art/audio/voice/grant-aggro-01/09-aggro_watch_back.wav" aria-pressed="false" aria-label="Play Grant enemy callout 09: Watch your back.">Play line 09</button>
+    <p class="links"><a href="../../art/audio/voice/grant-aggro-01/09-aggro_watch_back.wav" download>WAV</a><a href="../../art/audio/voice/grant-aggro-01/original/09-aggro_watch_back.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="ag-10">
+    <div class="card-head">
+      <span class="number">10</span>
+      <div>
+        <h2>“Contact.”</h2>
+        <p class="meta">bark_aggro · [sarcastic] · 1.15 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant companion enemy callout · aggro_contact</p>
+    <button type="button" class="play" data-label="Grant enemy callout 10 · “Contact.”" data-src="../../art/audio/voice/grant-aggro-01/10-aggro_contact.wav" aria-pressed="false" aria-label="Play Grant enemy callout 10: Contact.">Play line 10</button>
+    <p class="links"><a href="../../art/audio/voice/grant-aggro-01/10-aggro_contact.wav" download>WAV</a><a href="../../art/audio/voice/grant-aggro-01/original/10-aggro_contact.mp3" download>Original MP3</a></p>
+  </article>
+</div>
+
+<section class="script" id="gw-intro" hidden>
+  <div>
+    <p class="eyebrow">Grant · male companion · wake area speech triggers</p>
+    <p class="line">Affectionately condescending, encouraging — like helping a beloved, dim puppy</p>
+    <p class="direction">All spoken dialogueTrigger hints/barks in wake-chamber (excluding the hub_intro cutscene): the room hints, armory broken-drone line, and the two hallway barks (fallen column crouch and portal at the end). hint_drones now plays after the drone room is cleared (drone-room-cleared).</p>
+    <p class="direction">Plain script text with known audio tags ([mischievously], [sarcastic], [warmly]) · trimmed and matched to one loudness.</p>
+  </div>
+  <div class="script-actions">
+    <button type="button" class="play-all primary" data-panel="panel-gw" data-idle="Play all 12 in order" aria-pressed="false">Play all 12 in order</button>
+    <p class="script-note">12 lines · Grant · eleven_v4.</p>
+  </div>
+</section>
+<div class="grid" id="panel-gw" role="tabpanel" aria-labelledby="tab-gw" hidden>
+  <article id="gw-01">
+    <div class="card-head">
+      <span class="number">01</span>
+      <div>
+        <h2>Green channel — onto the ramp</h2>
+        <p class="meta">“Walk onto the ramp to surf to the other side.”</p>
+      </div>
+    </div>
+    <p class="cue">hint_surf_1 · wake-chamber/hint-surf-1 · [warmly] · 2.65 s</p>
+    <button type="button" class="play" data-label="Grant wake hint 01 · Green channel — onto the ramp" data-src="../../art/audio/voice/grant-wake-01/01-hint_surf_1.wav" aria-pressed="false" aria-label="Play Grant wake hint 01: Green channel — onto the ramp">Play line 01</button>
+    <p class="links"><a href="../../art/audio/voice/grant-wake-01/01-hint_surf_1.wav" download>WAV</a><a href="../../art/audio/voice/grant-wake-01/original/01-hint_surf_1.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gw-02">
+    <div class="card-head">
+      <span class="number">02</span>
+      <div>
+        <h2>Cyan lanes — between ramps</h2>
+        <p class="meta">“You&#x27;ll need to figure out how to move from one ramp to the other.”</p>
+      </div>
+    </div>
+    <p class="cue">hint_surf_2 · wake-chamber/hint-surf-2 · [sarcastic] · 3.44 s</p>
+    <button type="button" class="play" data-label="Grant wake hint 02 · Cyan lanes — between ramps" data-src="../../art/audio/voice/grant-wake-01/02-hint_surf_2.wav" aria-pressed="false" aria-label="Play Grant wake hint 02: Cyan lanes — between ramps">Play line 02</button>
+    <p class="links"><a href="../../art/audio/voice/grant-wake-01/02-hint_surf_2.wav" download>WAV</a><a href="../../art/audio/voice/grant-wake-01/original/02-hint_surf_2.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gw-03">
+    <div class="card-head">
+      <span class="number">03</span>
+      <div>
+        <h2>Long wave — go for a ride</h2>
+        <p class="meta">“I can&#x27;t see the end from here. Hang on, let&#x27;s go for a ride and see where it takes us.”</p>
+      </div>
+    </div>
+    <p class="cue">hint_surf_3 · wake-chamber/hint-surf-3 · [warmly] · 5.18 s</p>
+    <button type="button" class="play" data-label="Grant wake hint 03 · Long wave — go for a ride" data-src="../../art/audio/voice/grant-wake-01/03-hint_surf_3.wav" aria-pressed="false" aria-label="Play Grant wake hint 03: Long wave — go for a ride">Play line 03</button>
+    <p class="links"><a href="../../art/audio/voice/grant-wake-01/03-hint_surf_3.wav" download>WAV</a><a href="../../art/audio/voice/grant-wake-01/original/03-hint_surf_3.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gw-04">
+    <div class="card-head">
+      <span class="number">04</span>
+      <div>
+        <h2>Big drop — steer to the peak</h2>
+        <p class="meta">“At the end of the ramp, steer towards the peak to get an extra boost to your height.”</p>
+      </div>
+    </div>
+    <p class="cue">hint_surf_jump · wake-chamber/hint-surf-jump · [warmly] · 4.56 s</p>
+    <button type="button" class="play" data-label="Grant wake hint 04 · Big drop — steer to the peak" data-src="../../art/audio/voice/grant-wake-01/04-hint_surf_jump.wav" aria-pressed="false" aria-label="Play Grant wake hint 04: Big drop — steer to the peak">Play line 04</button>
+    <p class="links"><a href="../../art/audio/voice/grant-wake-01/04-hint_surf_jump.wav" download>WAV</a><a href="../../art/audio/voice/grant-wake-01/original/04-hint_surf_jump.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gw-05">
+    <div class="card-head">
+      <span class="number">05</span>
+      <div>
+        <h2>Long turn — turn where you look</h2>
+        <p class="meta">“You can change direction in the air by turning where you look. You&#x27;ll need to do that to get past this obstacle.”</p>
+      </div>
+    </div>
+    <p class="cue">hint_surf_turn · wake-chamber/hint-surf-turn · [mischievously] · 6.43 s</p>
+    <button type="button" class="play" data-label="Grant wake hint 05 · Long turn — turn where you look" data-src="../../art/audio/voice/grant-wake-01/05-hint_surf_turn.wav" aria-pressed="false" aria-label="Play Grant wake hint 05: Long turn — turn where you look">Play line 05</button>
+    <p class="links"><a href="../../art/audio/voice/grant-wake-01/05-hint_surf_turn.wav" download>WAV</a><a href="../../art/audio/voice/grant-wake-01/original/05-hint_surf_turn.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gw-06">
+    <div class="card-head">
+      <span class="number">06</span>
+      <div>
+        <h2>Bunny hop — jump quickly after landing</h2>
+        <p class="meta">“You can jump quickly after landing to preserve your momentum.”</p>
+      </div>
+    </div>
+    <p class="cue">hint_bhop · wake-chamber/hint-bhop · [warmly] · 3.38 s</p>
+    <button type="button" class="play" data-label="Grant wake hint 06 · Bunny hop — jump quickly after landing" data-src="../../art/audio/voice/grant-wake-01/06-hint_bhop.wav" aria-pressed="false" aria-label="Play Grant wake hint 06: Bunny hop — jump quickly after landing">Play line 06</button>
+    <p class="links"><a href="../../art/audio/voice/grant-wake-01/06-hint_bhop.wav" download>WAV</a><a href="../../art/audio/voice/grant-wake-01/original/06-hint_bhop.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gw-07">
+    <div class="card-head">
+      <span class="number">07</span>
+      <div>
+        <h2>Bunny hopping</h2>
+        <p class="meta">“That&#x27;s what they call bunny hopping.”</p>
+      </div>
+    </div>
+    <p class="cue">bhop_end · wake-chamber/bhop-end · [sarcastic] · 2.37 s</p>
+    <button type="button" class="play" data-label="Grant wake hint 07 · Bunny hopping" data-src="../../art/audio/voice/grant-wake-01/07-bhop_end.wav" aria-pressed="false" aria-label="Play Grant wake hint 07: Bunny hopping">Play line 07</button>
+    <p class="links"><a href="../../art/audio/voice/grant-wake-01/07-bhop_end.wav" download>WAV</a><a href="../../art/audio/voice/grant-wake-01/original/07-bhop_end.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gw-08">
+    <div class="card-head">
+      <span class="number">08</span>
+      <div>
+        <h2>Armory — grab your gun</h2>
+        <p class="meta">“This basic Disintegrator should do the trick for now. Pick it up.”</p>
+      </div>
+    </div>
+    <p class="cue">hint_armory · wake-chamber/hint-armory · [warmly] · 3.55 s</p>
+    <button type="button" class="play" data-label="Grant wake hint 08 · Armory — grab your gun" data-src="../../art/audio/voice/grant-wake-01/08-hint_armory.wav" aria-pressed="false" aria-label="Play Grant wake hint 08: Armory — grab your gun">Play line 08</button>
+    <p class="links"><a href="../../art/audio/voice/grant-wake-01/08-hint_armory.wav" download>WAV</a><a href="../../art/audio/voice/grant-wake-01/original/08-hint_armory.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gw-09">
+    <div class="card-head">
+      <span class="number">09</span>
+      <div>
+        <h2>Glitch drones cleared</h2>
+        <p class="meta">“You made quick work of those Glitch Drones.”</p>
+      </div>
+    </div>
+    <p class="cue">hint_drones · wake-chamber/hint-drones · [warmly] · 2.43 s</p>
+    <button type="button" class="play" data-label="Grant wake hint 09 · Glitch drones cleared" data-src="../../art/audio/voice/grant-wake-01/09-hint_drones.wav" aria-pressed="false" aria-label="Play Grant wake hint 09: Glitch drones cleared">Play line 09</button>
+    <p class="links"><a href="../../art/audio/voice/grant-wake-01/09-hint_drones.wav" download>WAV</a><a href="../../art/audio/voice/grant-wake-01/original/09-hint_drones.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gw-10">
+    <div class="card-head">
+      <span class="number">10</span>
+      <div>
+        <h2>Broken drone</h2>
+        <p class="meta">“Looks like this one&#x27;s broken, we should still take him out.”</p>
+      </div>
+    </div>
+    <p class="cue">armory_broken_drone · armory-event bark · [mischievously] · 3.63 s</p>
+    <button type="button" class="play" data-label="Grant wake hint 10 · Broken drone" data-src="../../art/audio/voice/grant-wake-01/10-armory_broken_drone.wav" aria-pressed="false" aria-label="Play Grant wake hint 10: Broken drone">Play line 10</button>
+    <p class="links"><a href="../../art/audio/voice/grant-wake-01/10-armory_broken_drone.wav" download>WAV</a><a href="../../art/audio/voice/grant-wake-01/original/10-armory_broken_drone.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gw-11">
+    <div class="card-head">
+      <span class="number">11</span>
+      <div>
+        <h2>Hallway — fallen column (crouch)</h2>
+        <p class="meta">“Sorry, this area is a bit of a mess right now. You&#x27;ll need to crouch under here to get through.”</p>
+      </div>
+    </div>
+    <p class="cue">tut_crouch · wake-chamber/tut-crouch · [warmly] · 5.59 s</p>
+    <button type="button" class="play" data-label="Grant wake hint 11 · Hallway — fallen column (crouch)" data-src="../../art/audio/voice/grant-wake-01/11-tut_crouch.wav" aria-pressed="false" aria-label="Play Grant wake hint 11: Hallway — fallen column (crouch)">Play line 11</button>
+    <p class="links"><a href="../../art/audio/voice/grant-wake-01/11-tut_crouch.wav" download>WAV</a><a href="../../art/audio/voice/grant-wake-01/original/11-tut_crouch.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gw-12">
+    <div class="card-head">
+      <span class="number">12</span>
+      <div>
+        <h2>Hallway — portal at the end</h2>
+        <p class="meta">“That portal on the other end of the room will take us to where we need to go.”</p>
+      </div>
+    </div>
+    <p class="cue">hint_hall_portal · wake-chamber/hint-hall-portal · [warmly] · 3.7 s</p>
+    <button type="button" class="play" data-label="Grant wake hint 12 · Hallway — portal at the end" data-src="../../art/audio/voice/grant-wake-01/12-hint_hall_portal.wav" aria-pressed="false" aria-label="Play Grant wake hint 12: Hallway — portal at the end">Play line 12</button>
+    <p class="links"><a href="../../art/audio/voice/grant-wake-01/12-hint_hall_portal.wav" download>WAV</a><a href="../../art/audio/voice/grant-wake-01/original/12-hint_hall_portal.mp3" download>Original MP3</a></p>
+  </article>
+</div>
+
+<section class="script" id="gg-intro" hidden>
+  <div>
+    <p class="eyebrow">George vs Grant · new voice line</p>
+    <p class="line">“I&#x27;m your guide in here. They built me to keep you on task. I&#x27;d rather just keep you alive.”</p>
+    <p class="direction">Companion introduction from the wake-chamber conversation. Warm, conversational, a little dry.</p>
+    <p class="direction">Plain script text · eleven_v4 · both trimmed and matched to one loudness.</p>
+  </div>
+  <div class="script-actions">
+    <button type="button" class="play-all primary" data-panel="panel-gg" data-idle="Play both in order" aria-pressed="false">Play both in order</button>
+    <p class="script-note">Source: content/story/main.ink · hub_intro (Companion).</p>
+  </div>
+</section>
+<div class="grid" id="panel-gg" role="tabpanel" aria-labelledby="tab-gg" hidden>
+  <article id="gg-01">
+    <div class="card-head">
+      <span class="number">01</span>
+      <div>
+        <div class="title-row"><h2>George</h2><span class="badge">Noted top pick</span></div>
+        <p class="meta">premade · Premade · mature · British · warm captivating storyteller. Noted top pick in male-01.</p>
+      </div>
+    </div>
+    <p class="desc">Warm resonance that instantly captivates listeners.</p>
+    <button type="button" class="play" data-label="George vs Grant · George" data-src="../../art/audio/voice/george-grant-01/01-george.wav" aria-pressed="false" aria-label="Play George on the new line">Play George</button>
+    <p class="links"><a href="../../art/audio/voice/george-grant-01/01-george.wav" download>WAV</a><a href="../../art/audio/voice/george-grant-01/original/01-george.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gg-02">
+    <div class="card-head">
+      <span class="number">02</span>
+      <div>
+        <div class="title-row"><h2>Grant</h2></div>
+        <p class="meta">professional · Professional · middle-aged · British · warm, deep and natural. From male-02.</p>
+      </div>
+    </div>
+    <p class="desc">Rich, warm and distinctly British; deep, mature voice combining a natural Southern English accent with unhurried delivery.</p>
+    <button type="button" class="play" data-label="George vs Grant · Grant" data-src="../../art/audio/voice/george-grant-01/02-grant.wav" aria-pressed="false" aria-label="Play Grant on the new line">Play Grant</button>
+    <p class="links"><a href="../../art/audio/voice/george-grant-01/02-grant.wav" download>WAV</a><a href="../../art/audio/voice/george-grant-01/original/02-grant.mp3" download>Original MP3</a></p>
+  </article>
+</div>
+
+<section class="script" id="male2-intro" hidden>
+  <div>
+    <p class="eyebrow">Male character · voice pick 2 · same line</p>
+    <p class="line">“Walk onto the ramp to surf to the other side.”</p>
+    <p class="direction">Companion instruction in the wake chamber. Clear, conversational and unhurried.</p>
+    <p class="direction">Plain script text · eleven_v4 · all clips trimmed and matched to one loudness. Ten new voices; George from batch 1 is noted as the top pick so far.</p>
+  </div>
+  <div class="script-actions">
+    <button type="button" class="play-all primary" data-panel="panel-male2" aria-pressed="false">Play all 10 in order</button>
+    <p class="script-note">Same line, same loudness. Only the voice changes.</p>
+  </div>
+</section>
+<div class="grid" id="panel-male2" role="tabpanel" aria-labelledby="tab-male2" hidden>
+  <article id="male2-01">
+    <div class="card-head">
+      <span class="number">01</span>
+      <div>
+        <h2>Grant</h2>
+        <p class="meta">professional · Professional · middle-aged · British · warm, deep and natural.</p>
+      </div>
+    </div>
+    <p class="desc">Rich, warm and distinctly British; deep, mature voice combining a natural Southern English accent with unhurried delivery.</p>
+    <button type="button" class="play" data-label="Male voice 2-01 · Grant" data-src="../../art/audio/voice/male-02/01-grant.wav" aria-pressed="false" aria-label="Play male voice 2-01, Grant">Play 01 · Grant</button>
+    <p class="links"><a href="../../art/audio/voice/male-02/01-grant.wav" download>WAV</a><a href="../../art/audio/voice/male-02/original/01-grant.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="male2-02">
+    <div class="card-head">
+      <span class="number">02</span>
+      <div>
+        <h2>Connor DeLeon</h2>
+        <p class="meta">professional · Professional · young · American · deep, calm and direct.</p>
+      </div>
+    </div>
+    <p class="desc">A deep, low-pitched American male voice with a calm, deliberate pace and a candid, unscripted delivery.</p>
+    <button type="button" class="play" data-label="Male voice 2-02 · Connor DeLeon" data-src="../../art/audio/voice/male-02/02-connor-deleon.wav" aria-pressed="false" aria-label="Play male voice 2-02, Connor DeLeon">Play 02 · Connor DeLeon</button>
+    <p class="links"><a href="../../art/audio/voice/male-02/02-connor-deleon.wav" download>WAV</a><a href="../../art/audio/voice/male-02/original/02-connor-deleon.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="male2-03">
+    <div class="card-head">
+      <span class="number">03</span>
+      <div>
+        <h2>Viktor</h2>
+        <p class="meta">professional · Professional · middle-aged · American (Southern) · low and controlled.</p>
+      </div>
+    </div>
+    <p class="desc">A deep, resonant masculine American voice with a naturally commanding presence and deliberate pacing.</p>
+    <button type="button" class="play" data-label="Male voice 2-03 · Viktor" data-src="../../art/audio/voice/male-02/03-viktor.wav" aria-pressed="false" aria-label="Play male voice 2-03, Viktor">Play 03 · Viktor</button>
+    <p class="links"><a href="../../art/audio/voice/male-02/03-viktor.wav" download>WAV</a><a href="../../art/audio/voice/male-02/original/03-viktor.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="male2-04">
+    <div class="card-head">
+      <span class="number">04</span>
+      <div>
+        <h2>Jacob L.</h2>
+        <p class="meta">professional · Professional · middle-aged · American · everyday conversation.</p>
+      </div>
+    </div>
+    <p class="desc">A natural American male voice for everyday conversations, realistic dialogue, podcasts and interviews.</p>
+    <button type="button" class="play" data-label="Male voice 2-04 · Jacob L." data-src="../../art/audio/voice/male-02/04-jacob-l..wav" aria-pressed="false" aria-label="Play male voice 2-04, Jacob L.">Play 04 · Jacob L.</button>
+    <p class="links"><a href="../../art/audio/voice/male-02/04-jacob-l..wav" download>WAV</a><a href="../../art/audio/voice/male-02/original/04-jacob-l..mp3" download>Original MP3</a></p>
+  </article>
+  <article id="male2-05">
+    <div class="card-head">
+      <span class="number">05</span>
+      <div>
+        <h2>Nick</h2>
+        <p class="meta">professional · Professional · middle-aged · American · warm, natural conversations.</p>
+      </div>
+    </div>
+    <p class="desc">A warm, natural American male voice from real podcast conversations. Relaxed, curious and easy to listen to.</p>
+    <button type="button" class="play" data-label="Male voice 2-05 · Nick" data-src="../../art/audio/voice/male-02/05-nick.wav" aria-pressed="false" aria-label="Play male voice 2-05, Nick">Play 05 · Nick</button>
+    <p class="links"><a href="../../art/audio/voice/male-02/05-nick.wav" download>WAV</a><a href="../../art/audio/voice/male-02/original/05-nick.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="male2-06">
+    <div class="card-head">
+      <span class="number">06</span>
+      <div>
+        <h2>Micah</h2>
+        <p class="meta">professional · Professional · young · American · natural conversational.</p>
+      </div>
+    </div>
+    <p class="desc">A natural, relaxed young American male voice with a calm, genuine, unscripted feel.</p>
+    <button type="button" class="play" data-label="Male voice 2-06 · Micah" data-src="../../art/audio/voice/male-02/06-micah.wav" aria-pressed="false" aria-label="Play male voice 2-06, Micah">Play 06 · Micah</button>
+    <p class="links"><a href="../../art/audio/voice/male-02/06-micah.wav" download>WAV</a><a href="../../art/audio/voice/male-02/original/06-micah.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="male2-07">
+    <div class="card-head">
+      <span class="number">07</span>
+      <div>
+        <h2>Kevin</h2>
+        <p class="meta">professional · Professional · young · American · friendly and steady.</p>
+      </div>
+    </div>
+    <p class="desc">A young, friendly American male voice with clear diction, a steady pace and quiet confidence.</p>
+    <button type="button" class="play" data-label="Male voice 2-07 · Kevin" data-src="../../art/audio/voice/male-02/07-kevin.wav" aria-pressed="false" aria-label="Play male voice 2-07, Kevin">Play 07 · Kevin</button>
+    <p class="links"><a href="../../art/audio/voice/male-02/07-kevin.wav" download>WAV</a><a href="../../art/audio/voice/male-02/original/07-kevin.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="male2-08">
+    <div class="card-head">
+      <span class="number">08</span>
+      <div>
+        <h2>Justin</h2>
+        <p class="meta">professional · Professional · young · American · calm and friendly.</p>
+      </div>
+    </div>
+    <p class="desc">A calm, warm, friendly and relaxed conversational voice.</p>
+    <button type="button" class="play" data-label="Male voice 2-08 · Justin" data-src="../../art/audio/voice/male-02/08-justin.wav" aria-pressed="false" aria-label="Play male voice 2-08, Justin">Play 08 · Justin</button>
+    <p class="links"><a href="../../art/audio/voice/male-02/08-justin.wav" download>WAV</a><a href="../../art/audio/voice/male-02/original/08-justin.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="male2-09">
+    <div class="card-head">
+      <span class="number">09</span>
+      <div>
+        <h2>Wess</h2>
+        <p class="meta">professional · Professional · young · American · calm and empathetic.</p>
+      </div>
+    </div>
+    <p class="desc">A calm and empathetic young American voice, great for podcasts.</p>
+    <button type="button" class="play" data-label="Male voice 2-09 · Wess" data-src="../../art/audio/voice/male-02/09-wess.wav" aria-pressed="false" aria-label="Play male voice 2-09, Wess">Play 09 · Wess</button>
+    <p class="links"><a href="../../art/audio/voice/male-02/09-wess.wav" download>WAV</a><a href="../../art/audio/voice/male-02/original/09-wess.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="male2-10">
+    <div class="card-head">
+      <span class="number">10</span>
+      <div>
+        <h2>Sean</h2>
+        <p class="meta">professional · Professional · young · Australian · calm, conversational.</p>
+      </div>
+    </div>
+    <p class="desc">A realistic, calm and conversational young Australian male voice.</p>
+    <button type="button" class="play" data-label="Male voice 2-10 · Sean" data-src="../../art/audio/voice/male-02/10-sean.wav" aria-pressed="false" aria-label="Play male voice 2-10, Sean">Play 10 · Sean</button>
+    <p class="links"><a href="../../art/audio/voice/male-02/10-sean.wav" download>WAV</a><a href="../../art/audio/voice/male-02/original/10-sean.mp3" download>Original MP3</a></p>
+  </article>
+</div>
+
+<section class="script" id="male-intro" hidden>
+  <div>
+    <p class="eyebrow">Male character · voice pick line</p>
+    <p class="line">“Walk onto the ramp to surf to the other side.”</p>
+    <p class="direction">Companion instruction in the wake chamber. Clear, conversational and unhurried.</p>
+    <p class="direction">Plain script text · eleven_v4 · all clips trimmed and matched to one loudness.</p>
+  </div>
+  <div class="script-actions">
+    <button type="button" class="play-all primary" data-panel="panel-male" aria-pressed="false">Play all 10 in order</button>
+    <p class="script-note">Same line, same loudness. Only the voice changes.</p>
+  </div>
+</section>
+<div class="grid" id="panel-male" role="tabpanel" aria-labelledby="tab-male" hidden>
+  <article id="male-01" class="chosen">
+    <div class="card-head">
+      <span class="number">01</span>
+      <div>
+        <div class="title-row"><h2>George</h2><span class="badge">Noted top pick</span></div>
+        <p class="meta">premade · Premade · mature · British · warm captivating storyteller. The casting brief’s starting pick.</p>
+      </div>
+    </div>
+    <p class="desc">Warm resonance that instantly captivates listeners.</p>
+    <button type="button" class="play" data-label="Male voice 01 · George" data-src="../../art/audio/voice/male-01/01-george.wav" aria-pressed="false" aria-label="Play male voice 01, George">Play 01 · George</button>
+    <p class="links"><a href="../../art/audio/voice/male-01/01-george.wav" download>WAV</a><a href="../../art/audio/voice/male-01/original/01-george.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="male-02">
+    <div class="card-head">
+      <span class="number">02</span>
+      <div>
+        <div class="title-row"><h2>Daniel</h2></div>
+        <p class="meta">premade · Premade · mature · British · steady broadcaster. The brief’s authoritative alternate.</p>
+      </div>
+    </div>
+    <p class="desc">A strong voice perfect for delivering a professional broadcast or news story.</p>
+    <button type="button" class="play" data-label="Male voice 02 · Daniel" data-src="../../art/audio/voice/male-01/02-daniel.wav" aria-pressed="false" aria-label="Play male voice 02, Daniel">Play 02 · Daniel</button>
+    <p class="links"><a href="../../art/audio/voice/male-01/02-daniel.wav" download>WAV</a><a href="../../art/audio/voice/male-01/original/02-daniel.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="male-03">
+    <div class="card-head">
+      <span class="number">03</span>
+      <div>
+        <div class="title-row"><h2>Will</h2></div>
+        <p class="meta">premade · Premade · young · American · relaxed optimist.</p>
+      </div>
+    </div>
+    <p class="desc">Conversational and laid back.</p>
+    <button type="button" class="play" data-label="Male voice 03 · Will" data-src="../../art/audio/voice/male-01/03-will.wav" aria-pressed="false" aria-label="Play male voice 03, Will">Play 03 · Will</button>
+    <p class="links"><a href="../../art/audio/voice/male-01/03-will.wav" download>WAV</a><a href="../../art/audio/voice/male-01/original/03-will.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="male-04">
+    <div class="card-head">
+      <span class="number">04</span>
+      <div>
+        <div class="title-row"><h2>Roger</h2></div>
+        <p class="meta">premade · Premade · middle-aged · American · laid-back, casual, resonant.</p>
+      </div>
+    </div>
+    <p class="desc">Easy going and perfect for casual conversations.</p>
+    <button type="button" class="play" data-label="Male voice 04 · Roger" data-src="../../art/audio/voice/male-01/04-roger.wav" aria-pressed="false" aria-label="Play male voice 04, Roger">Play 04 · Roger</button>
+    <p class="links"><a href="../../art/audio/voice/male-01/04-roger.wav" download>WAV</a><a href="../../art/audio/voice/male-01/original/04-roger.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="male-05">
+    <div class="card-head">
+      <span class="number">05</span>
+      <div>
+        <div class="title-row"><h2>Eric</h2></div>
+        <p class="meta">premade · Premade · middle-aged · American · smooth, trustworthy.</p>
+      </div>
+    </div>
+    <p class="desc">A smooth tenor pitch from a man in his 40s — perfect for agentic use cases.</p>
+    <button type="button" class="play" data-label="Male voice 05 · Eric" data-src="../../art/audio/voice/male-01/05-eric.wav" aria-pressed="false" aria-label="Play male voice 05, Eric">Play 05 · Eric</button>
+    <p class="links"><a href="../../art/audio/voice/male-01/05-eric.wav" download>WAV</a><a href="../../art/audio/voice/male-01/original/05-eric.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="male-06">
+    <div class="card-head">
+      <span class="number">06</span>
+      <div>
+        <div class="title-row"><h2>Chris</h2></div>
+        <p class="meta">premade · Premade · middle-aged · American · charming, down-to-earth.</p>
+      </div>
+    </div>
+    <p class="desc">Natural and real; down-to-earth voice.</p>
+    <button type="button" class="play" data-label="Male voice 06 · Chris" data-src="../../art/audio/voice/male-01/06-chris.wav" aria-pressed="false" aria-label="Play male voice 06, Chris">Play 06 · Chris</button>
+    <p class="links"><a href="../../art/audio/voice/male-01/06-chris.wav" download>WAV</a><a href="../../art/audio/voice/male-01/original/06-chris.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="male-07">
+    <div class="card-head">
+      <span class="number">07</span>
+      <div>
+        <div class="title-row"><h2>Alex</h2></div>
+        <p class="meta">professional · Professional · early 30s · American · natural, warm, friendly.</p>
+      </div>
+    </div>
+    <p class="desc">A natural American male voice in his early 30s with a warm, friendly, confident tone. Medium-deep pitch.</p>
+    <button type="button" class="play" data-label="Male voice 07 · Alex" data-src="../../art/audio/voice/male-01/07-alex.wav" aria-pressed="false" aria-label="Play male voice 07, Alex">Play 07 · Alex</button>
+    <p class="links"><a href="../../art/audio/voice/male-01/07-alex.wav" download>WAV</a><a href="../../art/audio/voice/male-01/original/07-alex.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="male-08">
+    <div class="card-head">
+      <span class="number">08</span>
+      <div>
+        <div class="title-row"><h2>Mark</h2></div>
+        <p class="meta">professional · Professional · middle-aged · American · natural, conversational.</p>
+      </div>
+    </div>
+    <p class="desc">Natural, conversational American male voice with a warm, friendly, authentic, and relatable tone.</p>
+    <button type="button" class="play" data-label="Male voice 08 · Mark" data-src="../../art/audio/voice/male-01/08-mark.wav" aria-pressed="false" aria-label="Play male voice 08, Mark">Play 08 · Mark</button>
+    <p class="links"><a href="../../art/audio/voice/male-01/08-mark.wav" download>WAV</a><a href="../../art/audio/voice/male-01/original/08-mark.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="male-09">
+    <div class="card-head">
+      <span class="number">09</span>
+      <div>
+        <div class="title-row"><h2>Christian</h2></div>
+        <p class="meta">professional · Professional · middle-aged · American · natural podcast host, warm baritone.</p>
+      </div>
+    </div>
+    <p class="desc">Warm American baritone with a subtle, natural podcast-host delivery.</p>
+    <button type="button" class="play" data-label="Male voice 09 · Christian" data-src="../../art/audio/voice/male-01/09-christian.wav" aria-pressed="false" aria-label="Play male voice 09, Christian">Play 09 · Christian</button>
+    <p class="links"><a href="../../art/audio/voice/male-01/09-christian.wav" download>WAV</a><a href="../../art/audio/voice/male-01/original/09-christian.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="male-10">
+    <div class="card-head">
+      <span class="number">10</span>
+      <div>
+        <div class="title-row"><h2>Tom</h2></div>
+        <p class="meta">professional · Professional · American · warm, deadpan, friendly, dry humor.</p>
+      </div>
+    </div>
+    <p class="desc">A warm, conversational American male voice with an easygoing delivery and a dry sense of humor.</p>
+    <button type="button" class="play" data-label="Male voice 10 · Tom" data-src="../../art/audio/voice/male-01/10-tom.wav" aria-pressed="false" aria-label="Play male voice 10, Tom">Play 10 · Tom</button>
+    <p class="links"><a href="../../art/audio/voice/male-01/10-tom.wav" download>WAV</a><a href="../../art/audio/voice/male-01/original/10-tom.mp3" download>Original MP3</a></p>
+  </article>
+</div>
+
+<section class="script" id="fx-intro" hidden>
+  <div>
+    <p class="eyebrow">Dying scream · post-processing FX</p>
+    <p class="line">First half natural → stretched, distorted, dissolved into code</p>
+    <p class="direction">Post-processed dying screams built from saved takes A and D. The first half is the natural scream; halfway through, the voice stretches, distorts, breaks into fragments and dissolves into a digital code-stream fizz.</p>
+  </div>
+  <div class="script-actions">
+    <p class="script-note">4 FX takes · A–D · built from saved dying screams A and D.</p>
+  </div>
+</section>
+<div class="grid" id="panel-fx" role="tabpanel" aria-labelledby="tab-fx" hidden>
+  <article id="fx-A">
+    <div class="card-head">
+      <span class="number">A</span>
+      <div>
+        <h2>Tape drag</h2>
+        <p class="meta">Natural opening half, then a slowing tape-drag plunge with saturation, bit-crush, stutter fragments and code-stream fizz.</p>
+      </div>
+    </div>
+    <p class="cue">Source: die-A.wav · 1.88 s · drag</p>
+    <button type="button" class="play" data-label="Dying scream FX A · Tape drag" data-src="../../art/audio/voice/saved/death-fx-A.wav" aria-pressed="false" aria-label="Play dying scream FX A: Tape drag">Play FX A · Tape drag</button>
+    <p class="links"><a href="../../art/audio/voice/saved/death-fx-A.wav" download>WAV</a></p>
+  </article>
+  <article id="fx-B">
+    <div class="card-head">
+      <span class="number">B</span>
+      <div>
+        <h2>Code-stream tear</h2>
+        <p class="meta">Natural opening half, then pitch-slowed body, granular tearing, ring modulation, gated stutters and a rising code-stream burst.</p>
+      </div>
+    </div>
+    <p class="cue">Source: die-D.wav · 1.76 s · tear</p>
+    <button type="button" class="play" data-label="Dying scream FX B · Code-stream tear" data-src="../../art/audio/voice/saved/death-fx-B.wav" aria-pressed="false" aria-label="Play dying scream FX B: Code-stream tear">Play FX B · Code-stream tear</button>
+    <p class="links"><a href="../../art/audio/voice/saved/death-fx-B.wav" download>WAV</a></p>
+  </article>
+  <article id="fx-C">
+    <div class="card-head">
+      <span class="number">C</span>
+      <div>
+        <h2>Slow dissolve</h2>
+        <p class="meta">Natural opening half, then echo/comb drag with closing filter, reversed ghost grains and a soft data-stream drift.</p>
+      </div>
+    </div>
+    <p class="cue">Source: die-A.wav · 1.98 s · dissolve</p>
+    <button type="button" class="play" data-label="Dying scream FX C · Slow dissolve" data-src="../../art/audio/voice/saved/death-fx-C.wav" aria-pressed="false" aria-label="Play dying scream FX C: Slow dissolve">Play FX C · Slow dissolve</button>
+    <p class="links"><a href="../../art/audio/voice/saved/death-fx-C.wav" download>WAV</a></p>
+  </article>
+  <article id="fx-D">
+    <div class="card-head">
+      <span class="number">D</span>
+      <div>
+        <h2>Packet shatter</h2>
+        <p class="meta">Natural opening half, then staccato reversed shard grains, hard bit-crush, stutter gating, ring modulation and a data-stream finish.</p>
+      </div>
+    </div>
+    <p class="cue">Source: die-D.wav · 1.66 s · shard</p>
+    <button type="button" class="play" data-label="Dying scream FX D · Packet shatter" data-src="../../art/audio/voice/saved/death-fx-D.wav" aria-pressed="false" aria-label="Play dying scream FX D: Packet shatter">Play FX D · Packet shatter</button>
+    <p class="links"><a href="../../art/audio/voice/saved/death-fx-D.wav" download>WAV</a></p>
+  </article>
+</div>
+
+<section class="script" id="saved-intro" hidden>
+  <div>
+    <p class="eyebrow">Saved takes · approved Chloe voice</p>
+    <p class="line">Jump · Hit · Fall · Dying</p>
+    <p class="direction">Voice takes kept by approval. Dying scream A and D and the selected hit grunts (02C, 03D, 04B, 04D) are wired into the game; the others are saved here to use when you want them.</p>
+  </div>
+  <div class="script-actions">
+    <p class="script-note">6 saved cues.</p>
+  </div>
+</section>
+<div class="grid" id="panel-saved" role="tabpanel" aria-labelledby="tab-saved" hidden>
+  <article id="saved-cue-jump">
+    <div class="card-head">
+      <span class="number">01</span>
+      <div>
+        <h2>Jump exertion <span class="badge">Saved</span></h2>
+        <p class="meta">Approved takes A and C — breathy h-forward push-off without the p.</p>
+      </div>
+    </div>
+    <p class="cue">Prompt: “HHUH!!” · 2 takes</p>
+    <div class="takes four">
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Jump exertion · saved take A" data-src="../../art/audio/voice/saved/jump-A.wav" aria-pressed="false" aria-label="Play saved Jump exertion, take A">A</button>
+        <a href="../../art/audio/voice/saved/jump-A.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Jump exertion · saved take C" data-src="../../art/audio/voice/saved/jump-C.wav" aria-pressed="false" aria-label="Play saved Jump exertion, take C">C</button>
+        <a href="../../art/audio/voice/saved/jump-C.wav" download>WAV</a>
+      </div>
+    </div>
+    <button type="button" class="play-group compare" data-target="saved-cue-jump" data-idle="Compare A / C" aria-pressed="false">Compare A / C</button>
+  </article>
+  <article id="saved-cue-hit">
+    <div class="card-head">
+      <span class="number">02</span>
+      <div>
+        <h2>Hit grunt · AAH! round <span class="badge">Saved</span></h2>
+        <p class="meta">Approved takes C and D from the AAH! round — sharp open pain flinch.</p>
+      </div>
+    </div>
+    <p class="cue">Prompt: “AAH!” · 2 takes</p>
+    <div class="takes four">
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Hit grunt · AAH! round · saved take C" data-src="../../art/audio/voice/saved/hit-C.wav" aria-pressed="false" aria-label="Play saved Hit grunt · AAH! round, take C">C</button>
+        <a href="../../art/audio/voice/saved/hit-C.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Hit grunt · AAH! round · saved take D" data-src="../../art/audio/voice/saved/hit-D.wav" aria-pressed="false" aria-label="Play saved Hit grunt · AAH! round, take D">D</button>
+        <a href="../../art/audio/voice/saved/hit-D.wav" download>WAV</a>
+      </div>
+    </div>
+    <button type="button" class="play-group compare" data-target="saved-cue-hit" data-idle="Compare C / D" aria-pressed="false">Compare C / D</button>
+  </article>
+  <article id="saved-cue-hit-ahh">
+    <div class="card-head">
+      <span class="number">03</span>
+      <div>
+        <h2>Hit grunt · AHH! round <span class="badge">Saved</span></h2>
+        <p class="meta">Approved take D from the AHH! round — saved for the game.</p>
+      </div>
+    </div>
+    <p class="cue">Prompt: “AHH!” · 1 takes</p>
+    <div class="takes four">
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Hit grunt · AHH! round · saved take D" data-src="../../art/audio/voice/saved/hit-AHH-D.wav" aria-pressed="false" aria-label="Play saved Hit grunt · AHH! round, take D">D</button>
+        <a href="../../art/audio/voice/saved/hit-AHH-D.wav" download>WAV</a>
+      </div>
+    </div>
+    <button type="button" class="play-group compare" data-target="saved-cue-hit-ahh" data-idle="Compare D" aria-pressed="false">Compare D</button>
+  </article>
+  <article id="saved-cue-hit-short">
+    <div class="card-head">
+      <span class="number">04</span>
+      <div>
+        <h2>Hit grunt · short AHH! (0.5 s) <span class="badge">Saved</span></h2>
+        <p class="meta">Approved takes B and D, time-fitted to a 0.5 s cap with the full natural decay preserved (no cut).</p>
+      </div>
+    </div>
+    <p class="cue">Prompt: “AHH!” · 2 takes</p>
+    <div class="takes four">
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Hit grunt · short AHH! (0.5 s) · saved take B" data-src="../../art/audio/voice/saved/hit-short-B.wav" aria-pressed="false" aria-label="Play saved Hit grunt · short AHH! (0.5 s), take B">B</button>
+        <a href="../../art/audio/voice/saved/hit-short-B.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Hit grunt · short AHH! (0.5 s) · saved take D" data-src="../../art/audio/voice/saved/hit-short-D.wav" aria-pressed="false" aria-label="Play saved Hit grunt · short AHH! (0.5 s), take D">D</button>
+        <a href="../../art/audio/voice/saved/hit-short-D.wav" download>WAV</a>
+      </div>
+    </div>
+    <button type="button" class="play-group compare" data-target="saved-cue-hit-short" data-idle="Compare B / D" aria-pressed="false">Compare B / D</button>
+  </article>
+  <article id="saved-cue-die">
+    <div class="card-head">
+      <span class="number">05</span>
+      <div>
+        <h2>Dying scream <span class="badge">Saved</span></h2>
+        <p class="meta">Approved takes A and D — wired into the game; they alternate when the player dies.</p>
+      </div>
+    </div>
+    <p class="cue">Prompt: “AAAAAAAAAGH!!!” · 2 takes</p>
+    <div class="takes four">
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Dying scream · saved take A" data-src="../../art/audio/voice/saved/die-A.wav" aria-pressed="false" aria-label="Play saved Dying scream, take A">A</button>
+        <a href="../../art/audio/voice/saved/die-A.wav" download>WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Dying scream · saved take D" data-src="../../art/audio/voice/saved/die-D.wav" aria-pressed="false" aria-label="Play saved Dying scream, take D">D</button>
+        <a href="../../art/audio/voice/saved/die-D.wav" download>WAV</a>
+      </div>
+    </div>
+    <button type="button" class="play-group compare" data-target="saved-cue-die" data-idle="Compare A / D" aria-pressed="false">Compare A / D</button>
+  </article>
+  <article id="saved-cue-fall">
+    <div class="card-head">
+      <span class="number">06</span>
+      <div>
+        <h2>Fall / hard landing <span class="badge">Saved</span></h2>
+        <p class="meta">Approved take C — full natural-decay “uhngh”, no cut.</p>
+      </div>
+    </div>
+    <p class="cue">Prompt: “Uhngh!” · 1 takes</p>
+    <div class="takes four">
+      <div class="take">
+        <button type="button" class="play take-btn" data-label="Fall / hard landing · saved take C" data-src="../../art/audio/voice/saved/fall-C.wav" aria-pressed="false" aria-label="Play saved Fall / hard landing, take C">C</button>
+        <a href="../../art/audio/voice/saved/fall-C.wav" download>WAV</a>
+      </div>
+    </div>
+    <button type="button" class="play-group compare" data-target="saved-cue-fall" data-idle="Compare C" aria-pressed="false">Compare C</button>
+  </article>
+</div>
+
+<section class="script" id="lines-intro" hidden>
+  <div>
+    <p class="eyebrow">Opening draft · wake_chamber · You</p>
+    <p class="line">Chloe · <span class="chosen-name">selected player voice</span></p>
+    <p class="direction">A natural, energetic American female voice in her late 20s with an approachable, girl-next-door charm.</p>
+    <p class="direction">All ten player lines from the opening wake_chamber conversation, in story order. Plain script text, trimmed and matched to one loudness.</p>
+  </div>
+  <div class="script-actions">
+    <button type="button" class="play-all primary" data-panel="panel-lines" aria-pressed="false">Play all 10 in order</button>
+    <p class="script-note">Generated in one clean pass with Chloe.</p>
+  </div>
+</section>
+<div class="grid" id="panel-lines" role="tabpanel" aria-labelledby="tab-lines" hidden>
+  <article id="line-01">
+    <div class="card-head">
+      <span class="number">01</span>
+      <div>
+        <h2>“Did I miss my stop?”</h2>
+        <p class="meta">Groggy. A real question before the room comes into focus.</p>
+      </div>
+    </div>
+    <p class="cue">draft.wake_chamber.02 · docs/intro-null-syndicate.ink#L24</p>
+    <button type="button" class="play" data-label="Line 01 · “Did I miss my stop?”" data-src="../../art/audio/voice/chloe-01/01-wake_chamber.02.wav" aria-pressed="false" aria-label="Play line 01: Did I miss my stop?">Play line 01</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-01/01-wake_chamber.02.wav" download>WAV</a><a href="../../art/audio/voice/chloe-01/original/01-wake_chamber.02.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="line-02">
+    <div class="card-head">
+      <span class="number">02</span>
+      <div>
+        <h2>“Who&#x27;s “we”?”</h2>
+        <p class="meta">Catching one word that suddenly matters.</p>
+      </div>
+    </div>
+    <p class="cue">draft.wake_chamber.04 · docs/intro-null-syndicate.ink#L26</p>
+    <button type="button" class="play" data-label="Line 02 · “Who&#x27;s “we”?”" data-src="../../art/audio/voice/chloe-01/02-wake_chamber.04.wav" aria-pressed="false" aria-label="Play line 02: Who&#x27;s “we”?">Play line 02</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-01/02-wake_chamber.04.wav" download>WAV</a><a href="../../art/audio/voice/chloe-01/original/02-wake_chamber.04.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="line-03">
+    <div class="card-head">
+      <span class="number">03</span>
+      <div>
+        <h2>“Get away from me.”</h2>
+        <p class="meta">Fear breaks through. Keep the words precise.</p>
+      </div>
+    </div>
+    <p class="cue">draft.wake_chamber.06 · docs/intro-null-syndicate.ink#L28</p>
+    <button type="button" class="play" data-label="Line 03 · “Get away from me.”" data-src="../../art/audio/voice/chloe-01/03-wake_chamber.06.wav" aria-pressed="false" aria-label="Play line 03: Get away from me.">Play line 03</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-01/03-wake_chamber.06.wav" download>WAV</a><a href="../../art/audio/voice/chloe-01/original/03-wake_chamber.06.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="line-04">
+    <div class="card-head">
+      <span class="number">04</span>
+      <div>
+        <h2>“Further.”</h2>
+        <p class="meta">Lower and firmer on the second request.</p>
+      </div>
+    </div>
+    <p class="cue">draft.wake_chamber.07 · docs/intro-null-syndicate.ink#L30</p>
+    <button type="button" class="play" data-label="Line 04 · “Further.”" data-src="../../art/audio/voice/chloe-01/04-wake_chamber.07.wav" aria-pressed="false" aria-label="Play line 04: Further.">Play line 04</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-01/04-wake_chamber.07.wav" download>WAV</a><a href="../../art/audio/voice/chloe-01/original/04-wake_chamber.07.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="line-05">
+    <div class="card-head">
+      <span class="number">05</span>
+      <div>
+        <h2>“Why can I still hear you like that?”</h2>
+        <p class="meta">An experiment. He moved, his voice did not.</p>
+      </div>
+    </div>
+    <p class="cue">draft.wake_chamber.08 · docs/intro-null-syndicate.ink#L32</p>
+    <button type="button" class="play" data-label="Line 05 · “Why can I still hear you like that?”" data-src="../../art/audio/voice/chloe-01/05-wake_chamber.08.wav" aria-pressed="false" aria-label="Play line 05: Why can I still hear you like that?">Play line 05</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-01/05-wake_chamber.08.wav" download>WAV</a><a href="../../art/audio/voice/chloe-01/original/05-wake_chamber.08.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="line-06">
+    <div class="card-head">
+      <span class="number">06</span>
+      <div>
+        <h2>“I don&#x27;t have a link.”</h2>
+        <p class="meta">Quietly certain.</p>
+      </div>
+    </div>
+    <p class="cue">draft.wake_chamber.10 · docs/intro-null-syndicate.ink#L34</p>
+    <button type="button" class="play" data-label="Line 06 · “I don&#x27;t have a link.”" data-src="../../art/audio/voice/chloe-01/06-wake_chamber.10.wav" aria-pressed="false" aria-label="Play line 06: I don&#x27;t have a link.">Play line 06</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-01/06-wake_chamber.10.wav" download>WAV</a><a href="../../art/audio/voice/chloe-01/original/06-wake_chamber.10.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="line-07">
+    <div class="card-head">
+      <span class="number">07</span>
+      <div>
+        <h2>“Evermind? The people who back you up in case you die?”</h2>
+        <p class="meta">Recognition first, then a quick check.</p>
+      </div>
+    </div>
+    <p class="cue">draft.wake_chamber.13 · docs/intro-null-syndicate.ink#L38</p>
+    <button type="button" class="play" data-label="Line 07 · “Evermind? The people who back you up in case you die?”" data-src="../../art/audio/voice/chloe-01/07-wake_chamber.13.wav" aria-pressed="false" aria-label="Play line 07: Evermind? The people who back you up in case you die?">Play line 07</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-01/07-wake_chamber.13.wav" download>WAV</a><a href="../../art/audio/voice/chloe-01/original/07-wake_chamber.13.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="line-08">
+    <div class="card-head">
+      <span class="number">08</span>
+      <div>
+        <h2>“Then disconnect me, Tones.”</h2>
+        <p class="meta">Use his name to regain some control.</p>
+      </div>
+    </div>
+    <p class="cue">draft.wake_chamber.15 · docs/intro-null-syndicate.ink#L40</p>
+    <button type="button" class="play" data-label="Line 08 · “Then disconnect me, Tones.”" data-src="../../art/audio/voice/chloe-01/08-wake_chamber.15.wav" aria-pressed="false" aria-label="Play line 08: Then disconnect me, Tones.">Play line 08</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-01/08-wake_chamber.15.wav" download>WAV</a><a href="../../art/audio/voice/chloe-01/original/08-wake_chamber.15.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="line-09">
+    <div class="card-head">
+      <span class="number">09</span>
+      <div>
+        <h2>“Whose backup are you after?”</h2>
+        <p class="meta">Already following the logic.</p>
+      </div>
+    </div>
+    <p class="cue">draft.wake_chamber.17 · docs/intro-null-syndicate.ink#L42</p>
+    <button type="button" class="play" data-label="Line 09 · “Whose backup are you after?”" data-src="../../art/audio/voice/chloe-01/09-wake_chamber.17.wav" aria-pressed="false" aria-label="Play line 09: Whose backup are you after?">Play line 09</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-01/09-wake_chamber.17.wav" download>WAV</a><a href="../../art/audio/voice/chloe-01/original/09-wake_chamber.17.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="line-10">
+    <div class="card-head">
+      <span class="number">10</span>
+      <div>
+        <h2>“You want me to hand you every person in there?”</h2>
+        <p class="meta">Horrified by the scale. Stress every person.</p>
+      </div>
+    </div>
+    <p class="cue">draft.wake_chamber.19 · docs/intro-null-syndicate.ink#L44</p>
+    <button type="button" class="play" data-label="Line 10 · “You want me to hand you every person in there?”" data-src="../../art/audio/voice/chloe-01/10-wake_chamber.19.wav" aria-pressed="false" aria-label="Play line 10: You want me to hand you every person in there?">Play line 10</button>
+    <p class="links"><a href="../../art/audio/voice/chloe-01/10-wake_chamber.19.wav" download>WAV</a><a href="../../art/audio/voice/chloe-01/original/10-wake_chamber.19.mp3" download>Original MP3</a></p>
+  </article>
+</div>
+
+<section class="script" id="picker-intro" hidden>
+  <div>
+    <p class="eyebrow">You (player) · voice pick line</p>
+    <p class="line">“Did I miss my stop?”</p>
+    <p class="direction">Plain script text · eleven_v4 · all clips trimmed and matched to one loudness. Chloe was selected.</p>
+  </div>
+  <div class="script-actions">
+    <button type="button" class="play-all primary" data-panel="panel-pick" aria-pressed="false">Play all 10 in order</button>
+    <p class="script-note">Same line, same loudness. Only the voice changes.</p>
+  </div>
+</section>
+<div class="grid" id="panel-pick" role="tabpanel" aria-labelledby="tab-pick" hidden>
   <article id="voice-01">
     <div class="card-head">
       <span class="number">01</span>
       <div>
-        <h2>Sarah</h2>
+        <div class="title-row"><h2>Sarah</h2></div>
         <p class="meta">premade · Premade · young · American · the casting brief’s starting pick.</p>
       </div>
     </div>
     <p class="desc">Young adult woman with a confident, warm, mature quality and a reassuring, professional tone.</p>
-    <button type="button" class="play" data-index="01" data-name="Sarah" data-src="../../art/audio/voice/player-01/01-sarah.wav" aria-pressed="false" aria-label="Play voice 01, Sarah">Play 01 · Sarah</button>
+    <button type="button" class="play" data-label="Voice pick 01 · Sarah" data-src="../../art/audio/voice/player-01/01-sarah.wav" aria-pressed="false" aria-label="Play voice 01, Sarah">Play 01 · Sarah</button>
     <p class="links"><a href="../../art/audio/voice/player-01/01-sarah.wav" download>WAV</a><a href="../../art/audio/voice/player-01/original/01-sarah.mp3" download>Original MP3</a></p>
   </article>
   <article id="voice-02">
     <div class="card-head">
       <span class="number">02</span>
       <div>
-        <h2>Jessica</h2>
+        <div class="title-row"><h2>Jessica</h2></div>
         <p class="meta">premade · Premade · young · American · playful, bright, warm.</p>
       </div>
     </div>
     <p class="desc">Young and popular, playful American female voice, bright and warm, perfect for trendy content.</p>
-    <button type="button" class="play" data-index="02" data-name="Jessica" data-src="../../art/audio/voice/player-01/02-jessica.wav" aria-pressed="false" aria-label="Play voice 02, Jessica">Play 02 · Jessica</button>
+    <button type="button" class="play" data-label="Voice pick 02 · Jessica" data-src="../../art/audio/voice/player-01/02-jessica.wav" aria-pressed="false" aria-label="Play voice 02, Jessica">Play 02 · Jessica</button>
     <p class="links"><a href="../../art/audio/voice/player-01/02-jessica.wav" download>WAV</a><a href="../../art/audio/voice/player-01/original/02-jessica.mp3" download>Original MP3</a></p>
   </article>
-  <article id="voice-03">
+  <article id="voice-03" class="chosen">
     <div class="card-head">
       <span class="number">03</span>
       <div>
-        <h2>Chloe</h2>
+        <div class="title-row"><h2>Chloe</h2><span class="badge">Selected</span></div>
         <p class="meta">professional · Professional · young · American · bright, relatable.</p>
       </div>
     </div>
     <p class="desc">A natural, energetic American female voice in her late 20s with an approachable, girl-next-door charm.</p>
-    <button type="button" class="play" data-index="03" data-name="Chloe" data-src="../../art/audio/voice/player-01/03-chloe.wav" aria-pressed="false" aria-label="Play voice 03, Chloe">Play 03 · Chloe</button>
+    <button type="button" class="play" data-label="Voice pick 03 · Chloe" data-src="../../art/audio/voice/player-01/03-chloe.wav" aria-pressed="false" aria-label="Play voice 03, Chloe">Play 03 · Chloe</button>
     <p class="links"><a href="../../art/audio/voice/player-01/03-chloe.wav" download>WAV</a><a href="../../art/audio/voice/player-01/original/03-chloe.mp3" download>Original MP3</a></p>
   </article>
   <article id="voice-04">
     <div class="card-head">
       <span class="number">04</span>
       <div>
-        <h2>Michelle</h2>
+        <div class="title-row"><h2>Michelle</h2></div>
         <p class="meta">professional · Professional · young · American · warm, real best friend.</p>
       </div>
     </div>
     <p class="desc">Warm, conversational American voice for thoughtful, spontaneous conversation and storytelling.</p>
-    <button type="button" class="play" data-index="04" data-name="Michelle" data-src="../../art/audio/voice/player-01/04-michelle.wav" aria-pressed="false" aria-label="Play voice 04, Michelle">Play 04 · Michelle</button>
+    <button type="button" class="play" data-label="Voice pick 04 · Michelle" data-src="../../art/audio/voice/player-01/04-michelle.wav" aria-pressed="false" aria-label="Play voice 04, Michelle">Play 04 · Michelle</button>
     <p class="links"><a href="../../art/audio/voice/player-01/04-michelle.wav" download>WAV</a><a href="../../art/audio/voice/player-01/original/04-michelle.mp3" download>Original MP3</a></p>
   </article>
   <article id="voice-05">
     <div class="card-head">
       <span class="number">05</span>
       <div>
-        <h2>Mia (Warm)</h2>
+        <div class="title-row"><h2>Mia (Warm)</h2></div>
         <p class="meta">professional · Professional · early 30s · American · warm, confident.</p>
       </div>
     </div>
     <p class="desc">Warm, confident African American woman in her early 30s with a smooth, clear American voice.</p>
-    <button type="button" class="play" data-index="05" data-name="Mia (Warm)" data-src="../../art/audio/voice/player-01/05-mia-warm.wav" aria-pressed="false" aria-label="Play voice 05, Mia (Warm)">Play 05 · Mia (Warm)</button>
+    <button type="button" class="play" data-label="Voice pick 05 · Mia (Warm)" data-src="../../art/audio/voice/player-01/05-mia-warm.wav" aria-pressed="false" aria-label="Play voice 05, Mia (Warm)">Play 05 · Mia (Warm)</button>
     <p class="links"><a href="../../art/audio/voice/player-01/05-mia-warm.wav" download>WAV</a><a href="../../art/audio/voice/player-01/original/05-mia-warm.mp3" download>Original MP3</a></p>
   </article>
   <article id="voice-06">
     <div class="card-head">
       <span class="number">06</span>
       <div>
-        <h2>Sloane</h2>
+        <div class="title-row"><h2>Sloane</h2></div>
         <p class="meta">professional · Professional · young · American · friendly, conversational.</p>
       </div>
     </div>
     <p class="desc">Energetic, friendly, conversational American female voice.</p>
-    <button type="button" class="play" data-index="06" data-name="Sloane" data-src="../../art/audio/voice/player-01/06-sloane.wav" aria-pressed="false" aria-label="Play voice 06, Sloane">Play 06 · Sloane</button>
+    <button type="button" class="play" data-label="Voice pick 06 · Sloane" data-src="../../art/audio/voice/player-01/06-sloane.wav" aria-pressed="false" aria-label="Play voice 06, Sloane">Play 06 · Sloane</button>
     <p class="links"><a href="../../art/audio/voice/player-01/06-sloane.wav" download>WAV</a><a href="../../art/audio/voice/player-01/original/06-sloane.mp3" download>Original MP3</a></p>
   </article>
   <article id="voice-07">
     <div class="card-head">
       <span class="number">07</span>
       <div>
-        <h2>Krysti</h2>
+        <div class="title-row"><h2>Krysti</h2></div>
         <p class="meta">professional · Professional · American · warm, expressive, dry wit.</p>
       </div>
     </div>
     <p class="desc">Warm, expressive American female voice with playful wit and natural conversational delivery.</p>
-    <button type="button" class="play" data-index="07" data-name="Krysti" data-src="../../art/audio/voice/player-01/07-krysti.wav" aria-pressed="false" aria-label="Play voice 07, Krysti">Play 07 · Krysti</button>
+    <button type="button" class="play" data-label="Voice pick 07 · Krysti" data-src="../../art/audio/voice/player-01/07-krysti.wav" aria-pressed="false" aria-label="Play voice 07, Krysti">Play 07 · Krysti</button>
     <p class="links"><a href="../../art/audio/voice/player-01/07-krysti.wav" download>WAV</a><a href="../../art/audio/voice/player-01/original/07-krysti.mp3" download>Original MP3</a></p>
   </article>
   <article id="voice-08">
     <div class="card-head">
       <span class="number">08</span>
       <div>
-        <h2>Nya</h2>
+        <div class="title-row"><h2>Nya</h2></div>
         <p class="meta">professional · Professional · young · African American · warm, smooth, expressive.</p>
       </div>
     </div>
     <p class="desc">A warm, smooth, naturally expressive female American voice with a clear, inviting tone.</p>
-    <button type="button" class="play" data-index="08" data-name="Nya" data-src="../../art/audio/voice/player-01/08-nya.wav" aria-pressed="false" aria-label="Play voice 08, Nya">Play 08 · Nya</button>
+    <button type="button" class="play" data-label="Voice pick 08 · Nya" data-src="../../art/audio/voice/player-01/08-nya.wav" aria-pressed="false" aria-label="Play voice 08, Nya">Play 08 · Nya</button>
     <p class="links"><a href="../../art/audio/voice/player-01/08-nya.wav" download>WAV</a><a href="../../art/audio/voice/player-01/original/08-nya.mp3" download>Original MP3</a></p>
   </article>
   <article id="voice-09">
     <div class="card-head">
       <span class="number">09</span>
       <div>
-        <h2>Julie</h2>
+        <div class="title-row"><h2>Julie</h2></div>
         <p class="meta">professional · Professional · young · American · calm precision, grounded.</p>
       </div>
     </div>
     <p class="desc">A warm, calm, approachable American female voice with a natural conversational tone.</p>
-    <button type="button" class="play" data-index="09" data-name="Julie" data-src="../../art/audio/voice/player-01/09-julie.wav" aria-pressed="false" aria-label="Play voice 09, Julie">Play 09 · Julie</button>
+    <button type="button" class="play" data-label="Voice pick 09 · Julie" data-src="../../art/audio/voice/player-01/09-julie.wav" aria-pressed="false" aria-label="Play voice 09, Julie">Play 09 · Julie</button>
     <p class="links"><a href="../../art/audio/voice/player-01/09-julie.wav" download>WAV</a><a href="../../art/audio/voice/player-01/original/09-julie.mp3" download>Original MP3</a></p>
   </article>
   <article id="voice-10">
     <div class="card-head">
       <span class="number">10</span>
       <div>
-        <h2>Mary</h2>
+        <div class="title-row"><h2>Mary</h2></div>
         <p class="meta">professional · Professional · young · American (Northeast) · warm, engaging.</p>
       </div>
     </div>
     <p class="desc">Northeast US — warm and engaging presenter and educator voice. Engaging and conversational.</p>
-    <button type="button" class="play" data-index="10" data-name="Mary" data-src="../../art/audio/voice/player-01/10-mary.wav" aria-pressed="false" aria-label="Play voice 10, Mary">Play 10 · Mary</button>
+    <button type="button" class="play" data-label="Voice pick 10 · Mary" data-src="../../art/audio/voice/player-01/10-mary.wav" aria-pressed="false" aria-label="Play voice 10, Mary">Play 10 · Mary</button>
     <p class="links"><a href="../../art/audio/voice/player-01/10-mary.wav" download>WAV</a><a href="../../art/audio/voice/player-01/original/10-mary.mp3" download>Original MP3</a></p>
   </article>
 </div>
 </main>
 <footer>
   <a href="README.md">Audio plan</a>
+  <a href="voice-plan.md">Player vocal sound plan</a>
   <a href="dialogue.csv">Dialogue inventory</a>
-  <a href="../../art/audio/voice/player-01/manifest.json">Voice settings and sources</a>
-  <span>ElevenLabs · eleven_v4 · 10 voices</span>
+  <a href="../../art/audio/voice/chloe-exertion-01/manifest.json">Exertion batch settings</a>
+  <a href="../../art/audio/voice/saved/manifest.json">Saved voice takes</a>
+  <a href="../../art/audio/voice/death-fx/manifest.json">Dying scream FX settings</a>
+  <a href="../../art/audio/voice/male-01/manifest.json">Male voice pick settings</a>
+  <a href="../../art/audio/voice/male-02/manifest.json">Male voice pick 2 settings</a>
+  <a href="../../art/audio/voice/george-grant-01/manifest.json">George vs Grant settings</a>
+  <a href="../../art/audio/voice/grant-wake-01/manifest.json">Grant wake hints settings</a>
+  <a href="../../art/audio/voice/grant-aggro-01/manifest.json">Grant enemy callouts settings</a>
+  <a href="../../art/audio/voice/grant-cutscene-01/manifest.json">Grant cutscene settings</a>
+  <a href="../../art/audio/voice/chloe-cutscene-01/manifest.json">Chloe cutscene settings</a>
+  <a href="../../art/audio/voice/grant-hub-01/manifest.json">Grant hub bark settings</a>
+  <a href="../../art/audio/voice/grant-barks-01/manifest.json">Grant event barks settings</a>
+  <a href="../../art/audio/voice/chloe-surf-01/manifest.json">Chloe surf vocal settings</a>
+  <a href="../../art/audio/voice/chloe-surf-02/manifest.json">Chloe short surf vocal settings</a>
+  <a href="../../art/audio/voice/chloe-surf-woo-01/manifest.json">Chloe surf woo settings</a>
+  <a href="../../art/audio/voice/chloe-01/manifest.json">Chloe line settings</a>
+  <a href="../../art/audio/voice/player-01/manifest.json">Voice pick settings</a>
+  <span>ElevenLabs · eleven_v4 · 0 cues · 10 lines · 10 voice candidates</span>
 </footer>
 <script>
 const audio = new Audio();
 const statusEl = document.getElementById('status');
 const stopButton = document.getElementById('stop');
-const allButton = document.getElementById('play-all');
-const voices = [...document.querySelectorAll('button.play')].map(button => ({
+const tabs = [...document.querySelectorAll('.tab')];
+const allButtons = [...document.querySelectorAll('.play-all')];
+const groupButtons = [...document.querySelectorAll('.play-group')];
+const playButtons = [...document.querySelectorAll('button.play')];
+const entries = playButtons.map(button => ({
   src: button.dataset.src,
-  name: button.dataset.name,
-  index: button.dataset.index,
+  label: button.dataset.label,
   button,
 }));
 let run = 0;
@@ -213,6 +2125,8 @@ let active = null;
 let mode = null;
 let chainTimer = null;
 let chainPos = 0;
+let chainList = [];
+let activeAll = null;
 
 function reset(message = 'Ready to play') {
   run++;
@@ -225,17 +2139,24 @@ function reset(message = 'Ready to play') {
   active = null;
   mode = null;
   stopButton.disabled = true;
-  allButton.textContent = 'Play all 10 in order';
-  allButton.setAttribute('aria-pressed', 'false');
+  for (const b of allButtons) {
+    b.textContent = b.dataset.idle || 'Play all 10 in order';
+    b.setAttribute('aria-pressed', 'false');
+  }
+  for (const b of groupButtons) {
+    b.textContent = b.dataset.idle || 'Compare takes';
+    b.setAttribute('aria-pressed', 'false');
+  }
+  activeAll = null;
   statusEl.textContent = message;
 }
 
-function setPlaying(v, text) {
+function setPlaying(v) {
   active?.setAttribute('aria-pressed', 'false');
   active = v.button;
   active.setAttribute('aria-pressed', 'true');
   stopButton.disabled = false;
-  statusEl.textContent = text;
+  statusEl.textContent = v.label;
 }
 
 function playOne(v) {
@@ -243,38 +2164,88 @@ function playOne(v) {
   reset();
   const mine = run;
   mode = 'one';
-  setPlaying(v, `Playing ${v.index} / 10 · ${v.name}`);
+  setPlaying(v);
   audio.src = v.src;
   audio.onended = () => { if (mine === run) reset(); };
-  audio.play().catch(() => { if (mine === run) reset('Unable to play ' + v.name); });
+  audio.play().catch(() => { if (mine === run) reset('Unable to play ' + v.label); });
 }
 
-function playAll() {
+function chain(list, owner, stopText, idleText, button) {
   if (mode === 'chain') return reset();
   reset();
   const mine = run;
   mode = 'chain';
   chainPos = 0;
-  allButton.textContent = 'Stop';
-  allButton.setAttribute('aria-pressed', 'true');
+  chainList = list;
+  activeAll = button;
+  button.textContent = stopText;
+  button.setAttribute('aria-pressed', 'true');
   const next = () => {
     if (mine !== run) return;
-    if (chainPos >= voices.length) return reset('Finished all 10');
-    const v = voices[chainPos];
-    setPlaying(v, `Playing ${chainPos + 1} / 10 · ${v.name}`);
+    if (chainPos >= chainList.length) return reset(owner + ' finished');
+    const v = chainList[chainPos];
+    setPlaying(v);
     audio.src = v.src;
     audio.onended = () => {
       if (mine !== run) return;
       chainPos++;
       chainTimer = setTimeout(next, 420);
     };
-    audio.play().catch(() => { if (mine === run) reset('Unable to play ' + v.name); });
+    audio.play().catch(() => { if (mine === run) reset('Unable to play ' + v.label); });
   };
   next();
 }
 
-for (const v of voices) v.button.onclick = () => playOne(v);
-allButton.onclick = playAll;
+function selectTab(tab) {
+  reset();
+  for (const t of tabs) {
+    const on = t === tab;
+    t.setAttribute('aria-selected', String(on));
+    document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+  }
+  document.getElementById('sw-intro').hidden = tab.id !== 'tab-sw';
+  document.getElementById('s2-intro').hidden = tab.id !== 'tab-s2';
+  document.getElementById('sf-intro').hidden = tab.id !== 'tab-sf';
+  document.getElementById('gb-intro').hidden = tab.id !== 'tab-gb';
+  document.getElementById('gh-intro').hidden = tab.id !== 'tab-gh';
+  document.getElementById('cc-intro').hidden = tab.id !== 'tab-cc';
+  document.getElementById('gc-intro').hidden = tab.id !== 'tab-gc';
+  document.getElementById('ag-intro').hidden = tab.id !== 'tab-ag';
+  document.getElementById('gw-intro').hidden = tab.id !== 'tab-gw';
+  document.getElementById('gg-intro').hidden = tab.id !== 'tab-gg';
+  document.getElementById('male2-intro').hidden = tab.id !== 'tab-male2';
+  document.getElementById('male-intro').hidden = tab.id !== 'tab-male';
+  document.getElementById('fx-intro').hidden = tab.id !== 'tab-fx';
+  document.getElementById('exertion-intro').hidden = tab.id !== 'tab-exertion';
+  document.getElementById('saved-intro').hidden = tab.id !== 'tab-saved';
+  document.getElementById('lines-intro').hidden = tab.id !== 'tab-lines';
+  document.getElementById('picker-intro').hidden = tab.id !== 'tab-pick';
+}
+
+for (const v of entries) v.button.onclick = () => playOne(v);
+for (const b of allButtons) b.onclick = () => {
+  if (mode === 'chain') return reset();
+  const panel = b.dataset.panel;
+  const list = entries.filter(e => e.button.closest('.grid').id === panel);
+  chain(list, 'All', 'Stop', 'Play all 10 in order', b);
+};
+for (const b of groupButtons) b.onclick = () => {
+  if (mode === 'chain') return reset();
+  const group = document.getElementById(b.dataset.target);
+  const list = entries.filter(e => e.button.closest('article') === group);
+  chain(list, 'Cue', 'Stop', b.dataset.idle || 'Compare takes', b);
+};
+for (const tab of tabs) {
+  tab.onclick = () => selectTab(tab);
+  tab.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const i = tabs.indexOf(tab);
+    const next = tabs[(i + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+    next.focus();
+    selectTab(next);
+  });
+}
 stopButton.onclick = () => reset();
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape') reset();

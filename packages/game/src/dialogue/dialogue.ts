@@ -54,8 +54,10 @@ export class Dialogue {
   current: { line: DialogueLine; choices: DialogueChoice[] | null } | null = null;
   /** Called when a conversation starts (true, null) or ends (false, the knot it ran): pause/free mouse, autosave. */
   onActiveChange?: (active: boolean, knot: string | null) => void;
-  /** Called after a bark plays (the companion's visor pulses). */
-  onBark?: (line: DialogueLine) => void;
+  /** Called after a bark plays (the companion's visor pulses; `knot` is the Ink knot that produced it). */
+  onBark?: (line: DialogueLine, knot: string) => void;
+  /** Called for each conversation line just before the view shows it (voiced cutscene dialogue). */
+  onLine?: (line: DialogueLine, knot: string | null) => void;
   /** Ink called `prompt("id")` (EXTERNAL in main.ink): show a tutorial control prompt (`force`: show it again even if finished). */
   onPrompt?: (id: string, force?: boolean) => void;
   /** Set while a bark runs: prompt() calls from it should re-show finished prompts (death replays). */
@@ -164,6 +166,7 @@ export class Dialogue {
       this.justChose = false;
       const choices = !s.canContinue && s.currentChoices.length ? this.choices() : null;
       this.current = { line, choices };
+      this.onLine?.(line, this.active);
       this.view.line(line, choices);
       return;
     }
@@ -238,7 +241,7 @@ export class Dialogue {
     this.barkAt.set(key, this.time);
     this.stats.barks++;
     this.view.bark(line);
-    this.onBark?.(line);
+    this.onBark?.(line, knot);
     return line;
   }
 
