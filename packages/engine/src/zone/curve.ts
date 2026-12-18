@@ -278,7 +278,7 @@ export function starOutline(p: Pick<SurfRampParams, 'halfWidth' | 'tips' | 'pinc
 }
 
 /** Cross-section in (right, up) coordinates, ordered so swept quads face outward. */
-function profilePoints(p: SurfRampParams): [number, number][] {
+export function profilePoints(p: SurfRampParams): [number, number][] {
   const hw = p.halfWidth;
   if (p.profile === 'star') return starOutline(p);
   if (p.profile === 'flat') {

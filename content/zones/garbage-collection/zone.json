@@ -508,6 +508,7 @@
       "surface": "skate",
       "twist": 0.2,
       "twistOffset": 57.57,
+      "cubes": 6,
       "shader": "stream",
       "drift": 1.4,
       "solid": false,
@@ -532,6 +533,7 @@
       "resolution": 2,
       "twist": 0.2,
       "twistOffset": 42,
+      "cubes": 6,
       "shader": "stream",
       "drift": 1.4,
       "color": "#a866ff"
@@ -559,6 +561,7 @@
       "resolution": 2,
       "twist": 0.2,
       "twistOffset": 32,
+      "cubes": 6,
       "shader": "stream",
       "drift": 1.4,
       "solid": false,

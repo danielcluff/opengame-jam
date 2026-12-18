@@ -518,7 +518,10 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   Frozen data streams (garbage collection): `profile: ribbon` (thin strip centered on the curve, both faces surfable),
   `twist` (deg of roll per m, static: a corkscrew; closed loops round to whole turns), `twistOffset`, `orbit` (m off the
   curve along the twisted up axis: a strand spiraling around it; braids = copies 180° apart). Ribbon boosts: `faces`
-  left = top, right = underside. Animated streams would be a separate entity. Select one, click anchors/handles to edit, N = draw mode (click to add, drag for handles),
+  left = top, right = underside. `shader: stream` (`render/stream.ts`): dark translucent body, a crisp line on every
+  ridge (profile corners, from the `edge` attribute) with a fresnel halo around it (`streamLook`); `cubes` = data cubes
+  per 10 m frozen inside the body (`render/streamCubes.ts`: one seeded InstancedMesh per stream, additive glowing
+  edges, drawn before the body so it tints them; `streamCubeLook` sizes). Animated streams would be a separate entity. Select one, click anchors/handles to edit, N = draw mode (click to add, drag for handles),
   Alt-drag breaks a handle's mirror. "Close loop" joins the ends (`closed`).
   Ramp boosts (`rampBoost`, `zone/rampBoost.ts`): an accel zone attached to a surf ramp (`ramp` id): `from`/`to` = m along
   the ramp's curve (boosts from → to, follows bends), `height` above its ride surface (`rideSurface` in curve.ts: every

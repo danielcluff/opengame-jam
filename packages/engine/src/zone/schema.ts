@@ -392,7 +392,9 @@ export const SurfRampEntity = v.object({
   twistOffset: v.optional(v.number(), 0),
   /** Meters the cross-section sits off the curve along its twisted up axis: with twist, it spirals around the curve. */
   orbit: v.optional(v.number(), 0),
-  /** glass: see-through, refracts the world behind it, glowing edge rails. neon: opaque dark surface with a grid. stream: softly glowing flowing data-stream body (no rails/edges). */
+  /** stream shader only: data cubes frozen inside the body, per 10 m of curve (0 = none). */
+  cubes: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(40)), 0),
+  /** glass: see-through, refracts the world behind it, glowing edge rails. neon: opaque dark surface with a grid. stream: frozen data stream: dark translucent body, glowing ridge lines with a fresnel halo, optional `cubes` inside. */
   shader: v.optional(v.picklist(['glass', 'neon', 'stream']), 'glass'),
   /** Neon only: grid = glowing grid lines. edge = no grid, a glow fading in from the ramp's edges. */
   neonTexture: v.optional(v.picklist(['grid', 'edge']), 'grid'),

@@ -1,18 +1,23 @@
-// Stream surface (surf ramp `shader: 'stream'`): a luminous, softly flowing data-stream body in the ramp's color.
-// Unlike glass it does not refract the scene: two scrolling layers of the baked tileable noise make broad smoky
-// violet ribbons travel along the curve, with a bright grazing-angle rim and a soft skate pulse. No painted line
-// patterns and no separate edge lines / rail tubes, so a twisted star stream reads as one glowing volume instead
-// of a cage of wires. Fog fades into alpha so distant streams melt into the sky.
+// Stream surface (surf ramp `shader: 'stream'`): a frozen data stream (garbage collection concept art). A dark,
+// see-through tinted body with faint flowing haze, a crisp glowing line along every ridge (the profile's sharp
+// corners: the tips of a star stream) and a soft fresnel glow hugging each ridge, stronger at grazing angles. The
+// faces themselves stay dim, so the stream reads as a translucent volume outlined by its spiralling ridges, with the
+// cubes inside (render/streamCubes.ts) showing through. Fog fades into alpha so distant streams melt into the sky.
 //
-// Needs the surf-ramp geometry attributes `uv` (meters: along the curve, around the profile) and `flow` (see
-// buildSurfRamp); color per mesh via setTint() and flow speed via `userData.glassDrift` (surfRamp `drift`).
+// Needs the surf-ramp geometry attributes `uv` (meters: along the curve, around the profile), `edge` (meters to the
+// face's two bounding corners) and `flow` (see buildSurfRamp); color per mesh via setTint() and flow speed via
+// `userData.glassDrift` (surfRamp `drift`).
 
 import * as THREE from 'three/webgpu';
 import {
   attribute,
   clamp,
+  exp,
   float,
   fract,
+  fwidth,
+  max,
+  min,
   mix,
   smoothstep,
   texture as textureSample,
@@ -33,15 +38,21 @@ export const streamLook = {
   /** Flow speed multiplier on top of the ramp's `drift` (1 = default; 0 = no motion). */
   speed: uniform(1),
   /** Brightness of the dark tinted body. */
-  body: uniform(0.5),
-  /** Brightness of the broad flowing ribbons. */
-  ribbons: uniform(0.95),
-  /** Brightness of the grazing-angle luminous rim. */
-  rim: uniform(0.9),
-  /** Skate pulse brightness. */
-  pulse: uniform(0.32),
-  /** Base opacity of the surface (0..1); ribbons and rim add a little. */
-  opacity: uniform(0.86),
+  body: uniform(0.35),
+  /** Brightness of the faint flowing haze in the body. */
+  ribbons: uniform(0.22),
+  /** Brightness of the grazing-angle rim on the faces (silhouette). */
+  rim: uniform(0.45),
+  /** Ridge line: half width (m) and brightness. */
+  lineWidth: uniform(0.12),
+  line: uniform(2.6),
+  /** Glow around each ridge: falloff distance (m) and brightness (× (0.35 + fresnel)). */
+  glowWidth: uniform(1.6),
+  glow: uniform(1.1),
+  /** Skate pulse brightness (travels along the ridges). */
+  pulse: uniform(0.6),
+  /** Opacity of the body (0..1); ridge lines and glow are opaque-ish on top. */
+  opacity: uniform(0.32),
 };
 
 const streamMats = new Map<string, THREE.MeshBasicNodeMaterial>();
@@ -82,28 +93,37 @@ export function sharedStreamSurface(opts: { skate?: boolean } = {}) {
     const shimmer: N = smoothstep(0.4, 0.95, w2.g.mul(0.55).add(w1.g.mul(0.55)).add(0.05));
     const haze: N = smoothstep(-0.45, 0.62, w1.g.mul(0.62).add(w2.g.mul(0.32)));
 
-    const deep: N = tint.mul(0.24).mul(streamLook.body);
-    const mid: N = tint.mul(0.95).add(vec3(0.04, 0.012, 0.07));
-    const light: N = tint.mul(1.05).add(vec3(0.42, 0.28, 0.55));
-    const fres: N = fresnel(3.0);
+    // Distance to the nearest ridge (the profile corners bounding this face, m); caps carry a huge value.
+    const e2: N = attribute('edge', 'vec2');
+    const ridgeDist: N = min(e2.x, e2.y);
+    const aa: N = max(fwidth(ridgeDist), 1e-4);
+    const line: N = float(1).sub(smoothstep(streamLook.lineWidth.sub(aa), streamLook.lineWidth.add(aa), ridgeDist));
+    const fres: N = fresnel(2.5);
+    const halo: N = exp(ridgeDist.div(streamLook.glowWidth).negate()).mul(fres.mul(1.3).add(0.35));
 
-    let col: N = mix(deep, mid, haze.mul(0.7));
-    col = col.add(light.mul(ribbon.mul(streamLook.ribbons)));
-    col = col.add(mid.mul(shimmer.mul(0.3)));
-    col = col.add(mix(light, tint, 0.35).mul(fres.mul(streamLook.rim)));
+    const deep: N = tint.mul(0.16).mul(streamLook.body);
+    const light: N = tint.mul(1.1).add(vec3(0.45, 0.3, 0.6));
 
+    let col: N = deep.add(tint.mul(haze.mul(0.12).add(ribbon.mul(streamLook.ribbons))));
+    col = col.add(tint.mul(shimmer.mul(0.06)));
+    col = col.add(mix(tint, light, 0.35).mul(fres.mul(streamLook.rim)));
+    col = col.add(mix(tint, light, 0.25).mul(halo.mul(streamLook.glow)));
+    col = col.add(light.mul(line.mul(streamLook.line)));
+
+    let glowA: N = line.add(halo.mul(0.55)).add(fres.mul(0.25));
     if (opts.skate) {
       const flow: N = attribute('flow', 'float');
       const spacing: N = float(SKATE_PULSE.spacing * 2.0);
       const s: N = fract(flow.div(spacing).sub(streamPulseClock));
-      // Soft comet: a broad bright head with a long fade, not a thin stripe.
-      const pulse: N = smoothstep(0.45, 0.9, s).mul(float(1).sub(smoothstep(0.9, 1.0, s)));
+      // Soft comet running along the ridges: a broad bright head with a long fade.
+      const pulse: N = smoothstep(0.45, 0.9, s).mul(float(1).sub(smoothstep(0.9, 1.0, s))).mul(halo.add(line));
       col = col.add(light.mul(pulse.mul(streamLook.pulse)));
+      glowA = glowA.add(pulse.mul(0.2));
     }
 
     const fog: N = fogAmount;
     const alpha: N = clamp(
-      streamLook.opacity.add(ribbon.mul(0.08)).add(fres.mul(0.12)).sub(fog.mul(0.85)),
+      streamLook.opacity.add(ribbon.mul(0.05)).add(glowA).sub(fog.mul(0.85)),
       0.0,
       1.0,
     );

@@ -2,7 +2,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
-import { buildSurfRamp } from './curve';
+import { buildSurfRamp, profilePoints } from './curve';
 import { buildRampBoost, sharedBoostSurface, type RampBoostVolume } from './rampBoost';
 import { buildTerrain } from './terrain';
 import { Crusher } from './crusher';
@@ -18,6 +18,7 @@ import { fenceBox, hubCylinder, hubShell } from '../render/hubShell';
 import { facadeMesh } from '../render/facade';
 import { RAIL_GLOW, sharedGlassSurface } from '../render/glass';
 import { sharedStreamSurface } from '../render/stream';
+import { buildStreamCubes } from '../render/streamCubes';
 import { setFogVolume, sharedFogVolumeMaterial } from '../render/fogVolume';
 import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedBeamShellSurface, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, hologramDepthCopy, sharedHoloCubeSurface, sharedNeonSurface, sharedPanelCubeSurface, toonMaterial } from '../render/materials';
 import { buildJumpPadVisual } from '../render/jumpPad';
@@ -1011,6 +1012,7 @@ export class ZoneRuntime {
     inst.object.removeFromParent();
     inst.object.traverse((o) => {
       if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments || o instanceof THREE.Line) o.geometry.dispose();
+      if (o.name === 'stream-cubes' && o instanceof THREE.InstancedMesh) o.dispose(); // its instance buffers (material is shared)
     });
   }
 
@@ -1219,12 +1221,14 @@ export class ZoneRuntime {
           rails.raycast = () => {};
           mesh.add(rails);
         } else if (def.shader === 'stream') {
-          // Soft flowing data-stream body: no edge lines and no profile rails (a twisted star would show them
-          // as a cage of wires through its core).
+          // Frozen data stream: the ridge lines are drawn by the body's shader (on the surface, so a twisted star
+          // shows no cage of wires through its core); data cubes float inside it.
           g.rails.dispose();
           mesh = new THREE.Mesh(g.render, sharedStreamSurface({ skate }));
           mesh.userData.glassDrift = def.drift;
           setTint(mesh, color);
+          const cubes = buildStreamCubes(g.samples, profilePoints({ ...def, reverseFlow: false }), def.cubes, `${this.id}/${def.id}`, color);
+          if (cubes) mesh.add(cubes);
         } else {
           g.rails.dispose();
           const material = def.neonTexture === 'edge' ? sharedNeonSurface({ skate, edgeGlow: true }) : this.material(color, skate);

@@ -28,6 +28,7 @@ import {
   sharedBeamShellSurface,
   sharedGlassSurface,
   sharedStreamSurface,
+  buildStreamCubes,
   sharedHoloCubeSurface,
   sharedPanelCubeSurface,
   sharedGlowSurface,
@@ -151,6 +152,9 @@ export function buildWarmup(s: WarmupSystems): () => void {
   }
   add(setGlow(new THREE.Mesh(curve.rails, sharedGlowSurface()), 0xffffff, 2));
   for (const skate of [false, true]) add(setTint(new THREE.Mesh(curve.render, sharedStreamSurface({ skate })), 0xffffff));
+  // Data cubes inside streams (instanced, additive, own per-instance cubeGlow attribute)
+  const streamCubes = buildStreamCubes(curve.samples, [[-1, -1], [1, -1], [1, 1], [-1, 1]], 20, 'warmup', 0xffffff);
+  if (streamCubes) add(streamCubes), geo(streamCubes.geometry);
   add(new THREE.Mesh(box, sharedFractureCore())); // cut faces of fractured pieces (enemy deaths, the GC bowl)
   // Ramp boost strips (additive, own vertex layout: position + boostEdge)
   const fogDef = parseEntity({ id: 'wf', type: 'fogVolume', position: [0, 0, 0] });
