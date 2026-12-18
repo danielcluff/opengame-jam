@@ -13,7 +13,6 @@ export class ArmoryScene {
   private models = new Map<WeaponId, THREE.Group>();
   private current: WeaponId | null = null;
   private time = 0;
-  private ring: THREE.Mesh;
   private ringMat: THREE.MeshBasicMaterial;
   private rim: THREE.PointLight;
 
@@ -45,9 +44,9 @@ export class ArmoryScene {
     gridMat.opacity = 0.35;
     this.scene.add(grid);
     this.ringMat = new THREE.MeshBasicMaterial({ color: 0x33ffcc, toneMapped: false });
-    this.ring = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.012, 8, 96).rotateX(Math.PI / 2), this.ringMat);
-    this.ring.position.set(0, -0.47, 0);
-    this.scene.add(this.ring);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.012, 8, 96).rotateX(Math.PI / 2), this.ringMat);
+    ring.position.set(0, -0.47, 0);
+    this.scene.add(ring);
 
     for (const id of ARMORY_STOCK) {
       const preview = heldGun.preview(id);
@@ -101,7 +100,6 @@ export class ArmoryScene {
         if (o.name === 'FloatingCore') o.rotation.set(roll, this.current === 'packetBurst' ? roll : 0, 0);
       });
     }
-    this.ring.rotation.z = this.time * 0.25;
   }
 
   render(renderer: THREE.WebGPURenderer) {
