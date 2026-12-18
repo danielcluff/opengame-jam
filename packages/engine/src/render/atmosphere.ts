@@ -185,13 +185,15 @@ export function hazeSurface() {
  */
 const FOG_STEEPNESS = 3;
 const FOG_NORM = 1 / (1 - Math.exp(-FOG_STEEPNESS));
-const distanceFogFactor = (n: Record<string, N>): N => {
+/** Distance fog factor (0..1) at a view-space depth (positive meters along the camera's forward axis). */
+export const fogFactorAtDepth = (depth: N): N => {
+  const n = u.numbers;
   const near: N = n.fogNear.mul(u.viewScale);
   const far: N = n.fogFar.mul(u.viewScale);
-  const dist: N = positionView.z.negate();
-  const t: N = clamp(dist.sub(near).div(max(far.sub(near), 0.001)), 0, 1);
+  const t: N = clamp(depth.sub(near).div(max(far.sub(near), 0.001)), 0, 1);
   return float(1).sub(exp(t.mul(-FOG_STEEPNESS))).mul(FOG_NORM).mul(n.fogStrength);
 };
+const distanceFogFactor = (): N => fogFactorAtDepth(positionView.z.negate());
 
 /**
  * How much fog (distance fog and low haze combined, 0..1) covers the current fragment: for materials that do
@@ -199,7 +201,7 @@ const distanceFogFactor = (n: Record<string, N>): N => {
  */
 export const fogAmount: N = Fn(() => {
   const n = u.numbers;
-  const fd: N = distanceFogFactor(n);
+  const fd: N = distanceFogFactor();
   const fh: N = smoothstep(n.lowTop, n.lowBottom, positionWorld.y).mul(n.lowStrength);
   return float(1).sub(float(1).sub(fd).mul(float(1).sub(fh)));
 })();
@@ -214,7 +216,7 @@ export function installAtmosphere(scene: THREE.Scene) {
   const fogNode = Fn(() => {
     const n = u.numbers;
     const dir: N = safeNormalize(positionWorld.sub(cameraPosition));
-    const fd: N = distanceFogFactor(n);
+    const fd: N = distanceFogFactor();
     const fh: N = smoothstep(n.lowTop, n.lowBottom, positionWorld.y).mul(n.lowStrength);
     const hazed: N = mix(output.rgb, u.colors.lowColor, fh);
     return (vec4 as N)(mix(hazed, skyBase(dir), fd), output.a);

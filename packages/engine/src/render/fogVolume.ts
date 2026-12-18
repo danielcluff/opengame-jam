@@ -8,8 +8,10 @@
 // perspectiveDepthToViewZ), so geometry in or in front of the fog hides it correctly. Each step: the shape's SDF,
 // pushed in and out by noise (billows), gives the density; emission and absorption add up front to back.
 //
-// Noise: one small baked 3D texture (32³, R8, 32 KB) of periodic fbm that tiles in every direction, sampled twice
-// per step drifting in different directions (the slow churn); built once on the CPU, never per frame.
+// Noise: one baked 3D texture (64³, R8, 256 KB) of periodic fbm (one texture period = 2 × `noiseScale`), sampled twice
+// per step with independent drift, a non-repeating sinusoidal domain warp and a rotated, incommensurately scaled
+// second tap (the slow churn); built once on the CPU, never per frame. The warp and rotated tap keep the tiling from
+// lining up into a visible repeating pattern.
 //
 // One shared material (one pipeline): every per-entity value is a uniform read from `userData.fogVolume` and the
 // color × glow from `userData.tint` (setFogVolume). Steps are a live uniform (fogVolumeLook.steps); a per-pixel
@@ -41,6 +43,7 @@ import {
   screenCoordinate,
   screenUV,
   select,
+  sin,
   smoothstep,
   step,
   texture3D,
@@ -50,7 +53,7 @@ import {
   vec4,
   viewportDepthTexture,
 } from 'three/tsl';
-import { fogAmount } from './atmosphere';
+import { fogFactorAtDepth } from './atmosphere';
 import { loopTime } from './clock';
 import { objectTint } from './materials';
 import { safeNormalize } from './safe';
@@ -83,10 +86,17 @@ export const fogVolumeLook = {
   contrast: uniform(0.9),
 };
 
-const NOISE_SIZE = 32;
+const NOISE_SIZE = 64;
+/** Orthonormal rotation for the second noise tap (rows), so its texture lattice never lines up with the first. */
+const NOISE_ROT = [0.8044, 0.0435, 0.5925, 0.2599, 0.871, -0.4169, -0.5342, 0.4893, 0.6893] as const;
+const rotateNoise = (v: N): N => vec3(
+  v.x.mul(NOISE_ROT[0]).add(v.y.mul(NOISE_ROT[1])).add(v.z.mul(NOISE_ROT[2])),
+  v.x.mul(NOISE_ROT[3]).add(v.y.mul(NOISE_ROT[4])).add(v.z.mul(NOISE_ROT[5])),
+  v.x.mul(NOISE_ROT[6]).add(v.y.mul(NOISE_ROT[7])).add(v.z.mul(NOISE_ROT[8])),
+);
 let noiseTex: THREE.Data3DTexture | null = null;
 
-/** Periodic 3D value noise fbm baked into a tiling 32³ texture (once). */
+/** Periodic 3D value noise fbm baked into a tiling 64³ texture (once). */
 function fogNoiseTexture() {
   if (noiseTex) return noiseTex;
   const n = NOISE_SIZE;
@@ -121,14 +131,20 @@ function fogNoiseTexture() {
   };
   const data = new Uint8Array(n * n * n);
   const raw = new Float32Array(n * n * n);
+  // The shader samples this at half rate (period 2 × noiseScale), so 8 base cells per tile keep the old lump size.
+  const baseCells = n / 8;
   let lo = Infinity,
     hi = -Infinity;
   for (let z = 0; z < n; z++)
     for (let y = 0; y < n; y++)
       for (let x = 0; x < n; x++) {
         // Billowy: 1 - |2v - 1| on the base octave rounds the lumps, finer octaves add wisps
-        const base = 1 - Math.abs(octave(x, y, z, 4, 1) * 2 - 1);
-        const v = base * 0.55 + octave(x, y, z, 8, 2) * 0.27 + octave(x, y, z, 16, 3) * 0.13 + octave(x, y, z, 32, 4) * 0.05;
+        const base = 1 - Math.abs(octave(x, y, z, baseCells, 1) * 2 - 1);
+        const v =
+          base * 0.55 +
+          octave(x, y, z, baseCells * 2, 2) * 0.27 +
+          octave(x, y, z, baseCells * 4, 3) * 0.13 +
+          octave(x, y, z, baseCells * 8, 4) * 0.05;
         const i = x + y * n + z * n * n;
         raw[i] = v;
         lo = Math.min(lo, v);
@@ -227,6 +243,10 @@ export function sharedFogVolumeMaterial() {
     const t: N = tEnter.add(dt.mul(interleavedGradientNoise(screenCoordinate.xy))).toVar();
     const trans: N = float(1).toVar();
     const light: N = vec3(0).toVar();
+    // Opacity-weighted depth of the fog seen along the ray, for distance fog even on huge/infinite layers whose box
+    // back faces sit far beyond fogFar.
+    const absorb: N = float(0).toVar();
+    const absorbT: N = float(0).toVar();
     // Wrapped slow clock: noise is tiling, and wrapping keeps the float uniform small.
     const flow: N = flowClock.mul(drift);
     const invScale: N = float(1).div(max(noiseScale, 0.0001));
@@ -234,17 +254,29 @@ export function sharedFogVolumeMaterial() {
     If(span.greaterThan(0), () => {
       (Loop as N)({ start: int(0), end: int(steps), type: 'int', condition: '<' }, () => {
         const p: N = camL.add(dir.mul(t));
-        // Two drifting taps of the tiling noise: their sum morphs instead of just sliding
-        const n1: N = texture3D(noise, p.mul(invScale).add(vec3(flow.mul(0.11), flow.mul(0.05), flow.mul(0.07)))).x;
-        const n2: N = texture3D(noise, p.mul(invScale.mul(1.9)).sub(vec3(flow.mul(0.06), flow.mul(-0.09), flow.mul(0.13))).add(0.37)).x;
-        const nv: N = n1.mul(0.65).add(n2.mul(0.35));
+        // Two drifting, warped, relatively rotated taps of the baked noise: the sinusoidal domain warp (periods
+        // incommensurate with the tile) and rotated/irrational-scale second tap keep the tiling from repeating.
+        const q: N = p.mul(invScale).mul(0.5); // texture period = 2 * noiseScale
+        const warp: N = vec3(
+          sin(q.y.mul(4.3).add(q.z.mul(1.7))),
+          sin(q.z.mul(5.1).add(q.x.mul(1.9))),
+          sin(q.x.mul(3.7).add(q.y.mul(2.3))),
+        ).mul(0.22);
+        const wq: N = q.add(warp);
+        const n1: N = texture3D(noise, wq.add(vec3(flow.mul(0.055), flow.mul(0.025), flow.mul(0.035)))).x;
+        const c2: N = rotateNoise(wq.mul(1.87)).add(vec3(0.37, 0.61, 0.23)).sub(vec3(flow.mul(0.016), flow.mul(-0.024), flow.mul(0.035)));
+        const n2: N = texture3D(noise, c2).x;
+        const nv: N = n1.mul(0.6).add(n2.mul(0.4));
         const d: N = sdf(p).sub(nv.sub(0.5).mul(2).mul(erode));
         const cover: N = smoothstep(0, softness, d.negate());
         const rho: N = cover.mul(density).mul(nv.mul(0.8).add(0.6));
         const a: N = float(1).sub(exp(rho.mul(dt).negate()));
         // Surface color blends to the deep color by how far inside the (billowing) surface this sample is
         const emit: N = mix(tint, deepTint, smoothstep(0, gradient, d.negate())).mul(float(1).add(nv.sub(0.5).mul(2).mul(fogVolumeLook.contrast)).max(0.1));
-        light.addAssign(emit.mul(a).mul(trans));
+        const w: N = a.mul(trans);
+        absorb.addAssign(w);
+        absorbT.addAssign(w.mul(t));
+        light.addAssign(emit.mul(w));
         trans.mulAssign(float(1).sub(a));
         t.addAssign(dt);
         If(trans.lessThan(0.01), () => {
@@ -252,8 +284,9 @@ export function sharedFogVolumeMaterial() {
         });
       });
     });
-    // Fades out with the zone's own fog at the volume (like other self-fogging materials)
-    const keep: N = float(1).sub(fogAmount);
+    // Fades out with the zone's own distance fog where the fog actually sits along the ray
+    const effDepth: N = absorbT.div(max(absorb, 1e-5)).mul(max(viewDir.z.negate(), 1e-4));
+    const keep: N = float(1).sub(fogFactorAtDepth(effDepth));
     const alpha: N = float(1).sub(trans).mul(keep);
     return vec4(light.mul(keep).div(max(alpha, 1e-4)), clamp(alpha, 0, 1));
   });

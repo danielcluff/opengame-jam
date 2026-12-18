@@ -10,6 +10,36 @@
   "grid": false,
   "entities": [
     {
+      "id": "backdrop-fog-floor",
+      "group": "backdrop-fog",
+      "type": "fogVolume",
+      "position": [-10000, -1000, 750],
+      "size": [20000, 1400, 20000],
+      "softness": 45,
+      "color": "#2a1246",
+      "deepColor": "#160a24",
+      "gradient": 450,
+      "density": 0.05,
+      "noise": 220,
+      "noiseScale": 850,
+      "drift": 0.004
+    },
+    {
+      "id": "backdrop-fog-ceiling",
+      "group": "backdrop-fog",
+      "type": "fogVolume",
+      "position": [-10000, 1650, 750],
+      "size": [20000, 1400, 20000],
+      "softness": 45,
+      "color": "#2a1246",
+      "deepColor": "#160a24",
+      "gradient": 450,
+      "density": 0.05,
+      "noise": 220,
+      "noiseScale": 850,
+      "drift": 0.004
+    },
+    {
       "id": "press-north-idle",
       "group": "press-north",
       "type": "crusher",

@@ -45,7 +45,9 @@ export class BackdropRenderer {
     camera.getWorldQuaternion(cam.quaternion);
     const fogFar = (sky.fogFar * backdrop.fogScale) / s;
     cam.near = 0.01;
-    cam.far = Math.max(50, fogFar * 1.1);
+    // Beyond fogFar for huge backdrop fog layers (e.g. infinite floor/ceiling volumes): their back faces must stay
+    // in the frustum so the march runs; reversed float depth keeps precision.
+    cam.far = Math.max(50, fogFar * 2);
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
 
