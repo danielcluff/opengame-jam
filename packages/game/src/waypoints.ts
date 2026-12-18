@@ -4,8 +4,9 @@
 // On screen: a 3D holographic marker is drawn in PostFx's overlay scene (a separate pass after the world,
 // composited over the finished frame, so it sits in real 3D space over its world position and isn't hidden by
 // wall depth). It scales with distance to stay readable; when something blocks the line of sight from the
-// camera it switches to outline-only (the wire frame, no core). Off screen: a small edge arrow points toward
-// the waypoint. Labels/arrows are a light DOM layer (crisp text at any resolution); the marker itself is 3D.
+// camera it switches to outline-only (the wire frame, no core). Off screen: an edge arrow points toward the
+// waypoint with its name (and distance) label beside it inside the screen edge. Labels/arrows are a light DOM
+// layer (crisp text at any resolution); the marker itself is 3D.
 //
 // The system is intentionally quiet: nothing appears until the hint key is pressed, markers fade out on their
 // own, and menus/conversations/editor hide them.
@@ -74,6 +75,9 @@ interface Marker {
   labelEl: HTMLDivElement;
   arrowEl: HTMLDivElement;
   labelText: string;
+  /** Measured off-screen label size in CSS pixels (for spacing it inside the edge). */
+  labelWidth: number;
+  labelHeight: number;
   colorHex: string;
 }
 
@@ -84,6 +88,8 @@ const css = `
   padding: 2px 6px 3px; border-left: 2px solid currentColor; background: linear-gradient(90deg, rgba(4, 10, 18, 0.72), rgba(4, 10, 18, 0.18));
   text-shadow: 0 0 8px currentColor, 0 1px 2px rgba(0, 0, 0, 0.9); will-change: left, top, opacity; }
 #waypoint-hud .wp-label .wp-dist { opacity: 0.68; margin-left: 6px; font-weight: 500; letter-spacing: 0.04em; }
+#waypoint-hud .wp-label.edge { padding: 3px 7px 4px; border-left-width: 3px; transform: translate(-50%, -50%);
+  background: linear-gradient(90deg, rgba(4, 10, 18, 0.88), rgba(4, 10, 18, 0.58)); }
 #waypoint-hud .wp-arrow { position: absolute; left: 0; top: 0; width: 34px; height: 34px; color: #62f7ff;
   filter: drop-shadow(0 0 5px currentColor) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85)); will-change: left, top, opacity; }
 #waypoint-hud .wp-arrow svg { display: block; width: 100%; height: 100%; }
@@ -353,6 +359,8 @@ export class WaypointSystem {
         onScreen,
         occluded: false,
       };
+      // Both the marker label and the off-screen arrow label show the waypoint name and distance.
+      this.syncLabelText(marker, label, dist);
 
       if (onScreen) {
         const screenX = (ndc.x * 0.5 + 0.5) * w;
@@ -382,27 +390,20 @@ export class WaypointSystem {
         marker.wire.userData.waypointAlpha = alpha * (occluded ? waypointTuning.occludedOpacity : waypointTuning.visibleOpacity);
 
         // Label DOM (crisp text) over the marker.
-        const labelText = `${label} · ${Math.max(1, Math.round(dist))} m`;
-        if (marker.labelText !== labelText) {
-          marker.labelText = labelText;
-          marker.labelEl.replaceChildren();
-          const nameSpan = document.createElement('span');
-          nameSpan.textContent = label;
-          const distSpan = document.createElement('span');
-          distSpan.className = 'wp-dist';
-          distSpan.textContent = `${Math.max(1, Math.round(dist))} m`;
-          marker.labelEl.append(nameSpan, distSpan);
-        }
         marker.labelEl.style.display = 'block';
+        marker.labelEl.classList.remove('edge');
         marker.labelEl.style.left = `${screenX}px`;
         marker.labelEl.style.top = `${screenY - labelOffset}px`;
         marker.labelEl.style.opacity = String(alpha);
         marker.labelEl.style.color = marker.colorHex;
         marker.arrowEl.style.display = 'none';
       } else {
-        // Off screen: hide the 3D marker and point an edge arrow toward it.
+        // Off screen: hide the 3D marker and point an edge arrow toward it, with its name label beside it.
         marker.group.visible = false;
-        marker.labelEl.style.display = 'none';
+        marker.labelEl.style.display = 'block';
+        marker.labelEl.classList.add('edge');
+        marker.labelEl.style.opacity = String(alpha);
+        marker.labelEl.style.color = marker.colorHex;
         marker.arrowEl.style.display = 'block';
         marker.arrowEl.style.opacity = String(alpha);
         marker.arrowEl.style.color = marker.colorHex;
@@ -424,6 +425,30 @@ export class WaypointSystem {
         marker.arrowEl.style.left = `${x}px`;
         marker.arrowEl.style.top = `${y}px`;
         marker.arrowEl.style.transform = `translate(-50%, -50%) rotate(${angle}rad)`;
+
+        // Keep the label upright inside the viewport, adjacent to the arrow: inward horizontally when the arrow
+        // sits on the left/right edge, inward vertically when it sits on the top/bottom edge, clamped to the edges.
+        if (!marker.labelWidth || !marker.labelHeight) {
+          if (marker.labelEl.offsetWidth > 0) marker.labelWidth = marker.labelEl.offsetWidth;
+          if (marker.labelEl.offsetHeight > 0) marker.labelHeight = marker.labelEl.offsetHeight;
+        }
+        const lw = marker.labelWidth || 140;
+        const lh = marker.labelHeight || 24;
+        const gap = 25; // half the 34 px arrow plus 8 px breathing room
+        const pad = 8;
+        let labelX = x;
+        let labelY = y;
+        if (kx <= ky) {
+          // Left/right edge: place the label just inside the arrow.
+          labelX = ux < 0 ? x + gap + lw / 2 : x - gap - lw / 2;
+          labelY = Math.min(h - pad - lh / 2, Math.max(pad + lh / 2, y));
+        } else {
+          // Top/bottom edge: place the label above/below the arrow.
+          labelY = uy < 0 ? y + gap + lh / 2 : y - gap - lh / 2;
+          labelX = Math.min(w - pad - lw / 2, Math.max(pad + lw / 2, x));
+        }
+        marker.labelEl.style.left = `${labelX}px`;
+        marker.labelEl.style.top = `${labelY}px`;
       }
       views.push(view);
     }
@@ -438,6 +463,22 @@ export class WaypointSystem {
     root.style.display = views.length ? 'block' : 'none';
     this.post.overlayVisible = views.some((v) => v.onScreen);
     this.lastViews = views;
+  }
+
+  /** Update a marker's label text (`Name · N m`) and reset its measured size when the text changes. */
+  private syncLabelText(marker: Marker, label: string, dist: number) {
+    const labelText = `${label} · ${Math.max(1, Math.round(dist))} m`;
+    if (marker.labelText === labelText) return;
+    marker.labelText = labelText;
+    marker.labelEl.replaceChildren();
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = label;
+    const distSpan = document.createElement('span');
+    distSpan.className = 'wp-dist';
+    distSpan.textContent = `${Math.max(1, Math.round(dist))} m`;
+    marker.labelEl.append(nameSpan, distSpan);
+    marker.labelWidth = 0;
+    marker.labelHeight = 0;
   }
 
   /** Waypoints in the current zone that are active hints right now (optionally only `focus` keys). */
@@ -486,7 +527,7 @@ export class WaypointSystem {
     arrowEl.style.display = 'none';
     arrowEl.innerHTML = `<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2.5 L29.5 29.5 L17 23.4 L4.5 29.5 Z"/></svg>`;
     root.append(labelEl, arrowEl);
-    marker = { key, group, core, wire, labelEl, arrowEl, labelText: '', colorHex };
+    marker = { key, group, core, wire, labelEl, arrowEl, labelText: '', labelWidth: 0, labelHeight: 0, colorHex };
     this.markers.set(key, marker);
     return marker;
   }
