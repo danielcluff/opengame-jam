@@ -1,16 +1,22 @@
-// Pen-style editing for surf ramps (Figma-like).
+// Pen-style editing for surf ramps and mover paths (Figma-like).
 //
-//   - Selecting a surf ramp shows its anchors (white squares), handles (magenta dots) and spine.
+//   - Selecting a surf ramp or a mover shows its anchors (white squares), handles (magenta dots) and spine.
 //   - Click an anchor or handle to select it; the gizmo then moves just that control.
 //     Handles mirror their partner unless Alt is held (Alt breaks the tangent).
 //   - Draw mode (N): click to append an anchor, click-and-drag to pull out its handles.
 //     New anchors sit on the horizontal plane through the last anchor; lift them with the gizmo.
 //   - Delete removes the selected anchor (a curve keeps at least 2).
-// Every edit is applied live (geometry + collider rebuild) and recorded as one undo step.
+// Mover paths are offsets in world axes from where the targets are placed; the first anchor (the placed position)
+// stays at [0, 0, 0], and editing a legacy stop list converts it to a Bézier `curve`. Editing a mover handle or
+// anchor writes its `curve`; the old `path` stops remain a fallback in the data.
+// Every edit is applied live (ramp geometry/collider rebuild, mover targets reposition) and recorded as one undo step.
 
 import * as THREE from 'three/webgpu';
 import {
   eulerQuat,
+  encodeMoverCurve,
+  MoverPath,
+  moverCurvePoints,
   sampleCurve,
   smoothHandles,
   splitSegment,
@@ -21,13 +27,19 @@ import {
 import type { History } from './history';
 import { button } from './inspector';
 
-type CurveDef = Extract<Entity, { type: 'surfRamp' }>;
+type RampDef = Extract<Entity, { type: 'surfRamp' }>;
+type MoverDef = Extract<Entity, { type: 'mover' }>;
+type CurveDef = RampDef | MoverDef;
 type Part = 'p' | 'in' | 'out';
 type Vec3 = [number, number, number];
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 const arr = (v: THREE.Vector3): Vec3 => [r3(v.x), r3(v.y), r3(v.z)];
 const ZERO: Vec3 = [0, 0, 0];
+
+function isCurveEntity(def: Entity | undefined): def is CurveDef {
+  return def?.type === 'surfRamp' || def?.type === 'mover';
+}
 
 function onTop(color: number) {
   return new THREE.MeshBasicMaterial({ color, depthTest: false, depthWrite: false, transparent: true, toneMapped: false });
@@ -68,23 +80,41 @@ export class CurveTool {
 
   private get def(): CurveDef | null {
     const d = this.entityId ? this.host.zone().entities.get(this.entityId)?.def : undefined;
-    return d?.type === 'surfRamp' ? d : null;
+    return isCurveEntity(d) ? d : null;
+  }
+
+  private pointsOf(def: CurveDef): CurvePointDef[] {
+    return def.type === 'surfRamp' ? def.points : moverCurvePoints(def);
+  }
+
+  private closedOf(def: CurveDef, points: CurvePointDef[]): boolean {
+    return def.type === 'surfRamp' ? def.closed : def.mode === 'loop' && points.length > 2;
+  }
+
+  private patchFor(def: CurveDef, points: CurvePointDef[]): Record<string, unknown> {
+    if (def.type === 'surfRamp') return { points };
+    // A mover's start offset is always the placed position; keep it fixed even if a UI path forgot to.
+    const safe = points.map((pt, i) => (i === 0 ? { ...pt, p: [...ZERO] as Vec3 } : pt));
+    return { curve: encodeMoverCurve(safe) };
   }
 
   private matrix(def: CurveDef) {
+    // Mover paths are offsets in world axes (its rotation is unused): only translate.
+    if (def.type === 'mover') return new THREE.Matrix4().makeTranslation(def.position[0], def.position[1], def.position[2]);
     return new THREE.Matrix4().compose(new THREE.Vector3(...def.position), eulerQuat(def.rotation), new THREE.Vector3(1, 1, 1));
   }
 
   /** Call when the editor selection changes or the selected entity was edited. */
   sync(selected: string | null) {
     const def = selected ? this.host.zone().entities.get(selected)?.def : undefined;
-    const isCurve = def?.type === 'surfRamp';
+    const isCurve = isCurveEntity(def);
     if (!isCurve || selected !== this.entityId) {
       this.control = null;
       if (!isCurve) this.drawing = false;
     }
     this.entityId = isCurve ? selected : null;
-    if (this.control && this.def && this.control.index >= this.def.points.length) this.control = null;
+    const cur = this.def;
+    if (this.control && cur && this.control.index >= this.pointsOf(cur).length) this.control = null;
     this.rebuild();
   }
 
@@ -104,13 +134,20 @@ export class CurveTool {
     const def = this.def;
     this.overlay.visible = !!def;
     if (!def) return;
+    const points = this.pointsOf(def);
+    const closed = this.closedOf(def, points);
     this.overlay.matrixAutoUpdate = false;
     this.overlay.matrix.copy(this.matrix(def));
     this.overlay.matrixWorldNeedsUpdate = true;
 
     // spine
-    const spine = sampleCurve(def.points, Math.max(def.resolution, 2), def.closed).map((s) => s.pos);
-    if (def.closed && spine.length) spine.push(spine[0].clone()); // draw the loop's seam
+    let spine: THREE.Vector3[];
+    if (def.type === 'surfRamp') {
+      spine = sampleCurve(def.points, Math.max(def.resolution, 2), def.closed).map((s) => s.pos);
+      if (def.closed && spine.length) spine.push(spine[0].clone()); // draw the loop's seam
+    } else {
+      spine = new MoverPath(def).points.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
+    }
     const spineLine = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints(spine),
       new THREE.LineBasicMaterial({ color: 0x00ffff, depthTest: false, transparent: true, opacity: 0.7, toneMapped: false }),
@@ -120,11 +157,14 @@ export class CurveTool {
 
     const anchorGeo = new THREE.BoxGeometry(1, 1, 1);
     const handleGeo = new THREE.SphereGeometry(0.5, 12, 8);
-    def.points.forEach((pt, index) => {
+    const mover = def.type === 'mover';
+    points.forEach((pt, index) => {
       const p = new THREE.Vector3(...pt.p);
       for (const part of ['in', 'out'] as const) {
         const off = pt[part];
         if (off[0] === 0 && off[1] === 0 && off[2] === 0) continue; // zero handle: nothing to grab
+        // Open mover paths don't use the start's in-handle or the end's out-handle; don't show ghosts.
+        if (mover && !closed && ((part === 'in' && index === 0) || (part === 'out' && index === points.length - 1))) continue;
         const h = p.clone().add(new THREE.Vector3(...off));
         const line = new THREE.Line(
           new THREE.BufferGeometry().setFromPoints([p, h]),
@@ -134,6 +174,8 @@ export class CurveTool {
         this.overlay.add(line);
         this.addMarker(handleGeo, h, index, part, 0xff66ff);
       }
+      // A mover's start anchor is the placed position and stays fixed: don't make it a draggable square.
+      if (mover && index === 0) return;
       this.addMarker(anchorGeo, p, index, 'p', 0xffffff);
     });
   }
@@ -165,7 +207,7 @@ export class CurveTool {
   placeProxy() {
     const def = this.def;
     if (!def || !this.control) return;
-    const pt = def.points[this.control.index];
+    const pt = this.pointsOf(def)[this.control.index];
     const local = new THREE.Vector3(...pt.p);
     if (this.control.part !== 'p') local.add(new THREE.Vector3(...pt[this.control.part]));
     this.proxy.position.copy(local.applyMatrix4(this.matrix(def)));
@@ -197,9 +239,10 @@ export class CurveTool {
   dragControl() {
     const def = this.def;
     if (!def || !this.control) return;
+    if (def.type === 'mover' && this.control.index === 0 && this.control.part === 'p') return; // fixed start
     if (!this.dragBefore) this.dragBefore = structuredClone(def);
     const local = this.proxy.position.clone().applyMatrix4(this.matrix(def).invert());
-    const points = def.points.map((p) => structuredClone(p));
+    const points = this.pointsOf(def).map((p) => structuredClone(p));
     const pt = points[this.control.index];
     const alt = this.host.keys.has('AltLeft') || this.host.keys.has('AltRight');
     if (this.control.part === 'p') {
@@ -210,7 +253,11 @@ export class CurveTool {
       pt[this.control.part] = off;
       if (!alt) pt[other] = [-off[0], -off[1], -off[2]];
     }
-    this.host.zone().update(def.id, { points });
+    try {
+      this.host.zone().update(def.id, this.patchFor(def, points));
+    } catch {
+      /* invalid (e.g. below a schema minimum): keep the last valid curve */
+    }
   }
 
   commitDrag() {
@@ -239,15 +286,16 @@ export class CurveTool {
     const def = this.def;
     if (!this.drawing || !def || e.button !== 0) return false;
     const m = this.matrix(def);
-    const lastWorld = new THREE.Vector3(...def.points[def.points.length - 1].p).applyMatrix4(m);
+    const cur = this.pointsOf(def);
+    const lastWorld = new THREE.Vector3(...cur[cur.length - 1].p).applyMatrix4(m);
     const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -lastWorld.y);
     const hit = this.rayPoint(e, plane);
     if (!hit) return true;
     const local = hit.applyMatrix4(m.clone().invert());
-    const points: CurvePointDef[] = [...def.points.map((p) => structuredClone(p)), { p: arr(local), in: [...ZERO], out: [...ZERO], roll: 0 }];
+    const points: CurvePointDef[] = [...cur.map((p) => structuredClone(p)), { p: arr(local), in: [...ZERO], out: [...ZERO], roll: 0 }];
     const before = structuredClone(def);
     try {
-      this.host.zone().update(def.id, { points });
+      this.host.zone().update(def.id, this.patchFor(def, points));
     } catch (err) {
       this.host.toast(String(err), true);
       return true;
@@ -265,12 +313,16 @@ export class CurveTool {
     const hit = this.rayPoint(e, this.pen.plane);
     if (!hit) return true;
     const local = hit.applyMatrix4(this.matrix(def).invert());
-    const points = def.points.map((p) => structuredClone(p));
+    const points = this.pointsOf(def).map((p) => structuredClone(p));
     const pt = points[this.pen.index];
     const out = arr(local.sub(new THREE.Vector3(...pt.p)));
     pt.out = out;
     pt.in = [-out[0], -out[1], -out[2]];
-    this.host.zone().update(def.id, { points });
+    try {
+      this.host.zone().update(def.id, this.patchFor(def, points));
+    } catch {
+      /* keep the last valid curve */
+    }
     return true;
   }
 
@@ -291,7 +343,7 @@ export class CurveTool {
     const def = this.def;
     if (!def) return;
     try {
-      this.host.history.update(def.id, { points });
+      this.host.history.update(def.id, this.patchFor(def, points));
       if (select !== undefined) this.selectControl(select);
     } catch (err) {
       this.host.toast(String(err), true);
@@ -302,10 +354,14 @@ export class CurveTool {
     const def = this.def;
     if (!def || !this.control) return false;
     const { index, part } = this.control;
-    const points = def.points.map((p) => structuredClone(p));
+    const points = this.pointsOf(def).map((p) => structuredClone(p));
     if (part !== 'p') {
       points[index][part] = [...ZERO]; // deleting a handle straightens that side
-      this.setPoints(points, { index, part: 'p' });
+      this.setPoints(points, def.type === 'mover' && index === 0 ? null : { index, part: 'p' });
+      return true;
+    }
+    if (def.type === 'mover' && index === 0) {
+      this.host.toast('The path start is fixed at the placed position', true);
       return true;
     }
     if (points.length <= 2) {
@@ -317,7 +373,7 @@ export class CurveTool {
     return true;
   }
 
-  /** Keyboard shortcuts while a surf ramp is selected. Returns true if handled. */
+  /** Keyboard shortcuts while a curve entity is selected. Returns true if handled. */
   onKey(e: KeyboardEvent): boolean {
     if (!this.def) return false;
     if (e.code === 'KeyN') {
@@ -342,11 +398,13 @@ export class CurveTool {
   renderSection(el: HTMLElement) {
     const def = this.def;
     if (!def) return;
+    const points = this.pointsOf(def);
+    const closed = this.closedOf(def, points);
     const box = document.createElement('div');
     box.className = 'ed-curve';
     const title = document.createElement('div');
     title.className = 'ed-insp-type';
-    title.textContent = `curve · ${def.points.length} points`;
+    title.textContent = `${def.type === 'mover' ? 'mover path' : 'curve'} · ${points.length} points`;
     box.append(title);
 
     const row = document.createElement('div');
@@ -359,46 +417,48 @@ export class CurveTool {
     };
     const smoothAll = button('Smooth all', 'Automatic handles through every anchor');
     smoothAll.onclick = () => {
-      let pts = def.points.map((p) => structuredClone(p));
-      pts = pts.map((_, i) => smoothHandles(pts, i, def.closed));
+      let pts = points.map((p) => structuredClone(p));
+      pts = pts.map((_, i) => smoothHandles(pts, i, closed));
       this.setPoints(pts);
     };
-    const loop = button(def.closed ? 'Open loop' : 'Close loop', 'Join the last point back to the first with a smooth seam (needs 3+ points)');
-    loop.classList.toggle('on', def.closed);
-    loop.disabled = !def.closed && def.points.length < 3;
-    loop.onclick = () => {
-      const closed = !def.closed;
-      const points = def.points.map((p) => structuredClone(p));
-      if (closed) {
-        // Smooth the two anchors at the seam so the join is clean
-        const n = points.length;
-        const first = smoothHandles(points, 0, true);
-        const last = smoothHandles(points, n - 1, true);
-        points[0] = first;
-        points[n - 1] = last;
-      }
-      try {
-        this.host.history.update(def.id, { closed, points });
-      } catch (err) {
-        this.host.toast(String(err), true);
-      }
-    };
-    row.append(draw, smoothAll, loop);
+    row.append(draw, smoothAll);
+    if (def.type === 'surfRamp') {
+      const loop = button(def.closed ? 'Open loop' : 'Close loop', 'Join the last point back to the first with a smooth seam (needs 3+ points)');
+      loop.classList.toggle('on', def.closed);
+      loop.disabled = !def.closed && points.length < 3;
+      loop.onclick = () => {
+        const nextClosed = !def.closed;
+        const pts = points.map((p) => structuredClone(p));
+        if (nextClosed) {
+          // Smooth the two anchors at the seam so the join is clean
+          const n = pts.length;
+          pts[0] = smoothHandles(pts, 0, true);
+          pts[n - 1] = smoothHandles(pts, n - 1, true);
+        }
+        try {
+          this.host.history.update(def.id, { closed: nextClosed, points: pts });
+        } catch (err) {
+          this.host.toast(String(err), true);
+        }
+      };
+      row.append(loop);
+    }
     box.append(row);
 
     if (this.control) {
       const i = this.control.index;
-      const pt = def.points[i];
+      const pt = points[i];
       const head = document.createElement('div');
       head.className = 'ed-section';
-      head.textContent = `point ${i + 1} of ${def.points.length}${this.control.part !== 'p' ? ` · ${this.control.part} handle` : ''}`;
+      head.textContent = `point ${i + 1} of ${points.length}${this.control.part !== 'p' ? ` · ${this.control.part} handle` : ''}`;
       box.append(head);
       for (const key of ['p', 'in', 'out'] as const) {
         const r = document.createElement('div');
         r.className = 'ed-row';
         const label = document.createElement('div');
         label.className = 'ed-label';
-        label.textContent = key === 'p' ? 'position' : `${key} handle`;
+        const lockPos = def.type === 'mover' && i === 0 && key === 'p';
+        label.textContent = lockPos ? 'position (fixed)' : key === 'p' ? 'position' : `${key} handle`;
         const field = document.createElement('div');
         field.className = 'ed-field';
         const inputs = pt[key].map((v) => {
@@ -406,58 +466,62 @@ export class CurveTool {
           input.type = 'number';
           input.step = '0.1';
           input.value = String(v);
+          if (lockPos) input.readOnly = true;
           return input;
         });
         inputs.forEach(
           (input) =>
             (input.onchange = () => {
-              const points = def.points.map((p) => structuredClone(p));
-              points[i][key] = inputs.map((n) => Number(n.value)) as Vec3;
-              this.setPoints(points);
+              if (lockPos) return;
+              const pts = points.map((p) => structuredClone(p));
+              pts[i][key] = inputs.map((n) => Number(n.value)) as Vec3;
+              this.setPoints(pts);
             }),
         );
         field.append(...inputs);
         r.append(label, field);
         box.append(r);
       }
-      const rr = document.createElement('div');
-      rr.className = 'ed-row';
-      const rl = document.createElement('div');
-      rl.className = 'ed-label';
-      rl.textContent = 'bank (°)';
-      const roll = document.createElement('input');
-      roll.type = 'number';
-      roll.step = '5';
-      roll.value = String(pt.roll);
-      roll.onchange = () => {
-        const points = def.points.map((p) => structuredClone(p));
-        points[i].roll = Number(roll.value);
-        this.setPoints(points);
-      };
-      const rf = document.createElement('div');
-      rf.className = 'ed-field';
-      rf.append(roll);
-      rr.append(rl, rf);
-      box.append(rr);
+      if (def.type === 'surfRamp') {
+        const rr = document.createElement('div');
+        rr.className = 'ed-row';
+        const rl = document.createElement('div');
+        rl.className = 'ed-label';
+        rl.textContent = 'bank (°)';
+        const roll = document.createElement('input');
+        roll.type = 'number';
+        roll.step = '5';
+        roll.value = String(pt.roll);
+        roll.onchange = () => {
+          const pts = points.map((p) => structuredClone(p));
+          pts[i].roll = Number(roll.value);
+          this.setPoints(pts);
+        };
+        const rf = document.createElement('div');
+        rf.className = 'ed-field';
+        rf.append(roll);
+        rr.append(rl, rf);
+        box.append(rr);
+      }
 
       const ops = document.createElement('div');
       ops.className = 'ed-field';
       const smooth = button('Smooth', 'Automatic handles for this anchor');
       smooth.onclick = () => {
-        const points = def.points.map((p) => structuredClone(p));
-        points[i] = smoothHandles(points, i, def.closed);
-        this.setPoints(points);
+        const pts = points.map((p) => structuredClone(p));
+        pts[i] = smoothHandles(pts, i, closed);
+        this.setPoints(pts);
       };
       const straight = button('Corner', 'Remove both handles (sharp corner)');
       straight.onclick = () => {
-        const points = def.points.map((p) => structuredClone(p));
-        points[i].in = [...ZERO];
-        points[i].out = [...ZERO];
-        this.setPoints(points, { index: i, part: 'p' });
+        const pts = points.map((p) => structuredClone(p));
+        pts[i].in = [...ZERO];
+        pts[i].out = [...ZERO];
+        this.setPoints(pts, def.type === 'mover' && i === 0 ? null : { index: i, part: 'p' });
       };
       const split = button('Split →', 'Insert a point halfway to the next anchor (keeps the shape)');
-      split.disabled = !def.closed && i >= def.points.length - 1;
-      split.onclick = () => this.setPoints(splitSegment(def.points, i), { index: i + 1, part: 'p' });
+      split.disabled = !closed && i >= points.length - 1;
+      split.onclick = () => this.setPoints(splitSegment(points, i), { index: i + 1, part: 'p' });
       const del = button('Delete', 'Delete this point (Del)');
       del.onclick = () => this.deleteControl();
       ops.append(smooth, straight, split, del);
@@ -465,7 +529,10 @@ export class CurveTool {
     } else {
       const hint = document.createElement('div');
       hint.className = 'ed-muted';
-      hint.textContent = 'Click an anchor (square) or handle (dot) in the viewport to edit it. Alt-drag a handle to break its tangent.';
+      hint.textContent =
+        def.type === 'mover'
+          ? 'Pen: N adds anchors along the path (click-drag pulls handles). Click an anchor (square) or handle (dot) to move it with the gizmo; Alt-drag a handle breaks its tangent. The first anchor is the placed position.'
+          : 'Click an anchor (square) or handle (dot) in the viewport to edit it. Alt-drag a handle to break its tangent.';
       box.append(hint);
     }
     el.append(box);

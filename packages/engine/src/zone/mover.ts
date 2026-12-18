@@ -1,21 +1,65 @@
 // Mover paths (`mover` entities, schema.ts): the offset of its targets at a distance along the path. Shared by the
 // game (packages/game/src/movers.ts) and the editor (path drawing, preview slider).
+//
+// A mover uses its simple stop list `path` (straight segments between offsets, the origin [0, 0, 0] implied) or,
+// when set, its cubic Bézier `curve` (anchors including the start, with in/out handles). Curves are sampled to an
+// arc-length table once per path build; offsetAt() walks that table so speed is even along the curve.
 
-import type { Entity } from './schema';
+import { sampleCurve, type CurvePointDef } from './curve';
+import type { Entity, MoverCurvePoint } from './schema';
 
 export type MoverDef = Extract<Entity, { type: 'mover' }>;
 type V3 = [number, number, number];
 
+/** Anchors of a mover's path as curve points (legacy `path`: origin + each stop, zero handles). Local offsets. */
+export function moverCurvePoints(def: Pick<MoverDef, 'curve' | 'path'>): CurvePointDef[] {
+  if (def.curve?.length) {
+    return def.curve.map((pt) => ({
+      p: [pt.p[0], pt.p[1], pt.p[2]],
+      in: pt.in ? [pt.in[0], pt.in[1], pt.in[2]] : [0, 0, 0],
+      out: pt.out ? [pt.out[0], pt.out[1], pt.out[2]] : [0, 0, 0],
+      roll: 0,
+    }));
+  }
+  return [
+    { p: [0, 0, 0], in: [0, 0, 0], out: [0, 0, 0], roll: 0 },
+    ...def.path.map((p) => ({ p: [p[0], p[1], p[2]] as V3, in: [0, 0, 0] as V3, out: [0, 0, 0] as V3, roll: 0 })),
+  ];
+}
+
+/** Encode curve points as the schema's compact `mover.curve` anchors. */
+export function encodeMoverCurve(points: CurvePointDef[]): MoverCurvePoint[] {
+  return points.map((pt) => ({
+    p: [pt.p[0], pt.p[1], pt.p[2]],
+    in: [pt.in[0], pt.in[1], pt.in[2]],
+    out: [pt.out[0], pt.out[1], pt.out[2]],
+  }));
+}
+
 export class MoverPath {
-  /** Stops: [0, 0, 0] then the def's path (loop: back to [0, 0, 0] at the end). */
+  /** Offsets along the path (legacy: the stops; curve: sampled points; loop: ends back at the start). */
   readonly points: V3[];
   /** Distance along the path at each point. */
   readonly at: number[];
   readonly length: number;
 
-  constructor(def: Pick<MoverDef, 'path' | 'mode'>) {
-    this.points = [[0, 0, 0], ...def.path.map((p) => [p[0], p[1], p[2]] as V3)];
-    if (def.mode === 'loop') this.points.push([0, 0, 0]);
+  constructor(def: Pick<MoverDef, 'path' | 'mode' | 'curve'>) {
+    if (def.curve && def.curve.length >= 2) {
+      const anchors = moverCurvePoints(def);
+      if (def.mode === 'loop' && anchors.length === 2) {
+        // A loop with one stop: go out and straight back (matching the legacy path behaviour).
+        this.points = [anchors[0].p, anchors[1].p, anchors[0].p].map((p) => [...p] as V3);
+      } else {
+        const closed = def.mode === 'loop' && anchors.length > 2;
+        const samples = sampleCurve(anchors, 2, closed);
+        const pts = samples.map((s) => [s.pos.x, s.pos.y, s.pos.z] as V3);
+        if (closed && pts.length) pts.push([...pts[0]] as V3); // close the loop back onto the start
+        this.points = pts;
+      }
+    } else {
+      this.points = [[0, 0, 0], ...def.path.map((p) => [p[0], p[1], p[2]] as V3)];
+      if (def.mode === 'loop') this.points.push([0, 0, 0]);
+    }
     this.at = [0];
     for (let i = 1; i < this.points.length; i++) {
       const [a, b] = [this.points[i - 1], this.points[i]];
@@ -29,8 +73,14 @@ export class MoverPath {
     const pts = this.points;
     if (this.length <= 0) return ((out[0] = pts[0][0]), (out[1] = pts[0][1]), (out[2] = pts[0][2]), out);
     s = Math.min(Math.max(s, 0), this.length);
-    let i = 1;
-    while (i < pts.length - 1 && this.at[i] < s) i++;
+    let lo = 1,
+      hi = pts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (this.at[mid] < s) lo = mid + 1;
+      else hi = mid;
+    }
+    const i = lo;
     const seg = this.at[i] - this.at[i - 1];
     const k = seg > 0 ? (s - this.at[i - 1]) / seg : 1;
     const [a, b] = [pts[i - 1], pts[i]];

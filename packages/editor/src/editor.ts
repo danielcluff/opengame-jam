@@ -1783,7 +1783,7 @@ export class Editor {
       if (hit) this.finishPick(new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z));
       return;
     }
-    if (this.curve.pick(this.raycaster)) return; // curve anchor/handle of the selected surf ramp
+    if (this.curve.pick(this.raycaster)) return; // curve anchor/handle of the selected surf ramp / mover
     const zones = this.allZones();
     const hits = this.raycaster.intersectObjects(zones.map((z) => z.root), true);
     for (const h of hits) {
@@ -2306,7 +2306,7 @@ export class Editor {
       }
       el.append(row);
     }
-    if (def?.type === 'surfRamp') this.curve.renderSection(el);
+    if (def?.type === 'surfRamp' || def?.type === 'mover') this.curve.renderSection(el);
   }
 
   private renderZoneInspector(el: HTMLElement) {

@@ -985,13 +985,23 @@ export const WeaponDisplayEntity = v.object({
   color: v.optional(Color, 0xff9a2a),
 });
 
+/** One anchor of a curved mover path: offset in meters from the targets' placed position (world axes). */
+export const MoverCurvePoint = v.object({
+  p: Vec3,
+  /** Bézier handles: offsets from p toward the previous / next anchor. */
+  in: v.optional(Vec3, () => [0, 0, 0]),
+  out: v.optional(Vec3, () => [0, 0, 0]),
+});
+export type MoverCurvePoint = v.InferOutput<typeof MoverCurvePoint>;
+
 /**
  * Mover: moves other entities in this zone (`targets`: ids of boxes, cylinders, ramps… anything with a body; `groups`:
  * every member of those editor groups) together
- * along `path`, offsets in meters from where they're placed (the start, [0, 0, 0], is implied; world axes, the mover's
- * rotation is unused). Its position only marks where the path is drawn in the editor. It's on when its `active` flags
- * hold (unset = always) and its switch state is on (`on` = the state it starts in; a `switch` targeting the mover
- * toggles it).
+ * along its path, offsets in meters from where they're placed (the start, [0, 0, 0], is implied; world axes, the mover's
+ * rotation is unused). `path` is a simple list of stops (straight segments); `curve` is a cubic Bézier path with
+ * anchors and handles (supersedes `path` when set; the first anchor is the start, normally [0, 0, 0]). Its position
+ * only marks where the path is drawn in the editor. It's on when its `active` flags hold (unset = always) and its
+ * switch state is on (`on` = the state it starts in; a `switch` targeting the mover toggles it).
  *   pingpong  moving platform: start → end, wait, back, wait… Stops where it is while off.
  *   loop      start → … → end → back to the start, around and around. Stops where it is while off.
  *   once      triggered geometry: goes to the end while on, back to the start while off. Already on when it's first
@@ -1005,6 +1015,11 @@ export const MoverEntity = v.object({
   /** Editor groups it moves too: every entity in these groups (in this zone), whatever joins them later. */
   groups: v.optional(v.array(v.string()), () => []),
   path: v.optional(v.pipe(v.array(Vec3), v.minLength(1)), () => [[0, 4, 0]]),
+  /**
+   * Curved path (offsets, world axes): cubic Bézier anchors, including the start as the first anchor (normally
+   * [0, 0, 0]); when set this replaces `path`. `mode: loop` joins the last anchor back to the first.
+   */
+  curve: v.optional(v.pipe(v.array(MoverCurvePoint), v.minLength(2))),
   mode: v.optional(v.picklist(['pingpong', 'loop', 'once']), 'pingpong'),
   /** Travel speed (m/s). */
   speed: v.optional(v.pipe(v.number(), v.gtValue(0)), 4),
@@ -1195,11 +1210,11 @@ const defaultsByType = (): Record<string, Record<string, unknown>> => {
   return (defaultsCache = out);
 };
 
-function compactPoint(pt: { p: Vec3; in: Vec3; out: Vec3; roll: number }) {
+function compactPoint(pt: { p: Vec3; in?: Vec3; out?: Vec3; roll?: number }) {
   const o: Record<string, unknown> = { p: pt.p };
-  if (pt.in.some((n) => n !== 0)) o.in = pt.in;
-  if (pt.out.some((n) => n !== 0)) o.out = pt.out;
-  if (pt.roll !== 0) o.roll = pt.roll;
+  if (pt.in?.some((n) => n !== 0)) o.in = pt.in;
+  if (pt.out?.some((n) => n !== 0)) o.out = pt.out;
+  if (pt.roll) o.roll = pt.roll;
   return o;
 }
 
@@ -1214,6 +1229,7 @@ export function serializeZone(zone: Zone): string {
       if (v === undefined) continue;
       if (k in defaults && JSON.stringify(defaults[k]) === JSON.stringify(v)) continue;
       if (k === 'points' && e.type === 'surfRamp' && Array.isArray(v)) v = v.map(compactPoint);
+      if (k === 'curve' && e.type === 'mover' && Array.isArray(v)) v = v.map(compactPoint);
       out[k] = v;
     }
     return out;

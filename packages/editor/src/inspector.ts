@@ -388,38 +388,54 @@ function styleButtons(el: HTMLElement, def: EntityT, schema: JsonSchema, cb: Ins
 
 /**
  * Mover path: one row per stop (offset from where the targets are placed, m), add / remove stops, and a preview
- * slider that slides the targets along it in the editor.
+ * slider that slides the targets along it in the editor. A curved path (`curve`) is edited with the pen section.
  */
 function moverPath(el: HTMLElement, def: Extract<EntityT, { type: 'mover' }>, cb: InspectorCallbacks, commit: (fn: () => void) => void) {
   const set = (path: number[][]) => commit(() => cb.patch(def.id, { path }));
   const num = { type: 'number' } as JsonSchema;
-  def.path.forEach((p, i) => {
+  if (def.curve?.length) {
     const row = div('ed-row', '');
-    row.append(div('ed-label', i === def.path.length - 1 ? `end (m)` : `stop ${i + 1} (m)`));
+    row.append(div('ed-label', 'path'));
     const field = div('ed-field', '');
-    const inputs = p.map((v) => numberInput(v, num));
-    for (const input of inputs)
-      input.onchange = () => set(def.path.map((q, j) => (j === i ? inputs.map((n) => Number(n.value)) : [...q])));
-    field.append(...inputs);
-    if (def.path.length > 1) {
-      const del = button('×', 'Remove this stop');
-      del.onclick = () => set(def.path.filter((_, j) => j !== i).map((q) => [...q]));
-      field.append(del);
-    }
+    field.append(div('ed-muted', `curved · ${def.curve.length} anchors`));
+    const flat = button('Use stops', 'Drop the curved handles and keep the anchors as straight stops');
+    flat.onclick = () => {
+      const first = def.curve![0].p;
+      const stops = def.curve!.slice(1).map((pt) => pt.p.map((v, k) => Math.round((v - first[k]) * 1000) / 1000));
+      commit(() => cb.patch(def.id, { curve: undefined, path: stops.length ? stops : [[0, 0, 0]] }));
+    };
+    field.append(flat);
     row.append(field);
     el.append(row);
-  });
-  const ops = div('ed-field', '');
-  const add = button('+ stop', 'Add a stop after the end (4 m further the same way)');
-  add.onclick = () => {
-    const last = def.path[def.path.length - 1];
-    const prev = def.path.length > 1 ? def.path[def.path.length - 2] : [0, 0, 0];
-    const step = last.map((v, k) => v - prev[k]);
-    const len = Math.hypot(...step) || 1;
-    set([...def.path.map((q) => [...q]), last.map((v, k) => Math.round((v + (step[k] / len) * 4) * 100) / 100)]);
-  };
-  ops.append(add);
-  el.append(ops);
+  } else {
+    def.path.forEach((p, i) => {
+      const row = div('ed-row', '');
+      row.append(div('ed-label', i === def.path.length - 1 ? `end (m)` : `stop ${i + 1} (m)`));
+      const field = div('ed-field', '');
+      const inputs = p.map((v) => numberInput(v, num));
+      for (const input of inputs)
+        input.onchange = () => set(def.path.map((q, j) => (j === i ? inputs.map((n) => Number(n.value)) : [...q])));
+      field.append(...inputs);
+      if (def.path.length > 1) {
+        const del = button('×', 'Remove this stop');
+        del.onclick = () => set(def.path.filter((_, j) => j !== i).map((q) => [...q]));
+        field.append(del);
+      }
+      row.append(field);
+      el.append(row);
+    });
+    const ops = div('ed-field', '');
+    const add = button('+ stop', 'Add a stop after the end (4 m further the same way)');
+    add.onclick = () => {
+      const last = def.path[def.path.length - 1];
+      const prev = def.path.length > 1 ? def.path[def.path.length - 2] : [0, 0, 0];
+      const step = last.map((v, k) => v - prev[k]);
+      const len = Math.hypot(...step) || 1;
+      set([...def.path.map((q) => [...q]), last.map((v, k) => Math.round((v + (step[k] / len) * 4) * 100) / 100)]);
+    };
+    ops.append(add);
+    el.append(ops);
+  }
   if (cb.previewMover) {
     const row = div('ed-row', '');
     row.append(div('ed-label', 'preview'));
