@@ -664,8 +664,11 @@ export class Player {
     const alwaysSurf = contactShape >= 0 && this.isAlwaysSurf(contactShape);
     if (!best || best.y < t.walkableNormalY || alwaysSurf) this.groundShape = -1;
     // Q3 PM_GroundTrace "kickoff": moving away from the ground plane (jump, pad, rocket) means
-    // airborne, even if the probe still touches it. Walking up a slope moves along the plane, not away.
-    if (best && this.velocity.y > 0 && dot(this.velocity, best) > kickoff(this.velocity)) {
+    // airborne, even if the probe still touches it. Walking up a slope moves along the plane, not away;
+    // cresting from a slope onto a flatter surface keeps that slope-tangent velocity until the ground branch
+    // rotates it onto the new normal, so don't mistake the old upward component for a launch.
+    const followingSlope = wasGrounded && this.lastSurfaceNormal !== null && dot(this.velocity, this.lastSurfaceNormal) <= kickoff(this.velocity);
+    if (best && this.velocity.y > 0 && dot(this.velocity, best) > kickoff(this.velocity) && !followingSlope) {
       this.state = 'air';
       this.groundNormal = null;
       this.groundShape = -1;
