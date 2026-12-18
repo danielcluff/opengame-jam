@@ -205,7 +205,6 @@ Concept art (fal.ai, hand-drawn or both) → front/side/back turnaround sheet
 
 | Scene | Frame median | p95 | Draw calls |
 |---|---|---|---|
-| movement-test spawn view | 8.7 ms | 17 ms | 219 |
 | arena-1: boss phase 1 + 69 enemies, Disintegrator | 7.5 ms | 14 ms | 159 |
 | same, Memory Leak (worst weapon) | 11.9 ms | 20 ms | 281 |
 | same, Live Wire | 11.6 ms | 19 ms | 385 |
@@ -222,8 +221,6 @@ Concept art (fal.ai, hand-drawn or both) → front/side/back turnaround sheet
 
 | Scene | Frame median | p95 | Draw calls |
 |---|---|---|---|
-| movement-test spawn view (3 creature bosses, GC) | 5.8 ms | 6.6 ms | 586 |
-| movement-test, 69 enemies + every weapon firing | 8.4 ms | 16 ms | 590 |
 | synth-conduit (terrain, lake, glass) | 3.8 ms | 4.9 ms | 82 |
 | portal-test | 4.9 ms | 10.5 ms | 130 |
 | wake-chamber | 6.8 ms | 8.9 ms | 978 |
@@ -232,7 +229,7 @@ Concept art (fal.ai, hand-drawn or both) → front/side/back turnaround sheet
 - Before asset streaming every GLB loaded at startup (69 MB, over the 50 MB limit). Now: wake-chamber start downloads
   7.4 MB (JS + wasm + companion), first frame 0.7 s on localhost. Enemy models load with the first zone that spawns
   them; boss models with their arena (or its neighbour), compiled in the background; nothing compiles on screen.
-- One 112 ms frame in the 69-enemy run (not investigated). Wake chamber has a lot of draw calls (978) for a small room.
+- Wake chamber has a lot of draw calls (978) for a small room.
 - `og:ready` = `og.ready()` from `@opengamehq/sdk`, sent after the first frame (461 ms after load on localhost).
   Production builds and dev `/editor` start in wake-chamber.
 
