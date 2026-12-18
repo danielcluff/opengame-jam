@@ -381,9 +381,9 @@ async function main() {
   };
   pads.onTeleporter = (_exitKey, exitDef) => teleporterArrived(exitDef);
   let padLaunched = false;
-  pads.onJumpPad = () => {
+  pads.onJumpPad = (_key, def) => {
     combat.sfx.playPadLaunch();
-    padLaunched = true;
+    padLaunched = def.muteBark !== true; // quiet pad: no launch bark, so the landing hint/prompt fires at once
   };
   pads.onBoost = () => combat.sfx.playBoostEnter();
   // Sense-of-speed overlays (speedfx.ts): saved choices (can be changed via __sandbox.speedFx / MCP tuning_set)

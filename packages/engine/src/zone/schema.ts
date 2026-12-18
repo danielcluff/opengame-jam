@@ -136,6 +136,8 @@ export const JumpPadEntity = v.object({
   speed: v.optional(v.pipe(v.number(), v.gtValue(0), v.maxValue(200)), 20),
   /** angled: degrees above horizontal. */
   pitch: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(90)), 45),
+  /** Don't play the companion's launch bark when this pad fires (e.g. a pad whose landing has an urgent hint). */
+  muteBark: v.optional(v.boolean(), false),
   color: v.optional(Color, 0xffff00),
 });
 

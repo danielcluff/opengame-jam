@@ -20,8 +20,8 @@ export class PadSystem {
   onTeleport?: (yawDelta: number, from: string, to: string) => void;
   /** Called after a teleporter (not a see-through portal) delivers the player to `exitKey`. */
   onTeleporter?: (exitKey: string, exitDef: TeleporterDef) => void;
-  /** Called when a jump pad actually launches the player. */
-  onJumpPad?: () => void;
+  /** Called when a jump pad actually launches the player (key and def of the pad). */
+  onJumpPad?: (key: string, def: Extract<Entity, { type: 'jumpPad' }>) => void;
   /** Called on the first boost of a pass (contiguous accel-zone strips are grouped). */
   onBoost?: () => void;
   /** Seconds before another boost sound may start (groups contiguous strips into one cue). */
@@ -164,7 +164,7 @@ export class PadSystem {
           const v = jumpPadLaunch(def, new THREE.Vector3(feet.x, feet.y, feet.z), this.gravity());
           player.velocity = { x: v.x, y: v.y, z: v.z };
           player.guidedJump = def.mode === 'target' && def.guided;
-          this.onJumpPad?.();
+          this.onJumpPad?.(key, def);
         }
       } else {
         // Capsule vs oriented box: test the capsule's segment ends (and middle) against the box
