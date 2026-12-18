@@ -17,7 +17,6 @@ const css = `
 #combat-hud .bar { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 4px; opacity: 0; transition: opacity 0.3s; }
 #combat-hud .bar.show { opacity: 1; transition: opacity 0.08s; }
 #combat-hud .weapon.stowed { opacity: 0.45; }
-#combat-hud .weapon .melee { display: block; margin-top: 4px; font-style: normal; font-size: 11px; color: #f88; letter-spacing: 0.1em; }
 #combat-hud .slot { width: 64px; padding: 3px 4px; border: 1px solid #234; background: rgba(5, 8, 16, 0.6); font-size: 10px; opacity: 0.35; }
 #combat-hud .slot.owned { opacity: 0.8; } #combat-hud .slot.cur { opacity: 1; border-color: #0ff; box-shadow: 0 0 8px #0ff; }
 #combat-hud .slot .n { color: #0ff; } #combat-hud .slot .a { float: right; color: #9bb; }
@@ -48,7 +47,6 @@ export interface HudState {
   owned: Set<WeaponId>;
   ammo: Partial<Record<WeaponId, number>>;
   stowed: boolean;
-  melee: string;
 }
 
 export class CombatHud {
@@ -85,7 +83,7 @@ export class CombatHud {
       <div class="dirs"></div>
       <div class="vitals"><div class="vital hp"><b>100</b><span>HEALTH</span></div><div class="vital armor"><b>0</b><span>ARMOR</span></div></div>
       <div class="bar"></div>
-      <div class="weapon"><b>∞</b><span></span><i class="melee"></i></div>
+      <div class="weapon"><b>∞</b><span></span></div>
       <div class="hitmarker"></div>
       <div class="msg"></div>`;
     document.body.append(this.root);
@@ -127,7 +125,6 @@ export class CombatHud {
     this.weaponName.textContent = s.stowed ? `${w.name} · stowed` : w.name;
     this.weaponAmmo.textContent = w.ammo ? String(s.ammo[s.current] ?? 0) : '∞';
     this.weaponBox.classList.toggle('stowed', s.stowed);
-    (this.weaponBox.querySelector('.melee') as HTMLElement).textContent = `F · ${s.melee}`;
     for (const [id, el] of this.slots) {
       el.classList.toggle('owned', s.owned.has(id));
       el.classList.toggle('cur', id === s.current);

@@ -101,9 +101,7 @@ export const PROMPTS: Record<string, PromptDef> = {
     ready: (f) => f.combat.owned.size > 1,
     done: (f) => f.weaponChanged,
   },
-  melee: { id: 'melee', keys: 'F', label: 'Melee', done: (f) => !!f.input.melee },
   stow: { id: 'stow', keys: 'G', label: 'Holster / draw weapon', hint: 'move faster, see more', done: (f) => f.stowChanged },
-  swapMelee: { id: 'swapMelee', keys: 'V', label: 'Swap melee weapon', done: (f) => f.meleeChanged },
   // Not in the start sequence: for triggers / Ink / tools
   /** Surf chambers (surf-1): hold forward on a ramp to stay on it and steer with the camera. */
   surf: {
@@ -142,7 +140,7 @@ export const PROMPTS: Record<string, PromptDef> = {
 /** Shown at game start, in order. Jump and crouch are taught at the wake chamber hallway's obstacles (triggers). */
 export const START = ['look', 'move'];
 /** Shown once the player picks up their first weapon (the game starts unarmed), in order. Holstering (`stow`) is taught after the drone room, on arriving at the hub bottom platform from the armory portal (Ink `tut_stow`). */
-export const WEAPON_START = ['fire', 'weapons', 'melee', 'swapMelee'];
+export const WEAPON_START = ['fire', 'weapons'];
 
 const css = `
 #tutorial { position: fixed; left: 28px; top: 54%; display: flex; flex-direction: column; gap: 10px; pointer-events: none; z-index: 6;
