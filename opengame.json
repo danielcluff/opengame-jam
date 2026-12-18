@@ -1,6 +1,6 @@
 {
   "title": "Forced Uplink",
-  "description": "A third-person arcade shooter in a neon mind-world: strafe-jump, rocket-jump and surf across glowing ramps, fight rogue machines, and climb a giant crab boss to break it apart plate by plate.",
+  "description": "A third-person surf platformer in a neon mind-world. Surf glowing ramps, bunny-hop and rocket-jump through a digital city, with easy-going fights against rogue machines and a giant crab boss you can climb along the way.",
   "kind": "game",
   "build": {
     "command": "pnpm --filter sandbox build",
