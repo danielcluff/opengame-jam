@@ -9,6 +9,8 @@
 // The mask functions exist twice: TSL in dissolve.ts (used by player-avatar.ts) and plain JS below (for debris
 // delays). Keep the two in step. Coordinates are figure bind space (metres, feet at y = 0, head ~1.9, forward +Z).
 
+import { cpuHashCell1, cpuHashCell3 } from '@game/engine';
+
 export type DeathGeometry = 'cube' | 'shard' | 'fizzle';
 
 export interface DeathStyle {
@@ -108,10 +110,9 @@ export const DEFAULT_DEATH_STYLE: DeathStyleId = 'cube-collapse';
 // ---------------------------------------------------------------------------------------------------------------
 // Mask functions in plain JS (mirrors deathMask in dissolve.ts)
 
-const frac = (v: number) => v - Math.floor(v);
-/** Cell hash matching `fract(sin(dot(cell, k)) * 43758.5453)` on the GPU. */
-const hash3 = (x: number, y: number, z: number) => frac(Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453);
-const hash1 = (v: number) => frac(Math.sin(v * 127.1 + 311.7) * 43758.5453);
+/** Integer cell hashes matching hashCell1/hashCell3 in death/dissolve.ts on the GPU. */
+const hash3 = (x: number, y: number, z: number) => cpuHashCell3(x, y, z);
+const hash1 = (v: number) => cpuHashCell1(v);
 const sat = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 /** CPU value of mask `mask` (0..6) at a bind-space point. Returns 0..1. */

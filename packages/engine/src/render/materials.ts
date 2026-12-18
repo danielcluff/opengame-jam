@@ -36,7 +36,6 @@ import {
   smoothstep,
   step,
   texture,
-  time,
   uniform,
   uv,
   vec2,
@@ -49,6 +48,9 @@ import {
   screenUV,
   viewportDepthTexture,
 } from 'three/tsl';
+import { cycleTime, oscTime } from './clock';
+import { hashCell2 } from './hash';
+import { safeNormalize } from './safe';
 
 /**
  * A color input as a uniform, not a constant: constants are compiled into the shader, so every distinct
@@ -84,7 +86,8 @@ type N = any;
 
 /** Anti-aliased grid lines ~`px` pixels wide in 2D coordinates `c` (in cells). Fades out where cells get too small to read. */
 export function gridLines(c: N, px: number): N {
-  const fw: N = fwidth(c);
+  // Floor fwidth: a constant coordinate has zero derivative, and dividing the fract by it NaNs.
+  const fw: N = max(fwidth(c), vec2(1e-5, 1e-5));
   const g: N = abs(fract(c.sub(0.5)).sub(0.5)).div(fw);
   const line: N = float(1).sub(min(min(g.x, g.y).div(px), 1));
   const fade: N = float(1).sub(smoothstep(0.12, 0.35, max(fw.x, fw.y)));
@@ -99,12 +102,12 @@ function surfaceGrid(spacing: number, px: number, local: boolean): N {
   const p: N = (local ? positionLocal : positionWorld).div(spacing);
   const n: N = abs(local ? normalLocal : normalWorld);
   const w: N = pow(n, vec3(8, 8, 8) as N);
-  const sum: N = w.x.add(w.y).add(w.z);
+  const sum: N = max(w.x.add(w.y).add(w.z), 1e-5);
   return gridLines(p.zy, px).mul(w.x).add(gridLines(p.xz, px).mul(w.y)).add(gridLines(p.xy, px).mul(w.z)).div(sum);
 }
 
 export function fresnel(power = 3) {
-  const view = cameraPosition.sub(positionWorld).normalize();
+  const view = safeNormalize(cameraPosition.sub(positionWorld));
   return pow(float(1).sub(abs(dot(normalWorld, view))), power);
 }
 
@@ -163,6 +166,16 @@ export interface NeonSurfaceOptions {
 
 /** Skate surface pulses: one every `spacing` meters, moving at `speed` m/s along the surface's flow. */
 export const SKATE_PULSE = { spacing: 14, speed: 8.4 };
+/** Wrapped 0..1 phase for the skate pulse (period spacing/speed, loops forever). */
+export const skatePulseClock = cycleTime(SKATE_PULSE.speed / SKATE_PULSE.spacing);
+/** Fixed oscillator/cycle clocks for the animated shared surfaces (wrapped in JS, no time drift). */
+const holoCubeScanClock = oscTime(2.2);
+const holoCubeSweepClock = oscTime(1.1);
+const hologramScanClock = oscTime(3);
+const hologramBandClock = cycleTime(0.18);
+const hologramFlicker37 = oscTime(37);
+const hologramFlicker73 = oscTime(7.3);
+const corruptPulseClock = oscTime(26);
 
 /**
  * Level geometry material. `tint` is the entity's color. Skate surfaces need a `flow` vertex attribute
@@ -183,13 +196,13 @@ export function neonSurface(tint: number | null, opts: NeonSurfaceOptions = {}) 
   let glow: N = fresnel().mul(float(1).sub(abs(normalWorld.y))).mul(neonLook.rim).add(neonLook.base);
   if (opts.edgeGlow) {
     const edge: N = attribute('edge', 'vec2');
-    glow = glow.add(exp(min(edge.x, edge.y).div(neonLook.edgeReach).negate()).mul(neonLook.edgeGlow));
+    glow = glow.add(exp(min(edge.x, edge.y).div(max(neonLook.edgeReach, 0.001)).negate()).mul(neonLook.edgeGlow));
   } else if (!opts.plain) glow = glow.add(surfaceGrid(minor, 1, local).mul(neonLook.minorGrid)).add(surfaceGrid(major, 1.5, local).mul(neonLook.majorGrid));
   if (opts.skate) {
     // Pulses travelling along the shape: the geometry's `flow` attribute is the distance along it (meters,
     // already reversed for reverse-flowing surfaces). Comet shape: sharp front, fading tail behind.
     const flow: N = attribute('flow', 'float');
-    const s: N = fract(flow.div(SKATE_PULSE.spacing).sub(time.mul(SKATE_PULSE.speed / SKATE_PULSE.spacing)));
+    const s: N = fract(flow.div(SKATE_PULSE.spacing).sub(skatePulseClock));
     glow = glow.add(smoothstep(0.84, 0.97, s).mul(float(1).sub(smoothstep(0.97, 1.0, s))).mul(neonLook.pulse));
   }
   (m as THREE.MeshStandardNodeMaterial).emissiveNode = c.mul(glow); // NodeMaterial reads it for Lambert too (typings only declare it on Standard)
@@ -303,8 +316,8 @@ export function sharedHoloCubeSurface() {
     const f = uv();
     const e = min(min(f.x, float(1).sub(f.x)), min(f.y, float(1).sub(f.y)));
     const border = float(1).sub(smoothstep(0.0, 0.075, e));
-    const scan = sin(positionLocal.y.mul(24.0).add(positionLocal.x.mul(3.0)).sub(time.mul(2.2))).mul(0.5).add(0.5);
-    const sweep = sin(positionLocal.y.mul(4.0).sub(time.mul(1.1))).mul(0.5).add(0.5);
+    const scan = sin(positionLocal.y.mul(24.0).add(positionLocal.x.mul(3.0)).sub(holoCubeScanClock)).mul(0.5).add(0.5);
+    const sweep = sin(positionLocal.y.mul(4.0).sub(holoCubeSweepClock)).mul(0.5).add(0.5);
     const rim = fresnel(2).mul(0.65);
     m.colorNode = c.mul(border.mul(1.15).add(rim).add(scan.mul(0.14)).add(sweep.mul(0.05)).add(0.045));
     m.userData.shared = true;
@@ -323,24 +336,20 @@ export const hologramLook = {
   border: uniform(0.8),
 };
 
-function hash21(c: N): N {
-  return fract(sin(c.x.mul(12.9898).add(c.y.mul(78.233))).mul(43758.5453));
-}
-
 /** One parallax layer of the machinery behind the glass: stacked data cubes with outlines, and pipe runs with elbows. */
 function holoLayer(p: N, seed: number): N {
   const cell: N = floor(p);
   const f: N = fract(p);
-  const h = hash21(cell.add(vec2(seed, seed * 1.7)));
+  const h = hashCell2(cell.x.add(seed), cell.y.add(seed * 1.7));
   // Cubes: column heights from the cell hash; a cell is filled below its column height (unit cubes in a stack).
-  const colH = floor(hash21(vec2(cell.x, seed)).mul(3));
+  const colH = floor(hashCell2(cell.x, float(seed)).mul(3));
   const filled = step(0, cell.y).mul(step(cell.y, colH.sub(1)));
   const edge = float(1).sub(min(min(min(f.x, float(1).sub(f.x)), min(f.y, float(1).sub(f.y))).mul(14), 1));
   const cubes = filled.mul(edge.mul(0.8).add(0.1));
   // Pipes: horizontal runs on a few rows, vertical drops in a few columns
-  const rowOn = step(0.62, hash21(vec2(cell.y, seed + 3)));
+  const rowOn = step(0.62, hashCell2(cell.y, float(seed + 3)));
   const pipeH = rowOn.mul(float(1).sub(min(abs(f.y.sub(0.5)).mul(18), 1)));
-  const colOn = step(0.78, hash21(vec2(cell.x, seed + 7)));
+  const colOn = step(0.78, hashCell2(cell.x, float(seed + 7)));
   const pipeV = colOn.mul(float(1).sub(min(abs(f.x.sub(0.5)).mul(18), 1)));
   return cubes.add(pipeH.mul(0.9)).add(pipeV.mul(0.7)).add(h.mul(0.02));
 }
@@ -366,14 +375,14 @@ export function sharedHologramSurface() {
     const tint: N = objectTint();
     const p: N = vec2(positionLocal.z, positionLocal.y.add(2.5)); // y from the bottom of a 5 m pane
     // parallax: deeper layers shift against the view direction (tangent-space approximation in world X/Z/Y)
-    const view: N = cameraPosition.sub(positionWorld).normalize();
+    const view: N = safeNormalize(cameraPosition.sub(positionWorld));
     const par: N = vec2(view.z, view.y).mul(0.5);
     const near: N = holoLayer(p.mul(0.9).add(par.mul(0.4)).add(vec2(3.1, 5)), 1);
     const far: N = holoLayer(p.mul(0.5).add(par.mul(1.0)).add(vec2(11, 9)), 2).mul(0.55);
     const scene: N = near.add(far);
-    const scan: N = sin(p.y.mul(60).sub(time.mul(3))).mul(0.5).add(0.5).mul(hologramLook.scan).add(float(1).sub(hologramLook.scan));
-    const band: N = smoothstep(0.08, 0.0, abs(fract(time.mul(0.18).add(p.y.mul(0.04))).sub(0.5)).sub(0.0)).mul(0.5);
-    const flick: N = float(0.92).add(sin(time.mul(37)).mul(0.04)).add(sin(time.mul(7.3)).mul(0.04));
+    const scan: N = sin(p.y.mul(60).sub(hologramScanClock)).mul(0.5).add(0.5).mul(hologramLook.scan).add(float(1).sub(hologramLook.scan));
+    const band: N = smoothstep(0.08, 0.0, abs(fract(hologramBandClock.add(p.y.mul(0.04))).sub(0.5)).sub(0.0)).mul(0.5);
+    const flick: N = float(0.92).add(sin(hologramFlicker37).mul(0.04)).add(sin(hologramFlicker73).mul(0.04));
     const f: N = uv();
     const e: N = min(min(f.x, float(1).sub(f.x)), min(f.y, float(1).sub(f.y)));
     const border: N = float(1).sub(smoothstep(0.0, 0.035, e)).mul(hologramLook.border);
@@ -514,16 +523,17 @@ export const toonLook = {
  * Shared by toonMaterial and the imported-model cel material so every character reads the same way.
  */
 function celShade(albedo: N, specAmount: N): N {
-  const n: N = normalWorld.normalize();
+  const n: N = safeNormalize(normalWorld);
   const l: N = toonLight;
-  const view: N = cameraPosition.sub(positionWorld).normalize();
+  const view: N = safeNormalize(cameraPosition.sub(positionWorld));
   const ndl: N = dot(n, l);
   const bandAA: N = max(fwidth(ndl).mul(0.6), 0.012);
   const mid: N = smoothstep(toonLook.midStart.sub(bandAA), toonLook.midStart.add(bandAA), ndl);
   const lit: N = smoothstep(toonLook.litStart.sub(bandAA), toonLook.litStart.add(bandAA), ndl);
   const bands: N = mix(mix(toonLook.shadowTint, toonLook.midTint, mid), toonLook.litTint, lit);
   // Specular: one crisp band at the Blinn half-vector, only on the lit side.
-  const half: N = l.add(view).normalize();
+  // (safeNormalize: opposite light/view vectors make l + view = 0, whose normalize is NaN.)
+  const half: N = safeNormalize(l.add(view));
   const ndh: N = dot(n, half);
   const specAA: N = max(fwidth(ndh).mul(0.75), toonLook.specSoft);
   const spec: N = smoothstep(toonLook.specEdge.sub(specAA), toonLook.specEdge.add(specAA), ndh).mul(lit);
@@ -548,8 +558,8 @@ function faceShade(albedo: N, lightMap: THREE.Texture): N {
   const nx: N = data.r.mul(2).sub(1);
   const ny: N = data.g.mul(2).sub(1);
   const nz: N = max(float(1).sub(nx.mul(nx)).sub(ny.mul(ny)), 0.01).sqrt();
-  const nLocal: N = vec3(nx, ny, nz).normalize();
-  const lightLocal: N = modelWorldMatrixInverse.mul(vec4(toonLight, 0.0)).xyz.normalize();
+  const nLocal: N = safeNormalize(vec3(nx, ny, nz));
+  const lightLocal: N = safeNormalize(modelWorldMatrixInverse.mul(vec4(toonLight, 0.0)).xyz);
   const ndl: N = dot(nLocal, lightLocal);
   const soft: N = toonLook.faceSoft;
   const mid: N = smoothstep(toonLook.midStart.sub(soft), toonLook.midStart.add(soft), ndl);
@@ -616,7 +626,7 @@ export function toonMaterial(o: ToonOptions): ToonMaterial {
   const ndl = dot(normalWorld, toonLight);
   const lit = smoothstep(-0.02, 0.04, ndl);
   const highlight = smoothstep(0.82, 0.86, ndl).mul(0.18);
-  const view = cameraPosition.sub(positionWorld).normalize();
+  const view = safeNormalize(cameraPosition.sub(positionWorld));
   const rimF = smoothstep(0.62, 0.68, float(1).sub(max(dot(normalWorld, view), 0))).mul(uniform(o.rimStrength ?? 0.8)); // uniforms, not constants: one shader for every toon
   const flash: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.flash as number | undefined) ?? 0);
   // Memory Leak corrosion: `mesh.userData.corrupt` (0..1) washes the character in flickering magenta
@@ -626,7 +636,7 @@ export function toonMaterial(o: ToonOptions): ToonMaterial {
     .add(tintNode(o.rim ?? 0xffffff).mul(rimF).mul(lit.mul(0.6).add(0.4)))
     .mul(uniform(1 + (o.glow ?? 0)))
     .add(vec3(flash, flash, flash).mul(2.5))
-    .add(vec3(1.0, 0.1, 0.62).mul(corrupt).mul(sin(time.mul(26)).mul(0.25).add(1.55)));
+    .add(vec3(1.0, 0.1, 0.62).mul(corrupt).mul(sin(corruptPulseClock).mul(0.25).add(1.55)));
   ditherFade(m);
   return m;
 }
@@ -706,7 +716,7 @@ export function pbrCharacterMaterial(
   }
   // The default emissive (color * map * intensity) times a boost while flashing; corrosion adds a magenta glow
   m.emissiveNode = emission.mul(float(1).add(flash.mul(3)))
-    .add(vec3(1.0, 0.1, 0.62).mul(corrupt).mul(sin(time.mul(26)).mul(0.3).add(1.8)));
+    .add(vec3(1.0, 0.1, 0.62).mul(corrupt).mul(sin(corruptPulseClock).mul(0.3).add(1.8)));
   ditherFade(m);
   return m;
 }

@@ -87,6 +87,8 @@ const samples = {
   grantCrouch: new URL('../../../../art/audio/voice/grant-wake-01/11-tut_crouch.wav', import.meta.url).href,
   grantHallPortal: new URL('../../../../art/audio/voice/grant-wake-01/12-hint_hall_portal.wav', import.meta.url).href,
   grantHubGate: new URL('../../../../art/audio/voice/grant-hub-01/01-hub_gate_hint.wav', import.meta.url).href,
+  grantHeadToGc: new URL('../../../../art/audio/voice/grant-hub-02/01-head_to_gc.wav', import.meta.url).href,
+  grantGcRocketPrompt: new URL('../../../../art/audio/voice/grant-hub-02/02-gc_rocket_prompt.wav', import.meta.url).href,
   grantBarkGateOne: new URL('../../../../art/audio/voice/grant-hub-01/02-bark_gate_one.wav', import.meta.url).href,
   grantBarkGateTwo: new URL('../../../../art/audio/voice/grant-hub-01/03-bark_gate_two.wav', import.meta.url).href,
   grantBarkGatesCleared: new URL('../../../../art/audio/voice/grant-hub-01/04-bark_gates_cleared.wav', import.meta.url).href,
@@ -186,6 +188,8 @@ const voiceLineSamples: Record<string, Sample> = {
   tut_crouch: 'grantCrouch',
   hint_hall_portal: 'grantHallPortal',
   hub_gate_hint: 'grantHubGate',
+  head_to_gc: 'grantHeadToGc',
+  gc_rocket_prompt: 'grantGcRocketPrompt',
 };
 /** Grant's enemy callouts: the ten random `bark_aggro` variants, keyed by their exact Ink text. */
 const aggroLineSamples: Record<string, Sample> = {

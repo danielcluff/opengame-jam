@@ -2337,7 +2337,9 @@
       "position": [500, -561.5, 89.5],
       "knot": "tut_jump",
       "mode": "bark",
-      "size": [24, 4, 2]
+      "force": true,
+      "size": [24, 4, 2],
+      "once": false
     },
     {
       "id": "box-17",
@@ -2376,7 +2378,9 @@
       "position": [500, -561.5, 101.5],
       "knot": "tut_crouch",
       "mode": "bark",
-      "size": [5.4, 4, 5]
+      "force": true,
+      "size": [5.4, 4, 5],
+      "once": false
     },
     {
       "id": "hall-p2-copy",
@@ -6650,11 +6654,11 @@
       "group": "drone-room",
       "type": "enemy",
       "position": [688.8, -548.8, -48.2],
-      "rotation": [0, 90, 0],
+      "rotation": [0, 103, 0],
       "when": "!drone-room-cleared",
       "enemy": "drone",
       "ai": "patrol",
-      "aggro": 17,
+      "aggro": 25,
       "activation": 100,
       "clearFlag": "drone-room-cleared"
     },
@@ -6664,23 +6668,26 @@
       "group": "drone-room",
       "type": "enemy",
       "position": [688.8, -548.2, -37.8],
-      "rotation": [0, 90, 0],
+      "rotation": [0, 77, 0],
       "when": "!drone-room-cleared",
       "enemy": "drone",
       "ai": "patrol",
-      "aggro": 17,
+      "aggro": 25,
       "activation": 100,
       "clearFlag": "drone-room-cleared"
     },
     {
       "id": "hint-drones",
-      "name": "Companion hint: Glitch Drones",
+      "name": "Companion: Glitch Drones cleared",
       "group": "drone-room",
       "type": "dialogueTrigger",
-      "position": [670.8, -551.8, -43],
+      "position": [678, -551.8, -43],
       "knot": "hint_drones",
       "mode": "bark",
-      "size": [7.5, 8, 11]
+      "force": true,
+      "size": [36, 8, 24],
+      "once": false,
+      "when": "drone-room-cleared"
     },
     {
       "id": "drone-wall-e-n",
@@ -7588,6 +7595,25 @@
       "position": [500, -560.95, 120.5],
       "knot": "hub_intro",
       "size": [8, 4, 8]
+    },
+    {
+      "id": "hint-hall-portal",
+      "name": "Companion hint: portal at the end of the hall",
+      "group": "jump",
+      "type": "dialogueTrigger",
+      "position": [500, -561.5, 79.8],
+      "knot": "hint_hall_portal",
+      "mode": "bark",
+      "force": true,
+      "size": [24.5, 4, 2]
+    },
+    {
+      "id": "wp-hub-portal",
+      "group": "waypoints",
+      "type": "waypoint",
+      "position": [705, -550.5, -43.25],
+      "label": "Portal to Central Processing",
+      "objective": "travel"
     }
   ]
 }

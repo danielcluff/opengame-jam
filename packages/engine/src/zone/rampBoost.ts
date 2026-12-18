@@ -6,7 +6,8 @@
 //   buildRampBoost: the glowing strip on the surface, an editor-only outline of the volume, and the trigger volume.
 
 import * as THREE from 'three/webgpu';
-import { abs, attribute, fract, min, smoothstep, time } from 'three/tsl';
+import { abs, attribute, fract, min, smoothstep } from 'three/tsl';
+import { loopTime } from '../render/clock';
 import { objectTint } from '../render/materials';
 import { rideSurface, sampleCurve, type CurveSample, type CurveTwist } from './curve';
 import type { Entity } from './schema';
@@ -287,6 +288,7 @@ export function buildRampBoost(ramp: SurfRampDef, boost: RampBoostDef, toWorld: 
 }
 
 let sharedBoost: THREE.MeshBasicNodeMaterial | null = null;
+const chevrClock = loopTime(4);
 
 /**
  * Ramp boost strip: chevrons sliding along the boost direction over a faint fill, a bright border. Additive and
@@ -306,7 +308,8 @@ export function sharedBoostSurface() {
     const face: N = attribute('boostFace', 'vec3'); // across the face (m), face width, arrow speed (m/s)
     const side: N = abs(face.x.sub(face.y.mul(0.5)));
     // Chevrons (pointing along the boost, a whole one on each face): ~4 m thick, 16 m apart, sliding forward at the boost's arrowSpeed
-    const phase: N = fract(e.x.add(side.mul(0.6)).div(16).sub(time.mul(face.z.div(16))));
+    // Arrow speed is one of 4/8/12/16 m/s (integer multiples over a 4 s warp), so the slide loops every 4 s.
+    const phase: N = fract(e.x.add(side.mul(0.6)).div(16).sub(chevrClock.mul(face.z.div(16))));
     const chevron: N = smoothstep(0.0, 0.045, phase).mul(smoothstep(0.315, 0.21, phase));
     m.colorNode = objectTint().mul(chevron.mul(0.55).add(border.mul(0.9)).add(0.06));
     m.userData.shared = true;

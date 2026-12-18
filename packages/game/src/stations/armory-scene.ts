@@ -24,10 +24,11 @@ export class ArmoryScene {
     const key = new THREE.DirectionalLight(0xffffff, 2.6);
     key.position.set(1.8, 3.2, 2.4);
     this.scene.add(key);
-    this.rim = new THREE.PointLight(0x33ffcc, 34, 9, 1.5);
+    // decay 2 = inverse-square falloff (the physically based default).
+    this.rim = new THREE.PointLight(0x33ffcc, 34, 9, 2);
     this.rim.position.set(-1.5, 0.9, 1.1);
     this.scene.add(this.rim);
-    const back = new THREE.PointLight(0x4f7cff, 22, 9, 1.7);
+    const back = new THREE.PointLight(0x4f7cff, 22, 9, 2);
     back.position.set(1.3, 0.7, -1.4);
     this.scene.add(back);
 
@@ -80,7 +81,7 @@ export class ArmoryScene {
   }
 
   update(dt: number, aspect: number) {
-    this.time += dt;
+    this.time = (this.time + dt) % 3600;
     this.camera.aspect = aspect > 0 ? aspect : 16 / 9;
     this.camera.updateProjectionMatrix();
     this.camera.position.set(0, 0.46, 2.45);

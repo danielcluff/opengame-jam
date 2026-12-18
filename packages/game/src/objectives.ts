@@ -6,8 +6,8 @@
 //   clear     clear out Central Processing: one sub-objective per gate area (Garbage Collection, Firewall,
 //             Access Control), plus the optional rooftop objective (three rooftop walkers)
 //   armory    arm yourself at the armory (the gate areas are secured; terminals unlock via HUB_CLEAR_FLAG)
-//   head      head to Central Processing (return to the central portal with your new weapons)
-//   siege     defend Central Processing from the portal breach wave encounter
+//   head      head to the Garbage Collection gateway with your new weapons
+//   siege     defend Central Processing from the breach waves marching out of the Garbage Collection gate
 //   secured   everything primary is done
 //
 // Progression is stored in the normal saved custom flags (Flags): each gate/rooftop enemy carries its own
@@ -17,6 +17,7 @@
 import type { World } from '@game/engine';
 import type { Flags } from './flags';
 import type { Player } from './pmove';
+import { HUB_GC_BREACHED_FLAG } from './hub-junk';
 import { HUB_CLEAR_FLAG } from './stations/catalog';
 
 export const HUB_ARRIVED_FLAG = 'hub-arrived';
@@ -58,6 +59,29 @@ export const HUB_ROOFTOPS = {
 
 export type ObjectiveStage = 'briefing' | 'travel' | 'clear' | 'armory' | 'head' | 'siege' | 'secured';
 
+/**
+ * Objective ids a waypoint's `objective` field can name: stage ids and active sub-objective ids.
+ * Optional rooftops stay active during the clear stage only, until all three rooftop walkers are dead.
+ */
+export const OBJECTIVE_LABELS: Readonly<Record<string, string>> = {
+  briefing: 'Talk to your companion',
+  travel: 'Make your way to Central Processing',
+  clear: 'Clear out Central Processing',
+  gc: 'Garbage Collection gate',
+  fw: 'Firewall gate',
+  ac: 'Access Control gate',
+  rooftops: 'Clear the rooftops',
+  armory: 'Arm yourself at the armory',
+  head: 'Head to Garbage Collection',
+  siege: 'Defend Central Processing',
+  breach: 'Repel the garbage collection breach',
+  secured: 'Central Processing secured',
+};
+
+export function objectiveLabel(id: string): string | undefined {
+  return OBJECTIVE_LABELS[id];
+}
+
 export interface ObjectiveItem {
   id: string;
   label: string;
@@ -75,26 +99,31 @@ export interface ObjectiveState {
   hint: string;
   sub: ObjectiveItem[];
   optional: ObjectiveItem | null;
+  /** Objective ids active right now (stage id, incomplete sub-objective ids, optional): waypoint hints match these. */
+  active: string[];
 }
 
 export type ObjectiveEvent =
   | { type: 'stage'; stage: ObjectiveStage; previous: ObjectiveStage }
   | { type: 'gates-cleared' }
   | { type: 'gate-cleared'; count: number; total: number }
-  | { type: 'optional-cleared' };
+  | { type: 'optional-cleared' }
+  /** The armed player stepped into the Garbage Collection gate box while the debris pile still stands. */
+  | { type: 'gc-gate-entered' };
 
 export interface ObjectiveCallbacks {
   /** Ink VAR `met_companion` (set once the opening conversation with the companion has run). */
   metCompanion: () => boolean;
   /** The armory terminal has been activated (free weapons granted). */
   armoryArmed: () => boolean;
-  /** Current portal-breach wave state, for the siege sub-objective progress text. */
+  /** Current breach wave state, for the siege sub-objective progress text. */
   breach?: () => { wave: number; waves: number; phase: string } | null;
   onEvent?: (e: ObjectiveEvent) => void;
 }
 
-const CENTRAL_RADIUS = 10;
-const FALLBACK_PORTAL: [number, number, number] = [500.6, 2, 80.5];
+/** Horizontal distance to the Garbage Collection gateway trigger point (gate box / debris pile prompt). */
+const GC_BREACH_RADIUS = 12;
+const FALLBACK_GC_GATE: [number, number, number] = [500, 2, 17];
 
 const css = `
 #objective-tracker { position: fixed; top: 18px; right: 22px; width: min(330px, 36vw); pointer-events: none;
@@ -134,6 +163,7 @@ export class ObjectiveTracker {
   private lastStage: ObjectiveStage | null = null;
   private lastOptionalDone: boolean | null = null;
   private lastGatesDone: number | null = null;
+  private inGcGate = false;
 
   constructor(
     private world: World,
@@ -150,6 +180,7 @@ export class ObjectiveTracker {
     this.lastStage = null;
     this.lastOptionalDone = null;
     this.lastGatesDone = null;
+    this.inGcGate = false;
     this.render(this.buildState());
   }
 
@@ -186,13 +217,19 @@ export class ObjectiveTracker {
       this.flags.set(HUB_ARMED_FLAG, true);
     }
 
-    // Returning to the central portal after arming triggers the portal breach waves.
-    if (this.flags.has(HUB_ARMED_FLAG) && !this.flags.has(HUB_CENTRAL_FLAG) && inHub && p.y > -2) {
-      const portal = this.centralPortalPos();
-      const dx = p.x - portal[0];
-      const dz = p.z - portal[2];
-      if (dx * dx + dz * dz <= CENTRAL_RADIUS * CENTRAL_RADIUS) this.flags.set(HUB_CENTRAL_FLAG, true);
+    // Reaching the Garbage Collection gateway after arming marks `hub-central-arrived` and prompts the player to
+    // blow the debris pile open with the rocket launcher. The pile itself only blows up when a rocket hits it.
+    const armed = this.flags.has(HUB_ARMED_FLAG) || this.cb.armoryArmed();
+    const breached = this.flags.has(HUB_GC_BREACHED_FLAG);
+    const gate = this.garbageGatePos();
+    const gx = p.x - gate[0];
+    const gz = p.z - gate[2];
+    const atGcGate = inHub && p.y > -2 && gx * gx + gz * gz <= GC_BREACH_RADIUS * GC_BREACH_RADIUS;
+    if (armed && !breached && atGcGate) {
+      if (!this.flags.has(HUB_CENTRAL_FLAG)) this.flags.set(HUB_CENTRAL_FLAG, true);
+      if (!this.inGcGate) this.cb.onEvent?.({ type: 'gc-gate-entered' });
     }
+    this.inGcGate = atGcGate;
 
     const state = this.buildState();
     const roofsDone = HUB_ROOFTOPS.flags.every((f) => this.flags.has(f));
@@ -207,19 +244,29 @@ export class ObjectiveTracker {
     this.render(state);
   }
 
+  /** Is this objective id active right now? (waypoint hints: `objective` field) */
+  isObjectiveActive(id: string): boolean {
+    return !id || this.buildState().active.includes(id);
+  }
+
+  /** Active objective ids right now. */
+  activeObjectiveIds(): string[] {
+    return this.buildState().active;
+  }
+
   /** Current tracker content + underlying flags (for tests / MCP). */
   state(): ObjectiveState & { flags: Record<string, boolean> } {
     const flags: Record<string, boolean> = {};
     for (const g of HUB_GATES) for (const f of g.flags) flags[f] = this.flags.has(f);
     for (const f of HUB_ROOFTOPS.flags) flags[f] = this.flags.has(f);
-    for (const f of [HUB_ARRIVED_FLAG, HUB_CLEAR_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_BREACH_FLAG]) flags[f] = this.flags.has(f);
+    for (const f of [HUB_ARRIVED_FLAG, HUB_CLEAR_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_GC_BREACHED_FLAG, HUB_BREACH_FLAG]) flags[f] = this.flags.has(f);
     return { ...this.buildState(), flags };
   }
 
-  private centralPortalPos(): [number, number, number] {
-    const inst = this.world.get('hub/wake-portal-high');
-    if (inst?.def.type === 'portal') return inst.def.position;
-    return FALLBACK_PORTAL;
+  private garbageGatePos(): [number, number, number] {
+    const inst = this.world.get('hub/wp-gc');
+    if (inst?.def.type === 'waypoint') return inst.def.position;
+    return FALLBACK_GC_GATE;
   }
 
   private item(id: string, label: string, flags: readonly string[], optional = false, progress?: string): ObjectiveItem {
@@ -234,6 +281,7 @@ export class ObjectiveTracker {
     const gatesDone = gates.every((g) => g.complete);
     const armed = this.flags.has(HUB_ARMED_FLAG) || this.cb.armoryArmed();
     const central = this.flags.has(HUB_CENTRAL_FLAG);
+    const breached = this.flags.has(HUB_GC_BREACHED_FLAG);
     const breachDone = this.flags.has(HUB_BREACH_FLAG);
     const roofs = this.item(HUB_ROOFTOPS.id, HUB_ROOFTOPS.label, HUB_ROOFTOPS.flags, true);
     const optional = roofs.complete ? null : roofs;
@@ -257,16 +305,19 @@ export class ObjectiveTracker {
       stage = 'armory';
       primary = 'Arm yourself at the armory';
       sub = [{ id: 'armory', label: 'Go to the armory', done: 0, total: 1, complete: false, optional: false }];
-    } else if (!central) {
+    } else if (!breached) {
       stage = 'head';
-      primary = 'Head to Central Processing';
-      hint = 'Return to the central portal with your new weapons.';
+      primary = central ? 'Open the Garbage Collection gate' : 'Head to Garbage Collection';
+      hint = central
+        ? 'Use the rocket launcher to blow open the debris pile.'
+        : 'Take your new weapons to the Garbage Collection gate.';
     } else if (!breachDone) {
       stage = 'siege';
       primary = 'Defend Central Processing';
+      hint = 'Waves are pouring out of the Garbage Collection gate.';
       const b = this.cb.breach?.();
       const progress = b && (b.phase === 'wave' || b.phase === 'between') ? `Wave ${Math.max(1, b.wave)} / ${b.waves}` : 'Incoming';
-      sub = [{ id: 'breach', label: 'Repel the portal breach', done: 0, total: 1, complete: false, optional: false, progress }];
+      sub = [{ id: 'breach', label: 'Repel the garbage collection breach', done: 0, total: 1, complete: false, optional: false, progress }];
     } else {
       stage = 'secured';
       primary = 'Central Processing secured';
@@ -274,7 +325,14 @@ export class ObjectiveTracker {
     }
     // Optional rooftops belong to the clear stage only: once the gateways are cleared the next stage drops it, even if unfinished.
     const showOptional = stage === 'clear' && optional;
-    return { stage, primary, hint, sub, optional: showOptional || null };
+    // Active ids for waypoint hints: the current stage, incomplete sub-objectives and (during clear) the optional rooftops.
+    let active: string[];
+    if (stage === 'clear') active = ['clear', ...gates.filter((g) => !g.complete).map((g) => g.id)];
+    else if (stage === 'siege') active = ['siege', 'breach'];
+    else if (stage === 'secured') active = [];
+    else active = [stage];
+    if (showOptional) active.push('rooftops');
+    return { stage, primary, hint, sub, optional: showOptional || null, active };
   }
 
   private buildDom() {

@@ -6,9 +6,9 @@
 // Everything is uniforms: zones switch skies (zone.json `sky`) by blending values, never by recompiling shaders.
 
 import * as THREE from 'three/webgpu';
-import { Fn, abs, acos, screenUV, texture, cameraPosition, clamp, dot, exp, float, fract, fwidth, max, min, mix, normalWorldGeometry, output, positionWorld, smoothstep, step, uniform, vec3, vec4 } from 'three/tsl';
-import { rangeFogFactor } from 'three/tsl';
+import { Fn, abs, cos, screenUV, texture, cameraPosition, clamp, dot, exp, float, fract, fwidth, max, min, mix, normalWorldGeometry, output, positionView, positionWorld, smoothstep, step, uniform, vec3, vec4 } from 'three/tsl';
 import { colorNumber, type ZoneSky } from '../zone/schema';
+import { safeNormalize } from './safe';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -38,7 +38,7 @@ export interface SkySettings {
   voidGrid: number;
   fogNear: number;
   fogFar: number;
-  /** How opaque the fog gets at `fogFar` (0..1). */
+  /** Exponential fog e-folds over a third of fogNear..fogFar and reaches full at fogFar; max opacity (0..1). */
   fogStrength: number;
   lowColor: number;
   lowTop: number;
@@ -105,8 +105,11 @@ const skyBase = (dir: N): N => {
   const down: N = mix(c.horizon, c.ground, smoothstep(0, -0.25, y));
   let col: N = mix(down, up, step(0, y));
   col = col.add(c.horizon.mul(exp(abs(y).mul(-14))).mul(n.horizonGlow));
-  const ang: N = acos(clamp(dot(dir, u.sunDir), -1, 1));
-  const halo: N = exp(max(ang.sub(n.sunSize.mul(Math.PI / 180)), 0).mul(-5)).mul(n.sunGlow).mul(step(0.0001, n.sunSize));
+  const r: N = max(n.sunSize.mul(Math.PI / 180), 0.0001);
+  // Small-angle distance to the sun without an inverse cosine: 2*sin(angle/2) from the dot
+  // product (accurate over the halo's few-degree falloff and stays defined everywhere).
+  const ang: N = max(float(1).sub(clamp(dot(dir, u.sunDir), -1, 1)), 0).mul(2).sqrt();
+  const halo: N = exp(max(ang.sub(r), 0).mul(-5)).mul(n.sunGlow).mul(step(0.0001, n.sunSize));
   return col.add(mix(c.sunBottom, c.sunTop, 0.35).mul(halo));
 };
 
@@ -115,8 +118,9 @@ const skyColor = (dir: N): N => {
   const c = u.colors;
   const n = u.numbers;
   const r: N = max(n.sunSize.mul(Math.PI / 180), 0.0001);
-  const ang: N = acos(clamp(dot(dir, u.sunDir), -1, 1));
-  const disc: N = smoothstep(r, r.mul(0.985), ang).mul(step(0.0001, n.sunSize));
+  const sunDot: N = clamp(dot(dir, u.sunDir), -1, 1);
+  // Disc edge in dot-product space (cos r): no acos, and the soft edge is smoothstep in cos.
+  const disc: N = smoothstep(cos(r), cos(r.mul(0.985)), sunDot).mul(step(0.0001, n.sunSize));
   // -1 at the bottom of the disc, 1 at the top (small-angle approximation)
   const v: N = clamp(dir.y.sub(u.sunDir.y).div(r), -1, 1);
   const sun: N = mix(c.sunBottom, c.sunTop, v.mul(0.5).add(0.5)).mul(n.sunBrightness);
@@ -175,12 +179,27 @@ export function hazeSurface() {
 }
 
 /**
+ * Exponential distance fog factor: 0 at fogNear, saturating exponentially toward 1 at fogFar
+ * (e-folding over a third of the range, normalized so it reaches full at fogFar).
+ * `fogStrength` scales the maximum opacity. Shared by the scene fog node and self-fogging materials.
+ */
+const FOG_STEEPNESS = 3;
+const FOG_NORM = 1 / (1 - Math.exp(-FOG_STEEPNESS));
+const distanceFogFactor = (n: Record<string, N>): N => {
+  const near: N = n.fogNear.mul(u.viewScale);
+  const far: N = n.fogFar.mul(u.viewScale);
+  const dist: N = positionView.z.negate();
+  const t: N = clamp(dist.sub(near).div(max(far.sub(near), 0.001)), 0, 1);
+  return float(1).sub(exp(t.mul(-FOG_STEEPNESS))).mul(FOG_NORM).mul(n.fogStrength);
+};
+
+/**
  * How much fog (distance fog and low haze combined, 0..1) covers the current fragment: for materials that do
  * their own fogging (fog: false), e.g. glass, whose see-through part is already fogged in the scene behind it.
  */
 export const fogAmount: N = Fn(() => {
   const n = u.numbers;
-  const fd: N = (rangeFogFactor as N)(n.fogNear.mul(u.viewScale), n.fogFar.mul(u.viewScale)).mul(n.fogStrength);
+  const fd: N = distanceFogFactor(n);
   const fh: N = smoothstep(n.lowTop, n.lowBottom, positionWorld.y).mul(n.lowStrength);
   return float(1).sub(float(1).sub(fd).mul(float(1).sub(fh)));
 })();
@@ -191,11 +210,11 @@ export function installAtmosphere(scene: THREE.Scene) {
   installed = true;
   scene.background = null;
   scene.fog = null;
-  scene.backgroundNode = mix(skyColor(normalWorldGeometry.normalize()), backdropTex.rgb, backdropOn);
+  scene.backgroundNode = mix(skyColor(safeNormalize(normalWorldGeometry)), backdropTex.rgb, backdropOn);
   const fogNode = Fn(() => {
     const n = u.numbers;
-    const dir: N = positionWorld.sub(cameraPosition).normalize();
-    const fd: N = (rangeFogFactor as N)(n.fogNear.mul(u.viewScale), n.fogFar.mul(u.viewScale)).mul(n.fogStrength);
+    const dir: N = safeNormalize(positionWorld.sub(cameraPosition));
+    const fd: N = distanceFogFactor(n);
     const fh: N = smoothstep(n.lowTop, n.lowBottom, positionWorld.y).mul(n.lowStrength);
     const hazed: N = mix(output.rgb, u.colors.lowColor, fh);
     return (vec4 as N)(mix(hazed, skyBase(dir), fd), output.a);

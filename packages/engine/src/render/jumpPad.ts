@@ -22,11 +22,12 @@ import {
   sin,
   smoothstep,
   step,
-  time,
   uniform,
   viewportDepthTexture,
 } from 'three/tsl';
+import { cycleTime, oscTime } from './clock';
 import { edgeLines, hologramDepthCopy, objectTint, setGlow, setTint, sharedGlowSurface, sharedNeonSurface } from './materials';
+import { safeNormalize } from './safe';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -58,6 +59,10 @@ function jumpPadArrowGeometry() {
   return geo;
 }
 
+const bandClock = cycleTime(0.65);
+const flicker31 = oscTime(31);
+const flicker73 = oscTime(7.3);
+
 let arrowSurface: THREE.MeshBasicNodeMaterial | null = null;
 
 /**
@@ -77,12 +82,12 @@ export function sharedJumpPadArrowSurface() {
   m.toneMapped = false;
   const tint: N = objectTint();
   const phase: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.holoPhase as number | undefined) ?? 0);
-  const view: N = cameraPosition.sub(positionWorld).normalize();
+  const view: N = safeNormalize(cameraPosition.sub(positionWorld));
   const facing: N = abs(dot(normalWorld, view));
   const rim: N = pow(float(1).sub(facing), 2.2);
   const rimHot: N = pow(float(1).sub(facing), 4.5);
-  const band: N = smoothstep(0.8, 1.0, fract(positionLocal.y.mul(2.3).sub(time.mul(0.65)).add(phase)));
-  const flicker: N = float(0.95).add(sin(time.mul(31).add(phase.mul(5))).mul(0.035)).add(sin(time.mul(7.3).add(phase.mul(2))).mul(0.015));
+  const band: N = smoothstep(0.8, 1.0, fract(positionLocal.y.mul(2.3).sub(bandClock).add(phase)));
+  const flicker: N = float(0.95).add(sin(flicker31.add(phase.mul(5))).mul(0.035)).add(sin(flicker73.add(phase.mul(2))).mul(0.015));
   // Hidden only by opaque geometry: viewport depth copy is taken before transparent geometry (hologramDepthCopy).
   const sceneZ: N = perspectiveDepthToViewZ(viewportDepthTexture(screenUV).x, cameraNear, cameraFar);
   const shown: N = step(sceneZ.sub(0.02), positionView.z);

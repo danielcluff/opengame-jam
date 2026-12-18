@@ -5,6 +5,7 @@ import {
   smoothstep, step, transformNormalToView, vec2, vec3,
 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { safeNormalize } from '../render/safe';
 
 const STROKE = 1.28;
 const SHOE = 0.19;
@@ -57,7 +58,7 @@ function steel(powered: boolean) {
   mat.metalness = 0.37;
   // A slight normal change across the joint catches light without adding a ledge.
   const slope = joint.div(dy.add(0.002)).clamp(-1, 1).mul(seam).mul(0.48).mul(positionLocal.y.sign());
-  mat.normalNode = transformNormalToView(normalLocal.add(vec3(0, slope, 0)).normalize());
+  mat.normalNode = transformNormalToView(safeNormalize(normalLocal.add(vec3(0, slope, 0))));
 
   if (powered) {
     const x = abs(across.sub(0.315));

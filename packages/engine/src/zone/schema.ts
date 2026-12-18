@@ -608,6 +608,8 @@ export function parseEnemyDefaults(raw: unknown): EnemyDefaults {
  * sets `flag` (saved with the other flags) and the game grants `reward` requisition tokens. Put `!flag` in `when` so a
  * cleared encounter never comes back; use `when` to gate later stages on progression flags (e.g. `<zone>:done`).
  * An encounter with no spawners in wave 1 is dormant (lets later stages be authored before their spawners exist).
+ * With `releaseFlag`, each wave that starts while the flag is unset spawns held in place (frozen, unaware and
+ * invulnerable) until the flag is set, then its enemies are released to patrol and fight.
  */
 export const EnemyWaveEntity = v.object({
   ...base,
@@ -623,6 +625,11 @@ export const EnemyWaveEntity = v.object({
   waveDelay: v.optional(v.pipe(v.number(), v.minValue(0)), 1.5),
   /** Requisition tokens granted when the encounter is cleared (0 = none). */
   reward: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0)), 1),
+  /**
+   * Spawned enemies wait frozen and invulnerable in place until this flag is set, then walk out and fight.
+   * Applies to any wave that begins before the flag is set (normally wave 1); unset = waves start active.
+   */
+  releaseFlag: v.optional(v.pipe(v.string(), v.regex(FLAG_PATTERN, 'flag name: letters, digits, _ . : -'))),
 });
 
 export const EnemySpawnEntity = v.object({
@@ -687,15 +694,30 @@ export const EnemyEntity = v.object({
 });
 
 /**
- * Patrol path point (editor-only). Chain them with `next` (a waypoint id in the same zone): a chain that comes back
- * to itself loops, an open one is walked back and forth. Enemies pause `wait` seconds here. Fliers keep the point's
- * height; ground enemies only use its x/z.
+ * Waypoint: an enemy patrol point, and/or a navigation hint marker.
+ * Patrol: chain points with `next` (a waypoint id in the same zone): a chain that comes back to itself loops, an
+ * open one is walked back and forth. Enemies pause `wait` seconds here. Fliers keep the point's height; ground
+ * enemies only use its x/z.
+ * Navigation hint: set `label` and/or `objective` and pressing the hint key (Q) in game shows a marker over this
+ * point (a 3D overlay icon, outline-only when something is in the way) or an edge arrow when it is off screen. It
+ * appears while its `objective` (ObjectiveTracker id: stage or sub-objective) is active and its `when` flags hold.
+ * A point with no label and no objective stays a patrol-only point (never shown as a hint).
  */
 export const WaypointEntity = v.object({
   ...base,
   type: v.literal('waypoint'),
   next: v.optional(v.string(), ''),
   wait: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
+  /** Navigation hint text (shown beside the on-screen marker and off-screen arrow; empty = use the objective label). */
+  label: v.optional(v.pipe(v.string(), v.maxLength(64)), ''),
+  /**
+   * Objective id this hint belongs to: a stage (briefing, travel, clear, armory, head, siege) or sub-objective
+   * (gc, fw, ac, rooftops, breach) of the hub objective tracker. Empty = no objective filter (shown whenever `when`
+   * holds, as long as a label is set).
+   */
+  objective: v.optional(v.pipe(v.string(), v.regex(/^[A-Za-z0-9_.:-]*$/, 'objective id (letters, digits, _ . : -) or blank')), ''),
+  /** Marker color (hint waypoints). */
+  color: v.optional(Color, 0x62f7ff),
 });
 
 /** Patrol volume (editor-only): enemies whose spawner patrols it wander between random points inside it. */
@@ -813,7 +835,7 @@ export const DialogueTriggerEntity = v.object({
   /** Only fires once these are met (see `requirement`). */
   ...requirement,
   mode: v.optional(v.picklist(['conversation', 'bark']), 'conversation'),
-  /** Barks only: play even if another bark played recently (e.g. a scripted line on arrival). */
+  /** Barks only: play even if another bark played recently (e.g. a scripted line on arrival), and re-show its Ink tutorial prompt even if it was finished before. */
   force: v.optional(v.boolean(), false),
   size: v.optional(v.tuple([v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0))]), () => [6, 4, 6]),
   once: v.optional(v.boolean(), true),
@@ -1038,7 +1060,7 @@ export const ZoneSky = v.object({
   sunGlow: v.optional(v.pipe(v.number(), v.minValue(0))),
   /** Horizontal gaps in the lower half of the sun (0 = a plain disc). */
   sunStripes: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(40))),
-  /** Distance fog (fades to the sky color in that direction): start, full, max opacity (0..1). */
+  /** Exponential distance fog (fades to the sky color in that direction): start, full, max opacity (0..1). */
   voidGrid: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(1))),
   fogNear: v.optional(v.pipe(v.number(), v.minValue(0))),
   fogFar: v.optional(v.pipe(v.number(), v.gtValue(0))),

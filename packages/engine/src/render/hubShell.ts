@@ -3,11 +3,14 @@ import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   abs, cameraPosition, clamp, distance, dot, exp, float, floor, fract, fwidth, max, min, mix, mx_noise_float,
-  normalWorld, normalWorldGeometry, positionLocal, positionWorld, sin, smoothstep, step, texture3D, time, uniform, vec2,
+  normalWorld, normalWorldGeometry, positionLocal, positionWorld, smoothstep, step, texture3D, uniform, vec2,
   vec3,
 } from 'three/tsl';
 import type { Entity } from '../zone/schema';
+import { loopTime } from './clock';
+import { hashCell2 } from './hash';
 import { hubMetalColor, sharedHubFloorSurface } from './hubMetal';
+import { safeNormalize } from './safe';
 
 type Box = Extract<Entity, { type: 'box' }>;
 // TSL swizzles on computed nodes exceed TypeScript's union size limit.
@@ -15,6 +18,7 @@ type N = any;
 
 const tileWidth = 3.6;
 const railZ = 0.36;
+const grainClock = loopTime(4);
 export const shieldObserver = uniform(new THREE.Vector3());
 export const shieldPulse = uniform(0);
 
@@ -30,7 +34,7 @@ function concrete() {
   const p: N = mix(mix(positionWorld.xy, positionWorld.zy, step(n.z, n.x)), positionWorld.xz, step(max(n.x, n.z), n.y));
   const tile: N = p.div(tileWidth);
   const cell: N = floor(tile);
-  const variation: N = fract(sin(cell.x.mul(73.7).add(cell.y.mul(17.3))).mul(651.7));
+  const variation: N = hashCell2(cell.x, cell.y);
   const edge: N = abs(fract(tile.add(0.5)).sub(0.5)).mul(tileWidth);
   const d: N = min(edge.x, edge.y);
   const aa: N = max(fwidth(p), vec2(0.002));
@@ -45,7 +49,7 @@ function concrete() {
     .mul(float(1).sub(smoothstep(0.015, 0.06, max(aa.x, aa.y))));
   const tone: N = variation.mul(0.19).add(0.81).add(stone).add(pores).sub(bolt.mul(0.4))
     .mul(float(1).add(bevel.mul(0.32).sub(joint.mul(0.76)).mul(fade)));
-  const view: N = abs(cameraPosition.sub(positionWorld).normalize().y);
+  const view: N = abs(safeNormalize(cameraPosition.sub(positionWorld)).y);
   const sheen: N = float(1).sub(view).pow(4).mul(0.42);
   const stoneCol: N = vec3(0.072, 0.109, 0.136).mul(tone.add(sheen))
     .mul(abs(normalWorld.y).mul(0.68).add(0.32));
@@ -61,6 +65,8 @@ function concrete() {
 // Hub outline: a triangle (apex south) centered on (500, 99.1) with its corners cut off.
 // Wall centerlines sit HUB_SIDE from the center, the cut corner faces (doors) HUB_CUT.
 const HUB_X = 500, HUB_Z = 99.1, HUB_SIDE = 64.8, HUB_CUT = 88.8;
+/** Top of the raised hub perimeter lip: the perimeter fence sits on this level. */
+const HUB_FLOOR = 2;
 // Half-width at world z: |x - 500| <= SIDE_0 + z/√3 (diagonal walls) and <= CUT_0 - z/√3 (cut faces).
 const SIDE_0 = (HUB_SIDE - HUB_Z / 2) / (Math.sqrt(3) / 2);
 const CUT_0 = (HUB_CUT + HUB_Z / 2) / (Math.sqrt(3) / 2);
@@ -149,7 +155,8 @@ function field() {
   const coords: N = positionLocal.xy.div(vec2(2.24, 2.24 * 14));
   const footprint: N = fwidth(coords).mul(256);
   const detail: N = float(1).sub(smoothstep(0.8, 2.4, max(footprint.x, footprint.y)));
-  const frame: N = time.mul(2);
+  // 8 slices at 2 slices/s: the volume wraps every 4 s, so wrap the clock to loop seamlessly.
+  const frame: N = grainClock.mul(2);
   const sample: N = texture3D(grainVolume(), vec3(coords, frame.add(0.5).div(8))).r;
   // Preserve contrast halfway between independent slices to avoid a visible pulse.
   const f: N = fract(frame);
@@ -207,8 +214,8 @@ const FENCE_CURTAIN = 3.088;
 function fence(def: Box) {
   const [width, height, boxDepth] = def.size;
   const header = def.id.endsWith('-top');
-  // Shell walls reach down to the hub floor (y 0) unless their box starts higher; `fence` boxes start at their bottom.
-  const bottom = header || def.fence ? -height / 2 : Math.max(-height / 2, -def.position[1]);
+  // Shell walls sit on the raised hub floor top (y 2) unless their box starts higher; `fence` boxes start at their bottom.
+  const bottom = header || def.fence ? -height / 2 : Math.max(-height / 2, -def.position[1] + HUB_FLOOR);
   // Everything is laid out from the box's inner (+Z) face, so a thin wall keeps the fence where a thick one had it.
   const depth = 2; // the rail's profile was designed on a 2 m deep box
   const shift = boxDepth / 2 - depth / 2;
@@ -276,9 +283,9 @@ function fence(def: Box) {
   return group;
 }
 
-/** Gate building cylinders and prisms (platforms, steps) in the hub concrete, faceted. */
+/** Gate building cylinders/prisms and the hub perimeter lip/stairs in the hub concrete, faceted. */
 export function hubCylinder(def: Extract<Entity, { type: 'cylinder' | 'prism' }>, geo: THREE.BufferGeometry) {
-  if (!def.group?.startsWith('gate-') || def.glow > 0 || ('glass' in def && def.glass)) return undefined;
+  if (!(def.group?.startsWith('gate-') || def.group === 'hub-lip') || def.glow > 0 || ('glass' in def && def.glass)) return undefined;
   if (!geo.index) return new THREE.Mesh(geo, slab ??= concrete());
   const flat = geo.toNonIndexed();
   geo.dispose();
@@ -290,8 +297,8 @@ export function hubShell(def: Box, geo: THREE.BoxGeometry) {
   if (def.group === 'ceiling') return new THREE.Group();
   if (isShield(def)) return fence(def);
   if (def.group === 'floor') return new THREE.Mesh(deck(def), sharedHubFloorSurface());
-  // Gate buildings: platform, stairs, building (not their light strips).
-  if (def.group?.startsWith('gate-') && def.glow === 0 && !def.facade) return new THREE.Mesh(geo, slab ??= concrete());
+  // Gate buildings: platform, stairs, building (not their light strips). Hub perimeter lip and its stair steps.
+  if ((def.group?.startsWith('gate-') || def.group === 'hub-lip') && def.glow === 0 && !def.facade) return new THREE.Mesh(geo, slab ??= concrete());
   if (def.group === 'entry' || def.id.endsWith('-sill') || /^door-\w+-(floor|wall-l|wall-r|roof|end)$/.test(def.id)) {
     return new THREE.Mesh(geo, slab ??= concrete());
   }

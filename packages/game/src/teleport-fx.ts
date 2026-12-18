@@ -25,7 +25,7 @@ import {
   uniform,
   vec3,
 } from 'three/tsl';
-import { objectTint, setTint } from '@game/engine';
+import { objectTint, safeNormalize, setTint } from '@game/engine';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -91,7 +91,7 @@ export function sharedTeleportSwirlSurface() {
   const baseCol: N = mix(tint.mul(0.5), hotCol, fract(b.w.mul(7.31)));
   const faceLight: N = dot(normalLocal, vec3(0.38, 0.82, 0.42)).max(0.0);
   const face: N = float(0.54).add(faceLight.mul(0.46));
-  const view: N = cameraPosition.sub(positionWorld).normalize();
+  const view: N = safeNormalize(cameraPosition.sub(positionWorld));
   const rim: N = pow(float(1).sub(abs(dot(normalWorld, view))).clamp(0.0, 1.0), 2.4);
   const twinkle: N = float(0.86).add(sin(swirlTime.mul(18.0).add(b.w.mul(53.0))).mul(0.14));
   const level: N = mix(float(0.28), float(0.95), b.z).mul(twinkle);
@@ -235,7 +235,12 @@ export class TeleportFx {
   }
 
   update(dt: number) {
-    swirlTime.value += dt;
+    // The clock only needs to run while a burst is alive; reset between bursts so it never grows unbounded.
+    if (!this.slots.some((slot) => slot.group.visible)) {
+      swirlTime.value = 0;
+      return;
+    }
+    swirlTime.value = (swirlTime.value as number) + dt;
     const now = swirlTime.value as number;
     for (const slot of this.slots) if (slot.group.visible && now >= slot.until) slot.group.visible = false;
   }

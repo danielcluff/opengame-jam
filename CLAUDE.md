@@ -130,6 +130,15 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   dolly (`dollyMax` 0.7 m), motes (a few, only from `moteMinSpeed` 75 m/s); change them through `__sandbox.speedFx`
   or MCP `tuning_set { speedFx: { lines: true, strength: 1, force: 1 } }` (`force`/`.force` pins the amount 0..1),
   saved in localStorage `ogj-speedfx-v3`.
+- Special idle (`packages/game/src/idle-pose.ts`, `IdlePose` on `PlayerAvatar`): after 20 s (`idleTuning.after`) with no
+  input while standing still on the ground, she plays a procedural routine on top of the Idle clip — sky stretch
+  (arms sweep out and overhead, tiptoe via leg IK, back arch, chin up, a little extra push and side reach) then a
+  playful childlike rock where both arms swing back and forth together (never alternating) while her hips, torso
+  and knees rock with them and she looks left/right — before returning to normal Idle for another 20 s. Any input
+  (key, mouse look/click, wheel, held keys, pause/resume, taking damage) ends it with a short blend and restarts
+  the countdown; respawn, death, cutscene and zone travel reset it. While it owns
+  the pose (`avatar.idleActive`) the held weapon model is hidden and the carry blend drops to 0, so both hands are
+  free even with a weapon drawn. `__sandbox.idle` (`state()`, `start()`, `preview(t)`, `reset()`, `tuning`) for testing.
 - Experimental holographic player hair (`packages/game/src/hair.ts`): the player model's "Auburn" materials get a second,
   node-material version whose albedo texture (`Copper • glazed`) is used as both an ink-line mask and emissive map.
   Colours step with health (`HAIR_HEALTH_STEPS` / `setHairHealth`, called each tick from `combat.health.hp`): 100+ light
@@ -224,7 +233,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `toonMaterial` and `pbrCharacterMaterial` read `userData.corrupt` as an additive magenta glow uniform. Warm-up draws
   `Vfx.leak` and a `LeakFx` decal, and clears `Combat.leak`.
   Enemies (`enemies/`): Bit Crawlers, Glitch Drones and Sentinels (they use the player's weapons: crimson = Buffer Overflow,
-  spider = a red Kill Process rail, Walker = Packet Burst; ground gunners in `GUNS`; a spider takes turns with the others: its eye laser tracks the player for 1 s,
+  spider = a red Kill Process rail, Walker = Packet Burst; ground gunners in `GUNS` (spider attackRange 90 / preferRange 24 m, walker 80 / 28: answer
+  being shot from anywhere in attackRange, close to preferRange between shots); a spider takes turns with the others: its eye laser tracks the player for 1 s,
   then charge orbs gather over a 0.5 s charge-up while tracking continues until aim locks halfway through (0.25 s before the shot), then the red rail beam replaces
   the laser, `enemies/rail-telegraph.ts`; the rail's fizzle and impact particles are tinted to the shot color), kinematic spheres on collision category `ENEMY_CATEGORY`
   (player mover/camera use `NO_ENEMIES`). Combat hits anything registered via `combat.addTargets(provider)`.
@@ -301,9 +311,16 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   before following, keeps pace on the move and up/down with lifts and falls, sidesteps out of the view center only
   while the player is busy: moving or attacked in the last `busyMemory` s (`noteAttack()`), dithers out when it
   fills the screen; collides with the level as a sphere (`radius`), bonks and re-routes on head-on hits, reappears
-  if stuck out of sight; drawn/collides through portals in the player's frame; `companionTuning`); size/facing are `MODEL_WIDTH` / `MODEL_YAW`; keep `HEAD_Y`. Toon materials fade per mesh via `userData.fade`. Conversations: `ConversationStage` (`dialogue/stage.ts`) parks the companion in
-  front of the player and runs the camera (over-the-shoulder on whoever speaks, two-shot for narration, 180° rule,
-  blends in/out of the gameplay rig). Live tuning: `tuning_set { companion, conversation }`.
+  if stuck out of sight; drawn/collides through portals in the player's frame; `companionTuning`); size/facing are `MODEL_WIDTH` / `MODEL_YAW`; keep `HEAD_Y`. Toon materials fade per mesh via `userData.fade`. Speaking (`companion.speak(seconds)`, called for every companion conversation line and bark): its eye light (`userData.flash` on the emissive Sentinel Eye Mask) pulses smoothly (~1.75 Hz; `companionTuning.talkPulseRate/talkPulseMin/talkPulseMax`) with a quick fade in/out. Conversations: `ConversationStage` (`dialogue/stage.ts`) parks the companion in
+  front of the player and runs the camera: eye-level over-the-shoulder on whoever speaks (near shoulder at the
+  screen edge, speaker centered/tighter with slow push-in and gentle drift; every companion line is the companion's
+  shot, every player line the reverse shot over the companion's shoulder; two-shot for narration; 180° rule; blends
+  in/out of the gameplay rig). Depth of field (`conversationPost`, engine `render/conversationFx.ts`, gathered in
+  the post pass `speedFx.ts` using the scene pass view depth + bloom texture): focus follows the photographed
+  speaker's eyes along the view axis; anything much nearer (the foreground shoulder/head) or farther softens into
+  a 24-tap bokeh disk (near/far radii, start/end distances, `dofTwoAmount` for the two-shot); amount ramps with the
+  conversation blend and is 0 outside conversations. Live tuning: `tuning_set { companion, conversation }`
+  (`__sandbox.convCameraTuning`; `stage.state()` reports shot/dof/focus).
 - Progression (`packages/game/src/progress.ts`): an arena is completed when its boss is defeated (completed arenas
   don't rebuild their boss). `gate`, `teleporter` and `dialogueTrigger` take `requires` (zone ids) / `requiresCount`:
   gates open, teleporters appear, triggers fire once met. A teleporter `target` of `zone/id` in an unloaded zone
@@ -319,11 +336,25 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `when: "!<flag>"`) plus the optional "Clear the rooftops" objective (3 rooftop walkers: front block, medbay
   and armory roofs) → once all three gate areas are cleared `hub-cleared` is set, terminals unlock and
   requisition +`HUB_CLEAR_CURRENCY` is granted → armory → "Arm yourself at the armory" (activating
-  `hub/armory-terminal` sets `hub-armed`) → head → "Head to Central Processing" (return to the central portal
-  sets `hub-central-arrived`) → siege → "Defend Central Processing" (portal-breach waves) → secured. The optional
-  rooftop objective belongs to the clear stage and is dropped when the gateways are cleared. Progress, UI and stage events are in
-  `__sandbox.objectives`; MCP `objectives_state` (also included in `progress_state`). `reset()` is called on
-  play/reset/travel/respawn as needed.
+  `hub/armory-terminal` sets `hub-armed`) → head → "Head to Garbage Collection" (reaching within 12 m of the
+  `wp-gc` waypoint at the south gateway sets `hub-central-arrived`; waypoints `wp-head`/`wp-siege` point at the
+  gateway) → siege → "Defend Central Processing" (breach waves marching out of the Garbage Collection gate) →
+  secured. The optional rooftop objective belongs to the clear stage and is dropped when the gateways are cleared. Progress, UI and
+  stage events are in `__sandbox.objectives`; MCP `objectives_state` (also included in `progress_state`). `reset()`
+  is called on play/reset/travel/respawn as needed.
+- Hub junk (`packages/game/src/hub-junk.ts`, `HubJunk` + baked `hub-scatter-data.ts`): static purple cube piles
+  (wake-chamber `panels`/`hologram` styles, colours `#8c00ff`/`#9b2cff`/`#7a3cff`) block all three gateway entries —
+  one merged-geometry group per pile (merged per style/colour) with one static compound collider, immovable and
+  indestructible. `hub-gc-breached` (saved) removes the Garbage Collection pile permanently. 66 loose cubes with
+  baked settled transforms (varying sizes, orientations including stair/lip/roof tilts) are merged into one group +
+  one static collider; they disappear when `garbage-collector-arena:done` (`HUB_SCATTER_CLEAR_FLAG`). Both live
+  under the hub `ZoneRuntime.root` and sync with the loaded hub zone and flags (`__sandbox.junk.state()`).
+- Garbage Collection breach cutscene (`packages/game/src/cutscene/breach.ts`, `HubBreachCutscene`,
+  `hubBreachCutsceneTuning`): when the armed player reaches the GC gateway (`hub-central-arrived` set and
+  `hub-gc-breached` unset), the simulation freezes and a ~4 s camera shot pushes toward the gateway; at `blastAt`
+  `HubJunk.explodeGcPile()` launches the pile cubes as flying debris, explosions/particles and sfx play, and
+  `hub-gc-breached` is set; the waves then start and march out along the `hub-march-{left,center,right}-*` waypoint
+  lanes (spawners `hub-wc1-*`/`hub-wc2-*` positioned inside the gate on the upper floor). `__sandbox.breachCutscene`.
 - Hub placed enemies (`enemy` entities with `ai: "patrol"`, `activation: 300` so they all exist on entering the
   hub; `syncPlaced` only spawns placed enemies in `world.current` zone): each gate area has 3 drones floating in
   its `patrolVolume` (`hub-patrol-gc` south, `hub-patrol-fw` NE, `hub-patrol-ac` NW) plus a ground-floor walker
@@ -370,13 +401,14 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `waveDelay` s later. Clearing the last wave sets the encounter's `flag` (saved) and grants `reward` requisition
   tokens (default 1); put `!flag` in `when` so a cleared encounter stays gone, and use `when` to gate later stages.
   An encounter with no spawners in wave 1 is dormant (future content). Unfinished encounters reset on death/travel
-  (`waves.reset()` alongside `enemies.reset()`); cleared flags persist forever. Hub central portal breach:
-  `hub-wave-central` (`when: "hub-cleared hub-armed hub-central-arrived !hub-central-wave-cleared"`, flag
-  `hub-central-wave-cleared`, 2 waves, activation 80, startDelay 0.6, waveDelay 2, reward 0): its 9 spawners are
-  placed around the central portal (`hub-wc1-*` 3 drones + walker, `hub-wc2-*` 2 walkers + 2 drones + delayed
-  spider); `hub-central-arrived` is set by the objective tracker when the armed player returns within 10 m of
-  `hub/wake-portal-high`. Clearing it completes the tracker's final "secured" state. Editor palette: Wave
-  encounter (activation ring, per-wave bars). `__sandbox.waves`, MCP `waves_state`/`waves_reset`.
+  (`waves.reset()` alongside `enemies.reset()`); cleared flags persist forever. Hub Garbage Collection gateway
+  breach: `hub-wave-central` (`when: "hub-cleared hub-armed hub-central-arrived !hub-central-wave-cleared"`, flag
+  `hub-central-wave-cleared`, 2 waves, activation 90 at the south gate `[500, 2, 14]`, startDelay 0.6, waveDelay 2,
+  reward 0): its 9 spawners sit inside the GC gateway (`hub-wc1-*` 3 drones + walker, `hub-wc2-*` 2 walkers + 2
+  drones + delayed spider) and follow the open `hub-march-{left,center,right}-*` waypoint chains out onto the
+  arena floor; `hub-central-arrived` is set by the objective tracker when the armed player approaches `wp-gc`.
+  Clearing it completes the tracker's final "secured" state. Editor palette: Wave encounter (activation ring,
+  per-wave bars). `__sandbox.waves`, MCP `waves_state`/`waves_reset`.
 - Flags and difficulty (`packages/game/src/flags.ts`, engine `zone/conditions.ts`): any entity's `when` ("hard",
   "!hard", "<zone>:done", "returnPath !hard": all terms must hold) decides whether it exists; unset = always. Flags:
   `normal`/`hard` (difficulty; for launch always Normal: `DIFFICULTY_CHOICE` off in flags.ts, no menu choice or prompt, Hard saves load as Normal; `?difficulty=` still switches it), `<zone>:done` (arena completed), custom ones set by
@@ -392,8 +424,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   there is reached (coming back restores it). Not saved across reloads. Palette "Checkpoint" adds a linked pair.
   `__sandbox.checkpoints`, MCP `player_state.checkpoint`.
 - Tutorial prompts (`packages/game/src/tutorial/`): keycap + label overlay (`keycaps("WASD")`, `"1-8 / Wheel"`, `LMB`/`RMB`/
-  `Wheel`/`Mouse` icons). The `START` sequence (look, move) plays at game start and `WEAPON_START` (fire, switch, melee, holster,
-  swap melee) at the first weapon pickup, 2 at a time; each goes away when done (or times out).
+  `Wheel`/`Mouse` icons). The `START` sequence (look, move) plays at game start and `WEAPON_START` (fire, switch, melee,
+  swap melee) at the first weapon pickup, 2 at a time; holstering (`stow`) is taught on arriving at the hub bottom platform
+  through the portal after the drone room (hub `tut-stow` trigger → Ink `tut_stow`). Each prompt goes away when done (or times out).
   `PROMPTS` holds the definitions; keep their keys in step with the input handlers in `apps/sandbox/src/main.ts`. Teach
   a mechanic later with `tutorial.show(id)`, Ink `~ prompt("id")` (e.g. a `dialogueTrigger` with mode bark on a
   knot like `tut_walk`; Ink prompts are urgent: they show at once, bumping the oldest prompt back to the queue;

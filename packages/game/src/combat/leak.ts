@@ -45,11 +45,11 @@ import {
   sin,
   step,
   texture as tslTexture,
-  time,
   vec2 as tslVec2,
   vec4,
   viewportDepthTexture,
 } from 'three/tsl';
+import { cycleTime, oscTime, safeNormalize } from '@game/engine';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -473,6 +473,10 @@ function buildLeakTextures() {
 
 let textures: { mark: THREE.DataTexture; glow: THREE.DataTexture; mask: THREE.DataTexture; void: THREE.DataTexture } | null = null;
 
+const scrollClock = cycleTime(0.003);
+const rippleClock = oscTime(0.35);
+const driftClock = oscTime(0.25);
+
 export interface LeakHandle {
   readonly slot: number;
   readonly id: number;
@@ -493,7 +497,7 @@ function projectDecal() {
   // Reconstruct the opaque surface point behind this pixel from the copied viewport depth
   const depth: N = viewportDepthTexture(screenUV).x;
   const sceneZ: N = perspectiveDepthToViewZ(depth, cameraNear, cameraFar);
-  const ray: N = positionView.normalize();
+  const ray: N = safeNormalize(positionView);
   const sceneView: N = ray.mul(sceneZ.div(min(ray.z, float(-1e-4))));
   const sceneWorld: N = cameraWorldMatrix.mul(vec4(sceneView, 1)).xyz;
 
@@ -589,15 +593,18 @@ export class LeakFx {
     const voidMask: N = tslTexture(textures.mask, uvDecal);
     // The dimension behind the tear: sample the equirect sky along the camera's reflected view direction, so it
     // slides around like a window/reflection as the camera turns and moves. A slow drift + ripple keeps it alive.
-    const viewDir: N = proj.sceneWorld.sub(cameraPosition).normalize();
+    const viewDir: N = safeNormalize(proj.sceneWorld.sub(cameraPosition));
     const refl: N = tslReflect(viewDir, proj.normal);
-    const lon: N = atan(refl.x, refl.z).div(Math.PI * 2).add(0.5);
-    const polar: N = atan(refl.y, tslLength(refl.xz));
+    const reflXZ: N = tslLength(refl.xz);
+    // atan(0, 0) is undefined at the poles; nudge the z argument to a valid meridian.
+    const lonRaw: N = atan(refl.x, refl.z.add(1e-6));
+    const lon: N = lonRaw.div(Math.PI * 2).add(0.5);
+    const polar: N = atan(refl.y, max(reflXZ, 1e-5));
     const lat: N = polar.div(Math.PI).add(0.5);
     // The tear spans a few degrees of view direction: ×5 maps a rich window of sky into it while keeping texels crisp
     const SKY_ZOOM = 5.0;
-    const skyU: N = fract(lon.mul(SKY_ZOOM).add(time.mul(0.003)).add(sin(lat.mul(10).add(time.mul(0.35))).mul(0.004)));
-    const skyV: N = fract(lat.mul(SKY_ZOOM).add(sin(lon.mul(7).sub(time.mul(0.25))).mul(0.003)));
+    const skyU: N = fract(lon.mul(SKY_ZOOM).add(scrollClock).add(sin(lat.mul(10).add(rippleClock)).mul(0.004)));
+    const skyV: N = fract(lat.mul(SKY_ZOOM).add(sin(lon.mul(7).sub(driftClock)).mul(0.003)));
     const skyUv: N = tslVec2(skyU, skyV);
     const sky: N = tslTexture(textures.void, skyUv);
     const voidAmount: N = voidMask.r.max(voidMask.g.mul(0.86)).max(voidMask.b.mul(0.85));

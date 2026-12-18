@@ -318,17 +318,20 @@ export const enemyTuning = {
 };
 
 /**
- * Ground sentinels that shoot instead of charging, each with one of the player's weapons. They walk into `range` (m)
- * with line of sight, stop, telegraph and fire. `track` = seconds an `eye` gun tracks the player with its laser
- * before charging up; `charge` = charge-up seconds (the charge orbs gather around the eye); `lock` = seconds before
- * the shot that aim stops tracking (half of a 0.5 s spider charge-up = 0.25 s before the shot). `turns` = one of the
- * kind at a time.
+ * Ground sentinels that shoot instead of charging, each with one of the player's weapons. `attackRange` (m) is how
+ * far they can open fire with line of sight (larger than their notice range, so being shot from afar lets them shoot
+ * back from where they stand); `preferRange` (m) is the distance they want to fight at, closing in between shots
+ * while still firing (`turns` = one of the kind at a time). A spider's `track` = seconds an `eye` gun tracks the
+ * player with its laser before charging up; `charge` = charge-up seconds (the charge orbs gather around the eye);
+ * `lock` = seconds before the shot that aim stops tracking (half of a 0.5 s charge-up = 0.25 s before the shot).
  */
 const GUNS = {
-  spider: { weapon: 'killProcess', damage: 25, color: SPIDER_RAIL_COLOR, range: 24, track: 1, charge: 0.5, lock: 0.25, cooldown: [4, 6], turns: true,
+  spider: { weapon: 'killProcess', damage: 25, color: SPIDER_RAIL_COLOR, attackRange: 90, preferRange: 24, track: 1, charge: 0.5, lock: 0.25, cooldown: [4, 6], turns: true,
     /** The eye, in the enemy's frame (m, at scale 1). */
     eye: [0, 0.2, -0.9] },
-  walker: { weapon: 'packetBurst', damage: 50, range: 28, track: 0, charge: 0.6, lock: 0, cooldown: null, turns: false, eye: null },
+  walker: { weapon: 'packetBurst', damage: 50, attackRange: 80, preferRange: 28, track: 0, charge: 0.6, lock: 0, cooldown: null, turns: false,
+    /** The chassis eyepiece, in the enemy's frame (m, at authored scale 1). */
+    eye: [0, 0.88, -0.37] },
 } as const;
 /** Pause (s) between one spider's shot and the next one starting to aim. */
 const TURN_GAP = 0.75;
@@ -442,6 +445,8 @@ export interface SpawnOptions {
   aggro?: number;
   /** Never moves, notices or shoots (a display enemy). */
   frozen?: boolean;
+  /** Wave hold (`enemyWave.releaseFlag`): frozen, unaware and invulnerable until released. */
+  held?: boolean;
   /** Use `at` as the position (feet for ground kinds, body for fliers) instead of finding the ground / hover height. */
   exact?: boolean;
   /** Facing (radians, -Z forward at 0). */
@@ -467,6 +472,8 @@ interface Enemy {
   hitShapes: HitShape[];
   /** Placed with ai "idle": never moves, notices or shoots. */
   frozen: boolean;
+  /** Held wave enemy: spawned frozen and invulnerable until `releaseWaveGroup`. */
+  held: boolean;
   /** Scripted malfunctioning flier: never shoots, flickering eye, driven by `script` instead of AI. */
   broken: boolean;
   /** Scripted flight (see EnemySystem.scriptFlight): waypoints then a broken hover facing the player. */
@@ -519,6 +526,8 @@ interface Enemy {
   charging: number;
   /** Start of the seahorse's post-shot recoil, in simulation time. */
   releasedAt?: number;
+  /** Wall spider: earliest simulation time it may cross another corner/edge onto a new surface. */
+  wallCornerFreeAt: number;
   /** Drone: shots left in the current burst, seconds to the next one. */
   shots: number;
   shotT: number;
@@ -991,6 +1000,12 @@ export class EnemySystem {
     return st?.id && this.enemies.has(st.id) ? st.id : null;
   }
 
+  /** Was this placed enemy killed for good (no respawn)? Distinct from "not spawned yet". */
+  placedKilled(key: string): boolean {
+    const st = this.placed.get(key);
+    return !!st && st.id === null && st.readyAt === Infinity;
+  }
+
   /** Pose of a live enemy for scripted events / sparks (null once killed). */
   enemyState(id: string): { pos: THREE.Vector3; yaw: number; scriptedDone: boolean } | null {
     const e = this.enemies.get(id);
@@ -1045,7 +1060,7 @@ export class EnemySystem {
   }
 
   /** Wave system: spawn one `enemySpawn` definition into a managed wave group. Returns the enemy ids. */
-  addWaveSpawner(group: string, spawnerKey: string, def: Extract<Entity, { type: 'enemySpawn' }>) {
+  addWaveSpawner(group: string, spawnerKey: string, def: Extract<Entity, { type: 'enemySpawn' }>, held = false) {
     let st = this.spawners.get(group);
     if (!st) {
       this.spawners.set(group, { active: true, alive: new Set(), readyAt: Infinity, cleared: false, managed: true });
@@ -1053,12 +1068,33 @@ export class EnemySystem {
     }
     const ids = this.spawn(def.enemy, new THREE.Vector3(...def.position), def.count, def.radius, group, {
       aware: false,
+      held,
+      // Held enemies spawn at their authored point (behind debris, even where a pile sits over the floor);
+      // released enemies use the usual ground/hover placement.
+      exact: held,
       aggro: def.aggro,
       patrol: this.resolvePatrol(spawnerKey, def),
       yaw: (def.rotation[1] * Math.PI) / 180,
     });
     for (const id of ids) st.alive.add(id);
     return ids;
+  }
+
+  /** Wave system: release a held wave group (`enemyWave.releaseFlag` became set) so it patrols and fights. */
+  releaseWaveGroup(group: string) {
+    const st = this.spawners.get(group);
+    if (!st) return;
+    for (const id of st.alive) {
+      const e = this.enemies.get(id);
+      if (!e || !e.held) continue;
+      e.held = false;
+      e.frozen = false;
+      e.senseT = 0;
+      e.goal = null;
+      e.pi = -1;
+      e.pdir = 1;
+      e.wait = 0;
+    }
   }
 
   /** Living enemies left in a managed wave group. */
@@ -1104,11 +1140,12 @@ export class EnemySystem {
       // Spiders are ready as soon as they notice the player; aware flyers get a short, staggered first shot.
       let fireT = this.between(cooldownOf(kind));
       if (kind === 'spider') fireT = 0;
+      else if (kind === 'walker' && aware) fireT = 0.45 + this.rng() * 0.45;
       else if (flies(kind) && aware) fireT = this.flyerEngageDelay(undefined, p, spawner);
       const e: Enemy = {
-        id, kind, skinColor: opts.skinColor, friendly: opts.friendly ?? false, hp: authored[kind]?.hp ?? t.hp, armor: authored[kind]?.armor ?? 0, pos: p, vel: new THREE.Vector3(), body, shapes, hitShapes, frozen: opts.frozen ?? false, broken: false, script: null, spawner,
+        id, kind, skinColor: opts.skinColor, friendly: opts.friendly ?? false, hp: authored[kind]?.hp ?? t.hp, armor: authored[kind]?.armor ?? 0, pos: p, vel: new THREE.Vector3(), body, shapes, hitShapes, frozen: opts.frozen ?? opts.held ?? false, held: opts.held ?? false, broken: false, script: null, spawner,
         fireT, hover: this.between(droneTune(kind).hover),
-        range: this.between(droneTune(kind).range), flash: 0, corrupt: 0, grounded: false, fuse: -1, charging: -1, shots: 0, shotT: 0, relocate: null, aim: null,
+        range: this.between(droneTune(kind).range), flash: 0, corrupt: 0, grounded: false, fuse: -1, charging: -1, shots: 0, shotT: 0, relocate: null, aim: null, wallCornerFreeAt: 0,
         aware, aggro: opts.aggro ?? defaultAggro(kind), senseT: this.rng() * enemyTuning.senseInterval,
         home: p.clone(), patrol: opts.patrol ?? null,
         offset: new THREE.Vector3((this.rng() * 2 - 1) * spread, flies(kind) ? (this.rng() * 2 - 1) * 1 : 0, (this.rng() * 2 - 1) * spread),
@@ -1465,9 +1502,10 @@ export class EnemySystem {
     if (!e.aware && !e.frozen) this.combat.sfx.playEnemyAlert(e.pos);
     const wake = (o: Enemy) => {
       if (o.friendly || o.aware || o.frozen) return false;
-      // Spiders fire as soon as they are in range; flyers get a short, staggered first shot.
+      // Spiders fire as soon as they are in range; flyers get a short, staggered first shot; walkers answer quickly.
       if (flies(o.kind)) o.fireT = this.flyerEngageDelay(o.id, o.pos, o.spawner);
       else if (o.kind === 'spider') o.fireT = 0;
+      else if (o.kind === 'walker') o.fireT = 0.45 + this.rng() * 0.45;
       else o.fireT = Math.max(o.fireT, 0.6 + this.rng()); // a beat before the first shot
       o.aware = true;
       o.anchor.copy(o.pos);
@@ -1676,6 +1714,10 @@ export class EnemySystem {
     if (ahead) {
       const normal = new THREE.Vector3(ahead.normal.x, ahead.normal.y, ahead.normal.z).normalize();
       if (normal.dot(up) < 0.75) {
+        if (this.time < e.wallCornerFreeAt) {
+          e.vel.set(0, 0, 0); // corner-crossing cooldown: wait at the corner instead of flipping back over it
+          return;
+        }
         const point = new THREE.Vector3(ahead.point.x, ahead.point.y, ahead.point.z);
         this.transitionWallSurface(e, normal, point.addScaledVector(normal, rad));
         return;
@@ -1694,6 +1736,10 @@ export class EnemySystem {
     // No same-plane surface behind the next spot (edge/corner): try crawling around onto an adjacent face.
     const edge = this.findEdgeSurface(e, next);
     if (edge) {
+      if (this.time < e.wallCornerFreeAt) {
+        e.vel.set(0, 0, 0); // corner-crossing cooldown: hold position at the edge
+        return;
+      }
       this.transitionWallSurface(e, edge.normal, edge.point.clone().addScaledVector(edge.normal, rad));
       return;
     }
@@ -1709,6 +1755,9 @@ export class EnemySystem {
     e.wait = Math.max(e.wait, 0.4);
   }
 
+  /** Seconds after crossing onto a new surface before a wall spider may cross a corner/edge again. */
+  private static readonly WALL_CORNER_COOLDOWN = 2;
+
   /** Rotate the spider's surface frame onto a new face and seat it there; floors/roofs switch to ground movement. */
   private transitionWallSurface(e: Enemy, normal: THREE.Vector3, seat: THREE.Vector3) {
     const oldUp = e.up.clone();
@@ -1717,6 +1766,7 @@ export class EnemySystem {
       const q = new THREE.Quaternion().setFromUnitVectors(oldUp, n);
       e.face.applyQuaternion(q);
       e.vel.applyQuaternion(q);
+      e.wallCornerFreeAt = this.time + EnemySystem.WALL_CORNER_COOLDOWN;
     }
     e.up.copy(n);
     e.face.addScaledVector(e.up, -e.face.dot(e.up));
@@ -1893,12 +1943,16 @@ export class EnemySystem {
     this.crawlerMove(e, new THREE.Vector3(to.x, 0, to.z).normalize().multiplyScalar(speedOf(e.kind)), dt);
   }
 
-  /** An aware ground sentinel: close in until it has a shot, then stand, telegraph and fire. */
+  /**
+   * An aware ground sentinel: it can open fire from anywhere within `attackRange` (so being shot from afar is
+   * answered from where it stands), but prefers to fight within `preferRange`: it stops to telegraph/fire, then
+   * moves in between shots while its cooldown runs.
+   */
   private gunner(e: Enemy, gun: Gun, target: THREE.Vector3, dt: number) {
     const to = target.clone().sub(e.pos);
     const seen = this.canSee(e, target);
     e.blind = seen ? 0 : e.blind + dt;
-    const hold = e.charging >= 0 || (seen && to.length() < gun.range);
+    const hold = e.charging >= 0 || (seen && to.length() < gun.preferRange);
     if (e.wall) {
       const wish = new THREE.Vector3();
       if (!hold) {
@@ -1919,7 +1973,7 @@ export class EnemySystem {
     }
     e.fireT -= dt;
     if (e.charging < 0) {
-      if (e.fireT > 0 || !seen || to.length() > gun.range) return;
+      if (e.fireT > 0 || !seen || to.length() > gun.attackRange) return;
       if (gun.turns && !this.hasTurn(e, target)) return;
       e.charging = gun.track + gun.charge;
       e.aim = null;
@@ -1950,7 +2004,7 @@ export class EnemySystem {
     for (const o of this.enemies.values()) {
       if (o === e || o.kind !== e.kind || o.frozen || !o.aware) continue;
       if (o.charging >= 0) return false;
-      if (o.fireT < e.fireT && o.blind === 0 && o.pos.distanceTo(target) < gunOf(o.kind)!.range) return false;
+      if (o.fireT < e.fireT && o.blind === 0 && o.pos.distanceTo(target) < gunOf(o.kind)!.attackRange) return false;
     }
     return true;
   }
@@ -1973,24 +2027,81 @@ export class EnemySystem {
     return this.physics.raycast(e.pos, out, NO_ENEMIES) ? e.pos.clone() : muzzle;
   }
 
-  /** The player's railgun shot, fired at the player: instant, stopped by the level. */
+  /**
+   * The player's railgun shot, fired at the player: instant, stopped by the level or by the player. Hits the player
+   * at the first cylinder surface the ray reaches, knocks her back along the shot with the railgun's push and plays
+   * the player hit indicator/blood spray.
+   */
   private fireRail(e: Enemy, damage: number, color: number, target: THREE.Vector3) {
     const w = WEAPONS.killProcess as HitscanDef;
     const from = this.muzzleOf(e, target);
     const dir = (e.aim ?? target).clone().sub(from).normalize();
     const hit = this.physics.raycast(from, dir.clone().multiplyScalar(w.range), NO_ENEMIES);
+    const levelDist = hit ? hit.fraction * w.range : w.range;
+    const playerDist = this.playerRayEntry(from, dir, levelDist);
+    if (playerDist !== null) {
+      const at = from.clone().addScaledVector(dir, playerDist);
+      this.combat.railShot([[from, at]], color, from);
+      this.combat.sfx.playRailImpact(at);
+      // Knockback along the beam's horizontal direction (with a small lift), like the player railgun's push.
+      const h = Math.hypot(dir.x, dir.z);
+      const pushDir = h > 1e-3 ? new THREE.Vector3(dir.x / h, 0.12, dir.z / h).normalize() : new THREE.Vector3(0, 0.4, 0).normalize();
+      const v = this.player.velocity;
+      v.x += pushDir.x * w.push;
+      v.y += pushDir.y * w.push;
+      v.z += pushDir.z * w.push;
+      const hadArmor = this.combat.health.armor > 0;
+      this.stats.boltHits++;
+      this.stats.damageToPlayer += damage;
+      this.combat.playerHitFx(at, dir, hadArmor);
+      this.combat.damagePlayer(damage, false, 'railed by a spider', from, 'killProcess');
+      return;
+    }
     const end = hit ? new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z) : from.clone().addScaledVector(dir, w.range);
     this.combat.railShot([[from, end]], color, from);
-    if (hit) this.combat.vfx.burst(end, 0.4, color, 0.2);
-    const p = this.player.position,
-      cap = this.player.capsule;
-    const onRay = new THREE.Vector3(),
-      onPlayer = new THREE.Vector3();
-    closestSegmentSegment(from, end, new THREE.Vector3(p.x, p.y, p.z), new THREE.Vector3(p.x, p.y + cap.c2.y + cap.radius, p.z), onRay, onPlayer);
-    if (playerCylinderDistance(onRay, p, cap) > 0.08) return;
-    this.stats.boltHits++;
-    this.stats.damageToPlayer += damage;
-    this.combat.damagePlayer(damage, false, 'railed by a spider', from, 'killProcess');
+    if (hit) {
+      this.combat.sfx.playRailImpact(end);
+      this.combat.vfx.burst(end, 0.4, color, 0.2);
+    }
+  }
+
+  /** Distance along a normalized ray into the player's upright hit cylinder (within `maxDist`), or null. */
+  private playerRayEntry(from: THREE.Vector3, dir: THREE.Vector3, maxDist: number): number | null {
+    const p = this.player.position, cap = this.player.capsule;
+    // Slight margin matches the old 0.08 m cylinder tolerance.
+    const margin = 0.08;
+    const R = cap.radius + margin;
+    const y0 = p.y - margin;
+    const y1 = p.y + cap.c2.y + cap.radius + margin;
+    let best: number | null = null;
+    const consider = (t: number) => {
+      if (t >= 0 && t <= maxDist && (best === null || t < best)) best = t;
+    };
+    // Cylinder side
+    const a = dir.x * dir.x + dir.z * dir.z;
+    if (a > 1e-8) {
+      const ox = from.x - p.x, oz = from.z - p.z;
+      const b = 2 * (ox * dir.x + oz * dir.z);
+      const c = ox * ox + oz * oz - R * R;
+      const disc = b * b - 4 * a * c;
+      if (disc >= 0) {
+        const s = Math.sqrt(disc);
+        for (const t of [(-b - s) / (2 * a), (-b + s) / (2 * a)]) {
+          const y = from.y + dir.y * t;
+          if (y >= y0 && y <= y1) consider(t);
+        }
+      }
+    }
+    // Flat top/bottom caps
+    if (Math.abs(dir.y) > 1e-8) {
+      for (const plane of [y0, y1]) {
+        const t = (plane - from.y) / dir.y;
+        if (t < 0 || t > maxDist) continue;
+        const x = from.x + dir.x * t - p.x, z = from.z + dir.z * t - p.z;
+        if (x * x + z * z <= R * R) consider(t);
+      }
+    }
+    return best;
   }
 
   /** A Packet Burst rocket at the player (leading them a little), with its damage scaled to `damage` on a direct hit. */
@@ -2436,11 +2547,17 @@ export class EnemySystem {
     return out;
   }
 
-  /** Unaware drone: drift between patrol points, facing where it's going. */
+  /** Unaware drone: drift between patrol points, facing where it's going (a placed guard with no patrol holds its post). */
   private droneSense(e: Enemy, target: THREE.Vector3, dt: number) {
     const t = droneTune(e.kind);
     this.sense(e, target, dt);
     if (e.aware) return;
+    // Placed patrol drone with no patrol path (e.g. the armory drone-room pair): hold the authored spot and
+    // facing until it notices the player, so it greets whoever comes through the hallway instead of milling away.
+    if (!e.patrol && e.spawner === null) {
+      e.vel.set(0, 0, 0);
+      return;
+    }
     const goal = this.patrolGoal(e, patrolSpeedOf(e.kind), dt, 1.2, false);
     const desired = new THREE.Vector3();
     if (goal) {
@@ -2618,6 +2735,7 @@ export class EnemySystem {
       targets: () => {
         const out: CombatTarget[] = [];
         for (const e of this.enemies.values()) {
+          if (e.held) continue;
           out.push({
             id: e.id,
             center: () => this.bodyCenter(e),
@@ -2633,7 +2751,7 @@ export class EnemySystem {
       shapeOwner: (shape) => this.byShape.get(shape) ?? null,
       hurt: (id, amount, dot, weapon, feedback = !dot) => {
         const e = this.enemies.get(id);
-        if (!e) return null;
+        if (!e || e.held) return null;
         const saved = absorbedDamage(amount, e.armor);
         e.armor -= saved;
         const damage = Math.min(amount - saved, e.hp);
@@ -2731,7 +2849,7 @@ export class EnemySystem {
     const chest = new THREE.Vector3(this.player.position.x, this.player.position.y + 0.9, this.player.position.z);
     for (const e of this.enemies.values()) {
       const gun = gunOf(e.kind);
-      if (gun?.eye && e.charging >= 0) {
+      if (gun?.eye && gun.weapon === 'killProcess' && e.charging >= 0) {
         const eye = this.muzzleOf(e, chest);
         // Laser tracks the player for `track` s, then the charge orbs gather over `charge` s while the laser keeps
         // tracking until `lock` s before the shot; it holds the locked point until the beam replaces it.
@@ -2969,7 +3087,7 @@ export class EnemySystem {
     const byKind = Object.fromEntries(ALL_KINDS.map((k) => [k, 0])) as Record<EnemyKind, number>;
     let aware = 0;
     for (const e of this.enemies.values()) byKind[e.kind]++, (aware += +e.aware);
-    const list = [...this.enemies.values()].map((e) => ({ id: e.id, hp: e.hp, armor: e.armor, pos: e.pos.toArray().map((n) => +n.toFixed(2)), aware: e.aware, eye: supportsEnemySkin(e.kind) ? sentinelEyeState(e) : undefined, heat: +e.heat.toFixed(2), speed: +e.vel.length().toFixed(2), broken: e.broken || undefined, script: e.script ? (e.script.done ? 'done' : 'flying') : undefined }));
+    const list = [...this.enemies.values()].map((e) => ({ id: e.id, hp: e.hp, armor: e.armor, pos: e.pos.toArray().map((n) => +n.toFixed(2)), aware: e.aware, eye: supportsEnemySkin(e.kind) ? sentinelEyeState(e) : undefined, heat: +e.heat.toFixed(2), speed: +e.vel.length().toFixed(2), broken: e.broken || undefined, held: e.held || undefined, script: e.script ? (e.script.done ? 'done' : 'flying') : undefined }));
     const spawners = Object.fromEntries([...this.spawners].map(([k, s]) => [k, { active: s.active, alive: s.alive.size, cleared: s.cleared, managed: !!s.managed }]));
     return { alive: byKind, aware, bolts: this.bolts.length, stats: { ...this.stats }, enemies: list, spawners };
   }

@@ -1,12 +1,13 @@
-// Scripted armory sequence: collecting the Disintegrator opens the sealed door and the malfunctioning Glitch
-// Drone (placed idle in the drone room) flies through the corridor and doorway into the armory. It arrives
-// hovering, with crackling sparks on its eye and never shoots (it stays a normal target: "we should still take
-// him out"); the companion comments via the `armory_broken_drone` Ink bark as it crosses the door.
+// Scripted armory sequence: collecting the Disintegrator wakes the malfunctioning Glitch Drone (placed idle in
+// the drone room) and it flies through the corridor toward the sealed armory door. The door stays shut until the
+// drone is halfway down the corridor, then opens for the rest of its flight into the armory. It arrives hovering,
+// with crackling sparks on its eye and never shoots (it stays a normal target: "we should still take him out"); the
+// companion comments via the `armory_broken_drone` Ink bark as it crosses the door.
 //
 // State is driven by saved flags so death / reload / returning to the zone stay coherent:
-//   `wake-armed`           pickup collected: the `armory-door` entity exists and this script holds it open
+//   `wake-armed`           pickup collected: the `armory-door` entity exists and the fly-through runs
 //   `armory-broken-drone`  flight finished: respawns / reloads place the broken drone straight in the armory
-//                          instead of replaying the fly-through.
+//                          instead of replaying the fly-through (and the door stays open)
 
 import * as THREE from 'three/webgpu';
 import { colorNumber, setGlow, type ZoneSet } from '@game/engine';
@@ -27,6 +28,11 @@ const BEAM_GLOW_KEY = `${ZONE}/armory-beam-glow`;
 const PILLAR_FADE_SECONDS = 0.75;
 /** Door plane in the armory's east wall: crossing it into the armory triggers the companion's line. */
 const DOOR_X = 658.7;
+/**
+ * Center of the armory corridor (the hallway spans x 658.4–667.2 at z -43). The door starts opening once the
+ * drone reaches this x, so the armory stays shut while the flyer crosses the first half of the hallway.
+ */
+const DOOR_HALFWAY_X = 662.815;
 const BARK_KNOT = 'armory_broken_drone';
 const SPARK_EFFECT = 'drone-eye-sparks';
 /**
@@ -84,6 +90,8 @@ export class ArmoryEvent {
       this.pillarArmed = armed;
       // Picking up the weapon fades the pillar out; resetting the flag (new game) restores it.
       this.pillarFade = 1;
+      // A fresh pickup always replays the fly-through; drop a stale completion flag from an inconsistent save.
+      if (armed && flags.has(ARMORY_SEQUENCE_FLAG)) flags.set(ARMORY_SEQUENCE_FLAG, false);
     }
     if (!armed) {
       this.applyPillar(1);
@@ -94,11 +102,11 @@ export class ArmoryEvent {
     }
     if (this.pillarFade > 0) this.pillarFade = Math.max(0, this.pillarFade - dt / PILLAR_FADE_SECONDS);
     this.applyPillar(this.pillarFade);
-    // Opens as soon as the weapon is picked up and stays open (armory-door has stayOpen: 0).
-    doors.open(DOOR_KEY);
     const placedId = enemies.placedEnemyId(BROKEN_KEY);
 
     if (flags.has(ARMORY_SEQUENCE_FLAG)) {
+      // Sequence already finished (loaded save / respawn): the door stays open and the drone hovers in the armory.
+      doors.open(DOOR_KEY);
       this.flyingId = null;
       if (!placedId) {
         this.brokenId = null;
@@ -112,9 +120,15 @@ export class ArmoryEvent {
     }
 
     if (!placedId) {
-      this.flyingId = null; // killed mid-flight / despawned: start over if it spawns again
+      // If the flyer was killed mid-flight (it was flying last tick) or the entity is gone, let the player through.
+      // If it simply hasn't spawned yet (e.g. the armed flag was set while far from the armory), wait for it: the
+      // door must stay shut until the drone flies down the corridor.
+      const wasFlying = this.flyingId !== null;
+      this.flyingId = null;
+      if (wasFlying || enemies.placedKilled(BROKEN_KEY) || !this.s.world.get(BROKEN_KEY)) doors.open(DOOR_KEY);
       return;
     }
+    // Starts on the pickup tick; the flyer is visible in the corridor before the door gives way.
     if (placedId !== this.flyingId) {
       if (enemies.scriptFlight(placedId, FLIGHT.map((p) => new THREE.Vector3(...p)), FLIGHT_SPEED)) {
         this.flyingId = placedId;
@@ -124,8 +138,11 @@ export class ArmoryEvent {
     const state = enemies.enemyState(placedId);
     if (!state) {
       this.flyingId = null;
+      doors.open(DOOR_KEY);
       return;
     }
+    // Door opens once the drone reaches halfway down the corridor (before it crosses DOOR_X), then stays open.
+    if (state.pos.x <= DOOR_HALFWAY_X || state.scriptedDone) doors.open(DOOR_KEY);
     if (!this.barked && state.pos.x <= DOOR_X) {
       this.barked = true;
       dialogue.barkKnot(BARK_KNOT, BARK_KNOT, true);

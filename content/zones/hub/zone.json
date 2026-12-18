@@ -18,9 +18,9 @@
       "id": "wall-se",
       "group": "shell",
       "type": "box",
-      "position": [555.497, 74.5, 67.06],
+      "position": [553.61, 74.5, 63.791],
       "rotation": [0, -60, 0],
-      "size": [130.888, 151, 0.16],
+      "size": [138.437, 151, 0.16],
       "color": "#2a6a9a",
       "union": "shell"
     },
@@ -38,9 +38,9 @@
       "id": "wall-sw",
       "group": "shell",
       "type": "box",
-      "position": [444.503, 74.5, 67.06],
+      "position": [446.39, 74.5, 63.791],
       "rotation": [0, 60, 0],
-      "size": [130.888, 151, 0.16],
+      "size": [138.437, 151, 0.16],
       "color": "#2a6a9a",
       "union": "shell"
     },
@@ -55,50 +55,6 @@
       "color": "#2a6a9a",
       "invisible": true,
       "union": "shell"
-    },
-    {
-      "id": "door-s-l-fence",
-      "group": "door-s",
-      "type": "box",
-      "position": [476.635, 2.4, 9.346],
-      "rotation": [0, 60.01, 0],
-      "size": [2.204, 4, 1.6],
-      "color": "#2a6a9a",
-      "solid": false,
-      "fence": true
-    },
-    {
-      "id": "door-s-l-step-3-fence",
-      "group": "door-s",
-      "type": "box",
-      "position": [477.658, 2.8, 7.574],
-      "rotation": [0, 59.993, 0],
-      "size": [1.89, 4, 1.6],
-      "color": "#2a6a9a",
-      "solid": false,
-      "fence": true
-    },
-    {
-      "id": "door-s-l-step-2-fence",
-      "group": "door-s",
-      "type": "box",
-      "position": [478.603, 3.2, 5.938],
-      "rotation": [0, 59.993, 0],
-      "size": [1.89, 4, 1.6],
-      "color": "#2a6a9a",
-      "solid": false,
-      "fence": true
-    },
-    {
-      "id": "door-s-l-step-1-fence",
-      "group": "door-s",
-      "type": "box",
-      "position": [479.548, 3.6, 4.301],
-      "rotation": [0, 60.005, 0],
-      "size": [1.89, 4, 1.6],
-      "color": "#2a6a9a",
-      "solid": false,
-      "fence": true
     },
     {
       "id": "door-s-l-back",
@@ -136,50 +92,6 @@
       "union": "shell"
     },
     {
-      "id": "door-s-r-fence",
-      "group": "door-s",
-      "type": "box",
-      "position": [523.366, 2.4, 9.346],
-      "rotation": [0, 299.99, 0],
-      "size": [2.204, 4, 1.6],
-      "color": "#2a6a9a",
-      "solid": false,
-      "fence": true
-    },
-    {
-      "id": "door-s-r-step-3-fence",
-      "group": "door-s",
-      "type": "box",
-      "position": [522.342, 2.8, 7.574],
-      "rotation": [0, 300.007, 0],
-      "size": [1.89, 4, 1.6],
-      "color": "#2a6a9a",
-      "solid": false,
-      "fence": true
-    },
-    {
-      "id": "door-s-r-step-2-fence",
-      "group": "door-s",
-      "type": "box",
-      "position": [521.398, 3.2, 5.938],
-      "rotation": [0, 300.007, 0],
-      "size": [1.89, 4, 1.6],
-      "color": "#2a6a9a",
-      "solid": false,
-      "fence": true
-    },
-    {
-      "id": "door-s-r-step-1-fence",
-      "group": "door-s",
-      "type": "box",
-      "position": [520.453, 3.6, 4.301],
-      "rotation": [0, 299.995, 0],
-      "size": [1.89, 4, 1.6],
-      "color": "#2a6a9a",
-      "solid": false,
-      "fence": true
-    },
-    {
       "id": "door-s-r-back",
       "name": "Invisible wall",
       "group": "door-s",
@@ -212,55 +124,6 @@
       "color": "#2a6a9a",
       "invisible": true,
       "union": "shell"
-    },
-    {
-      "id": "gate-s-platform",
-      "group": "gate-s",
-      "type": "prism",
-      "position": [500, 1, 10.3],
-      "points": [
-        [-19.98, -6.818],
-        [-6.727, 4.504],
-        [6.727, 4.504],
-        [19.98, -6.818],
-        [7.6, -18.08],
-        [-7.6, -18.08]
-      ],
-      "height": 2,
-      "color": "#2a6a9a",
-      "solid": false
-    },
-    {
-      "id": "gate-s-rim-l",
-      "group": "gate-s",
-      "type": "box",
-      "position": [486.631, 1.8, 9.162],
-      "rotation": [0, -40.507, 0],
-      "size": [17.43, 0.12, 0.064],
-      "color": "#20e0ff",
-      "glow": 3,
-      "solid": false
-    },
-    {
-      "id": "gate-s-rim-f",
-      "group": "gate-s",
-      "type": "box",
-      "position": [500, 1.8, 14.828],
-      "size": [13.454, 0.12, 0.064],
-      "color": "#20e0ff",
-      "glow": 3,
-      "solid": false
-    },
-    {
-      "id": "gate-s-rim-r",
-      "group": "gate-s",
-      "type": "box",
-      "position": [513.369, 1.8, 9.162],
-      "rotation": [0, 40.507, 0],
-      "size": [17.43, 0.12, 0.064],
-      "color": "#20e0ff",
-      "glow": 3,
-      "solid": false
     },
     {
       "id": "gate-s-body",
@@ -333,100 +196,6 @@
       "solid": false
     },
     {
-      "id": "gate-s-step-1",
-      "group": "gate-s-stairs",
-      "type": "prism",
-      "position": [500, 0.8, 10.3],
-      "points": [
-        [-20.925, -5.181],
-        [-7.146, 6.59],
-        [7.146, 6.59],
-        [20.925, -5.181],
-        [19.98, -6.818],
-        [-19.98, -6.818]
-      ],
-      "height": 1.6,
-      "color": "#2a6a9a",
-      "solid": false
-    },
-    {
-      "id": "gate-s-step-2",
-      "group": "gate-s-stairs",
-      "type": "prism",
-      "position": [500, 0.6, 10.3],
-      "points": [
-        [-21.87, -3.545],
-        [-7.563, 8.676],
-        [7.564, 8.676],
-        [21.87, -3.545],
-        [19.98, -6.818],
-        [-19.98, -6.818]
-      ],
-      "height": 1.2,
-      "color": "#2a6a9a",
-      "solid": false
-    },
-    {
-      "id": "gate-s-step-3",
-      "group": "gate-s-stairs",
-      "type": "prism",
-      "position": [500, 0.4, 10.3],
-      "points": [
-        [-22.814, -1.909],
-        [-7.982, 10.762],
-        [7.982, 10.762],
-        [22.814, -1.909],
-        [19.98, -6.818],
-        [-19.98, -6.818]
-      ],
-      "height": 0.8,
-      "color": "#2a6a9a",
-      "solid": false
-    },
-    {
-      "id": "gate-s-step-4",
-      "group": "gate-s-stairs",
-      "type": "prism",
-      "position": [500, 0.2, 10.3],
-      "points": [
-        [-23.758, -0.272],
-        [-8.4, 12.848],
-        [8.4, 12.848],
-        [23.758, -0.272],
-        [19.98, -6.818],
-        [-19.98, -6.818]
-      ],
-      "height": 0.4,
-      "color": "#2a6a9a",
-      "solid": false
-    },
-    {
-      "id": "gate-s-walk",
-      "name": "Stairs walk surface (invisible)",
-      "group": "gate-s-stairs",
-      "type": "prism",
-      "position": [500, 1, 10.3],
-      "points": [
-        [-24.231, 0.546],
-        [-8.609, 13.891],
-        [8.609, 13.891],
-        [24.231, 0.546],
-        [7.6, -18.08],
-        [-7.6, -18.08]
-      ],
-      "topPoints": [
-        [-19.508, -7.635],
-        [-6.518, 3.461],
-        [6.518, 3.461],
-        [19.508, -7.635],
-        [7.6, -18.08],
-        [-7.6, -18.08]
-      ],
-      "height": 2,
-      "color": "#2a6a9a",
-      "invisible": true
-    },
-    {
       "id": "door-ne-l",
       "group": "door-ne",
       "type": "box",
@@ -460,7 +229,7 @@
       "id": "door-ne-glow-l",
       "group": "door-ne",
       "type": "box",
-      "position": [578.232, 4, 139.364],
+      "position": [578.232, 6, 139.364],
       "rotation": [0, -120, 0],
       "size": [0.32, 8, 0.16],
       "color": "#ff8c1a",
@@ -471,7 +240,7 @@
       "id": "door-ne-glow-r",
       "group": "door-ne",
       "type": "box",
-      "position": [573.992, 4, 146.708],
+      "position": [573.992, 6, 146.708],
       "rotation": [0, -120, 0],
       "size": [0.32, 8, 0.16],
       "color": "#ff8c1a",
@@ -482,7 +251,7 @@
       "id": "door-ne-glow-top",
       "group": "door-ne",
       "type": "box",
-      "position": [576.112, 8.3, 143.036],
+      "position": [576.112, 10.3, 143.036],
       "rotation": [0, -120, 0],
       "size": [8.8, 0.4, 0.16],
       "color": "#ff8c1a",
@@ -493,7 +262,7 @@
       "id": "door-ne-floor",
       "group": "door-ne",
       "type": "box",
-      "position": [581.752, -0.3, 146.3],
+      "position": [581.752, 1.5, 146.3],
       "rotation": [0, -120, 0],
       "size": [9.6, 1, 10.4],
       "color": "#2a6a9a"
@@ -502,7 +271,7 @@
       "id": "door-ne-wall-l",
       "group": "door-ne",
       "type": "box",
-      "position": [583.952, 4, 142.492],
+      "position": [583.952, 6, 142.492],
       "rotation": [0, -120, 0],
       "size": [0.8, 9, 9.6],
       "color": "#2a6a9a"
@@ -511,7 +280,7 @@
       "id": "door-ne-wall-r",
       "group": "door-ne",
       "type": "box",
-      "position": [579.552, 4, 150.108],
+      "position": [579.552, 6, 150.108],
       "rotation": [0, -120, 0],
       "size": [0.8, 9, 9.6],
       "color": "#2a6a9a"
@@ -520,7 +289,7 @@
       "id": "door-ne-roof",
       "group": "door-ne",
       "type": "box",
-      "position": [581.752, 8.5, 146.3],
+      "position": [581.752, 10.5, 146.3],
       "rotation": [0, -120, 0],
       "size": [9.6, 1, 9.6],
       "color": "#2a6a9a"
@@ -529,7 +298,7 @@
       "id": "door-ne-end",
       "group": "door-ne",
       "type": "box",
-      "position": [586.256, 4, 148.9],
+      "position": [586.256, 6, 148.9],
       "rotation": [0, -120, 0],
       "size": [9.6, 9, 0.8],
       "color": "#2a6a9a"
@@ -538,7 +307,7 @@
       "id": "door-ne-end-glow",
       "group": "door-ne",
       "type": "box",
-      "position": [585.808, 4, 148.636],
+      "position": [585.808, 6, 148.636],
       "rotation": [0, -120, 0],
       "size": [6.4, 6, 0.16],
       "color": "#ff8c1a",
@@ -579,7 +348,7 @@
       "id": "door-nw-glow-l",
       "group": "door-nw",
       "type": "box",
-      "position": [426.008, 4, 146.708],
+      "position": [426.008, 6, 146.708],
       "rotation": [0, 120, 0],
       "size": [0.32, 8, 0.16],
       "color": "#ff8c1a",
@@ -590,7 +359,7 @@
       "id": "door-nw-glow-r",
       "group": "door-nw",
       "type": "box",
-      "position": [421.768, 4, 139.364],
+      "position": [421.768, 6, 139.364],
       "rotation": [0, 120, 0],
       "size": [0.32, 8, 0.16],
       "color": "#ff8c1a",
@@ -601,7 +370,7 @@
       "id": "door-nw-glow-top",
       "group": "door-nw",
       "type": "box",
-      "position": [423.888, 8.3, 143.036],
+      "position": [423.888, 10.3, 143.036],
       "rotation": [0, 120, 0],
       "size": [8.8, 0.4, 0.16],
       "color": "#ff8c1a",
@@ -612,7 +381,7 @@
       "id": "door-nw-floor",
       "group": "door-nw",
       "type": "box",
-      "position": [418.248, -0.3, 146.3],
+      "position": [418.248, 1.5, 146.3],
       "rotation": [0, 120, 0],
       "size": [9.6, 1, 10.4],
       "color": "#2a6a9a"
@@ -621,7 +390,7 @@
       "id": "door-nw-wall-l",
       "group": "door-nw",
       "type": "box",
-      "position": [420.448, 4, 150.108],
+      "position": [420.448, 6, 150.108],
       "rotation": [0, 120, 0],
       "size": [0.8, 9, 9.6],
       "color": "#2a6a9a"
@@ -630,7 +399,7 @@
       "id": "door-nw-wall-r",
       "group": "door-nw",
       "type": "box",
-      "position": [416.048, 4, 142.492],
+      "position": [416.048, 6, 142.492],
       "rotation": [0, 120, 0],
       "size": [0.8, 9, 9.6],
       "color": "#2a6a9a"
@@ -639,7 +408,7 @@
       "id": "door-nw-roof",
       "group": "door-nw",
       "type": "box",
-      "position": [418.248, 8.5, 146.3],
+      "position": [418.248, 10.5, 146.3],
       "rotation": [0, 120, 0],
       "size": [9.6, 1, 9.6],
       "color": "#2a6a9a"
@@ -648,7 +417,7 @@
       "id": "door-nw-end",
       "group": "door-nw",
       "type": "box",
-      "position": [413.744, 4, 148.9],
+      "position": [413.744, 6, 148.9],
       "rotation": [0, 120, 0],
       "size": [9.6, 9, 0.8],
       "color": "#2a6a9a"
@@ -657,7 +426,7 @@
       "id": "door-nw-end-glow",
       "group": "door-nw",
       "type": "box",
-      "position": [414.192, 4, 148.636],
+      "position": [414.192, 6, 148.636],
       "rotation": [0, 120, 0],
       "size": [6.4, 6, 0.16],
       "color": "#ff8c1a",
@@ -1294,7 +1063,7 @@
       "id": "pad-lower-se",
       "group": "surf-pads",
       "type": "jumpPad",
-      "position": [533.04, 0, 44.332],
+      "position": [533.04, 2, 44.332],
       "target": [525.288, 68.33, 52.5],
       "apex": 3
     },
@@ -1302,7 +1071,7 @@
       "id": "pad-lower-n",
       "group": "surf-pads",
       "type": "jumpPad",
-      "position": [530.912, 0, 155.1],
+      "position": [530.912, 2, 155.1],
       "target": [527.712, 68.33, 144.3],
       "apex": 3
     },
@@ -1310,7 +1079,7 @@
       "id": "pad-lower-sw",
       "group": "surf-pads",
       "type": "jumpPad",
-      "position": [436.048, 0, 97.868],
+      "position": [436.048, 2, 97.868],
       "target": [447, 68.33, 100.5],
       "apex": 3
     },
@@ -1331,394 +1100,16 @@
       "apex": 3
     },
     {
-      "id": "cover-1",
-      "group": "cover",
-      "type": "box",
-      "position": [547.752, 0.75, 105.908],
-      "rotation": [0, 67.5, 0],
-      "size": [2.4, 1.5, 2.4],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-2",
-      "group": "cover",
-      "type": "box",
-      "position": [473.816, 1, 142.38],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-3",
-      "group": "cover",
-      "type": "box",
-      "position": [538.288, 1, 92.42],
-      "rotation": [0, 67.5, 0],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-4",
-      "group": "cover",
-      "type": "box",
-      "position": [473.4, 1, 64.836],
-      "rotation": [0, 22.5, 0],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-5",
-      "group": "cover",
-      "type": "box",
-      "position": [485.112, 1, 56.396],
-      "rotation": [0, 45, 0],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-6",
-      "group": "cover",
-      "type": "box",
-      "position": [483.64, 1, 35.172],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-7",
-      "group": "cover",
-      "type": "box",
-      "position": [471.784, 0.75, 83.268],
-      "rotation": [0, 45, 0],
-      "size": [2.4, 1.5, 2.4],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-8",
-      "group": "cover",
-      "type": "box",
-      "position": [523.736, 1, 43.564],
-      "rotation": [0, 45, 0],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-9",
-      "group": "cover",
-      "type": "box",
-      "position": [575.568, 1, 127.236],
-      "rotation": [0, 45, 0],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-10",
-      "group": "cover",
-      "type": "box",
-      "position": [501.024, 1, 138.444],
-      "rotation": [0, 45, 0],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-11",
-      "group": "cover",
-      "type": "box",
-      "position": [518.088, 0.75, 67.996],
-      "rotation": [0, 45, 0],
-      "size": [2.4, 1.5, 2.4],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-12",
-      "group": "cover",
-      "type": "box",
-      "position": [491.072, 0.75, 118.444],
-      "rotation": [0, 90, 0],
-      "size": [2.4, 1.5, 2.4],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-13",
-      "group": "cover",
-      "type": "box",
-      "position": [550.2, 1, 96.884],
-      "rotation": [0, 22.5, 0],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-14",
-      "group": "cover",
-      "type": "box",
-      "position": [513.584, 0.75, 136.444],
-      "rotation": [0, 22.5, 0],
-      "size": [2.4, 1.5, 2.4],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-15",
-      "group": "cover",
-      "type": "box",
-      "position": [439.408, 0.75, 112.508],
-      "rotation": [0, 67.5, 0],
-      "size": [2.4, 1.5, 2.4],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-16",
-      "group": "cover",
-      "type": "box",
-      "position": [541.784, 1, 143.668],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-17",
-      "group": "cover",
-      "type": "box",
-      "position": [424.28, 1, 137.548],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-18",
-      "group": "cover",
-      "type": "box",
-      "position": [555.144, 0.75, 82.364],
-      "rotation": [0, 67.5, 0],
-      "size": [2.4, 1.5, 2.4],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-19",
-      "group": "cover",
-      "type": "box",
-      "position": [438.12, 0.75, 145.508],
-      "rotation": [0, 22.5, 0],
-      "size": [2.4, 1.5, 2.4],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-20",
-      "group": "cover",
-      "type": "box",
-      "position": [533.216, 0.75, 84.356],
-      "rotation": [0, 67.5, 0],
-      "size": [2.4, 1.5, 2.4],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-21",
-      "group": "cover",
-      "type": "box",
-      "position": [578.472, 1, 132.78],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-22",
-      "group": "cover",
-      "type": "box",
-      "position": [554.536, 1, 120.132],
-      "rotation": [0, 90, 0],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-23",
-      "group": "cover",
-      "type": "box",
-      "position": [438.008, 0.75, 135.508],
-      "rotation": [0, 45, 0],
-      "size": [2.4, 1.5, 2.4],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-26",
-      "group": "cover",
-      "type": "box",
-      "position": [557.76, 1, 154.044],
-      "rotation": [0, 67.5, 0],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-27",
-      "group": "cover",
-      "type": "box",
-      "position": [514.04, 1, 145.268],
-      "rotation": [0, 67.5, 0],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-28",
-      "group": "cover",
-      "type": "box",
-      "position": [528.144, 1, 143.124],
-      "rotation": [0, 45, 0],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-30",
-      "group": "cover",
-      "type": "box",
-      "position": [564.928, 1, 118.172],
-      "rotation": [0, 22.5, 0],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-31",
-      "group": "cover",
-      "type": "box",
-      "position": [560.784, 1, 132.34],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-33",
-      "group": "cover",
-      "type": "box",
-      "position": [541.72, 1, 75.788],
-      "rotation": [0, 90, 0],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-34",
-      "group": "cover",
-      "type": "box",
-      "position": [424.368, 1, 137.7],
-      "rotation": [0, 45, 0],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-35",
-      "group": "cover",
-      "type": "box",
-      "position": [576.632, 1, 135.964],
-      "rotation": [0, 67.5, 0],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-36",
-      "group": "cover",
-      "type": "box",
-      "position": [544.152, 1, 62.532],
-      "rotation": [0, 22.5, 0],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-37",
-      "group": "cover",
-      "type": "box",
-      "position": [507.952, 1, 151.372],
-      "rotation": [0, 45, 0],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-38",
-      "group": "cover",
-      "type": "box",
-      "position": [542.328, 0.75, 155.66],
-      "rotation": [0, 22.5, 0],
-      "size": [2.4, 1.5, 2.4],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-39",
-      "group": "cover",
-      "type": "box",
-      "position": [514.792, 0.75, 28.628],
-      "size": [2.4, 1.5, 2.4],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-40",
-      "group": "cover",
-      "type": "box",
-      "position": [479.928, 0.75, 90.252],
-      "rotation": [0, 67.5, 0],
-      "size": [2.4, 1.5, 2.4],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-41",
-      "group": "cover",
-      "type": "box",
-      "position": [445.712, 1, 106.3],
-      "rotation": [0, 22.5, 0],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-43",
-      "group": "cover",
-      "type": "box",
-      "position": [523.856, 0.75, 82.932],
-      "rotation": [0, 22.5, 0],
-      "size": [2.4, 1.5, 2.4],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-44",
-      "group": "cover",
-      "type": "box",
-      "position": [485.872, 1, 127.236],
-      "rotation": [0, 45, 0],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-45",
-      "group": "cover",
-      "type": "box",
-      "position": [525.928, 0.75, 152.332],
-      "rotation": [0, 67.5, 0],
-      "size": [2.4, 1.5, 2.4],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-46",
-      "group": "cover",
-      "type": "box",
-      "position": [570.648, 1, 146.332],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-47",
-      "group": "cover",
-      "type": "box",
-      "position": [569.824, 1, 142.364],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
-      "id": "cover-48",
-      "group": "cover",
-      "type": "box",
-      "position": [455.768, 1, 79.388],
-      "rotation": [0, 67.5, 0],
-      "size": [1.6, 2, 1.6],
-      "color": "#3a90c0"
-    },
-    {
       "id": "spawn",
       "type": "spawn",
-      "position": [478.2, 0, 28.82],
+      "position": [479.225, 0, 32.167],
       "rotation": [0, 180, 0]
     },
     {
       "id": "return-talk",
       "name": "Companion: back from arena 1",
       "type": "dialogueTrigger",
-      "position": [475.8, 2, 28.62],
+      "position": [482, 2, 28.62],
       "knot": "hub_after_arena_1",
       "requires": [
         "arena-1"
@@ -1738,8 +1129,8 @@
       "name": "Garbage Collection gate · drone patrol",
       "group": "hub-gate-gc",
       "type": "patrolVolume",
-      "position": [500, 5.8, 10.22],
-      "size": [17.6, 4, 6.4],
+      "position": [500.925, 5.8, 15.395],
+      "size": [35.75, 4, 16.75],
       "wait": [1.5, 3.5]
     },
     {
@@ -1747,8 +1138,9 @@
       "name": "Firewall gate · drone patrol",
       "group": "hub-gate-fw",
       "type": "patrolVolume",
-      "position": [570.4, 5.8, 140.62],
-      "size": [6.4, 4, 6.4],
+      "position": [566.602, 5.175, 135.303],
+      "rotation": [0, -30, 0],
+      "size": [21.75, 5.25, 40.25],
       "wait": [1.5, 3.5]
     },
     {
@@ -1804,7 +1196,7 @@
       "name": "Garbage Collection gate · Drone A",
       "group": "hub-gate-gc",
       "type": "enemy",
-      "position": [493.6, 5.6, 9.42],
+      "position": [486, 5.6, 16],
       "rotation": [0, 180, 0],
       "when": "!hub-gc-drone-a",
       "enemy": "drone",
@@ -1819,7 +1211,7 @@
       "name": "Garbage Collection gate · Drone B",
       "group": "hub-gate-gc",
       "type": "enemy",
-      "position": [506.4, 6.4, 9.42],
+      "position": [515.25, 6.4, 19.75],
       "rotation": [0, 180, 0],
       "when": "!hub-gc-drone-b",
       "enemy": "drone",
@@ -1834,7 +1226,7 @@
       "name": "Garbage Collection gate · Drone C",
       "group": "hub-gate-gc",
       "type": "enemy",
-      "position": [500, 7, 12.62],
+      "position": [500.5, 7, 24.5],
       "rotation": [0, 180, 0],
       "when": "!hub-gc-drone-c",
       "enemy": "drone",
@@ -1849,7 +1241,7 @@
       "name": "Firewall gate · Drone A",
       "group": "hub-gate-fw",
       "type": "enemy",
-      "position": [568, 5.6, 138.22],
+      "position": [575, 5.6, 121.5],
       "rotation": [0, 60, 0],
       "when": "!hub-fw-drone-a",
       "enemy": "drone",
@@ -1864,7 +1256,7 @@
       "name": "Firewall gate · Drone B",
       "group": "hub-gate-fw",
       "type": "enemy",
-      "position": [572, 6.4, 141.42],
+      "position": [563.25, 6.4, 128.75],
       "rotation": [0, 60, 0],
       "when": "!hub-fw-drone-b",
       "enemy": "drone",
@@ -1879,7 +1271,7 @@
       "name": "Firewall gate · Drone C",
       "group": "hub-gate-fw",
       "type": "enemy",
-      "position": [570.4, 7, 143.02],
+      "position": [556.25, 7, 144],
       "rotation": [0, 60, 0],
       "when": "!hub-fw-drone-c",
       "enemy": "drone",
@@ -2026,7 +1418,7 @@
       "id": "story-checkpoint-hub",
       "name": "Story checkpoint: Hub story",
       "type": "checkpoint",
-      "position": [478.2, 1.25, 28.82],
+      "position": [479.225, 1.25, 32.167],
       "spawn": "spawn",
       "size": [3.2, 4, 3.2],
       "story": "dialogue:hub_after_arena_1 flag:hub-cleared station"
@@ -2159,29 +1551,32 @@
     },
     {
       "id": "hub-bottom-speech",
-      "name": "Companion: final hub ascent",
+      "name": "Companion: hub below arrival",
       "group": "group",
       "type": "dialogueTrigger",
       "position": [500.5, -73.95800000000001, 215.78],
       "knot": "hub_bottom_arrival",
-      "mode": "bark",
-      "force": true,
       "size": [16, 8, 10]
     },
     {
-      "id": "return-pad",
-      "name": "Arrival from arenas",
-      "type": "teleporter",
-      "position": [488.8, 1.988, 7.22],
-      "rotation": [0, 180, 0],
-      "oneWay": true
+      "id": "tut-stow",
+      "name": "Tutorial: holster weapon (leaving the wake chamber)",
+      "group": "group",
+      "type": "dialogueTrigger",
+      "position": [500.5, -73.958, 215.78],
+      "when": "wake-armed",
+      "knot": "tut_stow",
+      "mode": "bark",
+      "force": true,
+      "size": [16, 8, 10],
+      "once": false
     },
     {
       "id": "hub-gc-walker",
       "name": "Garbage Collection gate · Walker",
       "group": "hub-gate-gc",
       "type": "enemy",
-      "position": [500, 0, 26],
+      "position": [500, 2, 18],
       "rotation": [0, 180, 0],
       "when": "!hub-gc-walker",
       "enemy": "walker",
@@ -2194,7 +1589,7 @@
       "name": "Firewall gate · Walker",
       "group": "hub-gate-fw",
       "type": "enemy",
-      "position": [558, 0, 139],
+      "position": [569.5, 2, 139.5],
       "rotation": [0, 90, 0],
       "when": "!hub-fw-walker",
       "enemy": "walker",
@@ -2217,131 +1612,754 @@
     },
     {
       "id": "hub-wave-central",
-      "name": "Central Processing: portal breach",
+      "name": "Garbage Collection gateway breach",
       "group": "hub-waves",
       "type": "enemyWave",
-      "position": [500.6, 0, 80.02],
-      "when": "hub-cleared hub-armed hub-central-arrived !hub-central-wave-cleared",
+      "position": [500, 2, 14],
+      "when": "hub-cleared hub-armed !hub-central-wave-cleared",
       "flag": "hub-central-wave-cleared",
       "waves": 2,
-      "activation": 80,
+      "activation": 500,
       "startDelay": 0.6,
       "waveDelay": 2,
-      "reward": 0
+      "reward": 0,
+      "releaseFlag": "hub-gc-breached"
     },
     {
       "id": "hub-wc1-drone-a",
-      "name": "Portal breach W1 · Drone A",
+      "name": "GC gateway breach W1 · Drone A",
       "group": "hub-wave-central-1",
       "type": "enemySpawn",
-      "position": [486, 0, 74],
-      "when": "hub-cleared hub-armed hub-central-arrived !hub-central-wave-cleared",
+      "position": [497.4, 5.2, 5.4],
+      "when": "hub-cleared hub-armed !hub-central-wave-cleared",
       "enemy": "drone",
       "count": 1,
       "radius": 0,
+      "patrol": "hub-march-left-1",
       "encounter": "hub-wave-central"
     },
     {
       "id": "hub-wc1-drone-b",
-      "name": "Portal breach W1 · Drone B",
+      "name": "GC gateway breach W1 · Drone B",
       "group": "hub-wave-central-1",
       "type": "enemySpawn",
-      "position": [515, 0, 74],
-      "when": "hub-cleared hub-armed hub-central-arrived !hub-central-wave-cleared",
+      "position": [502.6, 5.2, 5.4],
+      "when": "hub-cleared hub-armed !hub-central-wave-cleared",
       "enemy": "drone",
       "count": 1,
       "radius": 0,
+      "patrol": "hub-march-right-1",
       "encounter": "hub-wave-central"
     },
     {
       "id": "hub-wc1-drone-c",
-      "name": "Portal breach W1 · Drone C",
+      "name": "GC gateway breach W1 · Drone C",
       "group": "hub-wave-central-1",
       "type": "enemySpawn",
-      "position": [500, 0, 70],
-      "when": "hub-cleared hub-armed hub-central-arrived !hub-central-wave-cleared",
+      "position": [500, 5.8, 6.1],
+      "when": "hub-cleared hub-armed !hub-central-wave-cleared",
       "enemy": "drone",
       "count": 1,
       "radius": 0,
+      "patrol": "hub-march-center-1",
       "encounter": "hub-wave-central"
     },
     {
       "id": "hub-wc1-walker",
-      "name": "Portal breach W1 · Walker",
+      "name": "GC gateway breach W1 · Walker",
       "group": "hub-wave-central-1",
       "type": "enemySpawn",
-      "position": [500, 0, 91],
-      "when": "hub-cleared hub-armed hub-central-arrived !hub-central-wave-cleared",
+      "position": [500, 2, 4.9],
+      "when": "hub-cleared hub-armed !hub-central-wave-cleared",
       "enemy": "walker",
       "count": 1,
       "radius": 0,
+      "patrol": "hub-march-center-1",
       "encounter": "hub-wave-central"
     },
     {
       "id": "hub-wc2-walker-a",
-      "name": "Portal breach W2 · Walker A",
+      "name": "GC gateway breach W2 · Walker A",
       "group": "hub-wave-central-2",
       "type": "enemySpawn",
-      "position": [484, 0, 80],
-      "when": "hub-cleared hub-armed hub-central-arrived !hub-central-wave-cleared",
+      "position": [497, 2, 7],
+      "when": "hub-cleared hub-armed !hub-central-wave-cleared",
       "enemy": "walker",
       "count": 1,
       "radius": 0,
+      "patrol": "hub-march-left-1",
       "encounter": "hub-wave-central",
       "wave": 2
     },
     {
       "id": "hub-wc2-walker-b",
-      "name": "Portal breach W2 · Walker B",
+      "name": "GC gateway breach W2 · Walker B",
       "group": "hub-wave-central-2",
       "type": "enemySpawn",
-      "position": [516, 0, 80],
-      "when": "hub-cleared hub-armed hub-central-arrived !hub-central-wave-cleared",
+      "position": [503, 2, 7],
+      "when": "hub-cleared hub-armed !hub-central-wave-cleared",
       "enemy": "walker",
       "count": 1,
       "radius": 0,
+      "patrol": "hub-march-right-1",
       "encounter": "hub-wave-central",
       "wave": 2
     },
     {
       "id": "hub-wc2-drone-a",
-      "name": "Portal breach W2 · Drone A",
+      "name": "GC gateway breach W2 · Drone A",
       "group": "hub-wave-central-2",
       "type": "enemySpawn",
-      "position": [500, 0, 70],
-      "when": "hub-cleared hub-armed hub-central-arrived !hub-central-wave-cleared",
+      "position": [500, 6, 7],
+      "when": "hub-cleared hub-armed !hub-central-wave-cleared",
       "enemy": "drone",
       "count": 1,
       "radius": 0,
+      "patrol": "hub-march-center-1",
       "encounter": "hub-wave-central",
       "wave": 2
     },
     {
       "id": "hub-wc2-drone-b",
-      "name": "Portal breach W2 · Drone B",
+      "name": "GC gateway breach W2 · Drone B",
       "group": "hub-wave-central-2",
       "type": "enemySpawn",
-      "position": [488, 0, 88],
-      "when": "hub-cleared hub-armed hub-central-arrived !hub-central-wave-cleared",
+      "position": [502, 6, 10],
+      "when": "hub-cleared hub-armed !hub-central-wave-cleared",
       "enemy": "drone",
       "count": 1,
       "radius": 0,
+      "patrol": "hub-march-right-1",
       "encounter": "hub-wave-central",
       "wave": 2
     },
     {
       "id": "hub-wc2-spider",
-      "name": "Portal breach W2 · Spider",
+      "name": "GC gateway breach W2 · Spider",
       "group": "hub-wave-central-2",
       "type": "enemySpawn",
-      "position": [512, 0, 88],
-      "when": "hub-cleared hub-armed hub-central-arrived !hub-central-wave-cleared",
+      "position": [500, 2, 8.5],
+      "when": "hub-cleared hub-armed !hub-central-wave-cleared",
       "enemy": "spider",
       "count": 1,
       "radius": 0,
+      "patrol": "hub-march-center-1",
       "encounter": "hub-wave-central",
       "wave": 2,
       "spawnDelay": 1.5
+    },
+    {
+      "id": "armory-dialog",
+      "name": "Companion: armory and Garbage Collection",
+      "group": "armory",
+      "type": "dialogueTrigger",
+      "position": [537.4, 32, 114.5],
+      "when": "hub-armed",
+      "knot": "hub_armory_dialog",
+      "size": [14, 6, 8]
+    },
+    {
+      "id": "hub-gate-hint",
+      "name": "Companion: clear the gate processes",
+      "type": "dialogueTrigger",
+      "position": [479.225, 2, 32.167],
+      "when": "!hub-cleared",
+      "knot": "hub_gate_hint",
+      "mode": "bark",
+      "force": true,
+      "size": [18, 6, 18]
+    },
+    {
+      "id": "wp-travel",
+      "group": "waypoints",
+      "type": "waypoint",
+      "position": [500.6, 6.5, 80.5],
+      "label": "Central Processing",
+      "objective": "travel"
+    },
+    {
+      "id": "wp-gc",
+      "group": "waypoints",
+      "type": "waypoint",
+      "position": [500, 8, 17],
+      "label": "Garbage Collection gate",
+      "objective": "gc"
+    },
+    {
+      "id": "wp-fw",
+      "group": "waypoints",
+      "type": "waypoint",
+      "position": [566.6, 8, 135.3],
+      "label": "Firewall gate",
+      "objective": "fw"
+    },
+    {
+      "id": "wp-ac",
+      "group": "waypoints",
+      "type": "waypoint",
+      "position": [430.4, 8, 140.6],
+      "label": "Access Control gate",
+      "objective": "ac"
+    },
+    {
+      "id": "wp-rooftops",
+      "group": "waypoints",
+      "type": "waypoint",
+      "position": [500.8, 27, 52.6],
+      "label": "Rooftop walkers",
+      "objective": "rooftops",
+      "color": "#ffb45c"
+    },
+    {
+      "id": "wp-armory",
+      "group": "waypoints",
+      "type": "waypoint",
+      "position": [537.4, 34.5, 113.4],
+      "label": "Armory",
+      "objective": "armory"
+    },
+    {
+      "id": "wp-head",
+      "group": "waypoints",
+      "type": "waypoint",
+      "position": [500, 7.5, 19],
+      "label": "Garbage Collection gate",
+      "objective": "head"
+    },
+    {
+      "id": "wp-siege",
+      "group": "waypoints",
+      "type": "waypoint",
+      "position": [500, 7.5, 27],
+      "label": "Defend Central Processing",
+      "objective": "siege"
+    },
+    {
+      "id": "hub-march-left-1",
+      "name": "GC breach march · left 1",
+      "group": "hub-wave-central",
+      "type": "waypoint",
+      "position": [496, 5, 14],
+      "next": "hub-march-left-2"
+    },
+    {
+      "id": "hub-march-left-2",
+      "name": "GC breach march · left 2",
+      "group": "hub-wave-central",
+      "type": "waypoint",
+      "position": [496, 5, 23],
+      "next": "hub-march-left-3"
+    },
+    {
+      "id": "hub-march-left-3",
+      "name": "GC breach march · left 3",
+      "group": "hub-wave-central",
+      "type": "waypoint",
+      "position": [496, 5, 30],
+      "next": "hub-march-left-4"
+    },
+    {
+      "id": "hub-march-left-4",
+      "name": "GC breach march · left 4",
+      "group": "hub-wave-central",
+      "type": "waypoint",
+      "position": [494, 5, 42],
+      "wait": 14
+    },
+    {
+      "id": "hub-march-center-1",
+      "name": "GC breach march · center 1",
+      "group": "hub-wave-central",
+      "type": "waypoint",
+      "position": [500, 5, 13],
+      "next": "hub-march-center-2"
+    },
+    {
+      "id": "hub-march-center-2",
+      "name": "GC breach march · center 2",
+      "group": "hub-wave-central",
+      "type": "waypoint",
+      "position": [500, 5, 22],
+      "next": "hub-march-center-3"
+    },
+    {
+      "id": "hub-march-center-3",
+      "name": "GC breach march · center 3",
+      "group": "hub-wave-central",
+      "type": "waypoint",
+      "position": [500, 5, 30],
+      "next": "hub-march-center-4"
+    },
+    {
+      "id": "hub-march-center-4",
+      "name": "GC breach march · center 4",
+      "group": "hub-wave-central",
+      "type": "waypoint",
+      "position": [500, 5, 47],
+      "wait": 14
+    },
+    {
+      "id": "hub-march-right-1",
+      "name": "GC breach march · right 1",
+      "group": "hub-wave-central",
+      "type": "waypoint",
+      "position": [504, 5, 14],
+      "next": "hub-march-right-2"
+    },
+    {
+      "id": "hub-march-right-2",
+      "name": "GC breach march · right 2",
+      "group": "hub-wave-central",
+      "type": "waypoint",
+      "position": [504, 5, 23],
+      "next": "hub-march-right-3"
+    },
+    {
+      "id": "hub-march-right-3",
+      "name": "GC breach march · right 3",
+      "group": "hub-wave-central",
+      "type": "waypoint",
+      "position": [504, 5, 30],
+      "next": "hub-march-right-4"
+    },
+    {
+      "id": "hub-march-right-4",
+      "name": "GC breach march · right 4",
+      "group": "hub-wave-central",
+      "type": "waypoint",
+      "position": [506, 5, 42],
+      "wait": 14
+    },
+    {
+      "id": "hub-lip-sw",
+      "name": "Hub lip · SW side",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [448.444, 1, 68.798],
+      "points": [
+        [28.465, -59.302],
+        [-37.125, 54.302],
+        [-25.578, 54.302],
+        [34.238, -49.302]
+      ],
+      "height": 2,
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "hub-lip-nw",
+      "name": "Hub lip · NW side",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [427.219, 1, 140.64],
+      "points": [
+        [-15.9, -17.54],
+        [7.24, 22.54],
+        [13.013, 12.54],
+        [-4.353, -17.54]
+      ],
+      "height": 2,
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "hub-lip-n",
+      "name": "Hub lip · N side",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [500, 1, 158.18],
+      "points": [
+        [-65.541, 5],
+        [65.541, 5],
+        [59.767, -5],
+        [-59.767, -5]
+      ],
+      "height": 2,
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "hub-lip-ne",
+      "name": "Hub lip · NE side",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [572.781, 1, 140.64],
+      "points": [
+        [-7.24, 22.54],
+        [15.9, -17.54],
+        [4.353, -17.54],
+        [-13.013, 12.54]
+      ],
+      "height": 2,
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "hub-lip-se",
+      "name": "Hub lip · SE side",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [551.556, 1, 68.798],
+      "points": [
+        [37.125, 54.302],
+        [-28.465, -59.302],
+        [-34.238, -49.302],
+        [25.578, 54.302]
+      ],
+      "height": 2,
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "hub-lip-s",
+      "name": "Hub lip · S side",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [500, 1, 14.496],
+      "points": [
+        [23.092, -5],
+        [-23.092, -5],
+        [-17.318, 5],
+        [17.318, 5]
+      ],
+      "height": 2,
+      "color": "#2a6a9a"
+    },
+    {
+      "id": "hub-lip-step2-0",
+      "name": "Hub lip stair ring · upper step SW",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [453.38, 0.6667, 71.648],
+      "points": [
+        [29.302, -52.152],
+        [-30.514, 51.452],
+        [-28.898, 51.452],
+        [30.11, -50.752]
+      ],
+      "height": 1.3333,
+      "color": "#2a6a9a",
+      "solid": false
+    },
+    {
+      "id": "hub-lip-step1-0",
+      "name": "Hub lip stair ring · lower step SW",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [454.593, 0.3333, 72.348],
+      "points": [
+        [28.898, -51.452],
+        [-30.11, 50.752],
+        [-28.493, 50.752],
+        [29.706, -50.052]
+      ],
+      "height": 0.6667,
+      "color": "#2a6a9a",
+      "solid": false
+    },
+    {
+      "id": "hub-lip-stair-ramp-0",
+      "name": "Hub lip stair ring walk surface SW (invisible)",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [453.986, 1, 71.998],
+      "points": [
+        [28.695, -52.502],
+        [-31.12, 51.102],
+        [-27.887, 51.102],
+        [30.312, -49.702]
+      ],
+      "topPoints": [
+        [28.695, -52.502],
+        [-31.12, 51.102],
+        [-31.086, 51.102],
+        [28.713, -52.472]
+      ],
+      "height": 2,
+      "color": "#2a6a9a",
+      "invisible": true
+    },
+    {
+      "id": "hub-lip-step2-1",
+      "name": "Hub lip stair ring · upper step NW",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [432.156, 0.6667, 137.79],
+      "points": [
+        [-9.29, -14.69],
+        [8.077, 15.39],
+        [8.885, 13.99],
+        [-7.673, -14.69]
+      ],
+      "height": 1.3333,
+      "color": "#2a6a9a",
+      "solid": false
+    },
+    {
+      "id": "hub-lip-step1-1",
+      "name": "Hub lip stair ring · lower step NW",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [433.368, 0.3333, 137.09],
+      "points": [
+        [-8.885, -13.99],
+        [7.673, 14.69],
+        [8.481, 13.29],
+        [-7.269, -13.99]
+      ],
+      "height": 0.6667,
+      "color": "#2a6a9a",
+      "solid": false
+    },
+    {
+      "id": "hub-lip-stair-ramp-1",
+      "name": "Hub lip stair ring walk surface NW (invisible)",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [432.762, 1, 137.44],
+      "points": [
+        [-9.896, -14.34],
+        [7.471, 15.74],
+        [9.087, 12.94],
+        [-6.663, -14.34]
+      ],
+      "topPoints": [
+        [-9.896, -14.34],
+        [7.471, 15.74],
+        [7.488, 15.71],
+        [-9.861, -14.34]
+      ],
+      "height": 2,
+      "color": "#2a6a9a",
+      "invisible": true
+    },
+    {
+      "id": "hub-lip-step2-2",
+      "name": "Hub lip stair ring · upper step N",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [500, 0.6667, 152.48],
+      "points": [
+        [-59.767, 0.7],
+        [59.767, 0.7],
+        [58.959, -0.7],
+        [-58.959, -0.7]
+      ],
+      "height": 1.3333,
+      "color": "#2a6a9a",
+      "solid": false
+    },
+    {
+      "id": "hub-lip-step1-2",
+      "name": "Hub lip stair ring · lower step N",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [500, 0.3333, 151.08],
+      "points": [
+        [-58.959, 0.7],
+        [58.959, 0.7],
+        [58.151, -0.7],
+        [-58.151, -0.7]
+      ],
+      "height": 0.6667,
+      "color": "#2a6a9a",
+      "solid": false
+    },
+    {
+      "id": "hub-lip-stair-ramp-2",
+      "name": "Hub lip stair ring walk surface N (invisible)",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [500, 1, 151.78],
+      "points": [
+        [-59.767, 1.4],
+        [59.767, 1.4],
+        [58.151, -1.4],
+        [-58.151, -1.4]
+      ],
+      "topPoints": [
+        [-59.767, 1.4],
+        [59.767, 1.4],
+        [59.75, 1.37],
+        [-59.75, 1.37]
+      ],
+      "height": 2,
+      "color": "#2a6a9a",
+      "invisible": true
+    },
+    {
+      "id": "hub-lip-step2-3",
+      "name": "Hub lip stair ring · upper step NE",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [567.844, 0.6667, 137.79],
+      "points": [
+        [-8.077, 15.39],
+        [9.29, -14.69],
+        [7.673, -14.69],
+        [-8.885, 13.99]
+      ],
+      "height": 1.3333,
+      "color": "#2a6a9a",
+      "solid": false
+    },
+    {
+      "id": "hub-lip-step1-3",
+      "name": "Hub lip stair ring · lower step NE",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [566.632, 0.3333, 137.09],
+      "points": [
+        [-7.673, 14.69],
+        [8.885, -13.99],
+        [7.269, -13.99],
+        [-8.481, 13.29]
+      ],
+      "height": 0.6667,
+      "color": "#2a6a9a",
+      "solid": false
+    },
+    {
+      "id": "hub-lip-stair-ramp-3",
+      "name": "Hub lip stair ring walk surface NE (invisible)",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [567.238, 1, 137.44],
+      "points": [
+        [-7.471, 15.74],
+        [9.896, -14.34],
+        [6.663, -14.34],
+        [-9.087, 12.94]
+      ],
+      "topPoints": [
+        [-7.471, 15.74],
+        [9.896, -14.34],
+        [9.861, -14.34],
+        [-7.488, 15.71]
+      ],
+      "height": 2,
+      "color": "#2a6a9a",
+      "invisible": true
+    },
+    {
+      "id": "hub-lip-step2-4",
+      "name": "Hub lip stair ring · upper step SE",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [546.62, 0.6667, 71.648],
+      "points": [
+        [30.514, 51.452],
+        [-29.302, -52.152],
+        [-30.11, -50.752],
+        [28.898, 51.452]
+      ],
+      "height": 1.3333,
+      "color": "#2a6a9a",
+      "solid": false
+    },
+    {
+      "id": "hub-lip-step1-4",
+      "name": "Hub lip stair ring · lower step SE",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [545.407, 0.3333, 72.348],
+      "points": [
+        [30.11, 50.752],
+        [-28.898, -51.452],
+        [-29.706, -50.052],
+        [28.493, 50.752]
+      ],
+      "height": 0.6667,
+      "color": "#2a6a9a",
+      "solid": false
+    },
+    {
+      "id": "hub-lip-stair-ramp-4",
+      "name": "Hub lip stair ring walk surface SE (invisible)",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [546.014, 1, 71.998],
+      "points": [
+        [31.12, 51.102],
+        [-28.695, -52.502],
+        [-30.312, -49.702],
+        [27.887, 51.102]
+      ],
+      "topPoints": [
+        [31.12, 51.102],
+        [-28.695, -52.502],
+        [-28.713, -52.472],
+        [31.086, 51.102]
+      ],
+      "height": 2,
+      "color": "#2a6a9a",
+      "invisible": true
+    },
+    {
+      "id": "hub-lip-step2-5",
+      "name": "Hub lip stair ring · upper step S",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [500, 0.6667, 20.196],
+      "points": [
+        [17.318, -0.7],
+        [-17.318, -0.7],
+        [-16.51, 0.7],
+        [16.51, 0.7]
+      ],
+      "height": 1.3333,
+      "color": "#2a6a9a",
+      "solid": false
+    },
+    {
+      "id": "hub-lip-step1-5",
+      "name": "Hub lip stair ring · lower step S",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [500, 0.3333, 21.596],
+      "points": [
+        [16.51, -0.7],
+        [-16.51, -0.7],
+        [-15.702, 0.7],
+        [15.702, 0.7]
+      ],
+      "height": 0.6667,
+      "color": "#2a6a9a",
+      "solid": false
+    },
+    {
+      "id": "hub-lip-stair-ramp-5",
+      "name": "Hub lip stair ring walk surface S (invisible)",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [500, 1, 20.896],
+      "points": [
+        [17.318, -1.4],
+        [-17.318, -1.4],
+        [-15.702, 1.4],
+        [15.702, 1.4]
+      ],
+      "topPoints": [
+        [17.318, -1.4],
+        [-17.318, -1.4],
+        [-17.301, -1.37],
+        [17.301, -1.37]
+      ],
+      "height": 2,
+      "color": "#2a6a9a",
+      "invisible": true
+    },
+    {
+      "id": "hub-lip-gc-gate-base",
+      "name": "Hub lip · Garbage Collection gateway foundation",
+      "group": "hub-lip",
+      "type": "prism",
+      "position": [500, 1, 1.785],
+      "points": [
+        [-23.092, 7.711],
+        [-19.955, 1.855],
+        [-7.6, -9.565],
+        [7.6, -9.565],
+        [19.955, 1.855],
+        [23.092, 7.711]
+      ],
+      "height": 2,
+      "color": "#2a6a9a"
     }
   ]
 }

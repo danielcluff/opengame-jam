@@ -27,6 +27,7 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
+import { safeNormalize } from '@game/engine';
 
 // three's TSL typings struggle with deep vector chains.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -428,14 +429,14 @@ function faceTexture() {
 /** Perturb the view-space surface normal by the screen-space gradient of a scalar height node. */
 function bumpNormal(height: N, strength: number): N {
   const vN: N = normalView;
-  const sx: N = positionView.dFdx().normalize();
-  const sy: N = positionView.dFdy().normalize();
+  const sx: N = safeNormalize(positionView.dFdx());
+  const sy: N = safeNormalize(positionView.dFdy());
   const r1: N = sy.cross(vN);
   const r2: N = vN.cross(sx);
   const det: N = sx.dot(r1);
   const grad: N = vec2(height.dFdx(), height.dFdy()).mul(strength);
   const vGrad: N = det.sign().mul(grad.x.mul(r1).add(grad.y.mul(r2)));
-  return det.abs().mul(vN).sub(vGrad).normalize();
+  return safeNormalize(det.abs().mul(vN).sub(vGrad));
 }
 
 function tri(tex: THREE.Texture, scale: number): N {

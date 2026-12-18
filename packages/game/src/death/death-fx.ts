@@ -7,6 +7,7 @@
 // reused; no allocations in update, no material creation at death time (the loading warm-up draws it once).
 
 import * as THREE from 'three/webgpu';
+import { cpuHashSeed } from '@game/engine';
 import { railFizzleTexture } from '../combat/rail';
 import { getDeathStyle, deathMaskAt, dissolveTimeFor, type DeathGeometry, type DeathStyle, type DeathStyleId } from './styles';
 
@@ -48,7 +49,7 @@ const WHITE_Q = new THREE.Quaternion();
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
 const rr = (a: number, b: number) => a + Math.random() * (b - a);
 const frac = (v: number) => v - Math.floor(v);
-const hash1 = (v: number) => frac(Math.sin(v * 127.1 + 311.7) * 43758.5453);
+const hash1 = (v: number) => cpuHashSeed(v);
 const sat = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 

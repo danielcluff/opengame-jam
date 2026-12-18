@@ -12,6 +12,7 @@ import { deathSample, type DeathUniforms } from './death/dissolve';
 import { DEFAULT_TELEPORT_STYLE, getTeleportStyle, TELEPORT_STYLES, teleportSkinSample, type TeleportSkinUniforms, type TeleportStyleId } from './teleport-skin';
 import { applyDeathPose, deathSnap, getDeathPose, type DeathPoseId, type DeathRig } from './death/poses';
 import { applyWakePose, wakeSwivel, type WakeRig } from './cutscene/poses';
+import { IdlePose, type IdleState } from './idle-pose';
 import type { WakeAvatarPose } from './cutscene/wake';
 import { getDeathStyle, type DeathStyle } from './death/styles';
 import type { DeathFrame, DeathSample } from './death/death-fx';
@@ -426,6 +427,8 @@ export class PlayerAvatar {
   private teleportDuration = 0;
   private deathRig!: DeathRig;
   private wakeRig!: WakeRig;
+  /** Special idle routine (stretch + playful rocking arm swings) after 20 s without input (idle-pose.ts). */
+  private idlePose!: IdlePose;
   private wakeTime = 0;
   private readonly wakeLie = new THREE.Quaternion();
   private readonly wakeSeat = new THREE.Quaternion();
@@ -542,6 +545,7 @@ export class PlayerAvatar {
       ...this.deathRig,
       feet: this.surf.legs.map(l => l.foot),
     };
+    this.idlePose = new IdlePose(this.wakeRig);
     // Lying on her back, head toward +Z, face up: local +Y -> +Z, +Z -> +Y, +X -> -X.
     this.wakeLie.setFromAxisAngle(Y, Math.PI).multiply(new THREE.Quaternion().setFromAxisAngle(X, -Math.PI / 2));
     this.mixer = new THREE.AnimationMixer(scene);
@@ -597,6 +601,8 @@ export class PlayerAvatar {
       this.thumb[0] = 0;
       return;
     }
+    // Special idle (stretch / playful swings) layered on the neutral Idle clip while standing still.
+    this.idlePose.apply();
     this.thumb[0] = this.carry;
     const strideYaw = this.strideYaw;
     const twist = strideYaw - 1.2 * surfing;
@@ -879,6 +885,7 @@ export class PlayerAvatar {
   /** Freeze the current pose and prepare the dissolve uniforms for this death. */
   beginDeath(pose: DeathPoseId, style: DeathStyle) {
     // Leaving surf mode on death drops the boot glow: hide the ankle plates and zero the character's boot light.
+    this.idlePose.cancel();
     this.surf.clear();
     this.light.surf.value = 0;
     this.light.impact.value = 0;
@@ -974,6 +981,7 @@ export class PlayerAvatar {
 
   /** Zero the live locomotion smoothing so normal animation restarts at rest after a cutscene. */
   resetPoseState() {
+    this.idlePose?.reset();
     this.speed = 0;
     this.lean = 0;
     this.crouch = 0;
@@ -1005,6 +1013,9 @@ export class PlayerAvatar {
     this.surf.clear();
     this.light.surf.value = 0;
     this.light.impact.value = 0;
+    // Clear any gimbal-lock Euler residual (x/z = ±PI) left by the cutscene's quaternion slerps: normal update
+    // only writes rotation.y, so a stale x/z would flip the facing after hand-off (she would face the camera).
+    this.figure.rotation.set(0, 0, 0);
     this.first = true;
     for (const outline of this.outlineMeshes) outline.visible = true;
   }
@@ -1014,6 +1025,7 @@ export class PlayerAvatar {
    * its edge and standing up at the root. Replaces update() while the cutscene is running.
    */
   updateCutscene(dt: number, p: WakeAvatarPose) {
+    this.idlePose.cancel();
     this.syncHair();
     for (const outline of this.outlineMeshes) outline.visible = true;
     // Neutral Idle base, then the procedural wake pose on top.
@@ -1083,7 +1095,36 @@ export class PlayerAvatar {
     this.teleportU.color.value.setHex(color);
   }
 
-  update(dt: number, player: Player, yaw: number, pitch: number, supportLift: number | null, stopped: boolean) {
+  /** Special idle owns the pose right now: the held weapon model is hidden while this is true. */
+  get idleActive() {
+    return this.idlePose?.active ?? false;
+  }
+
+  idleState(): IdleState {
+    return this.idlePose.state();
+  }
+
+  /** Any real input: resets the idle countdown and eases out of the special idle if it is playing. */
+  noteActivity() {
+    this.idlePose?.noteActivity();
+  }
+
+  /** Drop the special idle at once (respawn, zone travel): no blend-out ghost. */
+  resetIdle() {
+    this.idlePose?.reset();
+  }
+
+  /** Start the special idle routine immediately (dev). */
+  startIdle() {
+    this.idlePose.start();
+  }
+
+  /** Freeze the special idle at `t` seconds for preview/screenshots (null clears it). Dev only. */
+  previewIdle(t: number | null) {
+    this.idlePose.freeze(t);
+  }
+
+  update(dt: number, player: Player, yaw: number, pitch: number, supportLift: number | null, stopped: boolean, idleAllowed = true) {
     this.syncHair();
     if (this.teleportAge < this.teleportDuration) {
       this.teleportAge = Math.min(this.teleportDuration, this.teleportAge + (stopped ? 0 : dt));
@@ -1121,9 +1162,15 @@ export class PlayerAvatar {
     this.slideRecovery = Math.max(this.slidePhase, smooth(this.slideRecovery, 0, 7));
     const stayLow = player.crouched || (player.state === 'ground' && this.slidePhase > 0.35);
     this.crouch = smooth(this.crouch, stayLow ? 1 - surfing : 0, 17);
-    // Ease the palm onto each model's underside. Keep its last height while stowing.
+    // Special idle countdown: only while standing still on the ground in normal gameplay. Anything else cancels
+    // the wait; if the routine is already playing it eases out (a key press releases it at once via noteActivity).
+    const idleEligible = idleAllowed && !stopped && player.state === 'ground' && player.horizontalSpeed < 0.05 &&
+      !player.crouched && !player.sliding && !player.waterDepth && this.surf.weight === 0;
+    this.idlePose.tick(dt, idleEligible);
+    // Ease the palm onto each model's underside. Keep its last height while stowing. The special idle drops the
+    // two-handed carry (and the held weapon is hidden) so both arms are free for the stretch and swings.
     if (supportLift !== null) this.supportLift = smooth(this.supportLift, supportLift, 24);
-    this.carry = smooth(this.carry, supportLift !== null ? 1 : 0, 16);
+    this.carry = smooth(this.carry, supportLift !== null && !this.idlePose.active ? 1 : 0, 16);
     const airborne = (player.state === 'air' || player.state === 'surf') && !stopped && !onRamp;
     if (airborne) {
       const vy = player.velocity.y;

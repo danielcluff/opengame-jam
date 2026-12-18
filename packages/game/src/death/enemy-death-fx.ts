@@ -5,6 +5,7 @@
 // of motes with a single draw call per primitive and no per-burst objects or materials.
 
 import * as THREE from 'three/webgpu';
+import { cpuHashSeed } from '@game/engine';
 import { railFizzleTexture } from '../combat/rail';
 import { getDeathStyle, type DeathStyleId } from './styles';
 
@@ -13,7 +14,7 @@ const Z_AXIS = new THREE.Vector3(0, 0, 1);
 const { clamp } = THREE.MathUtils;
 const rr = (a: number, b: number) => a + Math.random() * (b - a);
 const frac = (v: number) => v - Math.floor(v);
-const hash1 = (v: number) => frac(Math.sin(v * 127.1 + 311.7) * 43758.5453);
+const hash1 = (v: number) => cpuHashSeed(v);
 
 type GeomKind = 'cube' | 'shard' | 'fizzle';
 interface Mote {

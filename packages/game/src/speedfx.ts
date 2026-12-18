@@ -14,7 +14,7 @@
 
 import * as THREE from 'three/webgpu';
 import { abs, attribute, dot, float, normalView, positionViewDirection, uniform, vec3, vec4 } from 'three/tsl';
-import { speedPost } from '@game/engine';
+import { conversationPost, speedPost } from '@game/engine';
 import type { ThirdPersonCamera } from './camera';
 
 export const SPEED_FX = ['lines', 'blur', 'chroma', 'vignette', 'glow', 'scan', 'motes', 'ghosts', 'shake', 'dolly'] as const;
@@ -172,7 +172,8 @@ export class SpeedFx {
   update(dt: number, camera: THREE.PerspectiveCamera, rig: ThirdPersonCamera, velocity: { x: number; y: number; z: number }, horizontalSpeed: number, body: THREE.Object3D) {
     const t = speedFxTuning;
     this.group.visible = true;
-    this.time += dt;
+    // Wrapped clocks keep the shader time uniform small (and the glitch sequences looping).
+    this.time = (this.time + dt) % 3600;
     const target = this.force ?? THREE.MathUtils.clamp((horizontalSpeed - t.minSpeed) / (t.maxSpeed - t.minSpeed), 0, 1);
     this.amount += (target * t.strength - this.amount) * Math.min(1, dt * t.ease);
     if (this.force !== null) this.amount = this.force * t.strength;
@@ -208,7 +209,7 @@ export class SpeedFx {
 
     // Shake: smooth noise from a few sines (deterministic, no allocation)
     if (this.on.shake && a > 0.001) {
-      this.shakeT += dt;
+      this.shakeT = (this.shakeT + dt) % 3600;
       const s = this.shakeT;
       const n = (f: number, o: number) => Math.sin(s * f + o) * 0.6 + Math.sin(s * f * 2.31 + o * 1.7) * 0.4; // ~10-25 Hz
       const amp = t.shakePos * a * a;
@@ -312,6 +313,7 @@ export class SpeedFx {
   /** No effects (the editor view): screen overlays off, camera untouched. */
   idle() {
     speedPost.amount.value = 0;
+    conversationPost.amount.value = 0;
     this.group.visible = false;
   }
 

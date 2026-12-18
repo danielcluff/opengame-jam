@@ -92,6 +92,10 @@ export const companionTuning = {
   bounce: 0.45,
   /** Blocked (pushing into something) and out of the player's sight this long (s): reappear near the player. */
   stuckTime: 3,
+  /** Speaking eye light: throb speed (rad/s) and the floor/peak emissive boost (`userData.flash`, 0..1). */
+  talkPulseRate: 11,
+  talkPulseMin: 0.06,
+  talkPulseMax: 0.4,
 };
 
 /** Eye height of the model above its root (m). Conversations put this at the player's eye level. */
@@ -135,6 +139,8 @@ export class Companion {
   private hold: { pos: THREE.Vector3; yaw: number } | null = null;
   private placed = false;
   private talkLeft = 0;
+  private talkGlow = 0;
+  private talkPhase = 0;
   private t = 0;
   /**
    * Its spot relative to the player's feet, in a frame turned by `frameYaw`. The frame follows the player's
@@ -249,7 +255,7 @@ export class Companion {
     return this.playerVel.length() > companionTuning.busySpeed || this.sinceAttack < companionTuning.busyMemory;
   }
 
-  /** Glows pulse for `seconds` (speaking). */
+  /** Eye light pulses for `seconds` (speaking; conversations and barks both call this). */
   speak(seconds: number) {
     this.talkLeft = Math.max(this.talkLeft, seconds);
   }
@@ -427,9 +433,19 @@ export class Companion {
     // Tilt about the model's middle (the holder is centered on it), keeping the base yaw inside the tilt.
     this.holder?.quaternion.copy(tiltQ.setFromAxisAngle(MODEL_X, this.tiltNow)).multiply(MODEL_YAW_Q);
     this.model.quaternion.setFromAxisAngle(this.bonkAxis, wob);
+    // Speaking eye light: `userData.flash` brightens the material's emissive (the Sentinel Eye Mask texture), so
+    // only the eye glows. A smooth ~1.75 Hz throb with a quick fade in/out; it holds its last phase while fading.
+    const talking = this.talkLeft > 0;
     this.talkLeft = Math.max(0, this.talkLeft - dt);
-    const flash = this.talkLeft > 0 ? 0.12 + 0.12 * Math.sin(this.t * 22) : 0;
-    for (const m of this.meshes) m.userData.flash = flash;
+    if (talking) this.talkPhase += dt * companionTuning.talkPulseRate;
+    this.talkGlow += ((talking ? 1 : 0) - this.talkGlow) * (dt > 0 ? 1 - Math.exp(-(talking ? 18 : 7) * dt) : 0);
+    if (!talking && this.talkGlow < 0.004) {
+      this.talkGlow = 0;
+      this.talkPhase = 0;
+    }
+    const throb = 0.5 - 0.5 * Math.cos(this.talkPhase);
+    const pulse = this.talkGlow * (companionTuning.talkPulseMin + (companionTuning.talkPulseMax - companionTuning.talkPulseMin) * throb);
+    for (const m of this.meshes) m.userData.flash = pulse;
     this.updateFade(dt, camera);
   }
 

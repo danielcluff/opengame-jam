@@ -3,11 +3,21 @@
 //   speaker  over the player's shoulder onto the companion (companion lines, and while the wheel is up)
 //   player   over the companion's shoulder onto the player (the player's own lines)
 //   two      wide two-shot from the side (narration, other speakers)
+//   door     wide two-shot from behind the pair with a doorway centered between them (a line tagged #shot:door in
+//            Ink, when the stage was given that doorway's center; falls back to two without one)
+//   reveal   establishing pull-back (a line tagged #shot:reveal, e.g. the hub bottom arrival): holds a long-lens
+//            shot on a destination doorway, then zooms out and pulls back into a wide two-shot behind the pair with
+//            the route/door up ahead in frame (needs the stage's reveal target; falls back to two without one)
 // Shots cut on line changes and keep to one side of the line between the two (the 180° rule), chosen at the
-// start: the side the gameplay camera is on, unless the other side has more room. Each shot pushes in slowly.
-// Camera positions are pulled in front of walls (shape cast from the subject). Ending blends back to the rig.
+// start: the side the gameplay camera is on, unless the other side has more room. Each shot pushes in slowly
+// from the near speaker's eye height, with a subtle lateral drift. A conversation depth of field (engine
+// conversationPost, applied in the post pass) focuses on the speaker: the near character's shoulder/head in the
+// foreground of an over-the-shoulder shot softens into a bokeh blur while the speaker stays sharp, and the
+// background falls off gently. Camera positions are pulled in front of walls (shape cast from the subject).
+// Ending blends back to the rig and fades the depth of field out.
 
 import * as THREE from 'three/webgpu';
+import { conversationPost } from '@game/engine';
 import type { Physics, Vec3 } from '@game/box3d-wasm';
 import { HEAD_Y, type Companion } from '../companion';
 import type { DialogueLine } from './dialogue';
@@ -18,24 +28,67 @@ export const convCameraTuning = {
   blendOut: 0.6,
   /** Companion distance in front of the player (m). */
   distance: 2.6,
-  /** Over-the-shoulder camera: behind and beside the near character's eyes, and above them (m). */
-  otsBack: 2.2,
-  otsSide: 1.3,
-  otsUp: 0.12,
-  otsFov: 30,
-  twoFov: 42,
+  /** Over-the-shoulder camera: behind and beside the near character's eyes (m), and at their eye level (+ up m).
+   * The reverse shot (the player speaking, over the companion's shoulder) uses its own side/back because the
+   * companion is wider than a shoulder. */
+  otsBack: 1.75,
+  otsBackReverse: 1.75,
+  otsSide: 1.05,
+  otsSideReverse: 1.5,
+  otsUp: 0.03,
+  otsFov: 27,
+  twoFov: 40,
+  /** Door two-shot (`#shot:door`): distance behind the pair's midpoint, camera lift and look-down (m), lens (deg). */
+  doorBack: 4,
+  doorUp: 0.15,
+  doorDrop: 0.2,
+  doorFov: 40,
+  /** Reveal (`#shot:reveal`): hold on the destination from a long lens, then pull back/out to a wide two-shot. */
+  revealHold: 1.0,
+  revealTime: 3.2,
+  revealFovIn: 26,
+  /** Start shot position behind/beside/above the pair midpoint (m). */
+  revealStartBack: 2.8,
+  revealStartSide: 0.6,
+  revealStartUp: 0.4,
+  /** End two-shot position behind/beside/above the midpoint (m) and where it looks (m along the pair's facing, m up). */
+  revealBack: 6,
+  revealSide: 5,
+  revealUp: -1.5,
+  revealLookAhead: 8,
+  revealLookUp: 2,
+  revealFovOut: 56,
+  dofRevealAmount: 0.35,
   /** Subject's horizontal position on screen (NDC), on the side away from the near shoulder. Lower = the shoulder sits nearer the edge. */
-  frameX: 0.2,
-  /** Speaker's eyes vertical position on screen (NDC). */
-  frameY: 0.22,
-  /** Slow push-in per shot (m over pushTime seconds). */
-  push: 0.35,
-  pushTime: 7,
+  frameX: 0.08,
+  /** Speaker's eyes vertical position on screen (NDC), a little above center so the dialogue panel stays clear. */
+  frameY: 0.15,
+  /** Slow push-in per shot (m over pushTime seconds), and a gentle sideways drift (m) so the shot breathes. */
+  push: 0.42,
+  pushTime: 6.5,
+  drift: 0.02,
   /** Player eye height above the feet (m). */
   playerEye: 1.55,
+  /** Depth of field around the focused speaker (metres along the view axis): foreground/near and background/far falloff. */
+  dofNearStart: 0.55,
+  dofNearEnd: 2.2,
+  dofFarStart: 1.3,
+  dofFarEnd: 6,
+  /** Bokeh disk radius at full near/far blur (fraction of view height). */
+  dofNearRadius: 0.018,
+  dofFarRadius: 0.007,
+  /** Wide two-shot: keep both speakers sharp, only soften the background (scale of the depth-of-field amount). */
+  dofTwoAmount: 0.6,
 };
 
-export type Shot = 'speaker' | 'player' | 'two';
+export type Shot = 'speaker' | 'player' | 'two' | 'door' | 'reveal';
+
+export interface ConversationContext {
+  /** Center of a doorway for `#shot:door` lines. */
+  doorPoint?: THREE.Vector3 | null;
+  /** Destination doorway/landmark for `#shot:reveal` lines. */
+  revealTarget?: THREE.Vector3 | null;
+}
 
 interface Pose {
   pos: THREE.Vector3;
@@ -59,6 +112,10 @@ export class ConversationStage {
   /** When set, where the player's eyes are for framing (the opening cutscene seats her on the bed away from the
    * logical standing spot). Cleared for normal conversations. */
   eyeOverride: THREE.Vector3 | null = null;
+  /** Center of the doorway framed between the pair on a `#shot:door` line, or null (falls back to `two`). */
+  private doorPoint: THREE.Vector3 | null = null;
+  /** Destination shown before the pull-back on a `#shot:reveal` line, or null (falls back to `two`). */
+  private revealTarget: THREE.Vector3 | null = null;
   private talking = false;
   private blend = 1;
   private blendDur = 1;
@@ -68,6 +125,10 @@ export class ConversationStage {
   private a = new THREE.Vector3();
   private b = new THREE.Vector3();
   private pose: Pose = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), fov: 60 };
+  /** World point the conversation lens focuses on (the photographed speaker's eyes). */
+  private focusPoint = new THREE.Vector3();
+  private tmpFocus = new THREE.Vector3();
+  private tmpForward = new THREE.Vector3();
 
   constructor(
     private physics: Physics,
@@ -76,8 +137,10 @@ export class ConversationStage {
   ) {}
 
   /** Conversation started: park the companion in front of the player and start blending in. */
-  begin(feet: Vec3, viewYaw: number) {
+  begin(feet: Vec3, viewYaw: number, context: ConversationContext = {}) {
     const t = convCameraTuning;
+    this.doorPoint = context.doorPoint ? context.doorPoint.clone() : null;
+    this.revealTarget = context.revealTarget ? context.revealTarget.clone() : null;
     const eye = this.eyeOverride ? this.eyeOverride.clone() : new THREE.Vector3(feet.x, feet.y + t.playerEye, feet.z);
     // First clear spot, trying straight ahead (where the player looks), then fanning out
     let spot: THREE.Vector3 | null = null;
@@ -104,6 +167,7 @@ export class ConversationStage {
 
     this.a.copy(eye);
     this.b.copy(spot).setY(spot.y + HEAD_Y);
+    this.focusPoint.copy(this.b);
     this.side = this.chooseSide();
     this.capture(this.from);
     this.blend = 0;
@@ -129,16 +193,21 @@ export class ConversationStage {
    * (and blends back out after). `line` is the line on screen; the shot follows its speaker.
    */
   render(dt: number, feet: Vec3, line: DialogueLine | null, playerName: string) {
-    if (!this.active) return;
+    if (!this.active) {
+      conversationPost.amount.value = 0; // no conversation: depth of field off
+      return;
+    }
     const t = convCameraTuning;
     this.blend = Math.min(1, this.blend + dt / this.blendDur);
     if (!this.talking) {
       // Blending out toward wherever the rig put the camera this frame
       this.capture(this.pose);
       this.apply(this.from, this.pose, ease(this.blend));
+      this.updateDof(1 - ease(this.blend));
       if (this.blend >= 1) {
         this.active = false;
         this.shot = null;
+        conversationPost.amount.value = 0;
       }
       return;
     }
@@ -152,16 +221,42 @@ export class ConversationStage {
         this.shot = shot;
         this.shotTime = 0; // cut (during the blend in, the blend just retargets)
       }
-      if (line && line.speaker?.toLowerCase() === this.companion.name.toLowerCase()) this.companion.speak(0.4 + line.text.length / 70);
+      if (line && line.speaker?.toLowerCase() === this.companion.name.toLowerCase()) this.companion.speak(0.75 + line.text.length / 70);
     }
     this.shotTime += dt;
     this.shotPose(this.shot ?? 'two', this.pose);
     if (this.blend < 1) this.apply(this.from, this.pose, ease(this.blend));
     else this.apply(this.pose, this.pose, 1);
+    this.updateDof(this.blend < 1 ? ease(this.blend) : 1);
+  }
+
+  /** Drive the post-pass depth of field: focus on the photographed subject, blur foreground shoulder and background. */
+  private updateDof(amount: number) {
+    const t = convCameraTuning;
+    const cam = this.camera;
+    this.tmpForward.set(0, 0, -1).applyQuaternion(cam.quaternion);
+    const focus = Math.max(0.3, this.tmpForward.dot(this.tmpFocus.copy(this.focusPoint).sub(cam.position)));
+    const u = conversationPost;
+    u.amount.value = amount * (this.shot === 'reveal' ? t.dofRevealAmount : this.shot === 'two' || this.shot === 'door' ? t.dofTwoAmount : 1);
+    u.focus.value = focus;
+    u.nearStart.value = t.dofNearStart;
+    u.nearEnd.value = t.dofNearEnd;
+    u.farStart.value = t.dofFarStart;
+    u.farEnd.value = t.dofFarEnd;
+    u.nearRadius.value = t.dofNearRadius;
+    u.farRadius.value = t.dofFarRadius;
   }
 
   state() {
-    return { active: this.active, talking: this.talking, shot: this.shot, side: this.side, blend: +this.blend.toFixed(2) };
+    return {
+      active: this.active,
+      talking: this.talking,
+      shot: this.shot,
+      side: this.side,
+      blend: +this.blend.toFixed(2),
+      dof: +conversationPost.amount.value.toFixed(2),
+      focus: +conversationPost.focus.value.toFixed(2),
+    };
   }
 
   // -----------------------------------------------------------------------------------------------
@@ -194,7 +289,37 @@ export class ConversationStage {
     let pos: THREE.Vector3;
     let fov: number;
     let frameX = t.frameX;
-    if (shot === 'two') {
+    if (shot === 'reveal' && this.revealTarget) {
+      // Hold on the destination doorway up the route, then pull back and widen into a two-shot behind the pair.
+      const mid = this.a.clone().add(this.b).multiplyScalar(0.5);
+      const right = u.clone().cross(UP).normalize();
+      const p0 = mid.clone().addScaledVector(u, -t.revealStartBack).addScaledVector(right, t.revealStartSide).addScaledVector(UP, t.revealStartUp);
+      const p1 = mid.clone().addScaledVector(u, -t.revealBack).addScaledVector(right, t.revealSide).addScaledVector(UP, t.revealUp);
+      // Subtle breathing drift once settled.
+      p1.addScaledVector(right, Math.sin(this.shotTime * 0.4) * t.drift);
+      const k = ease(Math.min(1, Math.max(0, this.shotTime - t.revealHold) / t.revealTime));
+      const look1 = mid.clone().addScaledVector(u, t.revealLookAhead).addScaledVector(UP, t.revealLookUp);
+      const q0 = new THREE.Quaternion().setFromEuler(this.lookEuler(p0, this.revealTarget));
+      const q1 = new THREE.Quaternion().setFromEuler(this.lookEuler(p1, look1));
+      if (probeOnly) return 1;
+      this.focusPoint.copy(mid);
+      out.pos.lerpVectors(p0, p1, k);
+      out.quat.slerpQuaternions(q0, q1, k);
+      out.fov = THREE.MathUtils.lerp(t.revealFovIn, t.revealFovOut, k);
+      return 1;
+    }
+    if (shot === 'door' && this.doorPoint) {
+      // Both characters from behind their midpoint, on the line through the doorway: the door sits centered
+      // between them in the background while they face each other across the frame.
+      subject = this.a.clone().add(this.b).multiplyScalar(0.5);
+      const away = subject.clone().sub(this.doorPoint).setY(0);
+      if (away.lengthSq() < 1e-4) away.set(0, 0, 1);
+      away.normalize();
+      fov = t.doorFov;
+      pos = subject.clone().addScaledVector(away, t.doorBack - push).addScaledVector(UP, t.doorUp);
+      subject.y -= t.doorDrop;
+      frameX = 0;
+    } else if (shot === 'two' || (shot === 'door' && !this.doorPoint)) {
       subject = this.a.clone().add(this.b).multiplyScalar(0.5);
       fov = t.twoFov;
       const tanH = Math.tan(THREE.MathUtils.degToRad(fov / 2)) * this.camera.aspect;
@@ -207,14 +332,22 @@ export class ConversationStage {
       const near = shot === 'speaker' ? this.a : this.b;
       subject = shot === 'speaker' ? this.b.clone() : this.a.clone();
       const toSubject = shot === 'speaker' ? u : u.clone().negate();
+      const reverse = shot === 'player';
       fov = t.otsFov;
-      pos = near.clone().addScaledVector(toSubject, -t.otsBack + push).addScaledVector(n, t.otsSide).addScaledVector(UP, t.otsUp);
+      pos = near
+        .clone()
+        .addScaledVector(toSubject, -(reverse ? t.otsBackReverse : t.otsBack) + push)
+        .addScaledVector(n, reverse ? t.otsSideReverse : t.otsSide)
+        .addScaledVector(UP, t.otsUp);
+      // Gentle sideways drift so the shot breathes instead of sitting on a tripod.
+      if (!probeOnly) pos.addScaledVector(n, Math.sin(this.shotTime * 0.55) * t.drift);
     }
     // Pull in front of geometry (cast from the subject out to the camera)
     const arm = pos.clone().sub(subject);
     const hit = this.physics.shapeCast(subject, { c1: ORIGIN, c2: ORIGIN, radius: PROBE }, arm, this.mask);
     const f = hit ? Math.max(hit.fraction - 0.03, 0) : 1;
     if (probeOnly) return f;
+    this.focusPoint.copy(subject);
     out.pos.copy(subject).addScaledVector(arm, f);
     out.fov = fov;
     // Look at the subject, then turn so it sits at (frameX, frameY) on screen, on the camera's side
@@ -231,6 +364,14 @@ export class ConversationStage {
     pitch -= Math.atan(t.frameY * tanV);
     out.quat.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
     return f;
+  }
+
+  /** Euler (pitch, yaw, 0) looking from `pos` toward `target`, matching the game camera's YXZ convention. */
+  private lookEuler(pos: THREE.Vector3, target: THREE.Vector3) {
+    const dir = target.clone().sub(pos);
+    const yaw = Math.atan2(-dir.x, -dir.z);
+    const pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
+    return new THREE.Euler(pitch, yaw, 0, 'YXZ');
   }
 
   private capture(out: Pose) {
@@ -252,9 +393,12 @@ export class ConversationStage {
   }
 }
 
-/** Which shot a line gets: the companion's lines are on the companion, the player's on the player. */
+/** Which shot a line gets: `#shot:door` frames both with a doorway, `#shot:reveal` pulls back from the destination
+ * to a wide two-shot, the companion's lines are on the companion, the player's on the player. */
 export function shotFor(line: DialogueLine | null, companionName: string, playerName: string): Shot {
   if (!line?.speaker) return line?.text ? 'two' : 'speaker'; // choices with no line: on the companion
+  if (line.tags.some((tag) => /^shot:\s*reveal$/i.test(tag.trim()))) return 'reveal';
+  if (line.tags.some((tag) => /^shot:\s*door$/i.test(tag.trim()))) return 'door';
   const s = line.speaker.toLowerCase();
   if (s === companionName.toLowerCase()) return 'speaker';
   if (s === playerName.toLowerCase()) return 'player';

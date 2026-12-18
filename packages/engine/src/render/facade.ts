@@ -2,10 +2,14 @@ import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   abs, attribute, cameraPosition, dot, float, floor, fract, fwidth, min, mix, normalLocal, normalWorldGeometry,
-  normalWorld, positionWorld, sin, smoothstep, time, uv, vec2, vec3, vertexColor,
+  normalWorld, positionWorld, sin, smoothstep, uv, vec2, vec3, vertexColor,
 } from 'three/tsl';
+
+import { oscTime } from './clock';
+import { hashCell2 } from './hash';
 import { gridLines, objectTint, setTint } from './materials';
 import { hubMetalColor } from './hubMetal';
+import { safeNormalize } from './safe';
 
 const rowHeight = 6;
 const storyHeight = rowHeight / 2;
@@ -191,16 +195,18 @@ export function facadeMesh(geo: THREE.BoxGeometry, color: number, id: string, ro
 // TSL swizzles on computed nodes exceed TypeScript's union size limit.
 type N = any;
 
+const pulseClock = oscTime(1.2);
+
 function createGlass() {
   const size: N = attribute('faceSize', 'vec2');
   const p: N = uv().mul(size);
   const edge: N = min(p, size.sub(p));
-  const view: N = cameraPosition.sub(positionWorld).normalize();
+  const view: N = safeNormalize(cameraPosition.sub(positionWorld));
   const facing: N = abs(dot(normalWorld, view));
   const tint: N = objectTint();
   const panel: N = p.div(vec2(7.5, rowHeight));
   const tile: N = floor(panel);
-  const frost: N = fract(sin(dot(tile, vec2(13.7, 53.4))).mul(631.9));
+  const frost: N = hashCell2(tile.x, tile.y);
   const y: N = fract(panel.y).mul(rowHeight);
   const joint: N = min(y, float(rowHeight).sub(y));
   const lip: N = float(1).sub(smoothstep(0.015, fwidth(p.y).mul(0.65).add(0.06), joint));
@@ -208,7 +214,7 @@ function createGlass() {
   const seam: N = gridLines(panel, 1.4);
   const corner: N = float(1).div(edge.x.mul(2.3).add(1));
   const sheen: N = float(1).sub(facing).pow(3);
-  const pulse: N = sin(positionWorld.y.mul(0.42).sub(time.mul(1.2))).mul(0.5).add(0.5).pow(8);
+  const pulse: N = sin(positionWorld.y.mul(0.42).sub(pulseClock)).mul(0.5).add(0.5).pow(8);
   const pane: N = tint.mul(spill.mul(0.63).mul(frost.add(0.45))
     .add(frost.mul(0.12)).add(pulse.mul(0.075))
     .add(seam.mul(0.32)).add(corner.mul(0.54)).add(sheen.mul(0.4)).add(0.082));

@@ -8,8 +8,9 @@
 // material/vertex layouts compile behind the loading screen.
 
 import * as THREE from 'three/webgpu';
-import { float, fract, sin, smoothstep, time, uv } from 'three/tsl';
+import { float, sin, smoothstep, uv } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { cycleTime } from '../render/clock';
 import { objectTint, setGlow, setTint, sharedGlowSurface, toonMaterial } from '../render/materials';
 import { colorNumber, type Entity } from './schema';
 
@@ -257,6 +258,8 @@ function screenAssets() {
   return atlas;
 }
 
+const sweepClock = cycleTime(0.22);
+
 let scanMaterial: THREE.MeshBasicNodeMaterial | null = null;
 
 /** Subtle scan band running down the terminal glass (top to bottom) over faint static scanlines. Tinted per terminal. */
@@ -269,7 +272,7 @@ function screenScanMaterial() {
   m.toneMapped = false;
   const f: N = uv();
   // uv.y = 0 at the bottom, 1 at the top; the band sweeps from 1 down to 0 once every ~4.5 s.
-  const bandCenter: N = float(1).sub(fract(time.mul(0.22)));
+  const bandCenter: N = float(1).sub(sweepClock);
   const band: N = smoothstep(0.085, 0.0, f.y.sub(bandCenter).abs());
   // faint static horizontal scanlines + a little trailing glow under the band
   const lines: N = sin(f.y.mul(330)).mul(0.5).add(0.5).mul(0.022);

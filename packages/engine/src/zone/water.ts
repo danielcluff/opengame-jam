@@ -7,7 +7,8 @@
 
 import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
-import { abs, float, fract, fwidth, max, min, positionWorld, smoothstep, time, uniform, vec2 } from 'three/tsl';
+import { abs, float, fract, fwidth, max, min, positionWorld, smoothstep, uniform, vec2 } from 'three/tsl';
+import { loopTime } from '../render/clock';
 import type { Entity } from './schema';
 
 type WaterDef = Extract<Entity, { type: 'water' }>;
@@ -169,6 +170,9 @@ export function waterGeometry(f: WaterFill) {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
+// Both ripple sets (speeds 0.12/0.05 and -0.04/0.09 cells/s) complete whole cells over 100 s.
+const waveClock = loopTime(100);
+
 let sharedWater: THREE.MeshBasicNodeMaterial | null = null;
 
 /** The one water material: color per mesh from `userData.tint` (setTint), so new water builds no new material. */
@@ -185,8 +189,8 @@ export function waterMaterial(tint: number | null) {
       : uniform(new THREE.Color(tint));
   // Two drifting line sets at different scales and directions read as a moving surface
   const lines = (scale: number, speed: [number, number]): N => {
-    const p: N = vec2(positionWorld.x, positionWorld.z).div(scale).add(vec2(time.mul(speed[0]), time.mul(speed[1])));
-    const fw: N = fwidth(p);
+    const p: N = vec2(positionWorld.x, positionWorld.z).div(scale).add(vec2(waveClock.mul(speed[0]), waveClock.mul(speed[1])));
+    const fw: N = max(fwidth(p), vec2(1e-5));
     const g: N = abs(fract(p.sub(0.5)).sub(0.5)).div(fw);
     const fade: N = float(1).sub(smoothstep(0.1, 0.3, max(fw.x, fw.y)));
     return float(1).sub(min(min(g.x, g.y), 1)).mul(fade);

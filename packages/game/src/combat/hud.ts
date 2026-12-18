@@ -30,7 +30,7 @@ const css = `
 #combat-hud .dmg { position: absolute; transform: translate(-50%, -50%); font-size: 16px; color: #ff5; text-shadow: 0 0 6px #f80; white-space: nowrap; }
 #combat-hud .msg { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); color: #8f8; text-shadow: 0 0 6px #0f0; transition: opacity 0.4s; }
 #combat-hud .dirs { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
-#combat-hud .dir { position: absolute; left: -36px; top: -5px; width: 72px; height: 10px; border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+#combat-hud .dir { position: absolute; left: -36px; top: -5px; width: 72px; height: 10px; border-radius: 50% 50% 0 0 / 100% 100% 0 0; opacity: 0;
   background: radial-gradient(ellipse at 50% 100%, rgba(255, 40, 70, 0.95), rgba(255, 40, 70, 0) 70%); transform-origin: 36px 5px; }
 #combat-hud .hurt { position: absolute; inset: 0; background: radial-gradient(transparent 55%, rgba(255, 0, 40, 0.35)); opacity: 0; transition: opacity 0.25s; }
 `;
@@ -62,7 +62,9 @@ export class CombatHud {
   private msg: HTMLDivElement;
   private hurt: HTMLDivElement;
   private numbers: DamageNumber[] = [];
-  private dirs: { el: HTMLDivElement; from: THREE.Vector3; life: number; strength: number }[] = [];
+  /** Active damage sources (world positions); frameIndicators folds them into four fixed direction arcs. */
+  private hits: { from: THREE.Vector3; life: number; strength: number }[] = [];
+  private dirEls: HTMLDivElement[] = [];
   private dirsRoot!: HTMLDivElement;
   private msgTimer = 0;
   private bar!: HTMLDivElement;
@@ -96,6 +98,13 @@ export class CombatHud {
     this.msg = q('.msg');
     this.hurt = q('.hurt');
     this.dirsRoot = q('.dirs');
+    // Four fixed direction arcs: top (ahead), right, bottom (behind), left.
+    for (let i = 0; i < 4; i++) {
+      const el = document.createElement('div');
+      el.className = 'dir';
+      this.dirsRoot.append(el);
+      this.dirEls.push(el);
+    }
     const bar = q('.bar');
     this.bar = bar;
     this.weaponBox = q('.weapon');
@@ -139,9 +148,9 @@ export class CombatHud {
     this.hitmarker.classList.add('show');
   }
 
-  /** Show where damage came from (world position). Updates as the camera turns. */
+  /** Record where damage came from (world position); redraws as the camera turns. */
   damageFrom(from: THREE.Vector3, amount: number) {
-    const near = this.dirs.find((d) => d.from.distanceToSquared(from) < 4);
+    const near = this.hits.find((d) => d.from.distanceToSquared(from) < 4);
     const strength = Math.min(1, 0.35 + amount / 25);
     if (near) {
       near.life = 1.2;
@@ -149,11 +158,8 @@ export class CombatHud {
       near.from.copy(from);
       return;
     }
-    if (this.dirs.length >= 8) this.dirs.shift()!.el.remove();
-    const el = document.createElement('div');
-    el.className = 'dir';
-    this.dirsRoot.append(el);
-    this.dirs.push({ el, from: from.clone(), life: 1.2, strength });
+    if (this.hits.length >= 8) this.hits.shift();
+    this.hits.push({ from: from.clone(), life: 1.2, strength });
   }
 
   hurtFlash(amount: number) {
@@ -183,23 +189,45 @@ export class CombatHud {
   }
 
   /** Per rendered frame: move damage numbers, fade messages. */
-  /** Per frame: point damage indicators at their sources relative to where the camera faces. */
+  /**
+   * Fold active damage sources into four fixed direction arcs around the reticle: top = ahead, right, bottom =
+   * behind, left. Off-axis hits split their brightness between the two nearest arcs.
+   */
   frameIndicators(dt: number, camera: THREE.Camera, playerPos: THREE.Vector3) {
-    const fwd = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+    const fwd = camera.getWorldDirection(new THREE.Vector3()).setY(0);
+    if (fwd.lengthSq() < 1e-8) fwd.set(0, 0, -1);
+    fwd.normalize();
     const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
     const radius = Math.min(innerWidth, innerHeight) * 0.14;
-    for (let i = this.dirs.length - 1; i >= 0; i--) {
-      const d = this.dirs[i];
+    const centers = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+    const step = Math.PI / 2;
+    const channel = [0, 0, 0, 0];
+    for (let i = this.hits.length - 1; i >= 0; i--) {
+      const d = this.hits[i];
       d.life -= dt;
       if (d.life <= 0) {
-        d.el.remove();
-        this.dirs.splice(i, 1);
+        this.hits.splice(i, 1);
         continue;
       }
       const v = d.from.clone().sub(playerPos).setY(0);
       const angle = Math.atan2(v.dot(right), v.dot(fwd)); // 0 = ahead, positive = to the right
-      d.el.style.transform = `rotate(${angle}rad) translateY(${-radius}px)`;
-      d.el.style.opacity = String(Math.min(1, d.life / 0.6) * d.strength);
+      const k = ((Math.round(angle / step) % 4) + 4) % 4;
+      let delta = angle - centers[k]!;
+      delta = Math.atan2(Math.sin(delta), Math.cos(delta)); // offset from nearest cardinal, within ±45°
+      const lifeK = Math.min(1, d.life / 0.6) * d.strength;
+      const wNear = Math.cos(delta);
+      const wFar = Math.abs(Math.sin(delta));
+      channel[k] = Math.max(channel[k]!, lifeK * wNear);
+      if (wFar > 0.001) {
+        const second = (k + (delta >= 0 ? 1 : 3)) % 4;
+        channel[second] = Math.max(channel[second]!, lifeK * wFar);
+      }
+    }
+    for (let i = 0; i < 4; i++) {
+      const el = this.dirEls[i];
+      if (!el) continue;
+      el.style.opacity = String(Math.min(1, channel[i]!));
+      el.style.transform = `rotate(${centers[i]!}rad) translateY(${-radius}px)`;
     }
   }
 

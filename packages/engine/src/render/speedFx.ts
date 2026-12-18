@@ -11,6 +11,7 @@
 
 import { Fn, If, Loop, atan, cos, float, fract, hash, length, max, mix, screenSize, screenUV, sin, smoothstep, step, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { conversationPost } from './conversationFx';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -30,13 +31,18 @@ export const speedPost = {
 };
 
 const BLUR_TAPS = 8;
+const DOF_TAPS = 24;
 
 /**
  * The speed overlays over the scene color. `color` is the scene pass texture (sampled at other UVs for blur,
- * aberration and torn rows); `add` is light added after (bloom), blurred with nothing.
+ * aberration and torn rows); `add` is light added after (bloom), blurred with nothing. `viewZ` is the scene pass
+ * view depth and `addTex` the bloom texture node: when `conversationPost.amount` > 0 (a conversation is on), the
+ * scene and bloom are gathered through a bokeh disk weighted by depth around the focused subject instead.
  */
-export function speedOverlay(color: N, add: N): N {
+export function speedOverlay(color: N, add: N, viewZ: N, addTex: N | null = null): N {
   const u = speedPost;
+  const dof = conversationPost;
+  const hasAddTex = !!addTex;
   return Fn(() => {
     const amt: N = u.amount;
     const uv: N = screenUV;
@@ -49,12 +55,19 @@ export function speedOverlay(color: N, add: N): N {
     const tear: N = step(0.88, band).mul(smoothstep(0.35, 0.95, rc)).mul(u.scan).mul(amt);
     const base: N = uv.add(vec2(band.sub(0.5).mul(0.05).mul(tear), 0));
 
+    // Conversation depth of field: blur disk radius (view-height fraction) from the depth around the focus.
+    const zDepth: N = viewZ.negate();
+    const nearK: N = smoothstep(dof.nearStart, dof.nearEnd, dof.focus.sub(zDepth));
+    const farK: N = smoothstep(dof.farStart, dof.farEnd, zDepth.sub(dof.focus));
+    const dofRad: N = nearK.mul(dof.nearRadius).add(farK.mul(dof.farRadius)).mul(dof.amount);
+
     // Zoom blur + chromatic aberration: taps toward the focus, channels at different radial scales
     const toF: N = base.sub(u.focus);
     const blurK: N = amt.mul(u.blur).mul(0.12);
     const chromaK: N = amt.mul(u.chroma).mul(0.025).mul(smoothstep(0.15, 1.1, rc));
     const sum: N = vec3(0).toVar();
-    // Uniform branch: off (or standing still) costs one sample
+    const light: N = vec3(0).toVar();
+    // Uniform branch: off (or standing still) costs one sample; conversation DOF costs the disk gather only while on.
     If(blurK.add(chromaK).greaterThan(0), () => {
       Loop(BLUR_TAPS, ({ i }: { i: N }) => {
         const t: N = float(i).div(BLUR_TAPS - 1);
@@ -65,10 +78,27 @@ export function speedOverlay(color: N, add: N): N {
         sum.addAssign(vec3(r, g, b));
       });
       sum.divAssign(BLUR_TAPS);
+      light.assign(add.rgb);
     }).Else(() => {
-      sum.assign(color.sample(base).rgb);
+      If(dofRad.greaterThan(0.0002), () => {
+        const cSum: N = color.sample(base).rgb.toVar();
+        const bSum: N = (hasAddTex ? addTex.sample(base).rgb : add.rgb).toVar();
+        Loop(DOF_TAPS, ({ i }: { i: N }) => {
+          const idx: N = float(i).add(1);
+          const ang: N = idx.mul(2.399963);
+          const rad: N = idx.div(DOF_TAPS).sqrt();
+          const off: N = vec2(cos(ang), sin(ang)).mul(rad).mul(vec2(aspect, 1)).mul(dofRad);
+          cSum.addAssign(color.sample(base.add(off)).rgb);
+          if (hasAddTex) bSum.addAssign(addTex.sample(base.add(off)).rgb);
+        });
+        sum.assign(cSum.div(DOF_TAPS + 1));
+        light.assign(hasAddTex ? bSum.div(DOF_TAPS + 1) : add.rgb);
+      }).Else(() => {
+        sum.assign(color.sample(base).rgb);
+        light.assign(add.rgb);
+      });
     });
-    const c: N = sum.add(add.rgb).toVar();
+    const c: N = sum.add(light).toVar();
 
     // Scanlines + cyan tint on torn rows
     const lineDark: N = sin(uv.y.mul(screenSize.y).mul(1.6)).mul(0.5).add(0.5);
@@ -78,7 +108,9 @@ export function speedOverlay(color: N, add: N): N {
     // Speed lines: random spokes around the focus, dashes flowing outward, only toward the edges
     const d: N = uv.sub(u.focus).mul(vec2(aspect, 1));
     const rf: N = length(d);
-    const ang: N = atan(d.y, d.x).div(Math.PI * 2).add(0.5).mul(220);
+    // atan(0, 0) is undefined at the exact focus pixel: bias the x argument by a tiny epsilon.
+    const theta: N = atan(d.y, d.x.add(1e-6));
+    const ang: N = theta.div(Math.PI * 2).add(0.5).mul(220);
     const spoke: N = ang.floor();
     const h: N = hash(spoke.add(17.3));
     const across: N = fract(ang).sub(0.5).abs(); // 0 at the spoke's middle

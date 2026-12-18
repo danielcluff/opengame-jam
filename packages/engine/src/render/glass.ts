@@ -37,14 +37,14 @@ import {
   sin,
   smoothstep,
   texture as textureSample,
-  time,
   uniform,
   vec2,
   vec3,
   viewportTexture,
 } from 'three/tsl';
 import { fogAmount } from './atmosphere';
-import { SKATE_PULSE, fresnel, neonLook, objectTint } from './materials';
+import { loopTime } from './clock';
+import { SKATE_PULSE, fresnel, neonLook, objectTint, skatePulseClock } from './materials';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -174,10 +174,11 @@ function lineDist(x: N): N {
 
 /** Painted-on patterns of the sheet-glass textures (0..1), over uv in meters (along the ramp, around the profile). */
 function sheetPattern(texture: GlassTexture, uv: N): N {
-  const s: N = glassLook.lineSpacing;
+  const s: N = max(glassLook.lineSpacing, 0.001);
+  const cellSize: N = max(glassLook.cell, 0.001);
   switch (texture) {
     case 'hex': {
-      const { d } = hexCell(uv.div(glassLook.cell));
+      const { d } = hexCell(uv.div(cellSize));
       return aaLine(float(0.5).sub(d)).add(smoothstep(0.36, 0.5, d).mul(0.12));
     }
     case 'lines':
@@ -201,9 +202,10 @@ function sheetPattern(texture: GlassTexture, uv: N): N {
     }
     case 'dots': {
       // Staggered dots, fading out where they get too small to read
-      const { gv } = hexCell(uv.div(glassLook.cell.mul(1.2)));
+      const dotCell: N = cellSize.mul(1.2);
+      const { gv } = hexCell(uv.div(dotCell));
       const r: N = length(gv);
-      const fw: N = max(fwidth(uv.x.div(glassLook.cell.mul(1.2))), 1e-4);
+      const fw: N = max(fwidth(uv.x.div(dotCell)), 1e-4);
       return float(1).sub(smoothstep(float(0.05).sub(fw), float(0.05).add(fw), r)).mul(float(1).sub(smoothstep(0.08, 0.25, fw)));
     }
     default:
@@ -212,6 +214,8 @@ function sheetPattern(texture: GlassTexture, uv: N): N {
 }
 
 /** The one copy of the frame behind the glass; variants sample it at their own uv (still one copy per render). */
+const driftClock = loopTime(3600);
+
 let grab: N = null;
 function sceneAt(screen: N): N {
   if (!grab) grab = viewportTexture();
@@ -241,16 +245,17 @@ export function sharedGlassSurface(opts: { skate?: boolean; texture?: GlassTextu
     let dir: N;
     let pattern: N = float(0);
     if (texture === 'hexLens') {
-      const { gv, d } = hexCell(uvq.div(glassLook.cell));
+      const { gv, d } = hexCell(uvq.div(max(glassLook.cell, 0.001)));
       // Tiles push the view outward from their centers (a convex tile), plus the face's tilt to the view
       dir = mix(normalView.xy.mul(0.5), gv.mul(2), glassLook.lens);
       pattern = aaLine(float(0.5).sub(d)).add(smoothstep(0.36, 0.5, d).mul(0.15));
     } else {
       // One sheet: tilt plus a smooth two-octave warp over the surface (baked noise texture, one fetch)
-      const q: N = uvq.div(glassLook.warpSize);
+      const q: N = uvq.div(max(glassLook.warpSize, 0.001));
       // Drift per ramp (surfRamp `drift`, userData.glassDrift; 0 = fixed to the glass, it only shifts as you move)
       const drift: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.glassDrift as number | undefined) ?? 0);
-      const t: N = time.mul(drift);
+      // Wrapped clock: keeps the drift phase small (float32 precision) and periodic.
+      const t: N = driftClock.mul(drift);
       const w: N = textureSample(glassWarpTexture(), q.div(WARP_TILE).add(vec2(t.mul(0.045), t.mul(-0.032)))).rg.sub(0.5).mul(2);
       dir = normalView.xy.mul(0.4).add(w.mul(glassLook.warp));
       pattern = sheetPattern(texture, uvq);
@@ -262,7 +267,7 @@ export function sharedGlassSurface(opts: { skate?: boolean; texture?: GlassTextu
     let glow: N = pattern.mul(glassLook.seams).add(fres.mul(glassLook.sheen)).add(glassLook.base);
     if (opts.skate) {
       const flow: N = attribute('flow', 'float');
-      const s: N = fract(flow.div(SKATE_PULSE.spacing).sub(time.mul(SKATE_PULSE.speed / SKATE_PULSE.spacing)));
+      const s: N = fract(flow.div(SKATE_PULSE.spacing).sub(skatePulseClock));
       glow = glow.add(smoothstep(0.84, 0.97, s).mul(float(1).sub(smoothstep(0.97, 1.0, s))).mul(neonLook.pulse).mul(2));
     }
     const fog: N = fogAmount;

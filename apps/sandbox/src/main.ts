@@ -6,9 +6,9 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, SurfVocals, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
+import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, HUB_GC_BREACHED_FLAG, SurfVocals, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
-import { hair, loadHair, setHairHealth } from '@game/game';
+import { hair, idleTuning, IDLE_ROUTINE_DURATION, loadHair, setHairHealth } from '@game/game';
 import type { Editor } from '@game/editor';
 import { og } from '@opengamehq/sdk';
 
@@ -41,6 +41,8 @@ async function main() {
   let bridge: DevBridge | undefined;
   /** Opening cutscene (wake chamber): set up after the dialogue system exists; read by the tick/render loop. */
   let cutscene: WakeCutscene | null = null;
+  /** Objective waypoint hints (Q): set up after the objective tracker exists; read by input/render. */
+  let waypoints: WaypointSystem | null = null;
   // ?cutscene=1 forces the opening cutscene on any start (dev preview, e.g. ?zone=wake-chamber&cutscene=1);
   // ?cutscene=0 / ?cutscene=off skips it for a new game.
   const cutsceneParam = params.get('cutscene');
@@ -279,11 +281,15 @@ async function main() {
   // Checkpoints: the last `checkpoint` box walked through sets where dying respawns you (packages/game/src/checkpoints.ts).
   // Silent: nothing on screen when one is reached.
   const checkpoints = new Checkpoints(world, player);
+  /** Clears the special idle at once; replaced with the avatar's resetIdle() once the avatar exists. */
+  let resetIdle = () => {};
   const respawn = () => {
+    waypoints?.hide();
     if (dying) {
       dying = false;
       deathDirector?.cancel();
     }
+    resetIdle();
     deathFalling = false;
     rig.dolly = 0;
     const s = checkpoints.spawnPoint() ?? world.spawnPoint();
@@ -357,6 +363,7 @@ async function main() {
   let meleePress = false;
 
   const avatar = new PlayerAvatar(renderer, particles);
+  resetIdle = () => avatar.resetIdle();
   avatar.glassUnder = (shape) => world.surfaceOf(shape)?.glass === true; // surf glow over glass ramps (surf-pose.ts)
   const playerMesh = avatar.root;
   scene.add(playerMesh);
@@ -424,6 +431,7 @@ async function main() {
   addEventListener('keyup', blockAlt, true);
   addEventListener('keydown', (e) => {
     if (editor?.active || dialogue.active || stations.uiOpen || cutscene?.blocking) return; // conversations / terminals / cutscene own the keyboard
+    avatar.noteActivity(); // any key press restarts the special-idle countdown
     keys.add(e.code);
     if (e.code === 'KeyR') {
       respawn();
@@ -437,6 +445,7 @@ async function main() {
       if (!stations.interact() && doors.interact()) combat.sfx.playSwitch();
     }
     if (e.code === 'KeyG') combat.setStowed(!combat.stowed);
+    if (e.code === 'KeyQ' && !e.repeat && !document.body.classList.contains('in-menu')) waypoints?.toggleHint();
     if (e.code === 'KeyF' && !e.repeat) meleePress = true;
     if (e.code === 'KeyV') combat.cycleMelee();
     if (import.meta.env.DEV && e.code === 'KeyH' && !e.repeat) enemies.hitboxes = !enemies.hitboxes; // debug: outline enemy hitboxes
@@ -454,6 +463,7 @@ async function main() {
   });
   canvas.addEventListener('mousedown', (e) => {
     if (editor?.active || dialogue.active || stations.uiOpen || cutscene?.blocking) return; // conversations / terminals / cutscene take clicks on their own UI
+    avatar.noteActivity();
     combat.sfx.unlock();
     if (document.pointerLockElement !== canvas) return void canvas.requestPointerLock();
     if (e.button === 0) {
@@ -481,6 +491,7 @@ async function main() {
     'wheel',
     (e) => {
       if (editor?.active || cutscene?.blocking || document.pointerLockElement !== canvas) return;
+      avatar.noteActivity();
       const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
       // /editor only: the wheel zooms the gameplay camera in (up) and out (down) instead of cycling weapons;
       // 0 = the normal, farthest distance, 1 = closest. Weapons stay on the number hotkeys.
@@ -519,7 +530,10 @@ async function main() {
     if (document.pointerLockElement === canvas && (menu?.pausedOpen || menu?.waiting)) menu.hide();
   });
   addEventListener('mousemove', (e) => {
-    if (document.pointerLockElement === canvas && !editor?.active && !dying && !cutscene?.blocking) rig.look(e.movementX, e.movementY);
+    if (!document.pointerLockElement || editor?.active || dying || cutscene?.blocking) return;
+    if (!e.movementX && !e.movementY) return;
+    avatar.noteActivity(); // mouse-look is input too
+    rig.look(e.movementX, e.movementY);
   });
 
   function readInput(): Input {
@@ -564,7 +578,8 @@ async function main() {
   }
   /** `live`: real play (scripted runs and benchmarks don't advance the tutorial or touch its save). */
   function tick(input: Input, live = false) {
-    if (cutscene?.blocking) return; // the opening cutscene freezes the simulation
+    junk.sync();
+    if (cutscene?.blocking) return; // cutscenes freeze the simulation
     const prevSeconds = simulationSeconds;
     simulationSeconds += TICK;
     if (dying) {
@@ -609,7 +624,10 @@ async function main() {
     if (shieldStruck && live && !difficultyPrompt.classList.contains('show')) combat.sfx.playHubShieldHit();
     if (live && !difficultyPrompt.classList.contains('show')) tickPressSounds(prevSeconds, simulationSeconds);
     props.tick(TICK);
+    const hpBefore = combat.health.hp, armorBefore = combat.health.armor;
     combat.tick(TICK, !!input.fire, !!input.melee);
+    // Taking damage (health or armor) interrupts the special idle even without a key press.
+    if (combat.health.hp < hpBefore || combat.health.armor < armorBefore) avatar.noteActivity();
     setHairHealth(combat.health.hp, TICK); // hair colour steps with the player's health (2 s blend between steps)
     if (input.fire || input.melee) companion.noteAttack(); // it keeps out of the view while you fight
     if (live) tutorial.tick(TICK, input, player, combat, document.pointerLockElement === canvas);
@@ -668,10 +686,12 @@ async function main() {
       aimFarSuns(null, world.zones.values()); // and suns at their real size
       speedFx.idle(); // no speed effects in the editor view
       combat.syncPickupModels(); // show real gun models on weapon pickups while editing too
+      waypoints?.update(0, editor.camera, false);
       post.render(editor.camera);
       return;
     }
     cutscene?.update(lastFrameDt); // opening cutscene timeline / fade (before the avatar is posed)
+    junk.update(lastFrameDt); // flying pile cubes
     world.syncDynamics(simulationSeconds);
     props.render();
     fracture.render();
@@ -692,10 +712,12 @@ async function main() {
     }
     // Free look (camera.ts turnBody): the body follows the camera only while a move key is held, aiming or attacking
     const engaged = !!scripted || firing || aiming || meleePress || BODY_KEYS.some((k) => keys.has(k));
+    if (engaged) avatar.noteActivity(); // held inputs keep resetting the special-idle countdown
     rig.turnBody(lastFrameDt, dyingNow || !!cutscene?.blocking ? false : engaged);
     // The gun aims where the body faces: the camera's aim once turned, where she last faced during free look
     aimDir.set(0, 0, -1).applyEuler(aimEuler.set(rig.bodyPitch, rig.bodyYaw, 0));
-    const equipped = combat.stowed ? null : combat.current;
+    // The special idle hides a drawn weapon so both hands are free for the stretch and swings.
+    const equipped = combat.stowed || avatar.idleActive ? null : combat.current;
     const wakePose = cutscene?.pose ?? null;
     if (dyingNow) {
       heldGun.update(null, aimDir, avatar.hand, simulationSeconds); // stow the gun while she comes apart
@@ -812,6 +834,9 @@ async function main() {
     backdrop.render(camera, viewZone ? world.backdropOf(viewZone.id) : undefined, currentSky(), zoneList, mainVisible);
     aimFarSuns(camera, zoneList);
     newView(renderer); // this view's ambient and posed bodies, not the last portal view's
+    const waypointsAllowed = !dialogue.active && !stations.uiOpen && !cutscene?.blocking && !menu?.open && !menu?.waiting &&
+      !traveling && !dying && !hostPaused && !difficultyPrompt.classList.contains('show');
+    waypoints?.update(lastFrameDt, camera, waypointsAllowed);
     post.render(camera);
     doorways.restore();
     if (deathFinished) finishDeath(); // respawn after this frame is drawn, so the death beat is never cut short
@@ -890,15 +915,27 @@ async function main() {
   const dialogue = new Dialogue(storyJson, dialogueUI);
   dialogueUI.onAdvance = () => dialogue.advance();
   dialogueUI.onChoose = (i) => dialogue.choose(i);
+  /** The glowing Central Processing portal frame above the hub bottom ramp (for `#shot:reveal`). */
+  const revealTargetFor = (knot: string | null) => {
+    if (knot !== 'hub_bottom_arrival') return null;
+    const portal = world.get('hub/wake-portal-low');
+    return portal ? new THREE.Vector3(portal.def.position[0], portal.def.position[1] - 0.07, portal.def.position[2]) : null;
+  };
   dialogue.onActiveChange = (on, knot) => {
     document.body.classList.toggle('talking', on);
-    if (on) stage.begin(player.position, cutscene?.active ? cutscene.dialogueViewYaw : rig.yaw);
-    else {
+    if (on) {
+      stage.begin(player.position, cutscene?.active ? cutscene.dialogueViewYaw : rig.yaw, {
+        doorPoint: cutscene?.active ? cutscene.doorPoint : null,
+        revealTarget: revealTargetFor(knot),
+      });
+    } else {
       combat.sfx.stopVoiceLine();
       stage.end();
       cutscene?.onDialogueEnd(knot); // opening conversation over: stand up and hand control back
       if (playing) void canvas.requestPointerLock()?.catch?.(() => undefined); // back to looking (refused: pause menu)
       saveStory(knot ? `dialogue:${knot}` : undefined); // conversation ended: autosave at its story checkpoint
+      // After the armory cutscene the companion points the player toward Garbage Collection.
+      if (knot === 'hub_armory_dialog') dialogue.barkKnot('head_to_gc', 'head_to_gc', true);
     }
     if (on) {
       combat.sfx.stopVoiceLine();
@@ -982,7 +1019,11 @@ async function main() {
   // Wave encounters: an `enemyWave` entity runs its wave-tagged `enemySpawn` groups one wave at a time. Clearing
   // the last wave sets the encounter's flag (saved) and grants its `reward` requisition tokens.
   const waves = new WaveSystem(world, enemies, player, flags, {
-    onWaveStart: ({ def, wave, waves: total }) => {
+    onWaveStart: ({ def, wave, waves: total, held }) => {
+      if (held) return; // waiting behind the debris; the release announces it
+      combat.hud.message(`${(def.name ?? 'HUB ENCOUNTER').toUpperCase()} · WAVE ${wave} / ${total}`);
+    },
+    onWaveRelease: ({ def, wave, waves: total }) => {
       combat.hud.message(`${(def.name ?? 'HUB ENCOUNTER').toUpperCase()} · WAVE ${wave} / ${total}`);
     },
     onWaveCleared: ({ def, wave, waves: total }) => {
@@ -997,7 +1038,7 @@ async function main() {
   });
   // Objective chain + on-screen tracker (from the first moment of play): talk to companion -> make your way to
   // Central Processing -> clear the three gate areas (optional rooftops) -> arm at the armory -> head to the
-  // central portal -> defend against the portal breach waves.
+  // Garbage Collection gateway -> defend against the breach waves marching out of that gate.
   const objectives = new ObjectiveTracker(world, player, flags, {
     // `?story=off` skips dialogue triggers, so treat the intro as already seen rather than stranding the chain.
     metCompanion: () => !storyOn || Boolean(dialogue.get('met_companion')),
@@ -1007,7 +1048,9 @@ async function main() {
       return enc ? { wave: enc.wave, waves: enc.waves, phase: enc.phase } : null;
     },
     onEvent: (e) => {
-      if (e.type === 'gates-cleared') {
+      if (e.type === 'gc-gate-entered') {
+        if (storyOn) dialogue.barkKnot('gc_rocket_prompt', 'gc_rocket_prompt', true);
+      } else if (e.type === 'gates-cleared') {
         stations.grantCurrency(HUB_CLEAR_CURRENCY);
         combat.hud.message(`GATES SECURED · ARMORY AND HEALTH STATION ONLINE · REQUISITION +${HUB_CLEAR_CURRENCY}`);
         combat.sfx.play('pickup');
@@ -1021,8 +1064,12 @@ async function main() {
       } else if (e.type === 'stage') {
         if (e.stage === 'travel') combat.hud.message('OBJECTIVE · MAKE YOUR WAY TO CENTRAL PROCESSING');
         else if (e.stage === 'clear') combat.hud.message('OBJECTIVE · CLEAR OUT CENTRAL PROCESSING');
-        else if (e.stage === 'head') combat.hud.message('OBJECTIVE · HEAD TO CENTRAL PROCESSING');
-        else if (e.stage === 'siege') combat.hud.message('INCOMING · DEFEND CENTRAL PROCESSING');
+        else if (e.stage === 'head') {
+          combat.hud.message('OBJECTIVE · HEAD TO GARBAGE COLLECTION');
+          // Temporary UI indicator pointing across the hub to the Garbage Collection gate. If the armory
+          // conversation starts right after this stage change, the hint timer waits for it to finish.
+          waypoints?.show(8);
+        } else if (e.stage === 'siege') combat.hud.message('INCOMING · DEFEND CENTRAL PROCESSING');
         else if (e.stage === 'secured') {
           combat.hud.message('CENTRAL PROCESSING SECURED');
           combat.sfx.play('pickup');
@@ -1030,6 +1077,30 @@ async function main() {
       }
     },
   });
+  /** Rocket hit the GC gateway debris pile: blow it apart, open the gateway and release the waiting wave. */
+  function breachGcPile() {
+    if (flags.has(HUB_GC_BREACHED_FLAG)) return;
+    const at = junk.explodeGcPile();
+    if (!at) return;
+    particles.spawn('explosion', { position: at, scale: 4.5 });
+    for (const [dx, dy, dz, s] of [[-3.2, 2.2, 0.4, 2.8], [3.4, 3.1, -0.6, 3.1], [0.2, 5.2, 0.8, 3.5]] as const) {
+      particles.spawn('explosion', { position: at.clone().add(new THREE.Vector3(dx, dy, dz)), scale: s });
+    }
+    combat.sfx.play('explode', at);
+    flags.set(HUB_GC_BREACHED_FLAG, true);
+    combat.hud.message('GARBAGE COLLECTION GATE BREACHED · WAVES INBOUND');
+  }
+  // Static purple cube piles blocking the gateways + the 66 baked loose cubes scattered around the hub. The GC
+  // pile is a rocket target: one Packet Burst hit blows it apart.
+  const junk = new HubJunk(physics, world, flags, combat, { onGcPileShot: () => breachGcPile() });
+  // Objective waypoint hints (Q): active waypoints in the current zone, shown by WaypointSystem (3D overlay
+  // markers + off-screen edge arrows). Created after the tracker: waypoint `objective` ids match active objectives.
+  const waypointsSystem = new WaypointSystem(world, physics, post, {
+    objectiveActive: (id) => objectives.isObjectiveActive(id),
+    objectiveLabel,
+    onNoHint: () => combat.hud.message('NO ACTIVE WAYPOINT HINT'),
+  });
+  waypoints = waypointsSystem;
   progress.collect = () => {
     const checkpoint = checkpoints.savedKey();
     return {
@@ -1093,7 +1164,7 @@ async function main() {
       beginTutorial();
     },
   });
-  // The first weapon picked up teaches firing, switching, melee and holstering; picking one up autosaves at its story checkpoint.
+  // The first weapon picked up teaches firing, switching, melee and swap melee; holstering is taught at the portal after the drone room. Picking one up autosaves at its story checkpoint.
   combat.onWeaponGained = (id, first) => {
     if (first) tutorial.begin(WEAPON_START);
     saveStory(`weapon:${id}`);
@@ -1132,6 +1203,8 @@ async function main() {
   triggers.canFire = (def) => progress.met(def);
   /** Start over in another zone: unloads everything else. The caller places the player. */
   async function travelTo(id: string) {
+    waypoints?.hide();
+    resetIdle(); // leaving/reloading a zone resets the special idle (and a new game starts it fresh)
     combat.sfx.stopVoiceLine();
     combat.clearProjectiles();
     await world.start(id);
@@ -1175,11 +1248,13 @@ async function main() {
   let menuScene = menuOn ? new MenuScene() : null;
   /** Play a save slot: everything resets to that save (or to a new game in it), then you continue at its saved checkpoint. */
   async function play(slot: number, newDifficulty?: Difficulty) {
+    waypoints?.hide();
     const newGame = newDifficulty !== undefined;
     // Opening cutscene on a new game: cover everything in black before the menu closes / the zone loads.
     const wantCutscene = newGame && !cutsceneOff;
     if (wantCutscene) cutscene?.prepare();
     combat.sfx.unlock();
+    menuMusic?.setActive(false);
     menu?.hide();
     playing = true;
     void canvas.requestPointerLock()?.catch?.(() => undefined); // the menu click: capture the mouse now (refused: pause menu)
@@ -1220,6 +1295,7 @@ async function main() {
     // A new game writes its initial save at the starting spawn (the first save point).
     if (newGame) progress.save();
     objectives.reset();
+    junk.reset();
     if (wantCutscene && cutscene?.start(readWakeLayout(world))) {
       keys.clear();
       firing = aiming = false; // the opening cutscene owns the tutorial start (onFinished)
@@ -1231,9 +1307,11 @@ async function main() {
   /** Quit (pause menu): back to the main menu over its own scene, as at startup. Nothing is saved. */
   function quitToMenu() {
     playing = false;
+    waypoints?.hide();
     keys.clear();
     firing = aiming = false;
     menu!.show();
+    menuMusic?.setActive(true);
     if (menuScene) return;
     // No menu at startup (?zone=): its scene draws black until the character has loaded
     const scene = (menuScene = new MenuScene());
@@ -1259,6 +1337,8 @@ async function main() {
   /** Esc in game (or the mouse let go): the pause menu over the paused game. Not on /editor (the editor's Esc). */
   pause = () => {
     if (!menu || menu.open || menu.waiting || !gameReady || editor?.active || dialogue.active || stations.uiOpen || traveling || cutscene?.blocking) return false;
+    menuMusic?.setActive(false);
+    avatar.noteActivity(); // pausing (Esc / mouse released) is an input: it restarts the idle wait and ends the routine
     combat.sfx.stopVoiceLine();
     keys.clear();
     firing = aiming = false;
@@ -1266,6 +1346,8 @@ async function main() {
     return true;
   };
   // The page's own menu exists on / (and in builds): main menu at startup, pause menu in game
+  const menuMusic = menuOn || !editorRoute ? new MenuMusic() : null;
+  menuMusic?.setVolume(settings.volume);
   const menu = menuOn || !editorRoute
     ? new MainMenu(
         {
@@ -1273,6 +1355,7 @@ async function main() {
           newGame: (slot, difficulty) => void play(slot, difficulty),
           settingsChanged: (next) => {
             applySettings(next, combat.sfx, renderer);
+            menuMusic?.setVolume(next.volume);
             post.bloomResolution = BLOOM_DETAIL_SCALE[next.bloomDetail];
             saveSettings(next);
           },
@@ -1315,6 +1398,7 @@ async function main() {
     const zeroSize = renderer.domElement.width === 0; // hidden tab: nothing renders at 0×0
     if (zeroSize) renderer.setSize(640, 360, false);
     const cleanup = buildWarmup({ scene, camera, combat, enemies, bosses, props });
+    const waypointsWarm = waypoints?.warmUp(camera);
     const warmAt = camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(12));
     const particlesCleanup = warmupParticles(particles, warmAt, camera);
     const portalWarm = portalViews.warmupMeshes();
@@ -1339,6 +1423,7 @@ async function main() {
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
     cleanup();
+    waypointsWarm?.();
     particlesCleanup();
     deathFx.warmUpEnd();
     enemyDeathFx.warmUpEnd();
@@ -1358,7 +1443,10 @@ async function main() {
   loadTimes.warmedUp = performance.now();
   document.getElementById('loading')!.classList.add('done');
   gameReady = true;
-  if (menuOn && menu) menu.show();
+  if (menuOn && menu) {
+    menu.show();
+    menuMusic?.setActive(true);
+  }
   else if (cutsceneForced && cutscene?.start(readWakeLayout(world))) {
     keys.clear(); // dev preview: ?zone=wake-chamber&cutscene=1
   } else {
@@ -1368,12 +1456,16 @@ async function main() {
   void ogStarted.then(() => {
     og.onPause((paused) => {
       hostPaused = paused;
+      menuMusic?.setHostPaused(paused);
       if (paused) {
         combat.sfx.stopMovement();
         combat.sfx.stopVoiceLine();
       }
     });
-    og.audio.onHostMute((muted) => (combat.sfx.muted = muted));
+    og.audio.onHostMute((muted) => {
+      combat.sfx.muted = muted;
+      menuMusic?.setHostMuted(muted);
+    });
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
@@ -1571,6 +1663,7 @@ async function main() {
         keys.clear();
       },
       onOpenChange: (open) => {
+        if (open) waypoints?.hide();
         document.body.classList.toggle('editing', open);
         world.editorView = open;
         gates.enabled = !open;
@@ -1656,8 +1749,13 @@ async function main() {
       .on('dialogue.bark', ({ event, knot, force }) => ({ line: knot ? dialogue.barkKnot(knot, knot, force ?? true) : dialogue.bark(event, force ?? true) }))
       .on('dialogue.set', ({ name, value }) => (dialogue.set(name, value), dialogue.state()))
       .on('dialogue.reset_triggers', () => (triggers.reset(), { ok: true }))
-      .on('progress.state', () => ({ ...progress.state(), firedTriggers: [...triggers.fired], completedArenas: dialogue.get('completedArenas'), flags: flags.state(), stations: stations.state(), objectives: objectives.state() }))
+      .on('progress.state', () => ({ ...progress.state(), firedTriggers: [...triggers.fired], completedArenas: dialogue.get('completedArenas'), flags: flags.state(), stations: stations.state(), objectives: objectives.state(), waypoints: waypoints?.state() ?? null }))
       .on('objectives.state', () => objectives.state())
+      .on('waypoints.state', () => waypoints?.state() ?? null)
+      .on('waypoints.toggle', () => {
+        waypoints?.toggleHint();
+        return waypoints?.state() ?? null;
+      })
       .on('progress.set', ({ zone: id, completed, flag, value, difficulty }) => {
         if (difficulty) flags.setDifficulty(difficulty);
         if (flag) flags.set(flag, value ?? true);
@@ -1843,6 +1941,17 @@ async function main() {
       armoryEvent,
       waves,
       objectives,
+      junk,
+      waypoints: {
+        get state() {
+          return waypoints?.state() ?? null;
+        },
+        show: () => waypoints?.show() ?? false,
+        hide: () => waypoints?.hide(),
+        toggle: () => waypoints?.toggleHint(),
+        views: () => waypoints?.views() ?? [],
+        tuning: waypointTuning,
+      },
       bosses,
       props,
       fracture,
@@ -1870,7 +1979,17 @@ async function main() {
         return cutscene;
       },
       wakeCutsceneTuning,
+      convCameraTuning,
       wakeLayout: () => readWakeLayout(world),
+      // Special idle (idle-pose.ts): state readout, start now, or freeze at a routine time for screenshots.
+      idle: {
+        tuning: idleTuning,
+        duration: IDLE_ROUTINE_DURATION,
+        state: () => avatar.idleState(),
+        start: () => (avatar.startIdle(), avatar.idleState()),
+        preview: (t: number | null) => (avatar.previewIdle(t), avatar.idleState()),
+        reset: () => (avatar.noteActivity(), avatar.idleState()),
+      },
       teleportFx,
       death: {
         poses: DEATH_POSE_IDS,

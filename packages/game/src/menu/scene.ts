@@ -207,12 +207,15 @@ export class MenuScene {
       .mul(0.85)
       .oneMinus();
     const exposed = light.rgb.mul(0.62).add(glow.rgb.mul(0.74)).mul(vignette);
-    // Fine monochrome dither keeps the near-black gradients from banding.
+    // Fine monochrome dither keeps the near-black gradients from banding; added in linear light
+    // before tone mapping/encoding so all post effects stay linear (FXAA runs on display colors).
     const grain = fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715)).fract().mul(52.982)).sub(0.5);
-    const display = renderOutput(vec4(exposed, 1));
+    const dither = grain.mul(exposed.mul(0.018).add(0.0012));
+    const dithered = exposed.add(dither);
+    const display = renderOutput(vec4(dithered, 1));
     const pipeline = new THREE.RenderPipeline(renderer);
     pipeline.outputColorTransform = false;
-    const film = rtt(vec4(display.rgb.add(grain.mul(0.015)), 1));
+    const film = rtt(vec4(display.rgb, 1));
     pipeline.outputNode = fxaa(film);
     return { view, glow, pipeline, aspect, film, soft, spread, light };
   }

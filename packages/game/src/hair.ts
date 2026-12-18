@@ -27,13 +27,12 @@ import {
   smoothstep,
   step,
   texture,
-  time,
   uniform,
   uv,
   vec2,
   vec3,
 } from 'three/tsl';
-import { toonLight } from '@game/engine';
+import { loopTime, oscTime, safeNormalize, toonLight } from '@game/engine';
 
 // three's TSL typings struggle with deep vector chains.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -86,6 +85,10 @@ export function hairStepForHealth(hp: number): HairHealthStep {
 /** Mesh-local height of the hair crown and the lowest tips (shared by every hair primitive/lock). */
 const HAIR_CROWN = 1.8875;
 const HAIR_TIPS = 1.398;
+// Wrapped clocks: sweep is a long periodic wrap (speed is live-tunable); flicker frequencies loop exactly.
+const sweepClock = loopTime(3600);
+const flicker37 = oscTime(37);
+const flicker73 = oscTime(7.3);
 
 /** Shared uniforms read by every player hair material. */
 export const hairLook = {
@@ -163,7 +166,6 @@ export function createHairMaterial(src: THREE.MeshStandardMaterial) {
   const glow: N = hairLook.emissiveColor;
   const intensity: N = hairLook.emissiveIntensity.mul(hairLook.gain);
   const ndv: N = abs(dot(normalViewGeometry, positionViewDirection));
-  const t: N = time;
 
   if (!map) {
     // Inner shadow geometry: a dark, tinted shade of the chosen body colour with a faint glow.
@@ -185,16 +187,16 @@ export function createHairMaterial(src: THREE.MeshStandardMaterial) {
 
   // One sweep band travels evenly from the crown down to the lowest tips, shared by every strand, then repeats.
   const progress: N = float(HAIR_CROWN).sub(hy).div(HAIR_CROWN - HAIR_TIPS);
-  const sweepPos: N = fract(progress.sub(t.mul(hairLook.sweepSpeed)));
+  const sweepPos: N = fract(progress.sub(sweepClock.mul(hairLook.sweepSpeed)));
   const sweep: N = smoothstep(0.11, 0.0, abs(sweepPos.sub(0.5))).mul(bodyMask).mul(hairLook.sweep);
 
-  const flick: N = float(1).add(sin(t.mul(37)).mul(0.05).add(sin(t.mul(7.3)).mul(0.05)).mul(hairLook.flicker));
+  const flick: N = float(1).add(sin(flicker37).mul(0.05).add(sin(flicker73).mul(0.05)).mul(hairLook.flicker));
   const rimF: N = pow(ndv.oneMinus(), 2.6).mul(bodyMask);
 
   // Crown sheen follows the camera: a specular patch on the painted sheen band, lit where the view/light
   // half-vector lines up with the surface normal, so only part of the head shines and it slides around as the camera moves.
-  const viewW: N = cameraPosition.sub(positionWorld).normalize();
-  const halfW: N = viewW.add(toonLight).normalize();
+  const viewW: N = safeNormalize(cameraPosition.sub(positionWorld));
+  const halfW: N = safeNormalize(viewW.add(toonLight));
   const sheenAngle: N = pow(dot(normalWorldGeometry, halfW).saturate(), 8);
   const sheenView: N = sheenMask.mul(sheenAngle).mul(hairLook.sheen);
 

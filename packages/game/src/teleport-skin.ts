@@ -16,7 +16,6 @@ import {
   dot,
   float,
   floor,
-  fract,
   length,
   mix,
   normalViewGeometry,
@@ -27,6 +26,7 @@ import {
   step,
   vec3,
 } from 'three/tsl';
+import { hashCell1, hashCell3 } from '@game/engine';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -91,9 +91,8 @@ export interface TeleportSkinUniforms {
   color: N;
 }
 
-const hash3 = (x: N, y: N, z: N): N =>
-  fract(sin(x.mul(12.9898).add(y.mul(78.233)).add(z.mul(37.719))).mul(43758.5453));
-const hash1 = (v: N): N => fract(sin(v.mul(127.1).add(311.7)).mul(43758.5453));
+const hash3 = (x: N, y: N, z: N): N => hashCell3(x, y, z);
+const hash1 = (v: N): N => hashCell1(v);
 
 /** Per-fragment visibility (1 = solid) and additive shell glow for the active teleport style. */
 export function teleportSkinSample(u: TeleportSkinUniforms) {

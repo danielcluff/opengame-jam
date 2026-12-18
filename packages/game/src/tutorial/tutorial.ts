@@ -141,8 +141,8 @@ export const PROMPTS: Record<string, PromptDef> = {
 
 /** Shown at game start, in order. Jump and crouch are taught at the wake chamber hallway's obstacles (triggers). */
 export const START = ['look', 'move'];
-/** Shown once the player picks up their first weapon (the game starts unarmed), in order. */
-export const WEAPON_START = ['fire', 'weapons', 'melee', 'stow', 'swapMelee'];
+/** Shown once the player picks up their first weapon (the game starts unarmed), in order. Holstering (`stow`) is taught after the drone room, on arriving at the hub bottom platform from the armory portal (Ink `tut_stow`). */
+export const WEAPON_START = ['fire', 'weapons', 'melee', 'swapMelee'];
 
 const css = `
 #tutorial { position: fixed; left: 28px; top: 54%; display: flex; flex-direction: column; gap: 10px; pointer-events: none; z-index: 6;

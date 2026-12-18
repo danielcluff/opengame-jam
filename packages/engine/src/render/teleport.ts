@@ -27,11 +27,12 @@ import {
   cos,
   smoothstep,
   step,
-  time,
   uniform,
   vec3,
 } from 'three/tsl';
+import { cycleTime, loopTime, oscTime } from './clock';
 import { objectTint, setGlow, setTint, sharedGlowSurface } from './materials';
+import { safeNormalize } from './safe';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -47,6 +48,17 @@ const RING_BRIGHTNESS = 1.5;
 
 /** Visuals are built 10% larger than the teleporter's trigger `size` (ring, tower and motes scale together). */
 export const TELEPORT_VISUAL_SCALE = 1.1;
+
+/** Per-instance bob/sway cycles loop together over this period (quantized rate steps are imperceptible). */
+const MOTION_LOOP = 3600;
+const TAU = Math.PI * 2;
+const swayRate = (w: number) => (Math.round((w * MOTION_LOOP) / (TAU * 5)) * TAU * 5) / MOTION_LOOP;
+const riseRate = (c: number) => Math.max(1, Math.round(c * MOTION_LOOP)) / MOTION_LOOP;
+const motionClock = loopTime(MOTION_LOOP);
+const waveClock = cycleTime(0.34);
+const scanClock = oscTime(6.0);
+const twinkleSlowClock = oscTime(1.6);
+const twinkleFastClock = oscTime(21.0);
 
 let pixelSurface: THREE.MeshBasicNodeMaterial | null = null;
 
@@ -73,11 +85,12 @@ export function sharedTeleportPixelSurface() {
   const hot: N = px.z;
   const height: N = px.w;
 
-  // Drifting pixels: slow bob + rise loop (computed in the teleporter's local frame, after instancing)
-  const risePhase: N = fract(time.mul(mo.w).add(seed));
+  // Drifting pixels: slow bob + rise loop (computed in the teleporter's local frame, after instancing).
+  // Rates are quantized so all instances repeat together every MOTION_LOOP seconds (swayZ is 4/5 of swayX).
+  const risePhase: N = fract(motionClock.mul(mo.w).add(seed));
   const riseY: N = risePhase.mul(mo.z);
-  const swayX: N = sin(time.mul(mo.y).add(seed.mul(6.283))).mul(mo.x);
-  const swayZ: N = cos(time.mul(mo.y).mul(0.83).add(seed.mul(9.7))).mul(mo.x);
+  const swayX: N = sin(motionClock.mul(mo.y).add(seed.mul(6.283))).mul(mo.x);
+  const swayZ: N = cos(motionClock.mul(mo.y).mul(0.8).add(seed.mul(9.7))).mul(mo.x);
   m.positionNode = positionLocal.add(vec3(swayX, riseY, swayZ));
 
   // Colour: tint mixed toward a bright burning hot-spot colour per pixel, with a mosaic of bright / dark pixels.
@@ -91,14 +104,14 @@ export function sharedTeleportPixelSurface() {
 
   // Fresnel rim: holographic bright edges. Clamp the base: floating-point dot products can exceed 1 by an
   // epsilon, and pow(negative, 2.4) is NaN (which bloom would smear over the whole frame).
-  const view: N = cameraPosition.sub(positionWorld).normalize();
+  const view: N = safeNormalize(cameraPosition.sub(positionWorld));
   const rim: N = pow(float(1).sub(abs(dot(normalWorld, view))).clamp(0.0, 1.0), 2.4);
 
   // Per-pixel twinkle and a bright scan band sweeping up the pyramid.
-  const twinkle: N = float(0.86).add(sin(time.mul(1.6).add(seed.mul(41.7))).mul(0.14)).add(sin(time.mul(21.0).add(seed.mul(117.0))).mul(0.035));
-  const wave: N = fract(height.mul(0.85).sub(time.mul(0.34)).add(seed.mul(0.08)));
+  const twinkle: N = float(0.86).add(sin(twinkleSlowClock.add(seed.mul(41.7))).mul(0.14)).add(sin(twinkleFastClock.add(seed.mul(117.0))).mul(0.035));
+  const wave: N = fract(height.mul(0.85).sub(waveClock).add(seed.mul(0.08)));
   const band: N = smoothstep(0.74, 0.94, wave).mul(float(1).sub(smoothstep(0.96, 1.0, wave)));
-  const scan: N = sin(positionWorld.y.mul(34.0).sub(time.mul(6.0))).mul(0.5).add(0.5);
+  const scan: N = sin(positionWorld.y.mul(34.0).sub(scanClock)).mul(0.5).add(0.5);
   const scanMul: N = float(0.88).add(scan.mul(0.2));
 
   const level: N = mix(float(0.09), float(0.86), bright).mul(twinkle).add(band.mul(0.42));
@@ -267,7 +280,7 @@ export function buildTeleporterVisual(opts: TeleporterVisualOptions): THREE.Grou
       z,
       scale,
       pixel: [seed, bright, hotness, baseY / s],
-      motion: [s * (0.008 + rand() * 0.03), 0.5 + rand() * 0.9, riseRange, 0.055 + rand() * 0.1],
+      motion: [s * (0.008 + rand() * 0.03), swayRate(0.5 + rand() * 0.9), riseRange, riseRate(0.055 + rand() * 0.1)],
     });
   }
   const moteMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), pixelMat, Math.max(1, motes.length));

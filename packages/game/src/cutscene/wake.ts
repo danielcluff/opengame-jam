@@ -68,6 +68,8 @@ export interface WakeLayout {
   companionTopYaw: number;
   /** Framing reference for the player's eyes while she is seated during the conversation. */
   seatedEye: THREE.Vector3;
+  /** Center of the wake chamber door (for the last line's two-shot framing the doorway between them). */
+  doorPoint: THREE.Vector3;
 }
 
 /** Avatar pose parameters for PlayerAvatar.updateCutscene. */
@@ -133,6 +135,10 @@ export function readWakeLayout(world: World): WakeLayout | null {
   const floorY = floor?.type === 'cylinder' ? floor.position[1] + (floor.height ?? 1) / 2 : bedTop - 1.172;
   const roomTopY = wall?.type === 'cylinder' ? wall.position[1] + (wall.height ?? 11) / 2 : floorY + 11;
   const halfY = (floorY + roomTopY) / 2;
+  const door = defs.get('door');
+  const doorPoint = door?.type === 'door'
+    ? new THREE.Vector3(door.position[0], door.position[1] + door.size[1] / 2, door.position[2])
+    : new THREE.Vector3(cx, floorY + 1.5, cz - 17);
 
   const seatZ = cz - 0.1;
   const lyingHip = new THREE.Vector3(cx, bedTop + 0.11, cz + 0.1);
@@ -145,7 +151,7 @@ export function readWakeLayout(world: World): WakeLayout | null {
   const companionYaw = -Math.PI / 2; // facing +X (toward her)
   const companionTopPos = new THREE.Vector3(cx - 0.85, seatedEye.y + 0.22 - HEAD_Y, cz + 0.62);
   const companionTopYaw = -Math.PI / 2;
-  return { centerX: cx, centerZ: cz, bedTop, bedHalfW: halfW, bedHalfL: halfL, floorY, roomTopY, halfY, lyingHip, seatedHip, standPos, standYaw, seatedYaw, companionPos, companionYaw, companionTopPos, companionTopYaw, seatedEye };
+  return { centerX: cx, centerZ: cz, bedTop, bedHalfW: halfW, bedHalfL: halfL, floorY, roomTopY, halfY, lyingHip, seatedHip, standPos, standYaw, seatedYaw, companionPos, companionYaw, companionTopPos, companionTopYaw, seatedEye, doorPoint };
 }
 
 export class WakeCutscene {
@@ -277,6 +283,11 @@ export class WakeCutscene {
   /** View yaw the conversation stage uses to park the companion: in front of her seated self (west). */
   get dialogueViewYaw() {
     return this.layout?.seatedYaw ?? this.deps.rig.yaw;
+  }
+
+  /** Center of the wake chamber door, framed between the pair on the closing line. */
+  get doorPoint() {
+    return this.layout?.doorPoint ?? null;
   }
 
   /** Per rendered frame (real time, frozen while the game is paused/menu). */

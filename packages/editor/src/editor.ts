@@ -1000,10 +1000,16 @@ export class Editor {
       case 'waypoint':
       case 'patrolVolume': {
         // Linked to the selection: a selected waypoint's chain continues here (inserted before its old `next`), a
-        // selected enemy spawn patrols it
+        // selected enemy spawn patrols it. An unlinked waypoint starts as a navigation hint (label set); clear the
+        // label/objective in the inspector to make it patrol-only.
         const sel = this.selected ? zone.entities.get(this.selected)?.def : undefined;
         const lift = type === 'waypoint' ? 1.5 : 3;
-        const entity = parseEntity(type === 'waypoint' ? { id, type, position: at(lift), next: sel?.type === 'waypoint' ? sel.next : '' } : { id, type, position: at(lift) });
+        const navHint = type === 'waypoint' && sel?.type !== 'waypoint' && sel?.type !== 'enemySpawn';
+        const entity = parseEntity(
+          type === 'waypoint'
+            ? { id, type, position: at(lift), next: sel?.type === 'waypoint' ? sel.next : '', ...(navHint ? { label: 'Waypoint' } : {}) }
+            : { id, type, position: at(lift) },
+        );
         const changes: { kind: 'set'; id: string; before: Entity | null; after: Entity | null }[] = [{ kind: 'set', id, before: null, after: entity }];
         if (sel?.type === 'waypoint' && type === 'waypoint') changes.push({ kind: 'set', id: sel.id, before: sel, after: parseEntity({ ...sel, next: id }) });
         else if (sel?.type === 'enemySpawn') changes.push({ kind: 'set', id: sel.id, before: sel, after: parseEntity({ ...sel, patrol: id }) });

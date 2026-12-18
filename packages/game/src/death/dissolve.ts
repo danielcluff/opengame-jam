@@ -3,15 +3,16 @@
 // PlayerAvatar.load(). Using it instead of the skinned position means face, hair and body all dissolve in one
 // shared coordinate system even though their own geometry lives in different bone-local spaces.
 
-import { attribute, clamp, float, fract, mix, sin, smoothstep, step, vec3 } from 'three/tsl';
+import { attribute, clamp, float, mix, sin, smoothstep, step, vec3 } from 'three/tsl';
+import { hashCell1, hashCell3 } from '@game/engine';
 
 // three's TSL typings struggle with deep vector chains.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
-const hash3 = (x: N, y: N, z: N): N =>
-  fract(sin(x.mul(12.9898).add(y.mul(78.233)).add(z.mul(37.719))).mul(43758.5453));
-const hash1 = (v: N): N => fract(sin(v.mul(127.1).add(311.7)).mul(43758.5453));
+// Integer cell hashes (mirrored by cpuHashCell* in styles.ts: keep the two in sync).
+const hash3 = (x: N, y: N, z: N): N => hashCell3(x, y, z);
+const hash1 = (v: N): N => hashCell1(v);
 
 /** Dissolve mask 0..1 for every style at bind-space point `p`, selected by `mode` (0..6). */
 export function deathMask(mode: N, p: N): N {

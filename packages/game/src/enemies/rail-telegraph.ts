@@ -4,6 +4,7 @@
 
 import * as THREE from 'three/webgpu';
 import { abs, dot, normalView, positionViewDirection, pow, uniform, vec3 } from 'three/tsl';
+import { cpuHashSeed } from '@game/engine';
 
 export const telegraphTuning = {
   /** Laser thickness (m, radius). */
@@ -16,10 +17,7 @@ export const telegraphTuning = {
 
 const MAX = 24;
 const FORWARD = new THREE.Vector3(0, 0, 1);
-const hash = (n: number) => {
-  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-  return s - Math.floor(s);
-};
+const hash = (n: number) => cpuHashSeed(n);
 
 export class RailTelegraph {
   private lasers: THREE.InstancedMesh;

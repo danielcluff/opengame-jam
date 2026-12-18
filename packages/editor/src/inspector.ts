@@ -60,7 +60,37 @@ const TYPE_LABELS: Record<string, Record<string, string>> = {
   gate: { requires: 'requires (zone ids)', requiresCount: 'requires N arenas' },
   dialogueTrigger: { requires: 'requires (zone ids)', requiresCount: 'requires N arenas', replayOnDeath: 'repeat on death (room hints)' },
   rampBoost: { from: 'start (m along ramp)', to: 'end (m along ramp)', height: 'height above surface (m)' },
+  waypoint: { label: 'hint label', objective: 'objective id', next: 'next patrol point', wait: 'patrol wait (s)', color: 'hint color' },
 };
+
+/** Hub objective ids accepted by a waypoint's `objective` field (datalist suggestions in the inspector). */
+const OBJECTIVE_OPTIONS: [string, string][] = [
+  ['travel', 'Make your way to Central Processing'],
+  ['clear', 'Clear out Central Processing'],
+  ['gc', 'Garbage Collection gate'],
+  ['fw', 'Firewall gate'],
+  ['ac', 'Access Control gate'],
+  ['rooftops', 'Clear the rooftops (optional)'],
+  ['armory', 'Arm yourself at the armory'],
+  ['head', 'Head to Central Processing'],
+  ['siege', 'Defend Central Processing'],
+  ['breach', 'Repel the portal breach'],
+  ['briefing', 'Talk to your companion'],
+];
+
+function objectiveDatalist() {
+  if (document.getElementById('ed-objective-list')) return 'ed-objective-list';
+  const list = document.createElement('datalist');
+  list.id = 'ed-objective-list';
+  for (const [id, label] of OBJECTIVE_OPTIONS) {
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.label = label;
+    list.append(opt);
+  }
+  document.body.append(list);
+  return list.id;
+}
 
 export function renderInspector(el: HTMLElement, def: EntityT | null, cb: InspectorCallbacks) {
   el.replaceChildren();
@@ -173,6 +203,13 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
       field.append(input);
     } else if (prop.type === 'string') {
       const input = textInput(value === undefined ? '' : String(value));
+      if (def.type === 'waypoint' && key === 'objective') {
+        input.setAttribute('list', objectiveDatalist());
+        input.placeholder = 'e.g. travel, gc, armory (blank = when only)';
+        input.title = 'Objective id from the hub objective chain: ' + OBJECTIVE_OPTIONS.map(([id, label]) => `${id} (${label})`).join(', ');
+      } else if (def.type === 'waypoint' && key === 'label') {
+        input.placeholder = 'Shown beside the marker (blank = objective name)';
+      }
       input.onchange = () => commit(() => cb.patch(def.id, { [key]: input.value || undefined }));
       field.append(input);
     } else {
@@ -190,6 +227,17 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
   }
   styleButtons(el, def, schema, cb, commit);
   if (def.type === 'rampBoost') el.append(div('ed-hint ok', 'Drag the sphere (start), cone (end) or cube (slide) on the ramp in the viewport.'));
+  if (def.type === 'waypoint') {
+    if (!def.label && !def.objective) {
+      el.append(div('ed-hint', 'Patrol point only. Set a hint label and/or objective id to show this waypoint as a navigation hint in game (press Q).'));
+    } else {
+      const about = [
+        def.objective ? `while objective "${def.objective}" is active` : 'whenever its when flags hold',
+        def.when ? `and when flags "${def.when}" hold` : '',
+      ].filter(Boolean).join(' ');
+      el.append(div('ed-hint ok', `Navigation hint: shown in game when Q is pressed ${about}. Occluded markers draw as an outline; off-screen ones as an edge arrow.`));
+    }
+  }
   if (def.type === 'mover') moverPath(el, def, cb, commit);
   if (def.type === 'bowlShell') {
     const [baseRadius, foot] = def.profile[0];

@@ -9,8 +9,10 @@
 import * as THREE from 'three/webgpu';
 import {
   abs, cameraPosition, clamp, dot, exp, float, floor, fract, fwidth, max, min, mix,
-  mx_noise_float, normalWorldGeometry, positionWorld, sin, smoothstep, step, vec2, vec3,
+  mx_noise_float, normalWorldGeometry, positionWorld, smoothstep, step, vec2, vec3,
 } from 'three/tsl';
+import { hashCell2 } from './hash';
+import { safeNormalize } from './safe';
 
 // TSL swizzles on computed nodes exceed TypeScript's union size limit.
 type N = any;
@@ -31,7 +33,7 @@ export function hubMetalColor(): N {
   const detail: N = float(1).sub(smoothstep(0.12, 0.5, px));
 
   // Subtle per-panel tone variation only — no blotches or streaks.
-  const variation: N = fract(sin(cell.x.mul(127.1).add(cell.y.mul(311.7))).mul(43758.5453));
+  const variation: N = hashCell2(cell.x, cell.y);
   const panelTone: N = mix(0.94, 1.06, variation);
   const grain: N = mx_noise_float(p.mul(7.5));
 
@@ -40,7 +42,7 @@ export function hubMetalColor(): N {
   const seamY: N = float(1).sub(smoothstep(0.004, aa.y.mul(0.9).add(0.018), edge.y));
   const seam: N = max(seamX, seamY).mul(detail);
 
-  const view: N = cameraPosition.sub(positionWorld).normalize();
+  const view: N = safeNormalize(cameraPosition.sub(positionWorld));
   const normal: N = normalWorldGeometry;
   const facing: N = clamp(dot(normal, view), 0, 1);
   const fresnel: N = float(1).sub(facing).pow(4);
@@ -52,8 +54,8 @@ export function hubMetalColor(): N {
   const waveA: N = mx_noise_float(vec2(p.x.mul(0.42), p.y.mul(0.45)).add(vec2(1.3, 4.1)));
   const waveB: N = mx_noise_float(vec2(p.x.mul(0.39).add(17.3), p.y.mul(0.47).add(4.1)));
   const warp: N = waveA.mul(0.55).add(waveB.mul(0.45));
-  const reflected: N = normal.mul(dot(normal, view).mul(2)).sub(view)
-    .add(vec3(waveA, float(0), waveB).mul(0.13)).normalize();
+  const reflected: N = safeNormalize(normal.mul(dot(normal, view).mul(2)).sub(view)
+    .add(vec3(waveA, float(0), waveB).mul(0.13)));
   const horizon: N = exp(abs(reflected.y.add(warp.mul(0.06)).sub(0.11)).mul(-7.5));
   const envTint: N = mx_noise_float(reflected.xz.mul(0.35).add(vec2(2.3, 7.1)));
   const envTint2: N = mx_noise_float(reflected.xz.mul(0.5).add(vec2(7.7, 1.1)));
@@ -67,7 +69,7 @@ export function hubMetalColor(): N {
   col = col.add(env.mul(reflectStrength));
 
   const lightDir: N = vec3(-0.18, 0.92, 0.34).normalize();
-  const half: N = lightDir.add(view).normalize();
+  const half: N = safeNormalize(lightDir.add(view));
   const ndh: N = max(dot(normal, half), 0);
   const broad: N = ndh.pow(24).mul(0.2);
   const glint: N = ndh.pow(160).mul(0.45);

@@ -42,8 +42,8 @@ import {
   screenUV,
   select,
   smoothstep,
+  step,
   texture3D,
-  time,
   uniform,
   vec2,
   vec3,
@@ -51,7 +51,9 @@ import {
   viewportDepthTexture,
 } from 'three/tsl';
 import { fogAmount } from './atmosphere';
+import { loopTime } from './clock';
 import { objectTint } from './materials';
+import { safeNormalize } from './safe';
 import { colorNumber, type Entity } from '../zone/schema';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -154,6 +156,8 @@ function param<K extends keyof FogVolumeParams>(key: K): N {
   return u.onObjectUpdate(({ object }: { object?: THREE.Object3D }) => ((object?.userData.fogVolume as FogVolumeParams | undefined) ?? DEFAULTS)[key]);
 }
 
+const flowClock = loopTime(3600);
+
 let shared: THREE.MeshBasicNodeMaterial | null = null;
 
 /** The one fog volume material. Per mesh: setFogVolume(mesh, def). Geometry: a box of the entity's size. */
@@ -182,12 +186,13 @@ export function sharedFogVolumeMaterial() {
   /** Signed distance (m, < 0 inside) to the shape, local frame. */
   const sdf = (p: N): N => {
     const r: N = min(rounding, min(half.x, min(half.y, half.z)));
+    const safeHalf: N = max(half, vec3(0.001));
     // Rounded box
     const q: N = abs(p).sub(half.sub(r));
     const dBox: N = length(max(q, vec3(0))).add(min(max(q.x, max(q.y, q.z)), 0)).sub(r);
     // Ellipsoid (approximate distance)
-    const k0: N = length(p.div(half));
-    const k1: N = max(length(p.div(half.mul(half))), 1e-4);
+    const k0: N = length(p.div(safeHalf));
+    const k1: N = max(length(p.div(safeHalf.mul(safeHalf))), 1e-4);
     const dEll: N = k0.mul(k0.sub(1)).div(k1);
     // Upright rounded cylinder (radius = the smaller horizontal half extent)
     const rad: N = min(half.x, half.z);
@@ -199,9 +204,11 @@ export function sharedFogVolumeMaterial() {
 
   const march = Fn(() => {
     const camL: N = modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz;
-    const dir: N = positionLocal.sub(camL).normalize();
-    // Ray vs the box (slab test), in meters along the ray (the object isn't scaled)
-    const inv: N = vec3(1).div(dir);
+    const dir: N = safeNormalize(positionLocal.sub(camL));
+    // Ray vs the box (slab test), in meters along the ray (the object isn't scaled).
+    // Guard near-zero direction components: 1/0 * 0 in the slab bounds would be NaN.
+    const tiny: N = float(1).sub(step(float(1e-6), abs(dir)));
+    const inv: N = vec3(1).div(dir.add(tiny.mul(1e-6)));
     const ta: N = half.negate().sub(camL).mul(inv);
     const tb: N = half.sub(camL).mul(inv);
     const tmin: N = min(ta, tb);
@@ -210,18 +217,19 @@ export function sharedFogVolumeMaterial() {
     const tExit: N = min(tmax.x, min(tmax.y, tmax.z));
     // Scene depth behind this pixel, as distance along the ray
     const sceneZ: N = perspectiveDepthToViewZ(viewportDepthTexture(screenUV).x, cameraNear, cameraFar);
-    const viewDir: N = positionView.normalize();
+    const viewDir: N = safeNormalize(positionView);
     const tScene: N = sceneZ.div(min(viewDir.z, -1e-4));
     const t1: N = min(tExit, tScene);
     const span: N = max(t1.sub(tEnter), 0);
 
-    const steps: N = fogVolumeLook.steps;
+    const steps: N = max(fogVolumeLook.steps, 1);
     const dt: N = span.div(float(steps));
     const t: N = tEnter.add(dt.mul(interleavedGradientNoise(screenCoordinate.xy))).toVar();
     const trans: N = float(1).toVar();
     const light: N = vec3(0).toVar();
-    const flow: N = time.mul(drift);
-    const invScale: N = float(1).div(noiseScale);
+    // Wrapped slow clock: noise is tiling, and wrapping keeps the float uniform small.
+    const flow: N = flowClock.mul(drift);
+    const invScale: N = float(1).div(max(noiseScale, 0.0001));
 
     If(span.greaterThan(0), () => {
       (Loop as N)({ start: int(0), end: int(steps), type: 'int', condition: '<' }, () => {

@@ -1591,9 +1591,17 @@ export class ZoneRuntime {
         return { def, object: place(group), shapes: [] };
       }
       case 'waypoint': {
-        // Editor-only: a small diamond (the links to `next` are drawn by updatePatrolLinks)
+        // Editor-only: patrol points are a small amber diamond (links to `next` are drawn by updatePatrolLinks);
+        // navigation hint waypoints (label/objective set) are a larger diamond with a ring in their hint color.
         const group = new THREE.Group();
-        group.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 0), cachedMat('waypoint', () => new THREE.MeshBasicMaterial({ color: PATROL_COLOR, toneMapped: false }))));
+        if (def.label.trim() || def.objective.trim()) {
+          const color = colorNumber(def.color ?? 0x62f7ff);
+          const mat = cachedMat(`waypointHint:${color}`, () => new THREE.MeshBasicMaterial({ color, toneMapped: false }));
+          group.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.5, 0), mat));
+          group.add(new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.055, 6, 24).rotateX(Math.PI / 2), mat));
+        } else {
+          group.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 0), cachedMat('waypoint', () => new THREE.MeshBasicMaterial({ color: PATROL_COLOR, toneMapped: false }))));
+        }
         group.userData.editorOnly = true;
         group.visible = this._editorView;
         return { def, object: place(group), shapes: [] };

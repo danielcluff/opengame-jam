@@ -16,12 +16,12 @@ import {
   mix,
   smoothstep,
   texture as textureSample,
-  time,
   uniform,
   vec2,
   vec3,
 } from 'three/tsl';
 import { fogAmount } from './atmosphere';
+import { cycleTime, loopTime } from './clock';
 import { glassWarpTexture } from './glass';
 import { SKATE_PULSE, fresnel, objectTint } from './materials';
 
@@ -45,6 +45,8 @@ export const streamLook = {
 };
 
 const streamMats = new Map<string, THREE.MeshBasicNodeMaterial>();
+const driftClock = loopTime(3600);
+const streamPulseClock = cycleTime(SKATE_PULSE.speed / (SKATE_PULSE.spacing * 2.0));
 
 /**
  * Shared stream material, one per skate variant. Color per mesh from setTint; flow speed per mesh from
@@ -64,7 +66,7 @@ export function sharedStreamSurface(opts: { skate?: boolean } = {}) {
     const drift: N = (uniform(1) as N).onObjectUpdate(
       ({ object }: { object?: THREE.Object3D }) => object?.userData.glassDrift ?? 1,
     );
-    const t: N = time.mul(drift).mul(streamLook.speed);
+    const t: N = driftClock.mul(drift).mul(streamLook.speed);
 
     // uv.x = meters along the curve, uv.y = meters around the profile. Stretch the noise along the curve for
     // long soft ribbons; the second layer scrolls faster and is warped by the first.
@@ -93,7 +95,7 @@ export function sharedStreamSurface(opts: { skate?: boolean } = {}) {
     if (opts.skate) {
       const flow: N = attribute('flow', 'float');
       const spacing: N = float(SKATE_PULSE.spacing * 2.0);
-      const s: N = fract(flow.div(spacing).sub(time.mul(SKATE_PULSE.speed / (SKATE_PULSE.spacing * 2.0))));
+      const s: N = fract(flow.div(spacing).sub(streamPulseClock));
       // Soft comet: a broad bright head with a long fade, not a thin stripe.
       const pulse: N = smoothstep(0.45, 0.9, s).mul(float(1).sub(smoothstep(0.9, 1.0, s)));
       col = col.add(light.mul(pulse.mul(streamLook.pulse)));

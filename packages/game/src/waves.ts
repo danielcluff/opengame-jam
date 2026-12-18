@@ -5,6 +5,8 @@
 //   - `enemySpawn` entities in the same zone with `encounter` = its id and `wave` = n belong to wave n. Each has its
 //     own position / count / radius / enemy kind (and optional `spawnDelay`); their `activation` / `respawn` are unused.
 //   - The encounter starts when the player (in that zone) comes within `activation` meters, after `startDelay` s.
+//   - With `releaseFlag`, a wave starting while that flag is unset spawns its enemies held in place (frozen,
+//     unaware and invulnerable) until the flag is set; `onWaveRelease` fires and they walk out/fight.
 //   - A wave is cleared when every enemy spawned for it is dead; the next starts `waveDelay` s later.
 //   - Clearing the last wave sets the encounter's `flag` (saved with Flags) and calls `onCleared` (reward).
 //   - Entities are already filtered by `when` (World.entities()), so cleared or not-yet-unlocked encounters never run.
@@ -28,11 +30,15 @@ export interface WaveEvent {
   /** Current wave (1-based). */
   wave: number;
   waves: number;
+  /** Wave started while its `releaseFlag` was unset: enemies are held in place until `onWaveRelease`. */
+  held: boolean;
 }
 
 export interface WaveCallbacks {
   onStart?: (e: { key: string; def: WaveEncounterDef }) => void;
   onWaveStart?: (e: WaveEvent) => void;
+  /** A held wave's `releaseFlag` became set: its frozen enemies now patrol and fight. */
+  onWaveRelease?: (e: WaveEvent) => void;
   onWaveCleared?: (e: WaveEvent) => void;
   onCleared?: (e: { key: string; def: WaveEncounterDef }) => void;
 }
@@ -60,6 +66,8 @@ interface Run {
   timer: number;
   /** EnemySystem managed group key for the current wave ("" when no wave is running). */
   group: string;
+  /** Current wave is spawned frozen and waiting for `def.releaseFlag`. */
+  held: boolean;
   pending: PendingSpawn[];
 }
 
@@ -70,7 +78,7 @@ export class WaveSystem {
     private world: World,
     private enemies: EnemySystem,
     private player: Pick<Player, 'position'>,
-    private flags: Pick<Flags, 'set'>,
+    private flags: Pick<Flags, 'set' | 'has'>,
     private callbacks: WaveCallbacks = {},
   ) {}
 
@@ -107,7 +115,7 @@ export class WaveSystem {
       if (!run) {
         const byWave: WaveSpawner[][] = Array.from({ length: def.waves + 1 }, () => []);
         for (const s of spawners) if (s.def.wave >= 1 && s.def.wave <= def.waves) byWave[s.def.wave].push(s);
-        run = { def, sig, spawners: byWave, phase: 'idle', wave: 0, timer: 0, group: '', pending: [] };
+        run = { def, sig, spawners: byWave, phase: 'idle', wave: 0, timer: 0, group: '', held: false, pending: [] };
         this.runs.set(key, run);
       }
       this.step(key, run, dt);
@@ -131,6 +139,8 @@ export class WaveSystem {
         waves: r.def.waves,
         alive: r.group ? this.enemies.waveGroupAlive(r.group) : 0,
         pending: r.pending.length,
+        held: r.held,
+        releaseFlag: r.def.releaseFlag ?? '',
         spawners: r.spawners.slice(1).map((list) => list.length),
         flag: r.def.flag ?? '',
         reward: r.def.reward,
@@ -163,11 +173,18 @@ export class WaveSystem {
       return;
     }
     // phase === 'wave'
+    if (run.held) {
+      if (!def.releaseFlag || !this.flags.has(def.releaseFlag)) return;
+      run.held = false;
+      this.enemies.releaseWaveGroup(run.group);
+      this.callbacks.onWaveRelease?.({ key, def, wave: run.wave, waves: def.waves, held: false });
+    }
     if (!this.enemies.hasWaveGroup(run.group)) {
       // EnemySystem was reset without us (tool / reload): start the encounter over.
       run.phase = 'idle';
       run.wave = 0;
       run.pending = [];
+      run.held = false;
       run.group = '';
       return;
     }
@@ -176,12 +193,12 @@ export class WaveSystem {
       p.delay -= dt;
       if (p.delay > 0) continue;
       run.pending.splice(i, 1);
-      this.enemies.addWaveSpawner(run.group, p.key, p.def);
+      this.enemies.addWaveSpawner(run.group, p.key, p.def, run.held);
     }
     if (run.pending.length) return;
     if (this.enemies.waveGroupAlive(run.group) > 0) return;
     // Wave wiped out.
-    const event: WaveEvent = { key, def, wave: run.wave, waves: def.waves };
+    const event: WaveEvent = { key, def, wave: run.wave, waves: def.waves, held: false };
     this.enemies.clearWaveGroup(run.group);
     run.group = '';
     this.callbacks.onWaveCleared?.(event);
@@ -201,19 +218,21 @@ export class WaveSystem {
     run.phase = 'wave';
     run.wave = wave;
     run.group = group;
+    run.held = !!def.releaseFlag && !this.flags.has(def.releaseFlag);
     run.pending = [];
     this.enemies.beginWaveGroup(group);
     const spawners = [...run.spawners[wave]].sort((a, b) => a.def.spawnDelay - b.def.spawnDelay);
     for (const s of spawners) {
       if (s.def.spawnDelay > 0) run.pending.push({ key: s.key, def: s.def, delay: s.def.spawnDelay });
-      else this.enemies.addWaveSpawner(group, s.key, s.def);
+      else this.enemies.addWaveSpawner(group, s.key, s.def, run.held);
     }
-    this.callbacks.onWaveStart?.({ key, def, wave, waves: def.waves });
+    this.callbacks.onWaveStart?.({ key, def, wave, waves: def.waves, held: run.held });
   }
 
   private clearRun(run: Run) {
     if (run.group) this.enemies.clearWaveGroup(run.group);
     run.group = '';
+    run.held = false;
     run.pending = [];
   }
 }

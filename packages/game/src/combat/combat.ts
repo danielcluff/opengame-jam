@@ -765,6 +765,27 @@ export class Combat {
     return dealt;
   }
 
+  /** Neon red blood shards sprayed from the player's hit point when no armor absorbs the hit. */
+  playerHitFx(point: THREE.Vector3, dir: THREE.Vector3, armored = false) {
+    if (armored) return;
+    const rand = () => this.rng();
+    const palette = [0xff1a3d, 0xff3355, 0xff5c7a, 0xd9002b, 0xff8fa3];
+    const back = dir.clone().negate();
+    const side = new THREE.Vector3().crossVectors(back, Math.abs(back.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : UP);
+    if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
+    side.normalize();
+    const up = new THREE.Vector3().crossVectors(side, back).normalize();
+    const n = 16;
+    for (let i = 0; i < n; i++) {
+      const a = rand() * Math.PI * 2;
+      const spread = 0.35 + rand() * 0.8;
+      const velocity = back.clone().addScaledVector(side, Math.cos(a) * spread).addScaledVector(up, Math.sin(a) * spread).normalize().multiplyScalar(2 + rand() * 4.5);
+      velocity.y += 0.8 + rand() * 1.8;
+      const pos = point.clone().addScaledVector(side, (rand() - 0.5) * 0.25).addScaledVector(up, (rand() - 0.5) * 0.25);
+      this.vfx.shard(pos, velocity, 0.035 + rand() * 0.06, palette[i % palette.length]);
+    }
+  }
+
   /**
    * Radius damage with linear falloff and Q3 knockback on the player. `impact` = the weapon's particle blast
    * (`ProjectileDef.impact`, scaled to the radius) and the surface `normal` it was struck on (so the fire cones

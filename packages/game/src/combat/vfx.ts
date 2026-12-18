@@ -7,7 +7,6 @@
 import * as THREE from 'three/webgpu';
 import {
   abs,
-  atan,
   cameraPosition,
   cameraProjectionMatrix,
   clamp,
@@ -34,14 +33,13 @@ import {
   sin,
   smoothstep,
   step,
-  time,
   uniform,
   uv,
   vec2,
   vec3,
   vec4,
 } from 'three/tsl';
-import { gridLines } from '@game/engine';
+import { gridLines, oscTime, safeNormalize } from '@game/engine';
 
 // three's TSL typings can't follow swizzles through vector math well, and some chains hit TS's union-size limit
 // (the same loose `N` the engine's materials use).
@@ -77,6 +75,11 @@ const tmpDir = new THREE.Vector3();
 /** Diamond bolt: an octahedron (long axis +Z after the mesh's scale) with flat facets. */
 const boltGeo = new THREE.OctahedronGeometry(1, 0);
 
+// Wrapped oscillator clocks for the animated effect shaders.
+const leakSheenClock = oscTime(20);
+const cubeBreatheClock = oscTime(6.5);
+const cubeFlickerClock = oscTime(23);
+
 // Soft additive plasma orb: a small bright core in its own color.
 function energyMaterial() {
   const mat = new THREE.MeshBasicNodeMaterial({
@@ -107,7 +110,7 @@ function leakCoreMaterial() {
   const r: N = length(p);
   const body: N = pow(clamp(float(1).sub(r), 0, 1), 2.4);
   const hot: N = pow(clamp(float(1).sub(r.mul(1.85)), 0, 1), 3.2);
-  const sheen: N = sin(p.y.mul(18).add(time.mul(20))).mul(0.1).add(0.9);
+  const sheen: N = sin(p.y.mul(18).add(leakSheenClock)).mul(0.1).add(0.9);
   mat.colorNode = mix(tint.mul(1.7), vec3(1.0, 0.88, 1.0).mul(2.5), clamp(hot.mul(0.85), 0, 1));
   mat.opacityNode = (materialOpacity as N).mul(clamp(body.mul(sheen).add(hot.mul(0.5)), 0, 1));
   return mat;
@@ -210,14 +213,14 @@ function cubeBodyMaterial() {
     .add(exp(p.x.mul(p.x).add(p.z.mul(p.z)).negate().mul(0.3)).mul(w.y))
     .add(exp(p.x.mul(p.x).add(p.y.mul(p.y)).negate().mul(0.3)).mul(w.z))
     .div(sum);
-  const breathe: N = sin(time.mul(6.5)).mul(0.18).add(0.82);
-  const flicker: N = sin(time.mul(23).add(p.x.mul(3)).add(p.y.mul(5))).mul(0.18).add(0.82);
+  const breathe: N = sin(cubeBreatheClock).mul(0.18).add(0.82);
+  const flicker: N = sin(cubeFlickerClock.add(p.x.mul(3)).add(p.y.mul(5))).mul(0.18).add(0.82);
   // Red-hot glass body (deeper and redder than the weapon tint) stays well under 1.0 so the faces read as
   // saturated molten glass, not a bloom blob; only the narrow veins, the nodes and the rim reach bloom brightness.
   const red: N = mix(tint, vec3(1.0, 0.13, 0.02), 0.45);
   const base: N = mix(red.mul(0.05), red.mul(0.3), core.mul(0.85).add(0.1));
   const hot: N = mix(tint.mul(1.35), vec3(1.0, 0.68, 0.36).mul(1.15), 0.32);
-  const view: N = cameraPosition.sub(positionWorld).normalize();
+  const view: N = safeNormalize(cameraPosition.sub(positionWorld));
   const rim: N = pow(float(1).sub(abs(dot(normalWorld, view))), 2.6);
   mat.colorNode = base.add(hot.mul(veins.mul(1.15).add(nodes.mul(1.45)).mul(breathe).mul(flicker))).add(mix(tint, vec3(1.0, 0.55, 0.25), 0.25).mul(0.5).mul(rim));
   return mat;
@@ -258,7 +261,9 @@ function cubeAuraMaterial() {
 function orbitRingMaterial() {
   const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
   const tint: N = (materialColor as N).rgb;
-  const head: N = pow(sin(atan(positionLocal.y, positionLocal.x)).mul(0.5).add(0.5), 3);
+  // sin(atan(y, x)) is just y / length(x, y): no inverse trig (and guarded at the ring's center).
+  const ringR: N = max(length(positionLocal.xy), 1e-4);
+  const head: N = pow(positionLocal.y.div(ringR).mul(0.5).add(0.5).clamp(0, 1), 3);
   mat.colorNode = mix(tint.mul(1.3), vec3(1.0, 0.78, 0.48).mul(1.9), head.mul(0.55));
   mat.opacityNode = head.mul(0.82).add(0.25);
   return mat;
