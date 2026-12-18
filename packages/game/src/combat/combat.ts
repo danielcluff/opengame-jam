@@ -424,8 +424,8 @@ export class Combat {
   // ---------------------------------------------------------------------------------------------
   // Tick
 
-  /** `meleePressed`: the melee button went down this tick (or is held, for scripted input). */
-  tick(dt: number, firing: boolean, meleePressed = false) {
+  /** Melee is disabled for now: `_meleePressed` is ignored (kept for scripted inputs / future re-enabling). */
+  tick(dt: number, firing: boolean, _meleePressed = false) {
     this.time += dt;
     for (const id in this.cooldowns) {
       const k = id as WeaponId;
@@ -451,8 +451,6 @@ export class Combat {
         this.windup = null;
         this.strike(def);
       }
-    } else if (meleePressed && this.meleeCooldown <= 0 && this.armed) {
-      this.startMelee();
     }
     const activeWeapon = WEAPONS[this.current];
     this.leakStreamActive = firing && !this.stowed && !this.windup && this.gunLock <= 0 && this.switchT <= 0 &&
@@ -1615,7 +1613,6 @@ export class Combat {
       owned: this.owned,
       ammo: this.ammo,
       stowed: this.stowed,
-      melee: MELEES[this.melee].name,
     });
     this.hud.frame(dt, camera);
   }

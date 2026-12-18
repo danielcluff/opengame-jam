@@ -359,8 +359,6 @@ async function main() {
   let playing = false;
   /** Opens the pause menu (set once the menu exists; events before that do nothing). */
   let pause = (): boolean => false;
-  /** Melee button went down since the last tick (consumed by the next tick). */
-  let meleePress = false;
 
   const avatar = new PlayerAvatar(renderer, particles);
   resetIdle = () => avatar.resetIdle();
@@ -446,8 +444,6 @@ async function main() {
     }
     if (e.code === 'KeyG') combat.setStowed(!combat.stowed);
     if (e.code === 'KeyQ' && !e.repeat && !document.body.classList.contains('in-menu')) waypoints?.toggleHint();
-    if (e.code === 'KeyF' && !e.repeat) meleePress = true;
-    if (e.code === 'KeyV') combat.cycleMelee();
     if (import.meta.env.DEV && e.code === 'KeyH' && !e.repeat) enemies.hitboxes = !enemies.hitboxes; // debug: outline enemy hitboxes
     const slot = /^Digit([1-9])$/.exec(e.code);
     if (slot) combat.selectSlot(Number(slot[1]));
@@ -547,7 +543,6 @@ async function main() {
       yaw: rig.yaw,
       pitch: rig.pitch,
       fire: firing,
-      melee: meleePress,
     };
   }
 
@@ -625,11 +620,11 @@ async function main() {
     if (live && !difficultyPrompt.classList.contains('show')) tickPressSounds(prevSeconds, simulationSeconds);
     props.tick(TICK);
     const hpBefore = combat.health.hp, armorBefore = combat.health.armor;
-    combat.tick(TICK, !!input.fire, !!input.melee);
+    combat.tick(TICK, !!input.fire);
     // Taking damage (health or armor) interrupts the special idle even without a key press.
     if (combat.health.hp < hpBefore || combat.health.armor < armorBefore) avatar.noteActivity();
     setHairHealth(combat.health.hp, TICK); // hair colour steps with the player's health (2 s blend between steps)
-    if (input.fire || input.melee) companion.noteAttack(); // it keeps out of the view while you fight
+    if (input.fire) companion.noteAttack(); // it keeps out of the view while you fight
     if (live) tutorial.tick(TICK, input, player, combat, document.pointerLockElement === canvas);
     enemies.tick(TICK);
     waves.tick(TICK);
@@ -642,7 +637,6 @@ async function main() {
     gates.tick();
     armoryEvent.tick(TICK);
     barks.tick();
-    meleePress = false;
     rig.centered = combat.stowed;
     rig.setCrouch(player.crouched ? CROUCH_DROP : 0, player.crouchSnap);
     if (player.crouchSnap) avatar.shiftFeet(player.crouched ? CROUCH_DROP : -CROUCH_DROP);
@@ -712,7 +706,7 @@ async function main() {
       deathFinished = deathDirector!.done;
     }
     // Free look (camera.ts turnBody): the body follows the camera only while a move key is held, aiming or attacking
-    const engaged = !!scripted || firing || aiming || meleePress || BODY_KEYS.some((k) => keys.has(k));
+    const engaged = !!scripted || firing || aiming || BODY_KEYS.some((k) => keys.has(k));
     if (engaged) avatar.noteActivity(); // held inputs keep resetting the special-idle countdown
     rig.turnBody(lastFrameDt, dyingNow || !!cutscene?.blocking ? false : engaged);
     // The gun aims where the body faces: the camera's aim once turned, where she last faced during free look
@@ -1165,7 +1159,7 @@ async function main() {
       beginTutorial();
     },
   });
-  // The first weapon picked up teaches firing, switching, melee and swap melee; holstering is taught at the portal after the drone room. Picking one up autosaves at its story checkpoint.
+  // The first weapon picked up teaches firing and switching; holstering is taught at the portal after the drone room. Picking one up autosaves at its story checkpoint.
   combat.onWeaponGained = (id, first) => {
     if (first) tutorial.begin(WEAPON_START);
     saveStory(`weapon:${id}`);
@@ -1506,8 +1500,10 @@ async function main() {
     // Playing without the mouse captured (Esc, switching windows, a refused capture): paused, with the pause menu
     if (playing && !document.pointerLockElement && !difficultyPrompt.classList.contains('show') && !stations.uiOpen) pause();
     // Paused by a menu, a service terminal or the host page: the simulation stops, and so does everything animated
-    // per frame (companion, enemies, effects): they get no time
-    const frozen = hostPaused || !!menu?.open || !!menu?.waiting || stations.uiOpen;
+    // per frame (companion, enemies, effects): they get no time. Music still plays through station interfaces and
+    // cutscenes, so it follows only a menu pause, the host pause and tab visibility.
+    const musicPaused = hostPaused || !!menu?.open || !!menu?.waiting;
+    const frozen = musicPaused || stations.uiOpen;
     if (frozen) lastFrameDt = 0;
     if (dialogue.active || traveling || frozen || cutscene?.blocking) acc = 0; // conversations / cutscene pause the game; so do loading a zone and the host page
     if (editor?.active) {
@@ -1532,7 +1528,7 @@ async function main() {
     if (editor?.active) world.updateEditor(editor.camera.position, editor.loadRange, [editZoneId]);
     else world.update(player.position);
     syncGameMusic();
-    gameMusic?.setActive(playing && !frozen && !document.hidden);
+    gameMusic?.setActive(playing && !musicPaused && !document.hidden);
     zoneAssets.tick();
     if (editor?.active) {
       applyAmbient(zone());
