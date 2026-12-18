@@ -301,7 +301,6 @@ export const enemyTuning = {
     pelletDamage: 6,
     pelletRadius: 0.16,
     pelletLife: 1.3,
-    pelletColor: 0xc86bff,
     /** Origin below the body center, as a fraction of the body radius. */
     stomachDrop: 0.35,
     relocate: [1.5, 3] as [number, number],
@@ -566,6 +565,9 @@ interface Bolt {
   trailBack?: number;
   impact?: string;
   hitScale?: number;
+  /** Brute Force-style crystal shard (seahorse brood): aim along velocity and tumble around its flight axis. */
+  shard?: boolean;
+  roll?: number;
 }
 
 interface SpawnerState {
@@ -632,6 +634,8 @@ export class EnemySystem {
   private time = 0;
   private nextId = 1;
   private rng = mulberry32(7);
+  /** Throttles crystal shard shatter sounds: a volley breaking together is one crunch. */
+  private shardImpactT = 0;
   private meshes: Record<EnemyKind, THREE.InstancedMesh>;
   /** Inverted-hull outline companion for each instanced enemy mesh (placeholders and loaded flier models). */
   private outlines: Record<EnemyKind, THREE.InstancedMesh>;
@@ -1854,6 +1858,7 @@ export class EnemySystem {
 
   tick(dt: number) {
     this.time += dt;
+    this.shardImpactT = Math.max(0, this.shardImpactT - dt);
     this.updateSpawners();
     this.syncPlaced(false);
     const playerCenter = new THREE.Vector3(this.player.position.x, this.player.position.y + 0.9, this.player.position.z);
@@ -2429,6 +2434,13 @@ export class EnemySystem {
     return len > 1e-6 ? b.pos.clone().addScaledVector(b.vel, -back / len) : b.pos.clone();
   }
 
+  /** Shard shatter crunch (throttled: a volley breaking together is one sound). */
+  private shardShatterSound(at: THREE.Vector3) {
+    if (this.shardImpactT > 0) return;
+    this.shardImpactT = 0.05;
+    this.combat.sfx.playShardImpact(at);
+  }
+
   /** Spawn a bolt's impact particles where it hit (player direct hit, or the world along its normal). */
   private boltImpact(b: Bolt, at: THREE.Vector3, normal?: THREE.Vector3, direct = false) {
     if (!b.impact || !this.combat.particles) return;
@@ -2465,29 +2477,41 @@ export class EnemySystem {
     const helper = Math.abs(aim.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
     const u = new THREE.Vector3().crossVectors(aim, helper).normalize();
     const v = new THREE.Vector3().crossVectors(aim, u).normalize();
+    // Same projectile as the player's Brute Force: a tumbling crystal shard with its streak trail, shatter
+    // particles and fire/impact shard sounds.
+    const w = WEAPONS.bruteForce as ProjectileDef;
     for (let i = 0; i < t.pellets; i++) {
       const a = this.rng() * Math.PI * 2;
       const rad = Math.sqrt(this.rng()) * t.pelletSpread;
       const dir = aim.clone().addScaledVector(u, Math.cos(a) * rad).addScaledVector(v, Math.sin(a) * rad).normalize();
+      const pos = origin.clone().addScaledVector(dir, t.pelletRadius + 0.05);
+      const mesh = this.combat.vfx.crystal(w.size, w.color, dir);
+      mesh.position.copy(pos);
       const bolt: Bolt = {
-        sound: 'buffer',
         origin: origin.clone(),
-        pos: origin.clone().addScaledVector(dir, t.pelletRadius + 0.05),
+        pos,
         vel: dir.multiplyScalar(t.pelletSpeed),
         life: t.pelletLife,
-        mesh: this.combat.vfx.projectile(t.pelletRadius, t.pelletColor),
+        mesh,
+        shard: true,
+        spin: (this.rng() - 0.5) * 26,
+        roll: this.rng() * Math.PI * 2,
+        trailSlug: w.trail,
+        trail: this.startBoltTrail(w.trail, pos),
+        impact: w.impact,
+        hitScale: w.hitScale,
         damage: t.pelletDamage,
         radius: t.pelletRadius,
-        color: t.pelletColor,
+        color: w.color,
         splashDamage: 0,
         splashRadius: 0,
         by: 'peppered by a seahorse brood',
-        weapon: 'bufferOverflow',
+        weapon: w.id,
       };
       this.bolts.push(bolt);
       this.stats.boltsFired++;
     }
-    this.combat.sfx.playProjectile('buffer', 'Fire', origin);
+    this.combat.sfx.playShardFire();
   }
 
   /** After a burst: a new spot a few meters away, mostly sideways to the player (away from walls). */
@@ -2624,9 +2648,10 @@ export class EnemySystem {
         this.stats.boltHits++;
         this.stats.damageToPlayer += b.damage;
         if (b.sound) this.combat.sfx.playProjectile(b.sound, 'Impact', onBolt);
+        if (b.shard) this.shardShatterSound(onBolt);
         this.combat.damagePlayer(b.damage, false, b.by ?? 'shot down by a glitch drone', b.origin, b.weapon);
         if (b.splashRadius >= 2) this.combat.vfx.blast(onBolt, b.splashRadius, b.color, WORLD_UP);
-        else this.combat.vfx.burst(onBolt, 0.5, b.color, 0.15);
+        else if (!b.shard) this.combat.vfx.burst(onBolt, 0.5, b.color, 0.15);
         this.boltImpact(b, onBolt, undefined, true);
         this.removeBolt(i);
         continue;
@@ -2638,8 +2663,9 @@ export class EnemySystem {
           const normal = new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z);
           const at = new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z).addScaledVector(normal, 0.05);
           if (b.sound) this.combat.sfx.playProjectile(b.sound, 'Impact', at);
+          if (b.shard) this.shardShatterSound(at);
           if (b.splashRadius > 0) this.boltSplash(b, at, a, c, normal);
-          else this.combat.vfx.burst(at, 0.4, b.color, 0.12);
+          else if (!b.shard) this.combat.vfx.burst(at, 0.4, b.color, 0.12);
           this.boltImpact(b, at, normal);
         }
         this.removeBolt(i);
@@ -2663,6 +2689,11 @@ export class EnemySystem {
       }
       b.mesh.position.copy(b.pos);
       if (b.axis && b.spin !== undefined) Vfx.tumbleCube(b.mesh, b.axis, b.spin, dt);
+      if (b.shard) {
+        // Crystal shard: point along its path and tumble around its long axis, like Brute Force's pellets
+        Vfx.aimBolt(b.mesh, b.vel);
+        b.mesh.rotateZ((b.roll = (b.roll ?? 0) + (b.spin ?? 0) * dt));
+      }
       b.trail?.setTransform(this.boltTrailAnchor(b));
     }
   }

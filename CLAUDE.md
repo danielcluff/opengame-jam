@@ -280,7 +280,10 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   hovers 2.5-4.5 m up, keeps drifting while firing (unlike drones which freeze). Its attack is a brood blast
   (`seahorseBlast`) instead of a bolt: a shotgun cone of `pellets` (8) squirted from the stomach pouch
   (`stomachDrop` below the body center), `pelletSpread` 0.075 rad half-angle, 34 m/s, 6 damage each (5-10 per
-  pellet: a lucky handful hits, most miss at range) every 1.8-2.6 s. A shot-down suicide crawler (`crawler` kind)
+  pellet: a lucky handful hits, most miss at range) every 1.8-2.6 s. Pellets are the player's Brute Force shard
+  projectile (`Vfx.crystal` in `WEAPONS.bruteForce.color`, tumbling around their flight axis via `Bolt.shard`,
+  `brute-shard-trail` while flying, `brute-shard-shatter` on impact, shard fire/impact sounds throttled by
+  `shardImpactT`). A shot-down suicide crawler (`crawler` kind)
   detonates where it is (`crawlerBlast`: player damage/knockback + explosion sfx/VFX), never just vanishing.
   Purple blood (`combat/blood.ts`, `combat.blood`, `bloodTuning`): two instanced layers — flying purple globs
   (hit splashes `splash`, death sprays `death`, overkill `rain: true` fountain of blood and guts) and procedural
