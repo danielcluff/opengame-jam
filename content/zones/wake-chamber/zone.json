@@ -2454,7 +2454,7 @@
       "type": "teleporter",
       "position": [447.75, -557.38, -36.5],
       "rotation": [0, 180, 0],
-      "target": "teleporter-6",
+      "target": "teleporter-surf1",
       "oneWay": true
     },
     {
@@ -2882,7 +2882,7 @@
       "type": "teleporter",
       "position": [424.5, -552.5, 151],
       "rotation": [0, -90, 0],
-      "target": "teleporter-3",
+      "target": "teleporter-surf3",
       "oneWay": true
     },
     {
