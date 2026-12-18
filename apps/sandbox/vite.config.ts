@@ -24,10 +24,40 @@ function editorRoute(): Plugin {
   };
 }
 
+/**
+ * Keep the world editor from reloading under you while other processes save files: Vite's HMR client reloads the
+ * page whenever an imported module changes or the dev server restarts, which interrupts level design. /editor serves
+ * without the client so the page runs the code it loaded until you press the editor's Reload button (or reload the
+ * browser tab); the game route `/` keeps live reload. Add `?live=1` (or `?hmr=1`) to /editor to opt back in.
+ */
+function stableEditorHmr(): Plugin {
+  const VITE_CLIENT = /<script\b[^>]*\bsrc="[^"]*@vite\/client"[^>]*><\/script>\s*/;
+  return {
+    name: 'stable-editor-hmr',
+    apply: 'serve',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        // SPA fallback rewrites /editor to /index.html before transform, so check the original URL.
+        let url: URL;
+        try {
+          url = new URL(ctx.originalUrl ?? ctx.path, 'http://localhost');
+        } catch {
+          return html;
+        }
+        if (!/^\/editor\/?$/.test(url.pathname)) return html;
+        const live = url.searchParams.get('live') ?? url.searchParams.get('hmr');
+        if (live !== null && live !== '0' && live !== 'off') return html;
+        return html.replace(VITE_CLIENT, '');
+      },
+    },
+  };
+}
+
 export default defineConfig({
   base: './', // jam rule: no absolute paths in the build
   publicDir: content, // zones and other runtime-loaded content, served at ./zones/...
-  plugins: [editorPlugin({ contentDir: content }), inkPlugin(), editorRoute()],
+  plugins: [editorPlugin({ contentDir: content }), inkPlugin(), editorRoute(), stableEditorHmr()],
   resolve: {
     // three addons import 'three'; point them at the WebGPU build so there is one copy of the core
     alias: [{ find: /^three$/, replacement: 'three/webgpu' }],

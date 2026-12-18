@@ -1960,6 +1960,10 @@ export class Editor {
     add('duplicate', 'Duplicate', 'Copy the selection next to it and select the copy (⌘D). Alt/Option-drag the gizmo to drop a copy where you let go', () => this.duplicate());
     add('ground', 'Snap ↓', 'Snap to ground: drop the selection onto the surface below (End)', () => this.snapToGround());
     add('play', 'Play here', 'Play from the camera position (P)', () => this.playHere());
+    add('reload', 'Reload ↻', 'Reload the page to pick up code/content updates. Auto-reload is off on /editor so other processes saving files do not interrupt you (add ?live=1 to the URL for live reload)', () => {
+      this.writeDrafts(); // flush unsaved zone backups before leaving the page
+      location.reload();
+    });
     add('close', 'Close', 'Close editor (`)', () => this.close());
 
     // Left sidebar drawers
