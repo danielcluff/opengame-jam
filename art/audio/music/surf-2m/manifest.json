@@ -3,7 +3,7 @@
   "title": "Sunspill",
   "provider": "ElevenLabs MCP",
   "model": "eleven_music_v2_5",
-  "purpose": "Surf music ideas — full 2-minute versions of all five chillsynth / lo-fi retrowave / chillwave tracks",
+  "purpose": "Surf music ideas — full 2-minute versions of all five chillsynth / lo-fi retrowave / chillwave tracks, plus a regenerated Solar Current alternate",
   "processing": {
     "method": "FFmpeg silencedetect (-50 dB, 0.1 s) trims leading/trailing silence; 10 ms fade-in / 20 ms fade-out where trimmed; matched to target loudness; libmp3lame 192k",
     "threshold": "-50dB",
@@ -11,7 +11,7 @@
     "fade_in_s": 0.01,
     "fade_out_s": 0.02
   },
-  "run_credits": 4500.0,
+  "run_credits": 5400.0,
   "takes": [
     {
       "cue": "surf-a-2m",
@@ -176,6 +176,39 @@
       "audition_integrated_lufs": -18.3,
       "audition_true_peak_dbtp": -4.7,
       "audition_gain_db": -4.2,
+      "listened_by": null
+    },
+    {
+      "cue": "surf-d-v2-2m",
+      "title": "Solar Current · 2 min (v2 melody alternate)",
+      "description": "Open melodic chillsynth: lush shimmering pads, rounded Moog bass, soft steady drums, an intricate sparkling arpeggio and a soaring emotive lead full of cosmic wanderlust.",
+      "prompt": "Original instrumental melodic chillsynth track for a sci-fi game surf run down a glowing canyon. 112 BPM, 4/4, A major. Lush shimmering analog pads blossom over warm rounded Moog bass and a soft steady drum-machine beat with light gated snare and crisp quiet hats. An intricate sparkling arpeggio dances in the upper register while an emotive soaring synth melody carries the feeling of cosmic wanderlust and nostalgia, with subtle filter movement and long delays. Open, hopeful, wistful, dreamy and flowing forward like a smooth surf ride. No vocals, humming, aggressive distortion, loud drums, soundtrack hits or fade-out.",
+      "settings": {
+        "duration_seconds": 120,
+        "lyrics_type": "instrumental",
+        "instrumental": true
+      },
+      "flow_id": "2s6nn3zFGVKldGzvjPg6",
+      "node_id": "sec41sbCjEEEMi0VnzEo",
+      "generation_id": "BejpCCqlqTmMr4F8gMsa",
+      "run_credits": 900.0,
+      "source": "original/surf-d-v2-2m.mp3",
+      "source_sha256": "8beb0a03b4ba11b73739d89da471d68da53527e6dc00aa36937b27dcc2ad0fc7",
+      "source_duration_s": 120.0,
+      "source_integrated_lufs": -11.7,
+      "source_true_peak_dbtp": -0.7,
+      "detected_leading_silence_s": 0.0,
+      "detected_trailing_silence_s": 0.0,
+      "trim_start_s": 0.0,
+      "trim_end_s": 120.0,
+      "fade_in_s": 0.0,
+      "fade_out_s": 0.0,
+      "loop_duration_s": 120.0,
+      "audition": "surf-d-2m-v2.mp3",
+      "audition_sha256": "81ce4e48ed2a4b6cad9241dfae8d73efe97694873763efe3775b2c5f9145561d",
+      "audition_integrated_lufs": -18.2,
+      "audition_true_peak_dbtp": -7.2,
+      "audition_gain_db": -6.3,
       "listened_by": null
     }
   ]
