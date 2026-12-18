@@ -189,6 +189,8 @@ export class EmberclawBoss extends CreatureBoss {
   /** World-space end of the beam this tick (ground point while charging, swept/clipped point while firing). */
   private beamTip = new THREE.Vector3();
   private beamTickT = 0;
+  private stopBeamSound?: () => void;
+  private stopMeltSound?: () => void;
   private beamGroup = new THREE.Group();
   private beamOuter!: THREE.Mesh;
   private beamCore!: THREE.Mesh;
@@ -219,6 +221,7 @@ export class EmberclawBoss extends CreatureBoss {
 
   protected override awake() {
     super.awake();
+    this.sys.combat.sfx.playEmberWake(this.pos);
     const t = emberclawTuning;
     this.attackT = t.attacks.firstDelay;
     this.waveT = t.adds.waveEvery;
@@ -596,6 +599,10 @@ export class EmberclawBoss extends CreatureBoss {
   }
 
   private endAttack() {
+    this.stopBeamSound?.();
+    this.stopBeamSound = undefined;
+    this.stopMeltSound?.();
+    this.stopMeltSound = undefined;
     this.attackMode = 'idle';
     this.attackStage = 'charge';
     this.attackClock = 0;
@@ -642,7 +649,8 @@ export class EmberclawBoss extends CreatureBoss {
           this.attackStage = 'fire';
           this.attackClock = 0;
           this.beamTickT = 0;
-          this.sys.combat.sfx.play('heavy', eye);
+          this.stopBeamSound = this.sys.combat.sfx.playEmberBeam(eye);
+          this.stopMeltSound = this.sys.combat.sfx.playEmberMelt(this.beamTip.clone());
         }
         return;
       }
@@ -937,7 +945,9 @@ export class EmberclawBoss extends CreatureBoss {
       this.sys.spawnDebris(at, q, chunk, outward.clone().multiplyScalar(7 + k * 3).setY(8 + k * 4), 0xff8a4a);
     }
     this.sys.combat.vfx.burst(world, Math.max(2.5, plate.radius * 0.5), 0xff8a4a, 0.45);
-    this.sys.combat.sfx.play('explode', world);
+    // No separate armor-crack effect: the weapon impact does the talking, and the boss cries out in pain
+    // with the approved shell-break take (slate-batch ember.armor idea 1 take A).
+    this.sys.combat.sfx.playEmberArmor(world);
     this.sys.combat.blood.death(world, 1.1);
     if (this.shellBroken) {
       this.sys.combat.hud.message('SHELL DESTROYED — SOFT TISSUE ×2');
@@ -951,7 +961,7 @@ export class EmberclawBoss extends CreatureBoss {
     this.endAttack();
     const at = this.partWorld(this.parts[0]);
     this.sys.combat.vfx.burst(at, this.profile.radius * 4, 0xff7a3a, 0.8);
-    this.sys.combat.sfx.play('explode', at);
+    this.sys.combat.sfx.playEmberDefeat(at);
     this.sys.combat.blood.death(at, 3, { rain: true });
     this.sys.combat.hud.message('EMBERCLAW LEVIATHAN DOWN');
     this.dispose();
@@ -960,6 +970,10 @@ export class EmberclawBoss extends CreatureBoss {
 
   override dispose() {
     if (this.disposed) return;
+    this.stopBeamSound?.();
+    this.stopBeamSound = undefined;
+    this.stopMeltSound?.();
+    this.stopMeltSound = undefined;
     this.beamGroup.removeFromParent();
     this.beamGeom?.dispose();
     (this.beamOuter?.material as THREE.Material | undefined)?.dispose();

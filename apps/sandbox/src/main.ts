@@ -4,7 +4,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
+import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
 import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
@@ -377,6 +377,7 @@ async function main() {
     combat.sfx.playPadLaunch();
     padLaunched = true;
   };
+  pads.onBoost = () => combat.sfx.playBoostEnter();
   // Sense-of-speed overlays (speedfx.ts): saved choices (can be changed via __sandbox.speedFx / MCP tuning_set)
   const speedFx = new SpeedFx(avatar.trail);
   scene.add(speedFx.group);
@@ -537,10 +538,32 @@ async function main() {
   // ---------- simulation ----------
   let peakSpeed = 0;
   let simulationSeconds = 0;
+  let moverMoving = false;
+  let catwalkMoving = false;
   let lastJumpOrLanding = -Infinity;
+  /** Distant press stroke when a powered crusher in the visible backdrop reaches the anvil. */
+  function tickPressSounds(prev: number, cur: number) {
+    if (!world.current) return;
+    const bd = world.backdropOf(world.current.id);
+    if (!bd || bd.zone !== 'gc-backdrop') return;
+    const bz = world.zones.get(bd.zone);
+    if (!bz) return;
+    for (const inst of bz.entities.values()) {
+      const def = inst.def;
+      if (def.type !== 'crusher' || inst.hidden || def.powered === false) continue;
+      const phase = def.phase ?? 0;
+      const a = (prev + phase * CRUSHER_PERIOD) % CRUSHER_PERIOD;
+      const b = (cur + phase * CRUSHER_PERIOD) % CRUSHER_PERIOD;
+      if (a < CRUSHER_STRIKE_T && b >= CRUSHER_STRIKE_T) {
+        combat.sfx.playPressDistant();
+        break;
+      }
+    }
+  }
   /** `live`: real play (scripted runs and benchmarks don't advance the tutorial or touch its save). */
   function tick(input: Input, live = false) {
     if (cutscene?.blocking) return; // the opening cutscene freezes the simulation
+    const prevSeconds = simulationSeconds;
     simulationSeconds += TICK;
     if (dying) {
       if (deathFalling) {
@@ -555,10 +578,16 @@ async function main() {
     }
     portals.refresh();
     movers.tick(player, TICK); // before the player moves: they ride and get pushed
+    moverMoving = movers.anyMoving;
+    catwalkMoving = world.current?.id === 'garbage-collector-arena' &&
+      [...movers.movingKeys].some((k) => k.startsWith('garbage-collector-arena/catwalk-') && k.endsWith('-drop'));
     const incoming = player.velocity;
     const lastLanding = player.landEvents;
+    const wasSwim = player.state === 'swim';
+    const entryFall = Math.abs(player.velocity.y);
     const jumped = player.tick(input, TICK);
     if (live && !difficultyPrompt.classList.contains('show')) {
+      if (!wasSwim && player.state === 'swim') combat.sfx.playWaterEnter(entryFall / 12);
       if (jumped) {
         combat.sfx.playJump();
         lastJumpOrLanding = simulationSeconds;
@@ -573,7 +602,9 @@ async function main() {
         }
       }
     }
-    world.tickShield(TICK, player.state === 'air' ? incoming : null, player.touches);
+    const shieldStruck = world.tickShield(TICK, player.state === 'air' ? incoming : null, player.touches);
+    if (shieldStruck && live && !difficultyPrompt.classList.contains('show')) combat.sfx.playHubShieldHit();
+    if (live && !difficultyPrompt.classList.contains('show')) tickPressSounds(prevSeconds, simulationSeconds);
     props.tick(TICK);
     combat.tick(TICK, !!input.fire, !!input.melee);
     setHairHealth(combat.health.hp, TICK); // hair colour steps with the player's health (2 s blend between steps)
@@ -1356,6 +1387,10 @@ async function main() {
     // Wind: squared ramp so low speeds stay quiet, capped at 50% of the old top volume.
     const speedAmount = THREE.MathUtils.smoothstep(player.horizontalSpeed, 12, 28);
     combat.sfx.setMovement(hover, audioActive ? speedAmount * speedAmount * 0.5 : 0);
+    combat.sfx.setMoverMoving(audioActive && moverMoving && !catwalkMoving);
+    combat.sfx.setCatwalkDrop(audioActive && catwalkMoving);
+    combat.sfx.setLeakStream(audioActive && combat.leakStreamActive);
+    combat.sfx.setLeakPatch(audioActive ? combat.leakPatchSound : null);
     // Streaming follows the player, or the editor camera while editing
     if (editor?.active) world.updateEditor(editor.camera.position, editor.loadRange, [editZoneId]);
     else world.update(player.position);
@@ -1376,6 +1411,7 @@ async function main() {
       stations.renderArmory(frameDt, renderer, innerWidth / Math.max(1, innerHeight));
     } else render(audioActive);
     combat.sfx.updateFlights(audioActive);
+    combat.sfx.updateHoverLoops(audioActive);
     if (!firstFrameMs) {
       firstFrameMs = loadTimes.firstFrame = performance.now();
       void ogStarted.then(() => og.ready()); // playable from here (the difficulty choice is the first input)

@@ -1,0 +1,1299 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model": "eleven_text_to_sound_v3",
+  "variations_per_cue": 3,
+  "generated_at": "2026-12-17T23:27:57+00:00",
+  "run_credits": 126.0,
+  "cues": [
+    {
+      "cue_id": "ember.armor",
+      "prompt": "A colossal armored sea beast roars in agony as one thick shell plate is torn off in a sci-fi game. A full, huge, rumbly animalistic cry of pain: a deep chesty alligator-like bellow with a wet throaty growl and thick low rumble that shakes the air, opening loud and ragged then cracking into a weakening groan about one and a half seconds. Rich, full-bodied and clean; pure beast, no elephant, no human voice, no words, no music.",
+      "parameters": {
+        "duration_seconds": 1.6,
+        "loop": false,
+        "prompt_influence": 0.7
+      },
+      "flow_id": "HEIQd0WGuFm45nNUXvmd",
+      "node_id": "PZmUQdnkPDghw6l6MIdV",
+      "run_credits": 9.0,
+      "comparison": "comparisons/ember.armor.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.855,
+        3.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "ember.armor-A.wav",
+          "original": "original/ember.armor-A.mp3",
+          "wav_sha256": "a2b841e7901dcc0cfaaedef8ee7401ed9b01973c531ef0a807fd0bdb490db046",
+          "source_sha256": "05fab6746b6dac8fc4ae0d1a3e2092845357317a3571bcb0175289eba38e02e4",
+          "generation_id": "9EVxPsRISxCnnFktQUO7",
+          "generation_price_credits": 3.0,
+          "measurements": {
+            "duration_s": 1.45,
+            "channels": 1,
+            "integrated_lufs": -24.0,
+            "true_peak_dbtp": -13.7
+          },
+          "edit": {
+            "region_s": [
+              0.08281,
+              1.53281
+            ],
+            "highpass_hz": 40,
+            "lowpass_hz": 6000,
+            "eq_db": [
+              -4,
+              0,
+              2,
+              0,
+              0,
+              -4
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.28,
+            "gain_db": -13.4
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "ember.armor-B.wav",
+          "original": "original/ember.armor-B.mp3",
+          "wav_sha256": "2d174c9b0f14a7425921b82d69dd9f2c8751d8e36ec9d20e34f95eb590c36b5b",
+          "source_sha256": "738283e6e1628e06af80f1872e35d2b8a5dfe3d74dd47fe80945f5f4e24022d7",
+          "generation_id": "9HdseKjgv6DFlW2bcxr7",
+          "generation_price_credits": 3.0,
+          "measurements": {
+            "duration_s": 1.45,
+            "channels": 1,
+            "integrated_lufs": -24.0,
+            "true_peak_dbtp": -12.4
+          },
+          "edit": {
+            "region_s": [
+              0.03891,
+              1.48891
+            ],
+            "highpass_hz": 40,
+            "lowpass_hz": 6000,
+            "eq_db": [
+              -4,
+              0,
+              2,
+              0,
+              0,
+              -4
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.28,
+            "gain_db": -11.8
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "ember.armor-C.wav",
+          "original": "original/ember.armor-C.mp3",
+          "wav_sha256": "8a1add225abc8d1854bb6811f37ccb9322b7968510adc3b2f95a642adc14f2c8",
+          "source_sha256": "bf5586e644efb5629cd925ae90a8b6b19c2029b1ad4fa9f1915874e8db8aa158",
+          "generation_id": "ZKqhsSp3KqNYKBbCLpIH",
+          "generation_price_credits": 3.0,
+          "measurements": {
+            "duration_s": 1.45,
+            "channels": 1,
+            "integrated_lufs": -24.0,
+            "true_peak_dbtp": -11.2
+          },
+          "edit": {
+            "region_s": [
+              0.03891,
+              1.48891
+            ],
+            "highpass_hz": 40,
+            "lowpass_hz": 6000,
+            "eq_db": [
+              -4,
+              0,
+              2,
+              0,
+              0,
+              -4
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.28,
+            "gain_db": -10.7
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "spider.track",
+      "prompt": "A spider robot's targeting scanner sweeps for the player in a sci-fi game: a clean, gentle sonar ping sequence, two or three soft rounded electronic pings repeating over one second with a subtle rising tone, like a small radar seeking its target. Smooth, mellow and unobtrusive, with a quiet fading echo. No harsh buzz, no ticking, no voice, no music, no room echo.",
+      "parameters": {
+        "duration_seconds": 1.0,
+        "loop": false,
+        "prompt_influence": 0.7
+      },
+      "flow_id": "P7prvNOiggAYd4Tbj3YQ",
+      "node_id": "pDQg7aFHYObDeuPZMyBv",
+      "run_credits": 6.0,
+      "comparison": "comparisons/spider.track.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.365,
+        2.675
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "spider.track-A.wav",
+          "original": "original/spider.track-A.mp3",
+          "wav_sha256": "2e1bb30512efa40241bd85088c8d10cbf345f5a0361860a565a5e04bec9eba9c",
+          "source_sha256": "4ed6db2d0a0227a38d53d6dcf56820ccf800f55bac600da58a906a4fd85f0d21",
+          "generation_id": "PVNrwRgrdkUSNV3ilW3c",
+          "generation_price_credits": 2.0,
+          "measurements": {
+            "duration_s": 0.96,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -13.3
+          },
+          "edit": {
+            "region_s": [
+              0.01098,
+              0.97098
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 6000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -2,
+              -7
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.05,
+            "gain_db": 26.6
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "spider.track-B.wav",
+          "original": "original/spider.track-B.mp3",
+          "wav_sha256": "fbe56476755c0c77a9bbda454551cabd1fe09c0c1c3c2cea48c4ce403c327048",
+          "source_sha256": "786d4a738e95818552ebce7db9d58fc0b0f0e6582b82d0c1a1909caf9e95e3a1",
+          "generation_id": "25IgVwrYJHTAkTpMFBm8",
+          "generation_price_credits": 2.0,
+          "measurements": {
+            "duration_s": 0.96,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -14.7
+          },
+          "edit": {
+            "region_s": [
+              0.01497,
+              0.97497
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 6000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -2,
+              -7
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.05,
+            "gain_db": -0.6
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "spider.track-C.wav",
+          "original": "original/spider.track-C.mp3",
+          "wav_sha256": "cd4f331a6f6fd4f3029954be4c35437c3a5ce696e59b137da05fc1d32db9538f",
+          "source_sha256": "92f9c84e9b1ff66fdb985b944850c6f917ec57c10c06f937b56fb5c59601071d",
+          "generation_id": "Yr3iiSJNH5CFOJcOCxPL",
+          "generation_price_credits": 2.0,
+          "measurements": {
+            "duration_s": 0.96,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -17.9
+          },
+          "edit": {
+            "region_s": [
+              0.01896,
+              0.97896
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 6000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -2,
+              -7
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.05,
+            "gain_db": 0.6
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "enemy.damage",
+      "prompt": "A nonlethal hit on a sci-fi enemy: a short, soft, rounded synth pop, like a muted digital kick drum with a tiny descending blip, clean and quiet, under a fifth of a second. Clear hit feedback with no metal, no glitch noise, no voice, no music, no echo.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.65
+      },
+      "flow_id": "iE8FJ5MNXRnvrMPdq7s8",
+      "node_id": "O4i15wOELY8X3uel4QIr",
+      "run_credits": 3.0,
+      "comparison": "comparisons/enemy.damage.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "enemy.damage-A.wav",
+          "original": "original/enemy.damage-A.mp3",
+          "wav_sha256": "f709c52d774911cd1b98aa7ca3ee04cbd3e677fbae57f7c4ce3ae2698a73c5c0",
+          "source_sha256": "b2135b486d768efbd301e8a96c7544b1dabc16df559a2602a2ef848cec09758b",
+          "generation_id": "MspHl2wRgW2UYXyejzPY",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.16,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -2.2
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.16
+            ],
+            "highpass_hz": 80,
+            "lowpass_hz": 5500,
+            "eq_db": [
+              -5,
+              0,
+              2,
+              0,
+              -3,
+              -8
+            ],
+            "fade_in_s": 0.0015,
+            "fade_out_s": 0.05,
+            "gain_db": -2.2
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "enemy.damage-B.wav",
+          "original": "original/enemy.damage-B.mp3",
+          "wav_sha256": "43829634849644cc33a59575736586f3e3201f81d5a666047f081ffa19b1386f",
+          "source_sha256": "54afe668b05e0d9681a9be2237b03ba44cc3bfda352666ebb92432ea83cea178",
+          "generation_id": "6on7SK52ReMdFaG1Jtw1",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.16,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -6.5
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.16
+            ],
+            "highpass_hz": 80,
+            "lowpass_hz": 5500,
+            "eq_db": [
+              -5,
+              0,
+              2,
+              0,
+              -3,
+              -8
+            ],
+            "fade_in_s": 0.0015,
+            "fade_out_s": 0.05,
+            "gain_db": -6.1
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "enemy.damage-C.wav",
+          "original": "original/enemy.damage-C.mp3",
+          "wav_sha256": "204ca4b66127e507705f3b3bd9453d278c018e5cc4dc439b78ca984a241d372d",
+          "source_sha256": "4b1840b95fb80743cc97d1af6865fa94f9ed4e436656f9cd2fa4836c3f760a57",
+          "generation_id": "GdUdm1H14DJ89vESWoNa",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.16,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -3.8
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.16
+            ],
+            "highpass_hz": 80,
+            "lowpass_hz": 5500,
+            "eq_db": [
+              -5,
+              0,
+              2,
+              0,
+              -3,
+              -8
+            ],
+            "fade_in_s": 0.0015,
+            "fade_out_s": 0.05,
+            "gain_db": -3.3
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "enemy.debris",
+      "prompt": "A small burst of tiny broken components scatters and fizzles out in a sci-fi game: a light dry clatter of a few tiny bits followed by a soft short static puff as they dissolve, under a second. Subtle and quick, no voice, no music, no echo.",
+      "parameters": {
+        "duration_seconds": 0.8,
+        "loop": false,
+        "prompt_influence": 0.65
+      },
+      "flow_id": "cK4rY5sqp3RMexuH9R60",
+      "node_id": "EtZhvKOOfPnfXmFEfn6X",
+      "run_credits": 3.0,
+      "comparison": "comparisons/enemy.debris.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "enemy.debris-A.wav",
+          "original": "original/enemy.debris-A.mp3",
+          "wav_sha256": "647e3f8c3fb7eda7a67e08a7b749a96206058bef488b19b75f59a474afe45fe6",
+          "source_sha256": "a48a699ff3a064ea73d265a029a299175f928bb4533234f30038e9cb5b21702a",
+          "generation_id": "VOUK8fagTCmdbEb6mA4V",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.66,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -10.2
+          },
+          "edit": {
+            "region_s": [
+              0.03093,
+              0.69093
+            ],
+            "highpass_hz": 80,
+            "lowpass_hz": 7000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.16,
+            "gain_db": 10.7
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "enemy.debris-B.wav",
+          "original": "original/enemy.debris-B.mp3",
+          "wav_sha256": "4d36bb9d8e5dfa16339a213c43c6958823cdde8616f95695ac981d15d7ddb6fd",
+          "source_sha256": "fba65e659c303c3d5a6a77bfe733809b33ee3e88d13f4fe2d91f0bf4d3649b0a",
+          "generation_id": "tu7ghR30xsylfn7lNWis",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.66,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -13.3
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.66
+            ],
+            "highpass_hz": 80,
+            "lowpass_hz": 7000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.16,
+            "gain_db": 21.2
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "enemy.debris-C.wav",
+          "original": "original/enemy.debris-C.mp3",
+          "wav_sha256": "4ba7b494ef1e16b6a104f24b4a123c5281f549470cca416a8727d041cefa4fba",
+          "source_sha256": "94f8b775fc107bcd5176ade425ba410de57d1757b7f5c9b398b2d925c39e4c46",
+          "generation_id": "PbWSWjXWKFo9ISRoAqjZ",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.66,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -11.2
+          },
+          "edit": {
+            "region_s": [
+              0.06286,
+              0.72286
+            ],
+            "highpass_hz": 80,
+            "lowpass_hz": 7000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.16,
+            "gain_db": 22.8
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "bowl.shatter",
+      "prompt": "A gigantic glass containment sphere fractures. Immediate deep fissure races around the listener, then thick glass slabs peel away into a vast drop, thinning to a rain of tiny shards. Isolated cinematic effect, no dialogue or music.",
+      "parameters": {
+        "duration_seconds": 3.0,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "flow_id": "dP1h2FXR5t5dkzdyK1L2",
+      "node_id": "3iORjJfILfxbZuVIIkIM",
+      "run_credits": 15.0,
+      "comparison": "comparisons/bowl.shatter.mp3",
+      "cue_starts_s": [
+        0.055,
+        3.205,
+        6.355
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "bowl.shatter-A.wav",
+          "original": "original/bowl.shatter-A.mp3",
+          "wav_sha256": "246988eb1885e8a95becac88e695c6176bf91b600fa7c89ee2112ac19cc684cd",
+          "source_sha256": "64e570416343e0e4c268bb320a55c225fe8f384e86c7ce115a21c4821b9f3437",
+          "generation_id": "PD74w8gN4lVEJ8VDW6t4",
+          "generation_price_credits": 5.0,
+          "measurements": {
+            "duration_s": 2.8,
+            "channels": 1,
+            "integrated_lufs": -29.8,
+            "true_peak_dbtp": -8.1
+          },
+          "edit": {
+            "region_s": [
+              0.01896,
+              2.81896
+            ],
+            "highpass_hz": 40,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              2,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.5,
+            "gain_db": -3.8
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "bowl.shatter-B.wav",
+          "original": "original/bowl.shatter-B.mp3",
+          "wav_sha256": "b3d92e8ccdc706633c61843781c3c62e7a057223e515e1403703b822e288620e",
+          "source_sha256": "ca6721ce5f759729c51b55dfd4f8403f979c05ca335e73e58f2b034dde50a0db",
+          "generation_id": "Olac8gIG4xoVKa5DeLz2",
+          "generation_price_credits": 5.0,
+          "measurements": {
+            "duration_s": 2.8,
+            "channels": 1,
+            "integrated_lufs": -29.8,
+            "true_peak_dbtp": -1.5
+          },
+          "edit": {
+            "region_s": [
+              0.02295,
+              2.82295
+            ],
+            "highpass_hz": 40,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              2,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.5,
+            "gain_db": 12.1
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "bowl.shatter-C.wav",
+          "original": "original/bowl.shatter-C.mp3",
+          "wav_sha256": "8696278b73720227a953555597a24d7d545b8e278193bd70f4a2b9006de3bccb",
+          "source_sha256": "09baa1781b9528c06d0b88712fb24589aa475e4d6ca8a5c5b95a6b556ebe2a37",
+          "generation_id": "2gqgyE0tEDh4zWsBBhrU",
+          "generation_price_credits": 5.0,
+          "measurements": {
+            "duration_s": 2.8,
+            "channels": 1,
+            "integrated_lufs": -29.8,
+            "true_peak_dbtp": -9.8
+          },
+          "edit": {
+            "region_s": [
+              0.0868,
+              2.8868
+            ],
+            "highpass_hz": 40,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              2,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.5,
+            "gain_db": 21.4
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "bowl.drain",
+      "prompt": "A huge suspended mass of water folds in on itself, deep hollow whirlpool suction, then a rush of foamy water down a shaft. No glass. Dry isolated game effect, no voice, music or room echo.",
+      "parameters": {
+        "duration_seconds": 3.5,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "flow_id": "5llxcWsWE5Mh8WWw8Xwp",
+      "node_id": "iFzxBqXrHM2Dto1ZoNUY",
+      "run_credits": 18.0,
+      "comparison": "comparisons/bowl.drain.mp3",
+      "cue_starts_s": [
+        0.055,
+        3.655,
+        7.255
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "bowl.drain-A.wav",
+          "original": "original/bowl.drain-A.mp3",
+          "wav_sha256": "925964978de9164463df6752a3f932d4c90a846893220b38f63ab9d72c9144cb",
+          "source_sha256": "ccaef33721aa6942994bb9bcb7bca2a9cc57933284e7b8d4946675f1df445447",
+          "generation_id": "tnVwvS6JMDRwMckwF17J",
+          "generation_price_credits": 6.0,
+          "measurements": {
+            "duration_s": 3.25,
+            "channels": 1,
+            "integrated_lufs": -25.0,
+            "true_peak_dbtp": -10.8
+          },
+          "edit": {
+            "region_s": [
+              0.06286,
+              3.31286
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 6000,
+            "eq_db": [
+              -4,
+              0,
+              2,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.01,
+            "fade_out_s": 0.5,
+            "gain_db": -7.5
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "bowl.drain-B.wav",
+          "original": "original/bowl.drain-B.mp3",
+          "wav_sha256": "08aa4f8a13bb239032f836f4925fc30f4712f920f89effdb719c60ac67ec2ab3",
+          "source_sha256": "5ea7d581944112c42e52937e4017d24008fbcf4337a0333bed9ba61136461312",
+          "generation_id": "zr82YZLxSE6rAcKB2VNQ",
+          "generation_price_credits": 6.0,
+          "measurements": {
+            "duration_s": 3.25,
+            "channels": 1,
+            "integrated_lufs": -25.0,
+            "true_peak_dbtp": -10.0
+          },
+          "edit": {
+            "region_s": [
+              0.12671,
+              3.37671
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 6000,
+            "eq_db": [
+              -4,
+              0,
+              2,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.01,
+            "fade_out_s": 0.5,
+            "gain_db": -6.9
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "bowl.drain-C.wav",
+          "original": "original/bowl.drain-C.mp3",
+          "wav_sha256": "daf5d62914e4683319bcf1e916b98f07ee67049899d39e263ceb56e6b7defe04",
+          "source_sha256": "f213abc773ba9b9c8be3b6dd62b814a7fc9bfb10aa6b673c60dd9a36da686255",
+          "generation_id": "lKsZRuM7wG7wQOL8vMQg",
+          "generation_price_credits": 6.0,
+          "measurements": {
+            "duration_s": 3.25,
+            "channels": 1,
+            "integrated_lufs": -25.0,
+            "true_peak_dbtp": -9.6
+          },
+          "edit": {
+            "region_s": [
+              0.08281,
+              3.33281
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 6000,
+            "eq_db": [
+              -4,
+              0,
+              2,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.01,
+            "fade_out_s": 0.5,
+            "gain_db": -8.2
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "press.distant",
+      "prompt": "One distant industrial press moves down under great weight. Muffled low impact and the sound of steel slowly unloading across a huge open pit. Dry isolated game effect, no voice, music or room echo.",
+      "parameters": {
+        "duration_seconds": 2.5,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "flow_id": "IarijZDUAuWLou4AgJ9F",
+      "node_id": "KNt8AiQKqKWjbLrhabpp",
+      "run_credits": 12.0,
+      "comparison": "comparisons/press.distant.mp3",
+      "cue_starts_s": [
+        0.055,
+        2.605,
+        5.155
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "press.distant-A.wav",
+          "original": "original/press.distant-A.mp3",
+          "wav_sha256": "d879631145529385ea683df2f840316f92b85ba3d6045c8ff09a8dd08df6a9d1",
+          "source_sha256": "eaa143cd0d7968f013f7ed33aa29c58826afd3b09402db0a53ca0b31ab28300b",
+          "generation_id": "ox8X9TWB6jxN96q21WnT",
+          "generation_price_credits": 4.0,
+          "measurements": {
+            "duration_s": 2.2,
+            "channels": 1,
+            "integrated_lufs": -25.3,
+            "true_peak_dbtp": -4.8
+          },
+          "edit": {
+            "region_s": [
+              0.13868,
+              2.33868
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 4500,
+            "eq_db": [
+              -5,
+              0,
+              2,
+              0,
+              -3,
+              -8
+            ],
+            "fade_in_s": 0.01,
+            "fade_out_s": 0.5,
+            "gain_db": 8.9
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "press.distant-B.wav",
+          "original": "original/press.distant-B.mp3",
+          "wav_sha256": "91c468a6cdb2c084fcc31bb45bdba37f728ecce1e3cf5a789adb041d7b4396ca",
+          "source_sha256": "95cc647158b8682700c2a3fda072643a4bd773444927269e815988283af728ce",
+          "generation_id": "q1jrmMm0ffEoIz62dAie",
+          "generation_price_credits": 4.0,
+          "measurements": {
+            "duration_s": 2.2,
+            "channels": 1,
+            "integrated_lufs": -25.0,
+            "true_peak_dbtp": -6.1
+          },
+          "edit": {
+            "region_s": [
+              0.09478,
+              2.29478
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 4500,
+            "eq_db": [
+              -5,
+              0,
+              2,
+              0,
+              -3,
+              -8
+            ],
+            "fade_in_s": 0.01,
+            "fade_out_s": 0.5,
+            "gain_db": 11.9
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "press.distant-C.wav",
+          "original": "original/press.distant-C.mp3",
+          "wav_sha256": "380a6ba443e3de9aff66390d0709c0cda36d9645182567bc4bd6a9c3dc859838",
+          "source_sha256": "e29e4f30b947c6dfd94bd5ef13aa364877b4cf6e4a04c59a39a158f68d6839eb",
+          "generation_id": "ps8SXmB0z7msDGvdS2uz",
+          "generation_price_credits": 4.0,
+          "measurements": {
+            "duration_s": 2.2,
+            "channels": 1,
+            "integrated_lufs": -25.0,
+            "true_peak_dbtp": -4.8
+          },
+          "edit": {
+            "region_s": [
+              0.09079,
+              2.29079
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 4500,
+            "eq_db": [
+              -5,
+              0,
+              2,
+              0,
+              -3,
+              -8
+            ],
+            "fade_in_s": 0.01,
+            "fade_out_s": 0.5,
+            "gain_db": 8.7
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "ember.flight",
+      "prompt": "A dense clot of incandescent energy suspended in motion. Soft turbulent smolder with coarse red-hot grains, steady local perspective, no launch or impact. Seamless steady loop, no onset, ending, pulses, fixed whistle, voices or music.",
+      "parameters": {
+        "duration_seconds": 3.1,
+        "loop": true,
+        "prompt_influence": 0.45
+      },
+      "flow_id": "p6Sj5fnjftaB0uRAae7Y",
+      "node_id": "3brKiEPw07QL3FPQI4UX",
+      "run_credits": 15.0,
+      "comparison": "comparisons/ember.flight.mp3",
+      "cue_starts_s": [
+        0.055,
+        3.085,
+        6.115
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "ember.flight-A.wav",
+          "original": "original/ember.flight-A.mp3",
+          "wav_sha256": "bb970dc87e5136ac50758de7dcab2eb02fa50932d569f5c0db6ada075b8b3db2",
+          "source_sha256": "a091f1439b4bb48b27f474a087e2ea674cdd48975d2993f317e1e6119dab0011",
+          "generation_id": "irBPCtxlppesCao5xivj",
+          "generation_price_credits": 5.0,
+          "measurements": {
+            "duration_s": 2.43,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -16.3
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              2.93
+            ],
+            "crossfade_s": 0.35,
+            "envelope_compensation": 0.3,
+            "highpass_hz": 45,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "gain_db": 1.3
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "ember.flight-B.wav",
+          "original": "original/ember.flight-B.mp3",
+          "wav_sha256": "2f84b1a1b740ca25cc11d7f94d315571e5f67852cedd3e7103b3984fbe85cfa8",
+          "source_sha256": "befca56d17ea0b0e502a5c2e4ba750678ee5317eb8fd5dbba4304985f11ce02b",
+          "generation_id": "Yd8t9TW43qp0yriaQCGu",
+          "generation_price_credits": 5.0,
+          "measurements": {
+            "duration_s": 2.43,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -12.6
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              2.93
+            ],
+            "crossfade_s": 0.35,
+            "envelope_compensation": 0.3,
+            "highpass_hz": 45,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "gain_db": 14.4
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "ember.flight-C.wav",
+          "original": "original/ember.flight-C.mp3",
+          "wav_sha256": "f0a9eb796c60d1007b8917086b1d18b740fd0aa9ab5906b79d061bfefae757d5",
+          "source_sha256": "4c0bd1187bd82adc28001762fb1c88ddc309150aba3ba30a5ae640e2d19ab425",
+          "generation_id": "IgKV22QSVxSLQXVRAWoy",
+          "generation_price_credits": 5.0,
+          "measurements": {
+            "duration_s": 2.43,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -12.1
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              2.93
+            ],
+            "crossfade_s": 0.35,
+            "envelope_compensation": 0.3,
+            "highpass_hz": 45,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "gain_db": 9.4
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "leak.patch",
+      "prompt": "Fine effervescent corrosion etched into glass. Quiet wet fizz with irregular pinprick static, soft and localized, no boiling pops. Seamless steady loop, no onset, ending, pulses, fixed whistle, voices or music.",
+      "parameters": {
+        "duration_seconds": 5.9,
+        "loop": true,
+        "prompt_influence": 0.45
+      },
+      "flow_id": "l1QaWdy1dvWw1yPC3EzG",
+      "node_id": "E3CVMPJqoyieUV2yQkJ3",
+      "run_credits": 30.0,
+      "comparison": "comparisons/leak.patch.mp3",
+      "cue_starts_s": [
+        0.055,
+        5.785,
+        11.515
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "leak.patch-A.wav",
+          "original": "original/leak.patch-A.mp3",
+          "wav_sha256": "e11a8de05256406a7966234ae92899d03423934dade537d6b382ef9ce2727949",
+          "source_sha256": "8ba3cacb6f6e018cac30ad98d93cbaac0d77de57a3e3f84cb3cf34c8c1fbaadc",
+          "generation_id": "tl2RpvBW3qZQ2S9a7Rkd",
+          "generation_price_credits": 10.0,
+          "measurements": {
+            "duration_s": 5.13,
+            "channels": 1,
+            "integrated_lufs": -28.0,
+            "true_peak_dbtp": -14.6
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              5.73
+            ],
+            "crossfade_s": 0.45,
+            "envelope_compensation": 0.35,
+            "highpass_hz": 100,
+            "lowpass_hz": 7000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -2,
+              -6
+            ],
+            "gain_db": 23.9
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "leak.patch-B.wav",
+          "original": "original/leak.patch-B.mp3",
+          "wav_sha256": "e8fbfd3fa57c9325e15d0b227b224d9cc7e00554490ea1625ae23154bc9bb4b5",
+          "source_sha256": "65e79bb2bca1737db2416d2daba93317f10764d8c72ba04ca6d0a5ae218207ea",
+          "generation_id": "x5qWS3K91buEuaahejKJ",
+          "generation_price_credits": 10.0,
+          "measurements": {
+            "duration_s": 5.13,
+            "channels": 1,
+            "integrated_lufs": -28.0,
+            "true_peak_dbtp": -12.9
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              5.73
+            ],
+            "crossfade_s": 0.45,
+            "envelope_compensation": 0.35,
+            "highpass_hz": 100,
+            "lowpass_hz": 7000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -2,
+              -6
+            ],
+            "gain_db": 27.0
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "leak.patch-C.wav",
+          "original": "original/leak.patch-C.mp3",
+          "wav_sha256": "c391f8a414c068310b5577ac9b4ca9c901ecc104d0bd2ae774f25a39b0653826",
+          "source_sha256": "e438d841517336b6f4db8bb8c1b17e2f5c02ce1966a5b8c2527f5374b2e303e2",
+          "generation_id": "GYey47gzwyyJiwmQ0vsG",
+          "generation_price_credits": 10.0,
+          "measurements": {
+            "duration_s": 5.13,
+            "channels": 1,
+            "integrated_lufs": -28.0,
+            "true_peak_dbtp": -11.3
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              5.73
+            ],
+            "crossfade_s": 0.45,
+            "envelope_compensation": 0.35,
+            "highpass_hz": 100,
+            "lowpass_hz": 7000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -2,
+              -6
+            ],
+            "gain_db": 23.4
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "drone.crash",
+      "prompt": "A malfunctioning lift motor freewheeling, papery flapping metal around an uneven wheezy electrical rasp. Sustained distress, no crash impact. Seamless steady loop, no onset, ending, pulses, fixed whistle, voices or music.",
+      "parameters": {
+        "duration_seconds": 2.9,
+        "loop": true,
+        "prompt_influence": 0.45
+      },
+      "flow_id": "AO4wu7fuqu9AKuqzv32D",
+      "node_id": "LjhaHpsaOlT0GiYvyo5L",
+      "run_credits": 15.0,
+      "comparison": "comparisons/drone.crash.mp3",
+      "cue_starts_s": [
+        0.055,
+        2.885,
+        5.715
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "drone.crash-A.wav",
+          "original": "original/drone.crash-A.mp3",
+          "wav_sha256": "5133bbb5862c84304044570e37380f747254072f74d9e75aec3befe3fc20ea7e",
+          "source_sha256": "5d1e1b20f99dd61e43029d61425224a1ead29d278467bc135c5fe2883e9e0c42",
+          "generation_id": "uE5ki6hsxkAr3iZOuEsY",
+          "generation_price_credits": 5.0,
+          "measurements": {
+            "duration_s": 2.23,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -16.3
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              2.73
+            ],
+            "crossfade_s": 0.35,
+            "envelope_compensation": 0.3,
+            "highpass_hz": 80,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "gain_db": -5.7
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "drone.crash-B.wav",
+          "original": "original/drone.crash-B.mp3",
+          "wav_sha256": "738dbc32004b26680cf1d6a73298b6a1aa3b43131b3ccd9b5cb3adff2b18aa5d",
+          "source_sha256": "8e44aeffd1246384cf9530453a49eb8b9cc79925988091cbd5f35140c0730fcd",
+          "generation_id": "7v3VR9Dav7nu6OGm4PHk",
+          "generation_price_credits": 5.0,
+          "measurements": {
+            "duration_s": 2.23,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -18.1
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              2.73
+            ],
+            "crossfade_s": 0.35,
+            "envelope_compensation": 0.3,
+            "highpass_hz": 80,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "gain_db": -6.0
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "drone.crash-C.wav",
+          "original": "original/drone.crash-C.mp3",
+          "wav_sha256": "4452d4df8b5b6f913a473231679366a8bd2fe6e41fde8a23f0e164f2fb15fe91",
+          "source_sha256": "f2eef0e1d993d034089906550b16fe33e52ab2333e7c049adaa6cbb5800bc0dc",
+          "generation_id": "RE9wrUd3h2fvus5wT1l2",
+          "generation_price_credits": 5.0,
+          "measurements": {
+            "duration_s": 2.23,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -16.1
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              2.73
+            ],
+            "crossfade_s": 0.35,
+            "envelope_compensation": 0.3,
+            "highpass_hz": 80,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "gain_db": -3.8
+          },
+          "listened_by": null
+        }
+      ]
+    }
+  ],
+  "selections": {
+    "ember.armor": {
+      "status": "Rejected: no on the roar. Three different directions explored in slate-batch (shell plate rip, leviathan pain groan, titanic stress crack)."
+    },
+    "spider.track": {
+      "take": "C",
+      "status": "Sonar direction not chosen: Spider Track now uses Low Health Warning (tone-batch take A) in the game. Take C kept as sonar reference."
+    },
+    "enemy.damage": {
+      "take": "B",
+      "status": "Direction is okay; take B was the best of these. Saved as reference and more variations generated in slate-batch."
+    },
+    "enemy.debris": {
+      "status": "No feedback yet; goes back for another pass in slate-batch."
+    },
+    "bowl.shatter": {
+      "take": "A",
+      "status": "In game",
+      "wav": "bowl.shatter-A.wav",
+      "trigger": "Plays when the collector bowl shatters (collector-bowl-broken switch)."
+    },
+    "bowl.drain": {
+      "take": "B",
+      "status": "In game",
+      "wav": "bowl.drain-B.wav",
+      "trigger": "Layered under Bowl Shatter when the bowl liquid drains."
+    },
+    "press.distant": {
+      "status": "Rejected: should sound like an enormous far-away collision, mostly mid and low tones you feel, not muffled. Refined takes in slate-batch."
+    },
+    "ember.flight": {
+      "status": "No feedback yet; goes back for another pass in slate-batch."
+    },
+    "leak.patch": {
+      "status": "No feedback yet; goes back for another pass in slate-batch."
+    },
+    "drone.crash": {
+      "status": "No feedback yet; goes back for another pass in slate-batch."
+    }
+  }
+}

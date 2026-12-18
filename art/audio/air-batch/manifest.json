@@ -1,0 +1,139 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model": "eleven_text_to_sound_v3",
+  "variations_per_cue": 3,
+  "generated_at": "2026-12-18T03:44:00+00:00",
+  "run_credits": 18,
+  "cues": [
+    {
+      "cue_id": "boost.enter",
+      "prompt": "Isolated sci-fi power boost sound for a premium racing game: a fast rising high-pitched air whistle that swells into a powerful deep whoosh of rushing air, with a satisfying bass punch at the start and a crisp pressurized air hiss \"tssshh\" at the end. Only air and energy, no engine, no car, no exhaust, no music, no voices. Exciting, epic, polished, never harsh. Dry, close-up, clean studio quality.",
+      "parameters": {
+        "duration_seconds": 1.2,
+        "loop": false,
+        "prompt_influence": 0.7
+      },
+      "flow_id": "q3b2Ec8DH7ANyPmkkkm3",
+      "node_id": "rXALuHa2h39KWgIENA2C",
+      "run_credits": 18,
+      "comparison": "comparisons/boost.enter.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "boost.enter-A.wav",
+          "original": "original/boost.enter-A.mp3",
+          "wav_sha256": "618cf1d9d25a2c5f023f23b4b0c785817f39d55249ad217170c869377b17fd50",
+          "source_sha256": "69fc08674bdfa9b5679f8bec86c53142ebbd0451e22efb7949525573af5065e9",
+          "generation_id": "KypK8vH3dXdXosktdaIX",
+          "generation_price_credits": 6.0,
+          "measurements": {
+            "duration_s": 0.95,
+            "channels": 1,
+            "integrated_lufs": -23.5,
+            "true_peak_dbtp": -6.1
+          },
+          "edit": {
+            "region_s": [
+              0.00698,
+              0.95698
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 11000,
+            "eq_db": [
+              1,
+              2,
+              2,
+              1,
+              -1,
+              -4
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.18,
+            "gain_db": -3.0
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "boost.enter-B.wav",
+          "original": "original/boost.enter-B.mp3",
+          "wav_sha256": "d5dd657ffb2ad613f7aadc24b010ba30b49e3e117fa1bed26cafa25564c245f9",
+          "source_sha256": "eab7e058bd927c66c0b23ae6cc4ff3440d919ddf4edd96a9376a4b2ba959de44",
+          "generation_id": "ThxeGfKUyTmVx3mr7Z5G",
+          "generation_price_credits": 6.0,
+          "measurements": {
+            "duration_s": 0.95,
+            "channels": 1,
+            "integrated_lufs": -23.5,
+            "true_peak_dbtp": -8.8
+          },
+          "edit": {
+            "region_s": [
+              0.01497,
+              0.96497
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 11000,
+            "eq_db": [
+              1,
+              2,
+              2,
+              1,
+              -1,
+              -4
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.18,
+            "gain_db": -0.8
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "boost.enter-C.wav",
+          "original": "original/boost.enter-C.mp3",
+          "wav_sha256": "f0900b4e67892b5eaa07b6edc81b0692192d9264b7c92682dd2ab1ddc0e14a17",
+          "source_sha256": "67b40b8ff8c49f2a1d5bbf5cec6a3c408f6ddad253e78eabdff42af63e4ccbea",
+          "generation_id": "kIAwi4c0EZHoKjjI5ila",
+          "generation_price_credits": 6.0,
+          "measurements": {
+            "duration_s": 0.95,
+            "channels": 1,
+            "integrated_lufs": -23.5,
+            "true_peak_dbtp": -8.6
+          },
+          "edit": {
+            "region_s": [
+              0.01098,
+              0.96098
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 11000,
+            "eq_db": [
+              1,
+              2,
+              2,
+              1,
+              -1,
+              -4
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.18,
+            "gain_db": -5.2
+          },
+          "listened_by": null
+        }
+      ]
+    }
+  ],
+  "selections": {
+    "boost.enter": {
+      "status": "Direction is okay; needs a bit more mid-tone frequency. Takes remastered with mid bell EQ in velvet-batch."
+    }
+  }
+}

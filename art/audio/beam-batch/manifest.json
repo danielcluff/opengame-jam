@@ -1255,5 +1255,40 @@
         }
       ]
     }
-  ]
+  ],
+  "selections": {
+    "rail.fire": {
+      "take": "A",
+      "status": "Pretty good; saved as backup. Wants a little punchier and slightly shorter; new takes in melt-batch."
+    },
+    "rail.impact": {
+      "status": "Rejected (none of the impacts liked). New short punchy clean direction in melt-batch."
+    },
+    "leak.stream": {
+      "status": "Rejected: sounds too much like TV static. New wet liquid loop direction in melt-batch."
+    },
+    "leak.splat": {
+      "status": "Rejected: sounds cartoony. New heavy realistic splatter direction in melt-batch."
+    },
+    "mover.run": {
+      "take": "B",
+      "status": "In the right direction but wanted mellower and clearer. New loop takes in melt-batch."
+    },
+    "ember.fire": {
+      "status": "Rejected: sounds like TV static. New deep tonal sweeping beam loop in melt-batch."
+    },
+    "ember.impact": {
+      "status": "Rejected; becomes a continuous melting loop in melt-batch."
+    },
+    "ember.wake": {
+      "take": "C",
+      "status": "Saved as backup; more takes along those lines in melt-batch."
+    },
+    "enemy.fall.mechanical": {
+      "status": "Rejected. New weightier clunk-and-clink direction in melt-batch."
+    },
+    "spider.step": {
+      "status": "Rejected. New crisp dry tick-tack direction in melt-batch."
+    }
+  }
 }

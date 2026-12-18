@@ -288,6 +288,12 @@ export class Combat {
   // ---------------------------------------------------------------------------------------------
   // Inventory
 
+  /** True while Memory Leak is actively streaming (drives the firing loop bed). */
+  leakStreamActive = false;
+
+  /** Nearest active Memory Leak patch (drives its corrosion loop; fades out over the patch's last 1.2 s). */
+  leakPatchSound: { at: THREE.Vector3; level: number } | null = null;
+
   /** Owns at least one weapon (gun). Unarmed: stowed, no melee, no combat HUD. */
   get armed() {
     return this.owned.size > 0;
@@ -300,7 +306,7 @@ export class Combat {
     this.ammo = {};
     this.current = WEAPON_ORDER.find((id) => this.owned.has(id)) ?? this.current;
     this.respawn(true);
-    if (stowed) this.setStowed(true);
+    if (stowed) this.setStowed(true, true); // restoring a save: no equip cue
   }
 
   /**
@@ -328,6 +334,8 @@ export class Combat {
     this.patchSelfT = 0;
     this.hurtSoundT = 0;
     this.shardImpactSoundT = 0;
+    this.leakStreamActive = false;
+    this.leakPatchSound = null;
     for (const p of this.patches) this.leak.remove(p.decal);
     this.patches.length = 0;
     this.blood.clear();
@@ -383,14 +391,16 @@ export class Combat {
     this.current = id;
     this.stowed = false;
     this.switchT = 0.15;
+    this.sfx.playWeaponDraw();
     return true;
   }
 
   /** Holster / draw the current weapon. */
-  setStowed(on: boolean) {
+  setStowed(on: boolean, silent = false) {
     if (this.stowed === on || (!on && !this.owned.has(this.current))) return; // nothing to draw
     this.stowed = on;
     if (!on) this.switchT = 0.15; // drawing takes a moment, like switching
+    if (!silent) this.sfx.playWeaponDraw();
   }
 
   selectSlot(slot: number) {
@@ -444,6 +454,9 @@ export class Combat {
     } else if (meleePressed && this.meleeCooldown <= 0 && this.armed) {
       this.startMelee();
     }
+    const activeWeapon = WEAPONS[this.current];
+    this.leakStreamActive = firing && !this.stowed && !this.windup && this.gunLock <= 0 && this.switchT <= 0 &&
+      activeWeapon.kind === 'flame' && this.hasAmmo(this.current);
     if (firing && !this.stowed && !this.windup && this.gunLock <= 0 && (this.cooldowns[this.current] ?? 0) <= 1e-9 && this.switchT <= 0) this.fire();
 
     this.stepProjectiles(dt);
@@ -876,7 +889,10 @@ export class Combat {
       if (w.pierce) this.rail.impact(w.color, { at: v3(end).clone(), normal: v3(hit.normal), mark: !target });
       else this.vfx.burst(end, 0.25, w.color, 0.15);
     }
-    if (w.pierce) this.railShot(path.segs, w.color);
+    if (w.pierce) {
+      this.railShot(path.segs, w.color);
+      if (hit) this.sfx.playRailImpact(end);
+    }
     else {
       for (const [a, b] of path.segs) this.vfx.line(a, b, w.color, 0.06, 0.6);
       this.sfx.play('shoot');
@@ -886,7 +902,7 @@ export class Combat {
   /** How a railgun shot looks and sounds: the player's Kill Process and the spider's rail, each in its own color. */
   railShot(segs: [THREE.Vector3, THREE.Vector3][], color: number, at?: THREE.Vector3) {
     this.rail.fire(segs, color);
-    this.sfx.play('heavy', at);
+    this.sfx.playRailFire(at);
   }
 
   private launchProjectiles(w: ProjectileDef) {
@@ -1237,6 +1253,7 @@ export class Combat {
     if (this.patches.length >= w.patch.max) this.leak.remove(this.patches.shift()!.decal);
     const decal = this.leak.add(point, normal, w.patch.radius * LEAK_DECAL_SCALE, decalLife);
     this.patches.push({ pos: point.clone(), life: w.patch.duration, decal });
+    this.sfx.playLeakSplat(point);
     if (this.particles) {
       const q = new THREE.Quaternion().setFromUnitVectors(UP, normal);
       this.particles.spawn(LEAK_SPLAT, { position: point.clone().addScaledVector(normal, 0.04), rotation: q, scale: w.patch.radius / 1.8 });
@@ -1264,6 +1281,18 @@ export class Combat {
       }
       if (p.life <= 0) this.patches.splice(i, 1); // the decal fades out on its own timer
     }
+    let nearest: Patch | null = null;
+    let nearestD = Infinity;
+    for (const p of this.patches) {
+      const d = p.pos.distanceToSquared(this.player.position);
+      if (d < nearestD) {
+        nearestD = d;
+        nearest = p;
+      }
+    }
+    this.leakPatchSound = nearest
+      ? { at: nearest.pos, level: THREE.MathUtils.smoothstep(nearest.life, 0, 1.2) }
+      : null;
     if (!playerInPatch) {
       this.patchSelfAcc = 0;
       this.patchSelfT = 0;

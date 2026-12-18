@@ -1,0 +1,1266 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model": "eleven_text_to_sound_v3",
+  "variations_per_cue": 3,
+  "generated_at": "2026-12-17T20:45:04+00:00",
+  "run_credits": 48.0,
+  "cues": [
+    {
+      "cue_id": "leak.stream",
+      "prompt": "A steady stream of thick liquid energy with an acidic electronic edge: a dense, smooth liquid jet, deeper and thicker than a running faucet, with gentle low bubbling and softly crackling corrupted digital static and acid sizzle woven through. Not bathwater, not splashing water. Seamless loop, constant level, no onset, ending, pulses, voices or music.",
+      "parameters": {
+        "duration_seconds": 3.2,
+        "loop": true,
+        "prompt_influence": 0.5
+      },
+      "flow_id": "EXbPTrjuZfo3yTl3ivNK",
+      "node_id": "4BS7nunE9E5lVkzW0PdJ",
+      "run_credits": 15.0,
+      "comparison": "comparisons/leak.stream.mp3",
+      "cue_starts_s": [
+        0.055,
+        3.205,
+        6.355
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "leak.stream-A.wav",
+          "original": "original/leak.stream-A.mp3",
+          "wav_sha256": "48127b13ff781ccfb7aaae2fe3974f4dd082ed246500b34ed928760721b0fa9f",
+          "source_sha256": "1dcd5bc8facfe3678cf3b3bf4f44f401b845edba16b67b46d7a5042424b879a1",
+          "generation_id": "kSAcmrJucEKQKAnXUTDq",
+          "generation_price_credits": 5.0,
+          "measurements": {
+            "duration_s": 2.55,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -8.7
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              3.05
+            ],
+            "crossfade_s": 0.35,
+            "envelope_compensation": 0.3,
+            "highpass_hz": 60,
+            "lowpass_hz": 4500,
+            "eq_db": [
+              -5,
+              0,
+              2,
+              0,
+              -5,
+              -12
+            ],
+            "gain_db": 18.5
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "leak.stream-B.wav",
+          "original": "original/leak.stream-B.mp3",
+          "wav_sha256": "7ef68f9645ffd8e25d5800ab2429432cee42721372d672af439d59fcbf5299f8",
+          "source_sha256": "2707e3ad9c9517cabb09ffe8cfa84995a351824f28824b3c64f6d7959b28a0a5",
+          "generation_id": "CZcTa9GwXZdiigGhNNMv",
+          "generation_price_credits": 5.0,
+          "measurements": {
+            "duration_s": 2.55,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -11.0
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              3.05
+            ],
+            "crossfade_s": 0.35,
+            "envelope_compensation": 0.3,
+            "highpass_hz": 60,
+            "lowpass_hz": 4500,
+            "eq_db": [
+              -5,
+              0,
+              2,
+              0,
+              -5,
+              -12
+            ],
+            "gain_db": 18.4
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "leak.stream-C.wav",
+          "original": "original/leak.stream-C.mp3",
+          "wav_sha256": "1f6a3e684abe6fd68c5483215e69fe27022b7b62b30bfde1f76bce4e9b6ee701",
+          "source_sha256": "9fe9cf703f38bfb25c1600f83b5d5095077781b4a3e97f797e5d3859f53b41e4",
+          "generation_id": "PeRPF9I8lQez5b01OXp0",
+          "generation_price_credits": 5.0,
+          "measurements": {
+            "duration_s": 2.55,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -8.5
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              3.05
+            ],
+            "crossfade_s": 0.35,
+            "envelope_compensation": 0.3,
+            "highpass_hz": 60,
+            "lowpass_hz": 4500,
+            "eq_db": [
+              -5,
+              0,
+              2,
+              0,
+              -5,
+              -12
+            ],
+            "gain_db": 21.6
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "ember.defeat",
+      "prompt": "An enormous armored digital sea creature dies in agony in a sci-fi game. A very low, deep rumbling roar of pain: a massive guttural groan from deep within a huge chest, trembling and wavering with agony, cracking into low pained bellows that slowly sink and fade into a dying rumble, about two and a half seconds. Nonverbal, monstrous, heavy and emotional, no human words, no music.",
+      "parameters": {
+        "duration_seconds": 2.6,
+        "loop": false,
+        "prompt_influence": 0.7
+      },
+      "flow_id": "7hn2GCLuAcXMdAfA7r7U",
+      "node_id": "nActynmQlNAGZB2Sm5sz",
+      "run_credits": 12.0,
+      "comparison": "comparisons/ember.defeat.mp3",
+      "cue_starts_s": [
+        0.055,
+        2.705,
+        5.355
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "ember.defeat-A.wav",
+          "original": "original/ember.defeat-A.mp3",
+          "wav_sha256": "ad192879f719ecba382b2ef5a2d20fffe5dfdd91e6aa515fa8d506c7d4707de2",
+          "source_sha256": "72edc05113050ed0baa27f079fe150f7e889e9317151d289615c6fa3bd7796f8",
+          "generation_id": "SQf1diz4d2S8qEsgq0WM",
+          "generation_price_credits": 4.0,
+          "measurements": {
+            "duration_s": 2.3,
+            "channels": 1,
+            "integrated_lufs": -24.0,
+            "true_peak_dbtp": -10.8
+          },
+          "edit": {
+            "region_s": [
+              0.03492,
+              2.33492
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 4500,
+            "eq_db": [
+              -5,
+              0,
+              2,
+              0,
+              -3,
+              -8
+            ],
+            "fade_in_s": 0.01,
+            "fade_out_s": 0.45,
+            "gain_db": -9.9
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "ember.defeat-B.wav",
+          "original": "original/ember.defeat-B.mp3",
+          "wav_sha256": "8f5c66e3a1380c848cffd910836c9fe33dc177201095df109e2d5432183fa176",
+          "source_sha256": "dade3488ea9271e691aa2af6d148d78973e1f2c65d1317c9258857be00c1a8a2",
+          "generation_id": "Oz0lnujaoWuPLAdqCo2w",
+          "generation_price_credits": 4.0,
+          "measurements": {
+            "duration_s": 2.3,
+            "channels": 1,
+            "integrated_lufs": -24.0,
+            "true_peak_dbtp": -11.2
+          },
+          "edit": {
+            "region_s": [
+              0.01896,
+              2.31896
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 4500,
+            "eq_db": [
+              -5,
+              0,
+              2,
+              0,
+              -3,
+              -8
+            ],
+            "fade_in_s": 0.01,
+            "fade_out_s": 0.45,
+            "gain_db": -11.0
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "ember.defeat-C.wav",
+          "original": "original/ember.defeat-C.mp3",
+          "wav_sha256": "eeb312ab121cb0d154ef45b7fcee3fd650e58acb3c90c54a374d1c91e1f0e00a",
+          "source_sha256": "01907a4bd259a05e23f7569170ff2dd2d61b44679c7ca9918a3902792530463b",
+          "generation_id": "z0HZtY7rZjDoZF4mTfFs",
+          "generation_price_credits": 4.0,
+          "measurements": {
+            "duration_s": 2.3,
+            "channels": 1,
+            "integrated_lufs": -24.0,
+            "true_peak_dbtp": -8.6
+          },
+          "edit": {
+            "region_s": [
+              0.02295,
+              2.32295
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 4500,
+            "eq_db": [
+              -5,
+              0,
+              2,
+              0,
+              -3,
+              -8
+            ],
+            "fade_in_s": 0.01,
+            "fade_out_s": 0.45,
+            "gain_db": -7.2
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "spider.lock",
+      "prompt": "A spider robot's targeting scanner locks on with three clear, lower-pitched electronic beeps: three soft, warm, mid-range synth tones, evenly spaced and rising slightly in pitch, like a calm futuristic targeting confirmation, short and dry, around three quarters of a second. Not high-pitched, not shrill. No voice, no music, no harsh buzz.",
+      "parameters": {
+        "duration_seconds": 0.9,
+        "loop": false,
+        "prompt_influence": 0.75
+      },
+      "flow_id": "PHWZoLMejXUuEKnRSA8P",
+      "node_id": "F4W7wLY7TDKIeNTUHm0Z",
+      "run_credits": 3.0,
+      "comparison": "comparisons/spider.lock.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "spider.lock-A.wav",
+          "original": "original/spider.lock-A.mp3",
+          "wav_sha256": "20d743fb78c46c05a186a0f7a262e92828742fe9e30c0a062f9d47b71d8f8c50",
+          "source_sha256": "e1b90b88bca0cbfa9d5fbeeec349a0ee432172e770867553f754982abda7f079",
+          "generation_id": "n2kwqZEJg2TTYb6TUAob",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.85306,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -12.9
+          },
+          "edit": {
+            "region_s": [
+              0.02694,
+              0.88
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 6000,
+            "eq_db": [
+              -5,
+              0,
+              1,
+              0,
+              -4,
+              -10
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.05,
+            "gain_db": 24.2
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "spider.lock-B.wav",
+          "original": "original/spider.lock-B.mp3",
+          "wav_sha256": "1a886eb94369b28558c9df7c7d0f323dbc3ebebb9818de257788c9535f863b7c",
+          "source_sha256": "6dd33aa2f8a8e433fd36178410178525a043ca0f753d3103e41c41b5f34b0ee7",
+          "generation_id": "pD4uAa1tV9B92Wg2O8c6",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.86,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -12.1
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.86
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 6000,
+            "eq_db": [
+              -5,
+              0,
+              1,
+              0,
+              -4,
+              -10
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.05,
+            "gain_db": 25.7
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "spider.lock-C.wav",
+          "original": "original/spider.lock-C.mp3",
+          "wav_sha256": "1b1c1bbae6e2290d31b2c425620df22afe5160aea5fdd9e5209a563913402137",
+          "source_sha256": "b4813e571e313fb773260e52a76d0a27874ee0e1b6acd9359cd1d14a6408f85d",
+          "generation_id": "LE54rPUffT2VUOO8wpCh",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.86,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -14.6
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.86
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 6000,
+            "eq_db": [
+              -5,
+              0,
+              1,
+              0,
+              -4,
+              -10
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.05,
+            "gain_db": 14.8
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "ui.focus",
+      "prompt": "A tiny pleasant futuristic computer interface tick for a synthwave sci-fi game: one soft, clean, rounded synth blip with a gentle glassy top and subtle analog warmth, very short and quiet, pleasant enough to repeat often. Smooth synthwave UI tone. No harsh click, no beep, no voice, no music, no echo.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.75
+      },
+      "flow_id": "D6jsl0mIHp9CDfnDAM4I",
+      "node_id": "Zy2gEEnJGf79augwalTb",
+      "run_credits": 3.0,
+      "comparison": "comparisons/ui.focus.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "ui.focus-A.wav",
+          "original": "original/ui.focus-A.mp3",
+          "wav_sha256": "b6138e5e63cfe5bcb494490210ae5ecb70c830c488cf210e0045cb08f3bd432b",
+          "source_sha256": "ae2fcf9c08a8d5b808cec483fbf2ff4aad93794aa564097acf0a767095156faf",
+          "generation_id": "09AWz7M6RXtMTwkkjAtk",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.18,
+            "channels": 1,
+            "integrated_lufs": -28.0,
+            "true_peak_dbtp": -10.7
+          },
+          "edit": {
+            "region_s": [
+              0.00299,
+              0.18299
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -5,
+              0,
+              1,
+              0,
+              -2,
+              -7
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.05,
+            "gain_db": 3.2
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "ui.focus-B.wav",
+          "original": "original/ui.focus-B.mp3",
+          "wav_sha256": "4ff443a25a70c60d3a9b62424db6eec26b5f10ae5fbc194da4a01b8626bb6e3a",
+          "source_sha256": "65747ab8d88080fc3f7a89a6007f5728549bce4d1ab5903a6c0712e7485956a9",
+          "generation_id": "pXsDR7WdbaFWXHZblSev",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.18,
+            "channels": 1,
+            "integrated_lufs": -28.0,
+            "true_peak_dbtp": -14.2
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.18
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -5,
+              0,
+              1,
+              0,
+              -2,
+              -7
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.05,
+            "gain_db": 3.0
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "ui.focus-C.wav",
+          "original": "original/ui.focus-C.mp3",
+          "wav_sha256": "6fd406790cd856d72aee4af12809a1b1fe797d55bce936c08504c5abe5fdced4",
+          "source_sha256": "8f4e96028ea48fb73bbebb17b015fdee6eefa43b708715c34e8f59a1bd51afe2",
+          "generation_id": "xSLHtUfSJzqYxEZHughN",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.18,
+            "channels": 1,
+            "integrated_lufs": -28.0,
+            "true_peak_dbtp": -15.9
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.18
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -5,
+              0,
+              1,
+              0,
+              -2,
+              -7
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.05,
+            "gain_db": 5.3
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "ui.accept",
+      "prompt": "A pleasant futuristic computer confirmation for a synthwave sci-fi game: two clean, warm, rounded synth notes rising gently, a soft major fifth bloom with a glassy sheen, smooth, positive and satisfying, about a quarter second. Synthwave cyberpunk interface tone, mellow and clear. No harsh buzz, no beeps, no voice, no music, no echo.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.75
+      },
+      "flow_id": "vb0d6OZIS1hw9jYTDicK",
+      "node_id": "OhgwoQtScrdtVllGW0wY",
+      "run_credits": 3.0,
+      "comparison": "comparisons/ui.accept.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "ui.accept-A.wav",
+          "original": "original/ui.accept-A.mp3",
+          "wav_sha256": "2a716c73102a511315c32d6b7d4fb5423c650e8128b39ec513a35acc017062ef",
+          "source_sha256": "04652fd04271688928aee006cf6c95320e90ee3f9930409fb8fe8aaa6ebf4a98",
+          "generation_id": "0UjYwZsRKamsopbwOBJ5",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.3,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -14.3
+          },
+          "edit": {
+            "region_s": [
+              0.02295,
+              0.32295
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.08,
+            "gain_db": 3.9
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "ui.accept-B.wav",
+          "original": "original/ui.accept-B.mp3",
+          "wav_sha256": "4d5b1cd903aa3df46b1d04c48a4634047c092419de7dff7cad9960f3384f50ba",
+          "source_sha256": "b56ba4b42959091f9bb757f8e4c0bce9877d12fc326e39628f5f26db7d089cbc",
+          "generation_id": "X8Ovfka3XatBR3lnwm8V",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.3,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -13.5
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.3
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.08,
+            "gain_db": 5.7
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "ui.accept-C.wav",
+          "original": "original/ui.accept-C.mp3",
+          "wav_sha256": "591215e369ea9e5f8584a5263707a52f58e7bfecb69e6429e2a06edd25e59c90",
+          "source_sha256": "b94c1ff1d70e0a1d06759208af8a290148a73b44fa5bdf6157d81aa3c62d30f0",
+          "generation_id": "4VeTl95axrukBaQ4j7i2",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.3,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -12.4
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.3
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.08,
+            "gain_db": 7.7
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "ui.back",
+      "prompt": "A soft pleasant futuristic computer back tone for a synthwave sci-fi game: two gentle rounded synth notes sliding downward, warm and mellow with a soft analog tail, brief and tidy, about a quarter second. Smooth synthwave UI sound, clean and understated. No harsh buzzer, no voice, no music, no echo.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.75
+      },
+      "flow_id": "j9lVrJWGj2TVyo8i4rXL",
+      "node_id": "IIAzaHZSVulvNeJv6seX",
+      "run_credits": 3.0,
+      "comparison": "comparisons/ui.back.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "ui.back-A.wav",
+          "original": "original/ui.back-A.mp3",
+          "wav_sha256": "746f5e7f13f7761d93fc5ec80e6f1d426d0a4938b619bc502a859c1eb8d0d013",
+          "source_sha256": "94fcfdc68acf216d5194f34b00394c970d7ac862356279ed3fdd30cbe98b7114",
+          "generation_id": "qw8FQz6fEeA3mEpk9OOh",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.24,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -10.3
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.24
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 6000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -2,
+              -6
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.07,
+            "gain_db": 1.4
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "ui.back-B.wav",
+          "original": "original/ui.back-B.mp3",
+          "wav_sha256": "8ccd91a5dd3f2cfaefb3d2eb90290ed23866bba46a1e9e1655a9f3f8225a6419",
+          "source_sha256": "f97ec100629033f60ec0cb27dfec58aa2c785e3897c5b82ed6f29d7fca88a81a",
+          "generation_id": "6Lw37nnY0NLIVWVjlLkS",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.24,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -12.9
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.24
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 6000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -2,
+              -6
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.07,
+            "gain_db": 5.9
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "ui.back-C.wav",
+          "original": "original/ui.back-C.mp3",
+          "wav_sha256": "beca0b35b1f3f5f304df138c705a2082427c2e2f820db90068e99e01ae26e53e",
+          "source_sha256": "fc729e78c70bff50c6859ced0077d4b978637cdd376c83fa556d02731c219479",
+          "generation_id": "R5KCrJ9PZtLjUAXbW1qZ",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.24,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -12.7
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.24
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 6000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -2,
+              -6
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.07,
+            "gain_db": 4.6
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "ui.error",
+      "prompt": "A gentle futuristic computer denial tone for a synthwave sci-fi game: two soft, warm, muted synth notes of the same pitch with a smooth slightly detuned analog character, restrained and polite, about a third of a second. Clean synthwave interface tone, not buzzy or harsh. No alarm, no voice, no music, no echo.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.75
+      },
+      "flow_id": "Pm6R5OBIrT9lpTAmM7oQ",
+      "node_id": "GKoIFvdtfAHdFOsnSblO",
+      "run_credits": 3.0,
+      "comparison": "comparisons/ui.error.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "ui.error-A.wav",
+          "original": "original/ui.error-A.mp3",
+          "wav_sha256": "b8f619c6c64ca6005fc039f5db9d2b691552284196142b2afcc57ecd70b8901d",
+          "source_sha256": "b1ee3d29986d59a73db10f8c58330351205c27b3affaaa13ec6648517ec923d0",
+          "generation_id": "OMTvgagd872Mtzu0Yzt3",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.28,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -11.8
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.28
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 5000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -3,
+              -8
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.07,
+            "gain_db": 3.3
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "ui.error-B.wav",
+          "original": "original/ui.error-B.mp3",
+          "wav_sha256": "30990714ac44f1405111cb5a91e68d5760be3f5ecb26382374bbdf2865a7326d",
+          "source_sha256": "9e3f64ffe4167e29ade67e4f6d24bc263406638420fa48d660281336012ad922",
+          "generation_id": "W5UpiNtHG5pMrp6ZY2u7",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.28,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -11.5
+          },
+          "edit": {
+            "region_s": [
+              0.01098,
+              0.29098
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 5000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -3,
+              -8
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.07,
+            "gain_db": 4.3
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "ui.error-C.wav",
+          "original": "original/ui.error-C.mp3",
+          "wav_sha256": "4d79c5d23e99a34f8f5569e2cd74a63becf7afcb2010adc0db39cab35ad77bd0",
+          "source_sha256": "6977533fe275cea163687fbf85ed46bf9a0095062ca4dbaaa9cb0a2004bb9f7f",
+          "generation_id": "lRUSBAsfBmEQvbwkVoK5",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.28,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -10.6
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.28
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 5000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -3,
+              -8
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.07,
+            "gain_db": 3.9
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "ui.prompt",
+      "prompt": "A pleasant futuristic computer notification for a synthwave sci-fi game: a soft glassy synth shimmer blooming gently upward with a warm analog glow, subtle, clean and inviting, about a quarter second. Smooth synthwave UI tone. No harsh click, no beep, no voice, no music, no echo.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.75
+      },
+      "flow_id": "bZd3tGgcPgQSNcq7JERL",
+      "node_id": "Eu3P3yllkh34M44Zijgu",
+      "run_credits": 3.0,
+      "comparison": "comparisons/ui.prompt.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "ui.prompt-A.wav",
+          "original": "original/ui.prompt-A.mp3",
+          "wav_sha256": "28d69802e9e0acaefa0ce69d296406ec98a1a65d8be64b566d37234b6d5c00cf",
+          "source_sha256": "dee29d5aa901e254da10a31b25b122dd730bf072f156406b62c83030f53d7c27",
+          "generation_id": "Yopf6GF0oImyR9fZ1YO2",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.26,
+            "channels": 1,
+            "integrated_lufs": -28.0,
+            "true_peak_dbtp": -13.3
+          },
+          "edit": {
+            "region_s": [
+              0.00698,
+              0.26698
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 7000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.08,
+            "gain_db": 4.5
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "ui.prompt-B.wav",
+          "original": "original/ui.prompt-B.mp3",
+          "wav_sha256": "68305757fd7a8fdf7402e04d6cdac0abf8c8de15dc47517af2ab3afcfefde40a",
+          "source_sha256": "4623b943c1fa0ed97493cd81d2df149a1bbbe4021438f1fe678dbb37779ac3cd",
+          "generation_id": "optGlQRwyFEP0JGuCnV5",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.26,
+            "channels": 1,
+            "integrated_lufs": -28.0,
+            "true_peak_dbtp": -12.7
+          },
+          "edit": {
+            "region_s": [
+              0.00299,
+              0.26299
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 7000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.08,
+            "gain_db": 5.2
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "ui.prompt-C.wav",
+          "original": "original/ui.prompt-C.mp3",
+          "wav_sha256": "55e1fddfc5ed77813d9b572a7988a707a21900727cd29e74e6f548cbdd986621",
+          "source_sha256": "69c3222896549bd5a870c3aeb0e724439fe7e332f86d715f2a1e1d0abdb100fc",
+          "generation_id": "scY9yJDMqiveETT8j1YV",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.26,
+            "channels": 1,
+            "integrated_lufs": -28.0,
+            "true_peak_dbtp": -14.2
+          },
+          "edit": {
+            "region_s": [
+              0.00299,
+              0.26299
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 7000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.08,
+            "gain_db": 4.4
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "ui.save",
+      "prompt": "A pleasant futuristic computer save confirmation for a synthwave sci-fi game: a tiny soft relay click followed by one clean, warm, rounded synth note rising gently like a soft glass drop, reassuring and quiet, about a third of a second. Smooth synthwave UI tone, no harsh buzz, no voice, no music, no echo.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.75
+      },
+      "flow_id": "QSqzjPHGcm8OPE4vEL8s",
+      "node_id": "JVcAv4RzANKysKvWVmb0",
+      "run_credits": 3.0,
+      "comparison": "comparisons/ui.save.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "ui.save-A.wav",
+          "original": "original/ui.save-A.mp3",
+          "wav_sha256": "5491eac8c1df085159c6fd0610b9b179f4b54d9667d6b02279bd7bfc9ea5a1a8",
+          "source_sha256": "e717c40d393f4d6c740b8d9e68d20d17435520141e3a5af6b5a5bbed0954e5ed",
+          "generation_id": "gJ5ZOvsDs1SHAttUak9I",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.34,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -11.1
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.34
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 7000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.09,
+            "gain_db": 8.4
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "ui.save-B.wav",
+          "original": "original/ui.save-B.mp3",
+          "wav_sha256": "77d44ff9b7be38237ad26cbbb5a634784d0bd8ed3736a86da9cd00cc860104e0",
+          "source_sha256": "e96a79448adf3f02e833adef13a4d4f0ece98762b71d491815d2f2e9b8406bb2",
+          "generation_id": "jwLL5akAofgTrr8IdR52",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.34,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -11.8
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.34
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 7000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.09,
+            "gain_db": 6.5
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "ui.save-C.wav",
+          "original": "original/ui.save-C.mp3",
+          "wav_sha256": "59f87188a081ae8769a5db1b814ede622a05d884bf01daf025bc195b805a7bfc",
+          "source_sha256": "fb9963625d96630f3bd9474b4d16c95c5901dba1da641c5ca8ddd97f51755aab",
+          "generation_id": "MSl7cUDPTFLq6r1iMnJh",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.34,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -11.6
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.34
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 7000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.09,
+            "gain_db": 6.8
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "spider.step",
+      "prompt": "Tiny dainty spider robot feet tapping across a hard floor in a sci-fi game: two or three very small, light, delicate metallic pitter-patter ticks, soft, quick and nimble, like a tiny clockwork insect walking daintily, under a quarter second. Delicate, petite and quiet, not loud, big or heavy. No voice, no music, no echo.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.65
+      },
+      "flow_id": null,
+      "node_id": null,
+      "run_credits": 0,
+      "comparison": "comparisons/spider.step.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "spider.step-A.wav",
+          "original": "original/spider.step-A.mp3",
+          "wav_sha256": "d8ac346dbe4d4f646bbf71796c4956aebc0e7b71fba4e5f56570fb0fab31da99",
+          "source_sha256": "4d8f6cc9c092f1859beaad4c213b415e693c15380f8f43c260f278876a767e4f",
+          "generation_id": "yS9EWN5Yn4NL5tNa2jgE",
+          "generation_price_credits": 0,
+          "measurements": {
+            "duration_s": 0.07383,
+            "channels": 1,
+            "integrated_lufs": -30.0,
+            "true_peak_dbtp": -9.9
+          },
+          "edit": {
+            "source": "../acid-batch/spider.step-A.wav",
+            "trimmed_after_s": 0.07184,
+            "fade_out_s": 0.022,
+            "note": "Acid-batch first tap kept; the second tap was cut off",
+            "gain_db": 6.4
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "spider.step-B.wav",
+          "original": "original/spider.step-B.mp3",
+          "wav_sha256": "2c5be136ad8e46c5f7078ba54ba11396758b71e688aba1663a5a235c88cc28f0",
+          "source_sha256": "45e11ea4459dc4d314f36e13377ccba68b7f2bb1090129ecbd8c997cf29a54b2",
+          "generation_id": "A5pi8D0ofKvmPmvyfTm2",
+          "generation_price_credits": 0,
+          "measurements": {
+            "duration_s": 0.05787,
+            "channels": 1,
+            "integrated_lufs": -30.0,
+            "true_peak_dbtp": -8.3
+          },
+          "edit": {
+            "source": "../acid-batch/spider.step-B.wav",
+            "trimmed_after_s": 0.05587,
+            "fade_out_s": 0.022,
+            "note": "Acid-batch first tap kept; the second tap was cut off",
+            "gain_db": 4.5
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "spider.step-C.wav",
+          "original": "original/spider.step-C.mp3",
+          "wav_sha256": "3e3e72ca900304062556d5fefb2d93051f5ff857a91c5039fb3ba398c8baa9be",
+          "source_sha256": "1ef88477010a9b9e6587826acea08a133b1fa6a249e184f8fddb89c5cbacee0b",
+          "generation_id": "iMgZr0IPzcpPqQbG7md3",
+          "generation_price_credits": 0,
+          "measurements": {
+            "duration_s": 0.0858,
+            "channels": 1,
+            "integrated_lufs": -30.0,
+            "true_peak_dbtp": -7.8
+          },
+          "edit": {
+            "source": "../acid-batch/spider.step-C.wav",
+            "trimmed_after_s": 0.08381,
+            "fade_out_s": 0.022,
+            "note": "Acid-batch first tap kept; the second tap was cut off",
+            "gain_db": 8.3
+          },
+          "listened_by": null
+        }
+      ]
+    }
+  ],
+  "selections": {
+    "leak.stream": {
+      "status": "Rejected: still sounds too much like flowing water. Wants pressure displacement noise through a nozzle. New loop in pressure-batch."
+    },
+    "ember.defeat": {
+      "take": "A",
+      "status": "Right direction, but too much low-frequency emphasis. Wants a balanced mix with low rumble of dying agony and a longer drawn-out sound. New takes in pressure-batch."
+    },
+    "spider.lock": {
+      "status": "Rejected (not liked). New lower, warmer mellow three-tone takes in pressure-batch."
+    },
+    "ui.focus": {
+      "take": "A",
+      "status": "Approved tone reference; set aside in Saved sounds."
+    },
+    "ui.accept": {
+      "take": "A",
+      "status": "Approved tone reference; set aside in Saved sounds."
+    },
+    "ui.back": {
+      "status": "Rejected: reworked in pressure-batch to match the approved warm rounded UI tone."
+    },
+    "ui.error": {
+      "takes": [
+        "A",
+        "B",
+        "C"
+      ],
+      "status": "Approved tone reference; set aside in Saved sounds."
+    },
+    "ui.prompt": {
+      "status": "Rejected: reworked in pressure-batch to match the approved warm rounded UI tone."
+    },
+    "ui.save": {
+      "status": "Rejected: reworked in pressure-batch to match the approved warm rounded UI tone."
+    },
+    "spider.step": {
+      "take": "B",
+      "status": "In game",
+      "wav": "spider.step-B.wav",
+      "trigger": "Grounded spider footfalls every 0.6 m with slight pitch variation"
+    }
+  }
+}

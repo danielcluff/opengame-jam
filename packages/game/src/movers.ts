@@ -46,9 +46,15 @@ export class MoverSystem {
   enabled = true;
   /** True while an enabled mover advanced this tick within earshot of the player (false at stops/dwell or far away). */
   private moving = false;
+  /** Keys of every mover that advanced this tick, regardless of distance (special-purpose loops e.g. catwalks). */
+  private advancing = new Set<string>();
 
   get anyMoving() {
     return this.moving;
+  }
+
+  get movingKeys(): ReadonlySet<string> {
+    return this.advancing;
   }
 
   constructor(
@@ -75,6 +81,7 @@ export class MoverSystem {
 
   /** Fixed tick, before the player moves. */
   tick(player: Player, dt: number) {
+    this.advancing.clear();
     if (!this.enabled) {
       this.moving = false;
       return;
@@ -85,7 +92,9 @@ export class MoverSystem {
       if (def.type !== 'mover') continue;
       const s = this.state(key, def);
       const running = s.on && conditionMet(def.active, this.has);
+      const uBefore = s.u;
       this.advance(s, def, running, dt);
+      if (s.u !== uBefore) this.advancing.add(key);
       const [ox, oy, oz] = s.path.offsetAt((def.ease ? moverEase(s.u) : s.u) * s.path.length);
       s.delta = [ox - s.offset[0], oy - s.offset[1], oz - s.offset[2]];
       s.offset = [ox, oy, oz];
@@ -111,6 +120,7 @@ export class MoverSystem {
     for (const s of this.movers.values()) for (const t of s.moved) this.world.setOffset(t, 0, 0, 0);
     this.movers.clear();
     this.targetOf.clear();
+    this.advancing.clear();
     this.ride = null;
     this.moving = false;
   }

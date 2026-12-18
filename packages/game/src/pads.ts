@@ -22,6 +22,10 @@ export class PadSystem {
   onTeleporter?: (exitKey: string, exitDef: TeleporterDef) => void;
   /** Called when a jump pad actually launches the player. */
   onJumpPad?: () => void;
+  /** Called on the first boost of a pass (contiguous accel-zone strips are grouped). */
+  onBoost?: () => void;
+  /** Seconds before another boost sound may start (groups contiguous strips into one cue). */
+  private boostSoundCooldown = 0;
   private warned = new Set<string>();
   /** Teleporters whose requirement isn't met don't work (progress). */
   canUse?: (key: string, def: Entity) => boolean;
@@ -53,6 +57,7 @@ export class PadSystem {
    * falling for kill-plane falls).
    */
   tick(player: Player, dt: number): 'killed' | 'sun' | 'killPlane' | null {
+    this.boostSoundCooldown = Math.max(0, this.boostSoundCooldown - dt);
     // Portals first: the rest of this tick happens on the far side
     const lift = (player.capsule.c1.y + player.capsule.c2.y) / 2;
     const crossing = this.portals?.cross(
@@ -82,8 +87,14 @@ export class PadSystem {
         if (!dir) continue;
         now.add(key);
         // One boost per pass (entering starts it); while still inside it keeps pointing along the ramp
-        if (!this.touching.has(key)) this.boosts.set(key, { dir, left: def.speed, rate: def.speed / def.duration, cap: def.speed * 2, time: def.duration });
-        else this.boosts.get(key)?.dir.copy(dir);
+        if (!this.touching.has(key)) {
+          const wasBoosting = this.boosts.size > 0;
+          this.boosts.set(key, { dir, left: def.speed, rate: def.speed / def.duration, cap: def.speed * 2, time: def.duration });
+          if (!wasBoosting && this.boostSoundCooldown <= 0) {
+            this.onBoost?.();
+            this.boostSoundCooldown = .75;
+          }
+        } else this.boosts.get(key)?.dir.copy(dir);
         continue;
       }
       if (def.type === 'killPlane') {
@@ -172,7 +183,14 @@ export class PadSystem {
         now.add(key);
         const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(q).normalize();
         // Touching the zone starts one boost (once per pass); it keeps adding after you leave (see below)
-        if (!this.touching.has(key)) this.boosts.set(key, { dir, left: def.speed, rate: def.speed / def.duration, cap: def.speed * 2, time: def.duration });
+        if (!this.touching.has(key)) {
+          const wasBoosting = this.boosts.size > 0;
+          this.boosts.set(key, { dir, left: def.speed, rate: def.speed / def.duration, cap: def.speed * 2, time: def.duration });
+          if (!wasBoosting && this.boostSoundCooldown <= 0) {
+            this.onBoost?.();
+            this.boostSoundCooldown = .75;
+          }
+        }
       }
     }
     // Accel zone boosts: the zone's speed is added over its `duration` on top of your current speed, even if you've

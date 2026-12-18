@@ -10,8 +10,32 @@ const samples = {
   landing: new URL('../../../../art/audio/current-batch/land.soft-C.wav', import.meta.url).href,
   surfImpact: new URL('../../../../art/audio/tone-batch/player.low-B.wav', import.meta.url).href,
   amberFire: new URL('../../../../art/audio/crisp-batch/amber.fire-B.wav', import.meta.url).href,
+  railFire: new URL('../../../../art/audio/melt-batch/rail.fire-B.wav', import.meta.url).href,
+  railImpact: new URL('../../../../art/audio/sear-batch/rail.impact-A.wav', import.meta.url).href,
+  moverRun: new URL('../../../../art/audio/melt-batch/mover.run-C.wav', import.meta.url).href,
+  emberBeam: new URL('../../../../art/audio/melt-batch/ember.fire-C.wav', import.meta.url).href,
+  emberMelt: new URL('../../../../art/audio/sear-batch/ember.impact-B.wav', import.meta.url).href,
+  emberWake: new URL('../../../../art/audio/melt-batch/ember.wake-A.wav', import.meta.url).href,
+  emberDefeat: new URL('../../../../art/audio/roar-batch/ember.defeat-A.wav', import.meta.url).href,
+  mechanicalFallB: new URL('../../../../art/audio/sear-batch/enemy.fall.mechanical-B.wav', import.meta.url).href,
+  mechanicalFallC: new URL('../../../../art/audio/sear-batch/enemy.fall.mechanical-C.wav', import.meta.url).href,
   amberImpact: new URL('../../../../art/audio/clink-batch/amber.impact-B.wav', import.meta.url).href,
-  padLaunch: new URL('../../../../art/audio/blast-batch/pad.launch-A.wav', import.meta.url).href,
+  leakSplat: new URL('../../../../art/audio/acid-batch/leak.splat-A.wav', import.meta.url).href,
+  leakStream: new URL('../../../../art/audio/gator-batch/leak.idea2-B.wav', import.meta.url).href,
+  waterEnter: new URL('../../../../art/audio/gator-batch/water.enter-A.wav', import.meta.url).href,
+  hubShieldHit: new URL('../../../../art/audio/shape-batch/player.low-B.wav', import.meta.url).href,
+  spiderTrack: new URL('../../../../art/audio/tone-batch/player.low-A.wav', import.meta.url).href,
+  bowlShatter: new URL('../../../../art/audio/rumble-batch/bowl.shatter-A.wav', import.meta.url).href,
+  bowlDrain: new URL('../../../../art/audio/rumble-batch/bowl.drain-B.wav', import.meta.url).href,
+  leakPatch: new URL('../../../../art/audio/slate-batch/leak.patch-B.wav', import.meta.url).href,
+  emberFlight: new URL('../../../../art/audio/slate-batch/ember.flight-A.wav', import.meta.url).href,
+  emberArmor: new URL('../../../../art/audio/slate-batch/ember.armor1-A.wav', import.meta.url).href,
+  pressDistant: new URL('../../../../art/audio/slate-batch/press.distant-C.wav', import.meta.url).href,
+  catwalkDrop: new URL('../../../../art/audio/shale-batch/catwalk.drop-B.wav', import.meta.url).href,
+  enemyDebris: new URL('../../../../art/audio/shale-batch/enemy.debris-A.wav', import.meta.url).href,
+  padLaunch: new URL('../../../../art/audio/hush-batch/boost.enter-C.wav', import.meta.url).href,
+  boostEnter: new URL('../../../../art/audio/velvet-batch/boost.enter-A.wav', import.meta.url).href,
+  droneHover: new URL('../../../../art/audio/bounce-batch/drone.hover-C-octave.wav', import.meta.url).href,
   armorHit: new URL('../../../../art/audio/blast-batch/armor.hit-A.wav', import.meta.url).href,
   shardFire: new URL('../../../../art/audio/vial-batch/shard.fire-B.wav', import.meta.url).href,
   shardSkip: new URL('../../../../art/audio/clink-batch/shard.skip-A.wav', import.meta.url).href,
@@ -27,6 +51,7 @@ const samples = {
   enemyAlert: new URL('../../../../art/audio/feedback-batch/enemy.alert-A.wav', import.meta.url).href,
   machineWarning: new URL('../../../../art/audio/pulse-batch/enemy.warning-B.wav', import.meta.url).href,
   weaponPickup: new URL('../../../../art/audio/material-batch/pickup.weapon-B.wav', import.meta.url).href,
+  weaponDraw: new URL('../../../../art/audio/roar-batch/weapon.draw-A.wav', import.meta.url).href,
   weaponEmpty: new URL('../../../../art/audio/tone-batch/weapon.empty-B.wav', import.meta.url).href,
   armorPickup: new URL('../../../../art/audio/field-batch/pickup.armor-C.wav', import.meta.url).href,
   ammoPickup: new URL('../../../../art/audio/field-batch/pickup.ammo-C.wav', import.meta.url).href,
@@ -40,6 +65,7 @@ const samples = {
   crawlerBurst: new URL('../../../../art/audio/energy-batch/crawler.blast-B.wav', import.meta.url).href,
   walkerStep: new URL('../../../../art/audio/energy-batch/walker.step-A.wav', import.meta.url).href,
   crawlerStepB: new URL('../../../../art/audio/signal-batch/crawler.step-B.wav', import.meta.url).href,
+  spiderStep: new URL('../../../../art/audio/synth-batch/spider.step-B.wav', import.meta.url).href,
   crawlerStepC: new URL('../../../../art/audio/signal-batch/crawler.step-C.wav', import.meta.url).href,
   deathOnset: new URL('../../../../art/audio/signal-batch/death.snap-A.wav', import.meta.url).href,
   respawn: new URL('../../../../art/audio/shape-batch/respawn.form-C.wav', import.meta.url).href,
@@ -56,9 +82,12 @@ type Sample = keyof typeof samples;
 const creatureDownSamples = ['creatureDownA', 'creatureDownB', 'creatureDownC'] as const;
 const organicFallSamples = ['organicFallA', 'organicFallB', 'organicFallC'] as const;
 export type ProjectileSound = 'packet' | 'buffer';
+export type FlightSound = ProjectileSound | 'ember';
+export type HoverKind = 'drone' | 'crimson';
 type Loop = { source: AudioBufferSourceNode; gain: GainNode; level: number };
-type Spatial = { gain: GainNode; filter: BiquadFilterNode; pan: StereoPannerNode };
-type Flight = { kind: ProjectileSound; at: Vec3Like; loop?: Loop; spatial?: Spatial };
+type Spatial = { gain: GainNode; filter: BiquadFilterNode; pan: StereoPannerNode; darkHz?: number };
+type Flight = { kind: FlightSound; at: Vec3Like; loop?: Loop; spatial?: Spatial };
+type Hover = { kind: HoverKind; at: Vec3Like; loop?: Loop; spatial?: Spatial };
 
 export type SfxName = 'shoot' | 'heavy' | 'melee' | 'explode' | 'pickup' | 'zap' | 'ricochet';
 
@@ -86,11 +115,14 @@ export class Sfx {
   private _muted = false;
   private readonly buffers = new Map<Sample, AudioBuffer>();
   private readonly loading = new Set<Sample>();
-  private readonly beds = new Map<'hover' | 'breeze', Loop>();
+  private readonly beds = new Map<'hover' | 'breeze' | 'moverRun' | 'catwalkDrop' | 'leakStream', Loop>();
   private readonly flights = new Map<object, Flight>();
+  private readonly hovers = new Map<string, Hover>();
+  private leakPatchLoop?: { loop: Loop; spatial: Spatial };
   private nextCreatureDownSample = 0;
   private crawlerStepFlip = false;
   private lastCrawlerStep = -1;
+  private mechanicalFallC = true; // start the mechanical-fall alternation on C
 
   /** Master volume (settings). */
   get volume() {
@@ -130,13 +162,13 @@ export class Sfx {
     return Math.hypot(at.x - this.ear.x, at.y - this.ear.y, at.z - this.ear.z);
   }
 
-  private makeSpatial(ctx: AudioContext, at: Vec3Like): Spatial {
+  private makeSpatial(ctx: AudioContext, at: Vec3Like, darkHz = 0): Spatial {
     const gain = ctx.createGain();
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     const pan = ctx.createStereoPanner();
     gain.connect(filter).connect(pan).connect(this.master!);
-    const spatial = { gain, filter, pan };
+    const spatial: Spatial = { gain, filter, pan, darkHz };
     this.positionSpatial(spatial, at);
     return spatial;
   }
@@ -160,7 +192,8 @@ export class Sfx {
     }
     const ctx = this.ctx!;
     const near = Math.min(20000, ctx.sampleRate / 2);
-    const cutoff = near * Math.pow(t.farCutoff / near, Math.min(1, d / t.maxDistance));
+    let cutoff = near * Math.pow(t.farCutoff / near, Math.min(1, d / t.maxDistance));
+    if (spatial.darkHz) cutoff = Math.min(cutoff, spatial.darkHz);
     const pan = d > 0.5 ? ((dx * this.right.x + dz * this.right.z) / d) * t.pan : 0;
     if (smooth) {
       spatial.gain.gain.setTargetAtTime(gain, ctx.currentTime, .02);
@@ -248,7 +281,54 @@ export class Sfx {
     this.setBed('breeze', breeze);
   }
 
-  private setBed(key: 'hover' | 'breeze', level: number) {
+  /** Gentle moving-mover drive loop (silent while movers dwell at stops). */
+  setMoverMoving(active: boolean) {
+    this.setBed('moverRun', active ? .42 : 0);
+  }
+
+  /** Garbage Collection catwalk-drop motor loop: approved shale-batch take B. */
+  setCatwalkDrop(active: boolean) {
+    this.setBed('catwalkDrop', active ? .5 : 0);
+  }
+
+  /** Memory Leak firing loop: approved gator-batch wobble bass growl take B. */
+  setLeakStream(active: boolean) {
+    this.setBed('leakStream', active ? .55 : 0);
+  }
+
+  /** Memory Leak ground-patch corrosion loop: approved slate-batch take B, nearest active patch only. */
+  setLeakPatch(target: { at: Vec3Like; level: number } | null) {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running' || !this.master) return;
+    if (!target || target.level <= .005 || this.distance(target.at) >= sfxTuning.maxDistance) {
+      this.stopLeakPatch();
+      return;
+    }
+    if (!this.buffers.has('leakPatch')) return;
+    const level = target.level * .9;
+    if (this.leakPatchLoop) {
+      this.positionSpatial(this.leakPatchLoop.spatial, target.at, true);
+      this.setLoopGain(this.leakPatchLoop.loop, level);
+      return;
+    }
+    const spatial = this.makeSpatial(ctx, target.at);
+    const loop = this.startSample('leakPatch', spatial.gain, level, true);
+    if (!loop) {
+      this.disconnectSpatial(spatial);
+      return;
+    }
+    loop.source.addEventListener('ended', () => this.disconnectSpatial(spatial), { once: true });
+    this.leakPatchLoop = { loop, spatial };
+  }
+
+  private stopLeakPatch() {
+    const entry = this.leakPatchLoop;
+    if (!entry) return;
+    this.leakPatchLoop = undefined;
+    this.stopLoop(entry.loop);
+  }
+
+  private setBed(key: 'hover' | 'breeze' | 'moverRun' | 'catwalkDrop' | 'leakStream', level: number) {
     if (!this.master) return;
     const loop = this.beds.get(key);
     if (level <= .005) {
@@ -297,9 +377,14 @@ export class Sfx {
     if (this.master) this.startSample('surfImpact', this.master, .78, false);
   }
 
-  /** Jump pad launch: approved blast-batch take A. */
+  /** Jump pad launch: hush-batch Surf Ramp Speed Boost C repurposed as the jump pad sound. */
   playPadLaunch() {
     if (this.master) this.startSample('padLaunch', this.master, .78, false);
+  }
+
+  /** Surf ramp boost / accel zone: approved velvet-batch Surf Ramp Speed Boost take A. */
+  playBoostEnter() {
+    if (this.master) this.startSample('boostEnter', this.master, .8, false);
   }
 
   /** Armor absorbed a hit: approved blast-batch take A. */
@@ -338,8 +423,94 @@ export class Sfx {
     this.playWorldSample('amberImpact', at, .85);
   }
 
+  /** Memory Leak new ground patch: approved acid-batch splat take A. */
+  playLeakSplat(at: Vec3Like) {
+    this.playWorldSample('leakSplat', at, .85);
+  }
+
+  /** Water entry splash: approved gator-batch water.enter take A, louder with faster entry. */
+  playWaterEnter(intensity = 1) {
+    if (this.master) this.startSample('waterEnter', this.master, .55 + .3 * Math.min(1, Math.max(0, intensity)), false);
+  }
+
+  /** Hard airborne collision with the hub's force field: saved Low Health Warning shape-batch take B. */
+  playHubShieldHit() {
+    if (this.master) this.startSample('hubShieldHit', this.master, .82, false);
+  }
+
+  /** Spider aiming/tracking sequence: Low Health Warning tone-batch take A. */
+  playSpiderTrack(at: Vec3Like) {
+    this.playWorldSample('spiderTrack', at, .9);
+  }
+
+  /** Garbage Collection bowl shatters: approved rumble-batch bowl.shatter take A. */
+  playBowlShatter() {
+    if (this.master) this.startSample('bowlShatter', this.master, 1.5, false);
+  }
+
+  /** Garbage Collection bowl drains: approved rumble-batch bowl.drain take B, layered under the shatter. */
+  playBowlDrain() {
+    if (this.master) this.startSample('bowlDrain', this.master, 1.05, false);
+  }
+
+  /** Distant industrial press stroke in the Garbage Collection backdrop: approved slate-batch take C. */
+  playPressDistant() {
+    if (this.master) this.startSample('pressDistant', this.master, .58, false);
+  }
+
+  /** Kill Process / spider rail fire: approved melt-batch take B. */
+  playRailFire(at?: Vec3Like) {
+    if (at) this.playWorldSample('railFire', at, .9);
+    else if (this.master) this.startSample('railFire', this.master, .82, false);
+  }
+
+  /** Kill Process / spider rail impact: approved sear-batch take A (hit + lingering sizzle). */
+  playRailImpact(at: Vec3Like) {
+    this.playWorldSample('railImpact', at, .85);
+  }
+
+  /** Emberclaw beam fire: approved melt-batch take C, a spatial loop. Returns a stop function. */
+  playEmberBeam(at: Vec3Like) {
+    const sample = this.playWorldSample('emberBeam', at, .9, 1, true);
+    return sample ? () => this.stopLoop(sample) : undefined;
+  }
+
+  /** Emberclaw beam melt: approved sear-batch take B, a subtle spatial loop. Returns a stop function. */
+  playEmberMelt(at: Vec3Like) {
+    const sample = this.playWorldSample('emberMelt', at, .85, 1, true);
+    return sample ? () => this.stopLoop(sample) : undefined;
+  }
+
+  /** Emberclaw wake: approved melt-batch take A. */
+  playEmberWake(at: Vec3Like) {
+    this.playWorldSample('emberWake', at, .95);
+  }
+
+  /** Emberclaw defeat: approved roar-batch take A. */
+  playEmberDefeat(at: Vec3Like) {
+    this.playWorldSample('emberDefeat', at, .95);
+  }
+
+  /** Emberclaw shell plate breaks: approved slate-batch ember.armor idea 1 take A. */
+  playEmberArmor(at: Vec3Like) {
+    this.playWorldSample('emberArmor', at, .95);
+  }
+
+  /** Mechanical enemy piece landing: approved sear takes B and C alternate at half volume, slight pitch variation. */
+  playMechanicalFall(at: Vec3Like) {
+    const key = this.mechanicalFallC ? 'mechanicalFallC' : 'mechanicalFallB';
+    this.mechanicalFallC = !this.mechanicalFallC;
+    this.playWorldSample(key, at, .42, .94 + Math.random() * .12);
+  }
+
+  /** Enemy breakup scatter/fizzle: approved shale-batch take A, once per breakup (no per-piece playback). */
+  playEnemyDebris(at: Vec3Like) {
+    this.playWorldSample('enemyDebris', at, .78, .97 + Math.random() * .06);
+  }
+
   playTeleport() {
-    if (this.master) this.startSample('teleport', this.master, .82, false);
+    // The pass take is very quiet (peak ~0.20); lift it to sit level with pickups and doors.
+    if (this.master) this.startSample('teleport', this.master, 2.2, false);
   }
 
   playTerminal() {
@@ -348,6 +519,11 @@ export class Sfx {
 
   playWeaponPickup() {
     if (this.master) this.startSample('weaponPickup', this.master, .72, false);
+  }
+
+  /** Equip, swap, draw or holster: approved roar-batch Weapon Equip A. */
+  playWeaponDraw() {
+    if (this.master) this.startSample('weaponDraw', this.master, .8, false);
   }
 
   playArmorPickup() {
@@ -407,6 +583,11 @@ export class Sfx {
     this.playWorldSample('walkerStep', at, .55);
   }
 
+  /** Spider footfall: approved cleaned synth-batch take B, light and dainty with slight pitch variation. */
+  playSpiderStep(at: Vec3Like) {
+    this.playWorldSample('spiderStep', at, .8, .95 + Math.random() * .1);
+  }
+
   /** Bit Crawler footfall: alternates the two approved takes, slightly detuned, at most one per 40 ms for a swarm. */
   playCrawlerStep(at: Vec3Like) {
     const now = this.ctx?.currentTime ?? 0;
@@ -441,11 +622,11 @@ export class Sfx {
     return sample ? () => this.stopLoop(sample) : undefined;
   }
 
-  private playWorldSample(key: Sample, at: Vec3Like, gain: number, rate = 1) {
+  private playWorldSample(key: Sample, at: Vec3Like, gain: number, rate = 1, repeat = false) {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running' || !this.buffers.has(key) || this.distance(at) >= sfxTuning.maxDistance) return;
     const spatial = this.makeSpatial(ctx, at);
-    const sample = this.startSample(key, spatial.gain, gain, false, rate);
+    const sample = this.startSample(key, spatial.gain, gain, repeat, rate);
     if (sample) sample.source.addEventListener('ended', () => this.disconnectSpatial(spatial), { once: true });
     else this.disconnectSpatial(spatial);
     return sample;
@@ -467,7 +648,7 @@ export class Sfx {
   }
 
   /** Positions are owned and updated by the corresponding projectiles. */
-  trackProjectile(id: object, kind: ProjectileSound, at: Vec3Like) {
+  trackProjectile(id: object, kind: FlightSound, at: Vec3Like) {
     this.flights.set(id, { kind, at });
   }
 
@@ -499,17 +680,25 @@ export class Sfx {
     const audible = new Set<Flight>();
     let packets = 0;
     let orbs = 0;
+    let embers = 0;
     for (const { flight, distance } of closest) {
-      if (flight.kind === 'packet' ? packets >= 2 : orbs >= 3) continue;
-      if (flight.kind === 'packet') packets++;
-      else orbs++;
+      if (flight.kind === 'packet') {
+        if (packets >= 2) continue;
+        packets++;
+      } else if (flight.kind === 'buffer') {
+        if (orbs >= 3) continue;
+        orbs++;
+      } else {
+        if (embers >= 2) continue;
+        embers++;
+      }
       audible.add(flight);
       if (flight.spatial) {
         this.positionSpatial(flight.spatial, flight.at, true);
         this.setLoopGain(flight.loop!, this.flightGain(flight.kind, distance));
         continue;
       }
-      const key = flight.kind === 'packet' ? 'packetFlight' : 'bufferFlight';
+      const key = flight.kind === 'packet' ? 'packetFlight' : flight.kind === 'buffer' ? 'bufferFlight' : 'emberFlight';
       if (!this.buffers.has(key)) continue;
       const spatial = this.makeSpatial(ctx, flight.at);
       const loop = this.startSample(key, spatial.gain, this.flightGain(flight.kind, distance), true);
@@ -526,14 +715,91 @@ export class Sfx {
     }
   }
 
-  private flightGain(kind: ProjectileSound, distance: number) {
+  private flightGain(kind: FlightSound, distance: number) {
+    if (kind === 'ember') return .85 * (1 - Math.max(0, (distance - 30) / 10));
     // The approved Buffer flight WAV already includes its 25% gain.
     return (kind === 'packet' ? .65 : 1) * (1 - Math.max(0, (distance - 28) / 12));
+  }
+
+  /** Live flying drone sources (EnemySystem reports them each tick); positions are read by reference. */
+  setHoverSources(sources: Iterable<{ id: string; kind: HoverKind; at: Vec3Like }>) {
+    const seen = new Set<string>();
+    for (const s of sources) {
+      seen.add(s.id);
+      const cur = this.hovers.get(s.id);
+      if (cur) {
+        cur.kind = s.kind;
+        cur.at = s.at;
+      } else this.hovers.set(s.id, { kind: s.kind, at: s.at });
+    }
+    for (const [id, h] of [...this.hovers]) {
+      if (seen.has(id)) continue;
+      this.stopHover(h);
+      this.hovers.delete(id);
+    }
+  }
+
+  private stopHover(h: Hover) {
+    if (h.loop) this.stopLoop(h.loop);
+    h.loop = undefined;
+    h.spatial = undefined;
+  }
+
+  private hoverGain(kind: HoverKind, distance: number) {
+    return (kind === 'drone' ? .65 : .55) * (1 - Math.max(0, (distance - 22) / 8));
+  }
+
+  /** Drone hover loops: closest flying drones only; crimson uses a darker, lower layer. */
+  updateHoverLoops(active: boolean) {
+    const ctx = this.ctx;
+    if (!active || !ctx || ctx.state !== 'running') {
+      for (const h of this.hovers.values()) this.stopHover(h);
+      return;
+    }
+    if (!this.hovers.size) return;
+    const closest = [...this.hovers.values()]
+      .map(h => ({ h, distance: this.distance(h.at) }))
+      .filter(entry => entry.distance < Math.min(sfxTuning.maxDistance, 30))
+      .sort((a, b) => a.distance - b.distance);
+    const audible = new Set<Hover>();
+    let drones = 0;
+    let crimsons = 0;
+    for (const { h, distance } of closest) {
+      if (h.kind === 'drone') {
+        if (drones >= 2) continue;
+        drones++;
+      } else {
+        if (crimsons >= 1) continue;
+        crimsons++;
+      }
+      audible.add(h);
+      if (h.spatial) {
+        this.positionSpatial(h.spatial, h.at, true);
+        this.setLoopGain(h.loop!, this.hoverGain(h.kind, distance));
+        continue;
+      }
+      if (!this.buffers.has('droneHover')) continue;
+      const crimson = h.kind === 'crimson';
+      const spatial = this.makeSpatial(ctx, h.at, crimson ? 600 : 0);
+      const loop = this.startSample('droneHover', spatial.gain, this.hoverGain(h.kind, distance), true, crimson ? .8 : 1);
+      if (!loop) {
+        this.disconnectSpatial(spatial);
+        continue;
+      }
+      loop.source.addEventListener('ended', () => this.disconnectSpatial(spatial), { once: true });
+      h.spatial = spatial;
+      h.loop = loop;
+    }
+    for (const h of this.hovers.values()) {
+      if (!audible.has(h)) this.stopHover(h);
+    }
   }
 
   stopMovement() {
     this.setMovement(0, 0);
     this.updateFlights(false);
+    this.updateHoverLoops(false);
+    this.stopLeakPatch();
   }
 
   /** Play a sound. With `at` (world position) it falls off with distance from the listener; without, it's heard as-is (player sounds). */

@@ -14,7 +14,10 @@ const SHELL_HEIGHT = 2.355;
 const SHAFT_WIDTH = 0.87;
 const BORE_HALF = SHAFT_WIDTH / 2 + 0.016;
 const CORNER = 0.017;
-const PERIOD = 17;
+export const CRUSHER_PERIOD = 17;
+/** Seconds into a period when the ram reaches contact with the anvil. */
+export const CRUSHER_STRIKE_T = 10;
+const PERIOD = CRUSHER_PERIOD;
 type Point = [number, number];
 
 function octagon(width: number, cut: number): Point[] {

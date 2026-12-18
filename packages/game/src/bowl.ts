@@ -72,6 +72,7 @@ export function shatterBowls(world: ZoneSet, combat: Combat, flag: string, fract
     const liquid = inst.object.getObjectByName('bowl-liquid');
     if (liquid && def.shatterOn.drainTo) {
       combat.vfx.drain(liquid, inst.object.localToWorld(new THREE.Vector3(...def.shatterOn.drainTo)));
+      combat.sfx.playBowlDrain();
     }
     const tint = colorNumber(def.color);
     const set = readySet(keyOf(inst.key.slice(0, inst.key.indexOf('/')), def));
@@ -97,7 +98,7 @@ export function shatterBowls(world: ZoneSet, combat: Combat, flag: string, fract
         combat.vfx.shard(at, outward.multiplyScalar(7 + i % 5).setY(4 + i % 7), 0.9 + i % 4 * 0.55, tint);
       }
     }
-    combat.sfx.play('explode');
+    combat.sfx.playBowlShatter();
     combat.hud.message('Bowl shattered. Take a blue pad into the basin.');
   }
 }

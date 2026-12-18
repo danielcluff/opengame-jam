@@ -268,8 +268,9 @@ export class World implements ZoneSet {
   private shieldTime = 0;
 
   /** A hard airborne strike lights the shield around the player for 300 ms. Sliding along
-   * the wall has almost no incoming normal velocity and cannot retrigger it. */
+   * the wall has almost no incoming normal velocity and cannot retrigger it. Returns true on the hard strike. */
   tickShield(dt: number, incoming: Point | null, contacts: MoverPlane[]) {
+    let struck = false;
     this.shieldTime = Math.max(0, this.shieldTime - dt);
     if (this.current?.id !== 'hub') this.shieldTime = 0;
     else if (incoming && !this.shieldTime) {
@@ -280,10 +281,12 @@ export class World implements ZoneSet {
         const def = id && this.current.entities.get(id)?.def;
         if (!def || !isShield(def)) continue;
         this.shieldTime = 0.3;
+        struck = true;
         break;
       }
     }
     shieldPulse.value = THREE.MathUtils.smoothstep(this.shieldTime, 0, 0.22);
+    return struck;
   }
 
   /** A zone's backdrop (3D skybox): its own, or its `skyFrom` zone's. */

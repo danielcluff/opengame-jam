@@ -1,0 +1,169 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model": "eleven_text_to_sound_v3",
+  "variations_per_cue": 3,
+  "generated_at": "2026-12-18T03:49:06+00:00",
+  "run_credits": 0,
+  "cues": [
+    {
+      "cue_id": "boost.enter",
+      "prompt": "Isolated sci-fi power boost sound for a premium racing game: a fast rising high-pitched air whistle that swells into a powerful deep whoosh of rushing air, with a satisfying bass punch at the start and a crisp pressurized air hiss \"tssshh\" at the end. Only air and energy, no engine, no car, no exhaust, no music, no voices. Exciting, epic, polished, never harsh. Dry, close-up, clean studio quality.",
+      "parameters": {
+        "duration_seconds": 1.2,
+        "loop": false,
+        "prompt_influence": 0.7
+      },
+      "flow_id": "q3b2Ec8DH7ANyPmkkkm3",
+      "node_id": "rXALuHa2h39KWgIENA2C",
+      "run_credits": 0,
+      "comparison": "comparisons/boost.enter.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "boost.enter-A.wav",
+          "original": "original/boost.enter-A.mp3",
+          "wav_sha256": "4f63cf274774bf4f37ba7220244cc0f4d8601cb25bad92d45f95e0d7c36a84d6",
+          "source_sha256": "69fc08674bdfa9b5679f8bec86c53142ebbd0451e22efb7949525573af5065e9",
+          "generation_id": "KypK8vH3dXdXosktdaIX",
+          "generation_price_credits": 0.0,
+          "measurements": {
+            "duration_s": 0.95,
+            "channels": 1,
+            "integrated_lufs": -23.5,
+            "true_peak_dbtp": -6.2
+          },
+          "edit": {
+            "region_s": [
+              0.00698,
+              0.95698
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 11000,
+            "eq_db": [
+              1,
+              2,
+              2,
+              1,
+              -1,
+              -4
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.18,
+            "mid_eq": [
+              {
+                "hz": 700,
+                "db": 18,
+                "width_oct": 1.1
+              },
+              {
+                "hz": 300,
+                "db": 4,
+                "width_oct": 1.0
+              }
+            ],
+            "gain_db": -5.9
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "boost.enter-B.wav",
+          "original": "original/boost.enter-B.mp3",
+          "wav_sha256": "b0d918f37c057e5ad9c76f1909f0fd630bc7b79b6358fdb6d7a71c90ba3e966b",
+          "source_sha256": "eab7e058bd927c66c0b23ae6cc4ff3440d919ddf4edd96a9376a4b2ba959de44",
+          "generation_id": "ThxeGfKUyTmVx3mr7Z5G",
+          "generation_price_credits": 0.0,
+          "measurements": {
+            "duration_s": 0.95,
+            "channels": 1,
+            "integrated_lufs": -23.5,
+            "true_peak_dbtp": -8.7
+          },
+          "edit": {
+            "region_s": [
+              0.01497,
+              0.96497
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 11000,
+            "eq_db": [
+              1,
+              2,
+              2,
+              1,
+              -1,
+              -4
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.18,
+            "mid_eq": [
+              {
+                "hz": 700,
+                "db": 8,
+                "width_oct": 1.2
+              }
+            ],
+            "gain_db": -2.5
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "boost.enter-C.wav",
+          "original": "original/boost.enter-C.mp3",
+          "wav_sha256": "e0a05ba44e796675f0f10780c50255cfec479833fbbe42269e85bc80903381f6",
+          "source_sha256": "67b40b8ff8c49f2a1d5bbf5cec6a3c408f6ddad253e78eabdff42af63e4ccbea",
+          "generation_id": "kIAwi4c0EZHoKjjI5ila",
+          "generation_price_credits": 0.0,
+          "measurements": {
+            "duration_s": 0.95,
+            "channels": 1,
+            "integrated_lufs": -23.5,
+            "true_peak_dbtp": -8.6
+          },
+          "edit": {
+            "region_s": [
+              0.01098,
+              0.96098
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 11000,
+            "eq_db": [
+              1,
+              2,
+              2,
+              1,
+              -1,
+              -4
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.18,
+            "mid_eq": [
+              {
+                "hz": 700,
+                "db": 2,
+                "width_oct": 1.2
+              }
+            ],
+            "gain_db": -5.9
+          },
+          "listened_by": null
+        }
+      ],
+      "note": "Remastered from air-batch originals with mid-tone bell EQ (A +18 dB, B +8 dB, C +2 dB around 700 Hz); no new generations."
+    }
+  ],
+  "selections": {
+    "boost.enter": {
+      "take": "A",
+      "status": "In game",
+      "wav": "boost.enter-A.wav",
+      "trigger": "Plays on the first effective acceleration from a surf ramp boost or accel zone; contiguous strips are grouped with a short cooldown."
+    }
+  }
+}

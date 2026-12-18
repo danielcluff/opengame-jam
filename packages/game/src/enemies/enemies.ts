@@ -337,6 +337,8 @@ const gunOf = (k: EnemyKind): Gun | undefined => GUNS[k as keyof typeof GUNS];
 
 /** Ground metres a Bit Crawler covers between step ticks (about 10 per second at full charge). */
 const CRAWLER_STEP_DISTANCE = 0.7;
+/** Ground metres a Sentinal Spider covers between light dainty foot taps. */
+const SPIDER_STEP_DISTANCE = 0.6;
 
 /** Ground kinds: the crawler's tuning with a bigger hit sphere (and a slower walk for the Walker). */
 const GROUND_TUNING = {
@@ -974,6 +976,7 @@ export class EnemySystem {
   reset() {
     for (const id of [...this.enemies.keys()]) this.remove(id);
     while (this.bolts.length) this.removeBolt(this.bolts.length - 1);
+    this.combat.sfx.setHoverSources([]);
     this.spawners.clear();
     this.placed.clear();
     this.turnFreeAt.clear();
@@ -1313,9 +1316,12 @@ export class EnemySystem {
     const away = e.pos.clone().sub(this.player.position).setY(0);
     const origin = e.pos.clone().addScaledVector(away.lengthSq() > 1e-6 ? away.normalize() : away, -0.8);
     const organic = kind === 'crawler' || kind === 'seahorse';
-    const onPieceLand = organic ? (at: THREE.Vector3) => this.combat.sfx.playOrganicFall(at) : undefined;
+    const onPieceLand = organic
+      ? (at: THREE.Vector3) => this.combat.sfx.playOrganicFall(at)
+      : (at: THREE.Vector3) => this.combat.sfx.playMechanicalFall(at);
     if (overkill >= overkillFor(this.profile(kind).hp)) {
       const set = this.fractureSet(kind, fractureTuning.overkillPieces);
+      this.combat.sfx.playEnemyDebris(origin);
       if (set) {
         fx.shatter(set, space.matrixWorld, material, look.core, {
           origin, speed: look.speed, velocity: e.vel.clone().multiplyScalar(0.5),
@@ -1347,6 +1353,7 @@ export class EnemySystem {
         const at = new THREE.Vector3().setFromMatrixPosition(space.matrixWorld);
         this.combat.vfx.burst(at, flies(kind) ? 1.4 : 1, color, 0.2);
         if (kind !== 'crawler' && kind !== 'seahorse') this.combat.sfx.play('explode', at);
+        this.combat.sfx.playEnemyDebris(at);
         if (set) {
           debrisAdopted = true;
           fx.shatter(set, space.matrixWorld, material, look.core, {
@@ -1786,6 +1793,15 @@ export class EnemySystem {
   // ---------------------------------------------------------------------------------------------
   // Tick
 
+  /** Flying Glitch Drones and crimson feed their hover loops to the audio system. */
+  private syncHoverSounds() {
+    const list: { id: string; kind: 'drone' | 'crimson'; at: THREE.Vector3 }[] = [];
+    for (const e of this.enemies.values()) {
+      if (e.kind === 'drone' || e.kind === 'crimson') list.push({ id: e.id, kind: e.kind, at: e.pos });
+    }
+    this.combat.sfx.setHoverSources(list);
+  }
+
   tick(dt: number) {
     this.time += dt;
     this.updateSpawners();
@@ -1821,6 +1837,7 @@ export class EnemySystem {
       e.flash = Math.max(0, e.flash - dt);
       e.corrupt = Math.max(0, e.corrupt - dt);
     }
+    this.syncHoverSounds();
     this.stepBolts(dt);
   }
 
@@ -1906,7 +1923,8 @@ export class EnemySystem {
       if (gun.turns && !this.hasTurn(e, target)) return;
       e.charging = gun.track + gun.charge;
       e.aim = null;
-      this.combat.sfx.playMachineWarning(e.pos);
+      if (e.kind === 'spider') this.combat.sfx.playSpiderTrack(e.pos);
+      else this.combat.sfx.playMachineWarning(e.pos);
       return;
     }
     const before = e.charging;
@@ -2070,6 +2088,12 @@ export class EnemySystem {
       e.stepDistance = walked % CRAWLER_STEP_DISTANCE;
       if (walked >= CRAWLER_STEP_DISTANCE) {
         this.combat.sfx.playCrawlerStep(next.clone().setY(next.y - radiusOf(e.kind)));
+      }
+    } else if (e.kind === 'spider' && e.grounded && distance > dt * .35) {
+      const walked = (e.stepDistance ?? 0) + distance;
+      e.stepDistance = walked % SPIDER_STEP_DISTANCE;
+      if (walked >= SPIDER_STEP_DISTANCE) {
+        this.combat.sfx.playSpiderStep(next.clone().setY(next.y - radiusOf(e.kind)));
       }
     }
     e.roll += distance / radiusOf(e.kind);
@@ -2447,10 +2471,13 @@ export class EnemySystem {
   /** Fire an enemy bolt (bosses use this too). Damage defaults to the drone bolt's. */
   fireBolt(origin: THREE.Vector3, velocity: THREE.Vector3, color = enemyTuning.drone.color) {
     const t = enemyTuning.drone;
-    this.bolts.push({
-      origin: origin.clone(), pos: origin.clone(), vel: velocity.clone(), life: 5, mesh: this.combat.vfx.projectile(t.projectileRadius * 1.4, color),
+    const mesh = this.combat.vfx.projectile(t.projectileRadius * 1.4, color);
+    const bolt: Bolt = {
+      origin: origin.clone(), pos: origin.clone(), vel: velocity.clone(), life: 5, mesh,
       damage: t.projectileDamage, radius: t.projectileRadius, color, splashDamage: 0, splashRadius: 0,
-    });
+    };
+    this.bolts.push(bolt);
+    this.combat.sfx.trackProjectile(mesh, 'ember', bolt.pos);
     this.stats.boltsFired++;
   }
 

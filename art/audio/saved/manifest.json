@@ -2,6 +2,174 @@
   "note": "Takes kept from earlier audition batches. Nothing here is wired into the game unless noted; pick any take to use later.",
   "entries": [
     {
+      "id": "ember-armor-idea2",
+      "title": "Emberclaw armor break · idea 2 kept takes",
+      "note": "Slate-batch idea 2 (leviathan pain groan) takes A and B, liked alongside the chosen idea 1 take A.",
+      "takes": [
+        {
+          "label": "A",
+          "wav": "slate-batch/ember.armor2-A.wav"
+        },
+        {
+          "label": "B",
+          "wav": "slate-batch/ember.armor2-B.wav"
+        }
+      ]
+    },
+    {
+      "id": "enemy-damage-rumble-b",
+      "title": "Enemy damage · rumble best take",
+      "note": "Rumble-batch take B, the best-liked take in the soft rounded synth-pop direction; more variations are auditioned in slate-batch.",
+      "takes": [
+        {
+          "label": "B",
+          "wav": "rumble-batch/enemy.damage-B.wav"
+        }
+      ]
+    },
+    {
+      "id": "step-glass-saved",
+      "title": "Step glass · saved takes",
+      "note": "Gator-batch takes A/B/C. Pretty decent footsteps on thick glass, saved though not needed right now.",
+      "takes": [
+        {
+          "label": "A",
+          "wav": "gator-batch/step.glass-A.wav"
+        },
+        {
+          "label": "B",
+          "wav": "gator-batch/step.glass-B.wav"
+        },
+        {
+          "label": "C",
+          "wav": "gator-batch/step.glass-C.wav"
+        }
+      ]
+    },
+    {
+      "id": "water-candidates",
+      "title": "Water takes · kept candidates",
+      "note": "Gator-batch Water Enter C saved as a possible footstep sound later, and Water Exit C saved as a possible jumping-in-water sound.",
+      "takes": [
+        {
+          "label": "Enter C · footstep",
+          "wav": "gator-batch/water.enter-C.wav"
+        },
+        {
+          "label": "Exit C · jump-in",
+          "wav": "gator-batch/water.exit-C.wav"
+        }
+      ]
+    },
+    {
+      "id": "spider-sonar-c",
+      "title": "Spider track · sonar reference",
+      "note": "Gator-batch take C sonar reference. Spider Track now uses Low Health Warning (tone-batch take A) in the game.",
+      "takes": [
+        {
+          "label": "C",
+          "wav": "gator-batch/spider.track-C.wav"
+        }
+      ]
+    },
+    {
+      "id": "leak-ideas-b",
+      "title": "Memory Leak ideas · kept takes",
+      "note": "Snarl-batch takes B for concept 1 (corrupted data modem) and concept 2 (wobble bass growl), kept as the two Memory Leak directions being explored.",
+      "takes": [
+        {
+          "label": "Modem B",
+          "wav": "snarl-batch/leak.idea1-B.wav"
+        },
+        {
+          "label": "Wobble B",
+          "wav": "snarl-batch/leak.idea2-B.wav"
+        }
+      ]
+    },
+    {
+      "id": "enemy-damage-c",
+      "title": "Enemy damage · closest take",
+      "note": "Roar-batch take C was closest in listening. Enemy Damage is an occasional low body-hit accent for a nonlethal enemy hit (under hit confirmation). Howl-batch takes offer a new glitch-thud direction for comparison.",
+      "takes": [
+        {
+          "label": "C",
+          "wav": "roar-batch/enemy.damage-C.wav"
+        }
+      ]
+    },
+    {
+      "id": "ember-defeat-backup",
+      "title": "Emberclaw defeat · previous take",
+      "note": "Synth-batch take A, the original direction; Emberclaw Defeat A from roar-batch is now in the game, so this stays as a backup.",
+      "takes": [
+        {
+          "label": "A",
+          "wav": "synth-batch/ember.defeat-A.wav"
+        }
+      ]
+    },
+    {
+      "id": "ui-tone-reference",
+      "title": "UI tone reference · approved",
+      "note": "Approved warm synthwave UI tone: Focus A, Accept A and Error A/B/C. New UI Back, Prompt, Save and Start takes are shaped to match this warmth.",
+      "takes": [
+        {
+          "label": "Focus A",
+          "wav": "synth-batch/ui.focus-A.wav"
+        },
+        {
+          "label": "Accept A",
+          "wav": "synth-batch/ui.accept-A.wav"
+        },
+        {
+          "label": "Error A",
+          "wav": "synth-batch/ui.error-A.wav"
+        },
+        {
+          "label": "Error B",
+          "wav": "synth-batch/ui.error-B.wav"
+        },
+        {
+          "label": "Error C",
+          "wav": "synth-batch/ui.error-C.wav"
+        }
+      ]
+    },
+    {
+      "id": "leak-stream-backup",
+      "title": "Memory Leak stream · backup take",
+      "note": "Acid-batch take A, from the abandoned Memory Leak stream-loop direction; kept as an old backup while five wildly different Memory Leak weapon-sound concepts are auditioned.",
+      "takes": [
+        {
+          "label": "A",
+          "wav": "acid-batch/leak.stream-A.wav"
+        }
+      ]
+    },
+    {
+      "id": "rail-fire-backup",
+      "title": "Kill Process rail fire · backup take",
+      "note": "Beam-batch take A was pretty good; kept to revisit after a punchier, shorter round is auditioned (a fresh set is in the current batch).",
+      "takes": [
+        {
+          "label": "A",
+          "wav": "beam-batch/rail.fire-A.wav"
+        }
+      ]
+    },
+    {
+      "id": "ember-wake-c",
+      "title": "Emberclaw wake · kept take C",
+      "note": "Beam-batch take C was interesting; saved while more takes along its lines are auditioned.",
+      "takes": [
+        {
+          "label": "C",
+          "wav": "beam-batch/ember.wake-C.wav"
+        }
+      ]
+    },
+    {
       "id": "rail-impact-backup",
       "title": "Kill Process rail impact · backup take",
       "note": "Squirt-batch take A was kind of okay; kept to revisit after another round is auditioned (a fresh set is in the current batch).",
@@ -89,7 +257,7 @@
     {
       "id": "low-tone",
       "title": "Low health warning · tone batch",
-      "note": "The first three takes, saved as tactile cue-family sounds (switches, terminals, enemies noticing).",
+      "note": "The first three takes, saved as tactile cue-family sounds. Take A now plays as the Spider's aiming/tracking sound in the game.",
       "takes": [
         {
           "label": "A",
@@ -108,7 +276,7 @@
     {
       "id": "low-shape",
       "title": "Low health warning · shape batch",
-      "note": "Kept takes B and C from the repeated prompt; the cue is retired.",
+      "note": "Shape-batch takes B and C. Take B now plays on a hard airborne strike against the hub force field; take C is an alternate.",
       "takes": [
         {
           "label": "B",

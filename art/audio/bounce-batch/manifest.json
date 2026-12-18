@@ -1,0 +1,642 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model": "eleven_text_to_sound_v3",
+  "variations_per_cue": 3,
+  "generated_at": "2026-12-18T03:36:01+00:00",
+  "run_credits": 108.0,
+  "cues": [
+    {
+      "cue_id": "boost.enter",
+      "prompt": "A punchy, warm arcade kart-racing speed boost in a sci-fi game, under one second long: a soft quick charge-up rising into a full rounded nitro acceleration whoosh with a strong bass thump, clear warm mid-range body and a smooth airy top end trailing into a fading whir. Balanced across low, mid and high tones, energetic, polished and fun; no harsh hiss, no shrill whistle, no buzz, no voice, no music, no crash.",
+      "parameters": {
+        "duration_seconds": 1.0,
+        "loop": false,
+        "prompt_influence": 0.7
+      },
+      "flow_id": "od1Roh3c3IKxJ9C5LS3q",
+      "node_id": "Mul9ovJkDRzYKoyi7nPY",
+      "run_credits": 6.0,
+      "comparison": "comparisons/boost.enter.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "boost.enter-A.wav",
+          "original": "original/boost.enter-A.mp3",
+          "wav_sha256": "de2ed6d5027dd30f43bb6cbb788b01d7b9beec3b93fb2f135af267fee87d20ff",
+          "source_sha256": "d19ea08525f9502dce53138d341511a875932c6aef24980731c9a6a28c9e30e4",
+          "generation_id": "J0fjjjkYxnTLqHo6EAEB",
+          "generation_price_credits": 2.0,
+          "measurements": {
+            "duration_s": 0.88,
+            "channels": 1,
+            "integrated_lufs": -23.5,
+            "true_peak_dbtp": -7.5
+          },
+          "edit": {
+            "region_s": [
+              0.01098,
+              0.89098
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 8000,
+            "eq_db": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.15,
+            "bell_eq": [
+              {
+                "hz": 110,
+                "db": 3,
+                "width_oct": 1.1
+              },
+              {
+                "hz": 500,
+                "db": 12,
+                "width_oct": 1.3
+              },
+              {
+                "hz": 2000,
+                "db": 6,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 3000,
+                "db": -4,
+                "width_oct": 0.9
+              }
+            ],
+            "gain_db": -7.3
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "boost.enter-B.wav",
+          "original": "original/boost.enter-B.mp3",
+          "wav_sha256": "93ebe976a8183328ef852aeb426a6ed0180777a3ba543eba7b0b79004be87c9d",
+          "source_sha256": "d224970cc16ec10510ae81de12a26ff160bbe3290d1d4349a4f217df8c321477",
+          "generation_id": "bBrHhgIZBCXjK1yMBpE8",
+          "generation_price_credits": 2.0,
+          "measurements": {
+            "duration_s": 0.88,
+            "channels": 1,
+            "integrated_lufs": -23.5,
+            "true_peak_dbtp": -8.6
+          },
+          "edit": {
+            "region_s": [
+              0.01497,
+              0.89497
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 8000,
+            "eq_db": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.15,
+            "bell_eq": [
+              {
+                "hz": 110,
+                "db": 3,
+                "width_oct": 1.1
+              },
+              {
+                "hz": 500,
+                "db": 12,
+                "width_oct": 1.3
+              },
+              {
+                "hz": 2000,
+                "db": 6,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 3000,
+                "db": -4,
+                "width_oct": 0.9
+              }
+            ],
+            "gain_db": -7.9
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "boost.enter-C.wav",
+          "original": "original/boost.enter-C.mp3",
+          "wav_sha256": "7bc42d0e7e4a9cce18791da8265b942290e53a8c11887896f1f384a86f7cf4ee",
+          "source_sha256": "c389ada4f25888b89704d9d1054f4b020295bf9ac3b7a3d5d18375dd6128252b",
+          "generation_id": "i6kCwW7itQLQPqncwQKm",
+          "generation_price_credits": 2.0,
+          "measurements": {
+            "duration_s": 0.88,
+            "channels": 1,
+            "integrated_lufs": -23.5,
+            "true_peak_dbtp": -9.2
+          },
+          "edit": {
+            "region_s": [
+              0.01098,
+              0.89098
+            ],
+            "highpass_hz": 35,
+            "lowpass_hz": 8000,
+            "eq_db": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "fade_in_s": 0.003,
+            "fade_out_s": 0.15,
+            "bell_eq": [
+              {
+                "hz": 110,
+                "db": 3,
+                "width_oct": 1.1
+              },
+              {
+                "hz": 500,
+                "db": 12,
+                "width_oct": 1.3
+              },
+              {
+                "hz": 2000,
+                "db": 6,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 3000,
+                "db": -4,
+                "width_oct": 0.9
+              }
+            ],
+            "gain_db": -10.3
+          },
+          "listened_by": null
+        }
+      ],
+      "note": "Fresh speed boost takes with bell EQ adding bass thump and warm mid body while keeping the top end smooth."
+    },
+    {
+      "cue_id": "slide.drag",
+      "prompt": "An audible soft dry rub of socks and cotton clothes sliding across a smooth tiled floor in a sci-fi game: socked feet skidding in a gentle glide, warm textured cloth-on-tile friction with a light airy slide, like sliding across a kitchen floor in socks. Clean, natural and moderate volume, smooth and not harsh; no gritty hiss, no high squeak, no shoes, no footsteps, no voice, no music. Seamless steady loop, no onset, ending, pulses, fixed whistle.",
+      "parameters": {
+        "duration_seconds": 4.3,
+        "loop": true,
+        "prompt_influence": 0.45
+      },
+      "flow_id": "5okHLmaLGbTxEG9enjbp",
+      "node_id": "hHAnnsQ6DpmhizwipOwQ",
+      "run_credits": 42,
+      "comparison": "comparisons/slide.drag.mp3",
+      "cue_starts_s": [
+        0.055,
+        7.637,
+        15.219
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "slide.drag-A.wav",
+          "original": "original/slide.drag-A.mp3",
+          "wav_sha256": "79f83cdb6e8b3acd82af89aee02c1becbe4c495067d98161e4401fc7e015e723",
+          "source_sha256": "d30e7b0b6b8791e3d56dc771539784b6036f7c4e026ef4cf2aad79e9913df458",
+          "generation_id": "h5QTeiHs0FS1KYutmYgr",
+          "generation_price_credits": 7.0,
+          "measurements": {
+            "duration_s": 6.98179,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -9.1
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              7.632
+            ],
+            "crossfade_s": 0.5,
+            "envelope_compensation": 0.36,
+            "highpass_hz": 60,
+            "lowpass_hz": 3000,
+            "eq_db": [
+              0,
+              2,
+              3,
+              0,
+              -5,
+              -11
+            ],
+            "pitch_slow_factor": 0.55,
+            "gain_db": 18.6
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "slide.drag-B.wav",
+          "original": "original/slide.drag-B.mp3",
+          "wav_sha256": "5bb0bbd3e23098ecf8dfe08f592afe3d5b6994d1c0950fb5f9d378b35387fc65",
+          "source_sha256": "2286d5f47087fc04198c96f5f75bd1a48304109e7a379ac1ab775109ebd467d4",
+          "generation_id": "eSvVMzvFCYcaz2OkMBcs",
+          "generation_price_credits": 7.0,
+          "measurements": {
+            "duration_s": 6.98179,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -9.8
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              7.632
+            ],
+            "crossfade_s": 0.5,
+            "envelope_compensation": 0.36,
+            "highpass_hz": 60,
+            "lowpass_hz": 3000,
+            "eq_db": [
+              0,
+              2,
+              3,
+              0,
+              -5,
+              -11
+            ],
+            "pitch_slow_factor": 0.55,
+            "gain_db": 20.7
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "slide.drag-C.wav",
+          "original": "original/slide.drag-C.mp3",
+          "wav_sha256": "1eb53e8d1857cc2959ecff59c8744c57d23d2b8352700dc20557f2e8e4cea3a9",
+          "source_sha256": "66b58b8ea1cf9902748c7eebfc278021123b21ec252f69a7744043c0af3caa7c",
+          "generation_id": "70Hzve43HPHO89XqsRIp",
+          "generation_price_credits": 7.0,
+          "measurements": {
+            "duration_s": 6.98179,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -10.3
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              7.632
+            ],
+            "crossfade_s": 0.5,
+            "envelope_compensation": 0.36,
+            "highpass_hz": 60,
+            "lowpass_hz": 3000,
+            "eq_db": [
+              0,
+              2,
+              3,
+              0,
+              -5,
+              -11
+            ],
+            "pitch_slow_factor": 0.55,
+            "gain_db": 19.5
+          },
+          "listened_by": null
+        }
+      ],
+      "note": "New direction: socks/clothes sliding on smooth tile, slowed and pitched darker in the edit (0.55x) for a soft cloth drag."
+    },
+    {
+      "cue_id": "drone.crash",
+      "prompt": "A small flying drone losing power and falling in a sci-fi game: a smooth descending electronic power-down glide, its hover motor winding slowly down in pitch in a long falling tone with a soft wobbling flutter, like a tiny machine spiraling toward the ground. Clean, smooth and a little playful, slightly comedic; seamless steady loop, no static, no crackle, no crash impact, no explosion, no voices, no music.",
+      "parameters": {
+        "duration_seconds": 2.9,
+        "loop": true,
+        "prompt_influence": 0.45
+      },
+      "flow_id": "F9zcAfx3HxmsR4PqLWwU",
+      "node_id": "DgL9NfvA0dycoCUN962r",
+      "run_credits": 30,
+      "comparison": "comparisons/drone.crash.mp3",
+      "cue_starts_s": [
+        0.055,
+        2.885,
+        5.715
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "drone.crash-A.wav",
+          "original": "original/drone.crash-A.mp3",
+          "wav_sha256": "0831ab958d20f73eca9bcbc3423f235e9e577c1e9a7754949920d57249782fd6",
+          "source_sha256": "2006e0531e2b28786423939b9cc13f811e1efbdb5a2a4bf3cacce3f06f684555",
+          "generation_id": "9c99ziuKfwS5ymJe1YWM",
+          "generation_price_credits": 5.0,
+          "measurements": {
+            "duration_s": 2.23,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -15.7
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              2.73
+            ],
+            "crossfade_s": 0.35,
+            "envelope_compensation": 0.3,
+            "highpass_hz": 60,
+            "lowpass_hz": 4200,
+            "eq_db": [
+              -2,
+              1,
+              1,
+              0,
+              -5,
+              -12
+            ],
+            "gain_db": -4.9
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "drone.crash-B.wav",
+          "original": "original/drone.crash-B.mp3",
+          "wav_sha256": "f572cb2bace97969b181f4c84eb21dac25394d46dec6742d00935093d2460a4e",
+          "source_sha256": "41bc5e1f87d811ad7c0f8735e3c2bbbb2f0adbddd4828a6d92f36bbafaf63697",
+          "generation_id": "cgzjLLVO7oJG52yCCRVJ",
+          "generation_price_credits": 5.0,
+          "measurements": {
+            "duration_s": 2.23,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -16.4
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              2.73
+            ],
+            "crossfade_s": 0.35,
+            "envelope_compensation": 0.3,
+            "highpass_hz": 60,
+            "lowpass_hz": 4200,
+            "eq_db": [
+              -2,
+              1,
+              1,
+              0,
+              -5,
+              -12
+            ],
+            "gain_db": -2.5
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "drone.crash-C.wav",
+          "original": "original/drone.crash-C.mp3",
+          "wav_sha256": "44549918cda9093332cf3ba1fe99a035b09e714559925777661394ecc7cdb8fe",
+          "source_sha256": "e2641980a7298e7f1e500694aca61a8b24b07960517c18afecb9868de81597f9",
+          "generation_id": "lByaz4MuyqBQAr0peifn",
+          "generation_price_credits": 5.0,
+          "measurements": {
+            "duration_s": 2.23,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -14.5
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              2.73
+            ],
+            "crossfade_s": 0.35,
+            "envelope_compensation": 0.3,
+            "highpass_hz": 60,
+            "lowpass_hz": 4200,
+            "eq_db": [
+              -2,
+              1,
+              1,
+              0,
+              -5,
+              -12
+            ],
+            "gain_db": -6.3
+          },
+          "listened_by": null
+        }
+      ],
+      "note": "Clean descending electronic power-down glide; best takes kept across two clean passes."
+    },
+    {
+      "cue_id": "ember.move",
+      "prompt": "Massive jointed armor gliding slowly through shallow water in a sci-fi game: warm, soft rolling shell groans and a broad low displacement of water at constant speed, deep and rumbly with mellow mid-range body. Smooth and rounded, not harsh, no grinding squeal, no sharp creak, no roar. Seamless steady loop, no onset, ending, pulses, fixed whistle, voices or music.",
+      "parameters": {
+        "duration_seconds": 6.3,
+        "loop": true,
+        "prompt_influence": 0.45
+      },
+      "flow_id": "RjkDlhIGIpbXHgLbdMCq",
+      "node_id": "UZrvjZXSNWfq3C2p5skR",
+      "run_credits": 30.0,
+      "comparison": "comparisons/ember.move.mp3",
+      "cue_starts_s": [
+        0.055,
+        6.185,
+        12.315
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "ember.move-A.wav",
+          "original": "original/ember.move-A.mp3",
+          "wav_sha256": "87c3e4f4156b92eea57779cd66f81964cf3e1ad4e81d8363df5a52af6b3604c3",
+          "source_sha256": "cbeabcce42c1796f9a2894523a1081d1e245b5558f4ef77af5a9c1cb6f7aa027",
+          "generation_id": "2a98TBZpps5kkRrVvhCd",
+          "generation_price_credits": 10.0,
+          "measurements": {
+            "duration_s": 5.53,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -12.6
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              6.13
+            ],
+            "crossfade_s": 0.45,
+            "envelope_compensation": 0.35,
+            "highpass_hz": 40,
+            "lowpass_hz": 4500,
+            "eq_db": [
+              -2,
+              2,
+              1,
+              0,
+              -4,
+              -10
+            ],
+            "gain_db": -3.6
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "ember.move-B.wav",
+          "original": "original/ember.move-B.mp3",
+          "wav_sha256": "51a68ced9eb42c8204d3416070acf2495090c0208d93fb69b6cd5d717b6c14e1",
+          "source_sha256": "b1d8a961c66c70ba057499857db388166c1e1281b846a39ce8920a212e71b532",
+          "generation_id": "JarMtWOOZ4CEezcfm15y",
+          "generation_price_credits": 10.0,
+          "measurements": {
+            "duration_s": 5.53,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -11.6
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              6.13
+            ],
+            "crossfade_s": 0.45,
+            "envelope_compensation": 0.35,
+            "highpass_hz": 40,
+            "lowpass_hz": 4500,
+            "eq_db": [
+              -2,
+              2,
+              1,
+              0,
+              -4,
+              -10
+            ],
+            "gain_db": -6.7
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "ember.move-C.wav",
+          "original": "original/ember.move-C.mp3",
+          "wav_sha256": "403d712228bcdf73abac7a66ff4bb36d7636adcfdd32344e657ef804259e4e84",
+          "source_sha256": "6214e3659931a0ac164b89d5b9386e19bfd6f6a9be3880da18f64605a88b5dbe",
+          "generation_id": "xQX3V5hH7Tszxehs5fdL",
+          "generation_price_credits": 10.0,
+          "measurements": {
+            "duration_s": 5.53,
+            "channels": 1,
+            "integrated_lufs": -26.0,
+            "true_peak_dbtp": -12.2
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              6.13
+            ],
+            "crossfade_s": 0.45,
+            "envelope_compensation": 0.35,
+            "highpass_hz": 40,
+            "lowpass_hz": 4500,
+            "eq_db": [
+              -2,
+              2,
+              1,
+              0,
+              -4,
+              -10
+            ],
+            "gain_db": -4.0
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "drone.hover",
+      "prompt": "A slow, warm analog synthwave drone hovering in place in a sci-fi game: a deep mellow synth pad holding a steady low pulsing tone with a gentle slow breathing filter sweep, round bass and soft glassy overtones, calm and spacious like a machine idling in the distance. Smooth and unhurried; seamless steady loop, no fast rhythm, no beat, no arpeggio, no melody, no noise hiss, no buzz, no onset, ending, voices or music.",
+      "parameters": {
+        "duration_seconds": 6.1,
+        "loop": true,
+        "prompt_influence": 0.45
+      },
+      "flow_id": null,
+      "node_id": null,
+      "run_credits": 0,
+      "comparison": "",
+      "cue_starts_s": [
+        0.055
+      ],
+      "note": "Hush-batch take C pitched down one octave with ffmpeg (asetrate=44100*0.5,aresample=44100), loudness-matched to the hush batch.",
+      "takes": [
+        {
+          "label": "C ↓1 oct",
+          "wav": "drone.hover-C-octave.wav",
+          "original": "hush-batch/drone.hover-C.wav",
+          "wav_sha256": "e2e0107d53ef89649729b186b6e90b02f9528621b95fd0a4aac9f53810f325b3",
+          "source_sha256": "b625ddf796ab3380709c6c9476bf8576c821f5a63c3b487a75121859f8fff9cb",
+          "generation_id": null,
+          "generation_price_credits": 0,
+          "measurements": {
+            "duration_s": 10.66,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -14.3
+          },
+          "edit": {
+            "pitch_down_semitones": -12,
+            "slow_factor": 0.5,
+            "source": "hush-batch/drone.hover-C.wav",
+            "ffmpeg_filter": "asetrate=44100*0.5,aresample=44100,volume=+3.7dB"
+          },
+          "listened_by": null
+        }
+      ]
+    }
+  ],
+  "selections": {
+    "boost.enter": {
+      "status": "Rejected. New ElevenLabs prompt tried in air-batch."
+    },
+    "slide.drag": {
+      "status": "Rejected (\"Nothing else is\"). No new direction yet."
+    },
+    "drone.crash": {
+      "status": "Rejected (\"Nothing else is\"). No new direction yet."
+    },
+    "ember.move": {
+      "status": "Rejected (\"Nothing else is\"). No new direction yet."
+    },
+    "drone.hover": {
+      "take": "C ↓1 oct",
+      "status": "In game",
+      "wav": "drone.hover-C-octave.wav",
+      "trigger": "Glitch Drones in flight play the approved hover loop; crimson plays a darker, lower layer; stops on crash."
+    }
+  }
+}
