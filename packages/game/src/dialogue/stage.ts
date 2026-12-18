@@ -81,6 +81,7 @@ export const convCameraTuning = {
   dofTwoAmount: 0.6,
   /** Armory/Garbage Collection beat (`hub_armory_dialog`): the player faces the gateway and the companion floats out
    *  over the void on the sight line to it; camera behind the player's shoulder framing both plus the gateway. */
+  gatewayBlendIn: 1.6,
   gatewayCompanionDist: 6.1,
   gatewayCompanionLift: 0.32,
   gatewayBack: 1.75,
@@ -216,7 +217,7 @@ export class ConversationStage {
     this.side = this.gatewayTarget ? 1 : this.chooseSide();
     this.capture(this.from);
     this.blend = 0;
-    this.blendDur = t.blendIn;
+    this.blendDur = this.gatewayTarget ? t.gatewayBlendIn : t.blendIn;
     this.shot = null;
     this.lastLine = null;
     this.talking = true;
