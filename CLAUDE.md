@@ -80,7 +80,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   the last 20%). A portal view draws the exit zone and its `neighbours` (a joined group); those stay loaded too.
   `oneWay: true` = exit only: nothing crosses it, its view shows only while the camera arm reaches through its
   partner (synth-sun's portal back to the hall). `viewAngle` is measured to the nearest point of the opening.
-  Different from teleporters (pads). Test: `?zone=portal-test`.
+  Different from teleporters (pads).
 - Terrain (`terrain` entity, `zone/terrain.ts`, matte Lambert surface: no specular): synthwave valley + mountains + main/cross chasms, `scale`, `lineWidth`
   (px, fat lines via `fatLineMaterial`), optional `lake` (glowing false floor at `lakeLevel` under the
   footprint, seen down the chasms; no collider; pair with the sky's low haze `lowTop`/`lowBottom`; below it the ravine is

@@ -222,7 +222,6 @@ Concept art (fal.ai, hand-drawn or both) → front/side/back turnaround sheet
 | Scene | Frame median | p95 | Draw calls |
 |---|---|---|---|
 | synth-conduit (terrain, lake, glass) | 3.8 ms | 4.9 ms | 82 |
-| portal-test | 4.9 ms | 10.5 ms | 130 |
 | wake-chamber | 6.8 ms | 8.9 ms | 978 |
 
 - Build: 70 MB, 24 files (JS 441 KB gzipped, wasm 240 KB; the rest is 8 unoptimized character GLBs, 6–15 MB each).
