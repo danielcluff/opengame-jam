@@ -22,7 +22,7 @@
 
 import * as THREE from 'three/webgpu';
 import { assets } from './assets';
-import { PLAYER_OUTLINE_COLOR, SENTINEL_DEFAULT_SKIN, addCharacterOutlines, isCharacterOutline, pbrCharacterMaterial, type PortalIndex, type PortalLink } from '@game/engine';
+import { PLAYER_OUTLINE_COLOR, SENTINEL_DEFAULT_SKIN, addCharacterOutlines, pbrCharacterMaterial, type PortalIndex, type PortalLink } from '@game/engine';
 import { objectBody, type PortalBody } from './doorways';
 import { yawOf } from './pads';
 import modelUrl from '../../../art/characters/companion-sentinel-game.glb?url';
@@ -445,8 +445,7 @@ export class Companion {
     }
     const throb = 0.5 - 0.5 * Math.cos(this.talkPhase);
     const pulse = this.talkGlow * (companionTuning.talkPulseMin + (companionTuning.talkPulseMax - companionTuning.talkPulseMin) * throb);
-    // Only the surface emissive (the blue Sentinel eye mask) pulses; the ink outline hulls must stay dark.
-    for (const m of this.meshes) if (!isCharacterOutline(m)) m.userData.flash = pulse;
+    for (const m of this.meshes) m.userData.flash = pulse;
     this.updateFade(dt, camera);
   }
 
