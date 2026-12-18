@@ -1759,17 +1759,6 @@
       "size": [14, 6, 8]
     },
     {
-      "id": "hub-gate-hint",
-      "name": "Companion: clear the gate processes",
-      "type": "dialogueTrigger",
-      "position": [479.225, 2, 32.167],
-      "when": "!hub-cleared",
-      "knot": "hub_gate_hint",
-      "mode": "bark",
-      "force": true,
-      "size": [18, 6, 18]
-    },
-    {
       "id": "wp-travel",
       "group": "waypoints",
       "type": "waypoint",

@@ -3,52 +3,53 @@
   "model_id": "eleven_v4",
   "batch": "grant-hub-01",
   "generated_at": "2026-12-18T03:37:34+00:00",
-  "run_credits": 140.0,
+  "run_credits": 196.49,
   "voice": {
     "name": "Grant",
     "voice_id": "JT6JlLsNCIFkPtexGwcM",
     "character": "Male companion",
     "direction": "Matter-of-fact, calm and a little smug. Audio tag: [matter-of-fact, faintly smug]."
   },
-  "scope": "Companion barks in the Hub: arrival on the main platform after the ramp (hub_gate_hint), plus gate-objective progress callouts (bark_gate_one, bark_gate_two, bark_gates_cleared).",
+  "scope": "Companion barks in the Hub: the 10 s upper-hub arrival first-gate hint (hub_gate_hint, re-recorded to direct the player to the Garbage Collection gate first), plus gate-objective progress callouts (bark_gate_one, bark_gate_two, bark_gates_cleared).",
   "processing": {
     "loudness_target_lufs": -20.1,
     "true_peak_cap_dbtp": -1.5,
     "trim_threshold_db": -45,
     "fade_in_s": 0.005,
     "fade_out_s": 0.02,
-    "note": "All lines trimmed to speech, mono 44.1 kHz 16-bit, matched to one integrated loudness."
+    "note": "All lines trimmed to speech, mono 44.1 kHz 16-bit, matched to one integrated loudness. hub_gate_hint replacement (2026-12-18) uses a true-peak limiter at -1.5 dBFS to reach -20.1 LUFS."
   },
   "lines": [
     {
       "index": "01",
       "cue": "hub_gate_hint",
-      "trigger": "hub/hub-gate-hint",
+      "trigger": "hub objective timer (10 s after hub-arrived)",
       "tag": "matter-of-fact, faintly smug",
-      "text": "We need to clear out the processes gathered at the gates at the edge of the area.",
-      "prompt": "[matter-of-fact, faintly smug] We need to clear out the processes gathered at the gates at the edge of the area.",
+      "text": "Head to the Garbage Collection gate first. Clear out the processes gathered there.",
+      "prompt": "[matter-of-fact, faintly smug] Head to the Garbage Collection gate first. Clear out the processes gathered there.",
       "wav": "01-hub_gate_hint.wav",
       "original": "original/01-hub_gate_hint.mp3",
-      "wav_sha256": "b0263520c36550352ff2726b364612f62909983c4f3aa362e284cf0255c14b34",
-      "source_sha256": "63aa014d9047f91dbda8674515dfa3b8783f3a87c3566dc10a9b60f3898eb119",
-      "generation_id": "AujnAkJVCX4aj50Mh2um",
-      "flow_id": "2pnU7gbBtobhhH3tMTv8",
-      "node_id": "vdZVCIjzKfXLU21pxZbW",
-      "generation_price_credits": 56.0,
+      "wav_sha256": "798b6ef975e352d75d5a3097996fa753c139716b2d18615acfa4ac986b77687b",
+      "source_sha256": "920c8c4ff873b424d1b4353f3c4d98d712ba5f305e15ee4de83983f270120d32",
+      "generation_id": "fWVVqfKPotBda3BABS8o",
+      "flow_id": "fBPRvcq3pmqRlXhYGODM",
+      "node_id": "hjNrOu4iCMYkUMGicsGp",
+      "generation_price_credits": 56.49435,
       "measurements": {
-        "duration_s": 4.0,
+        "duration_s": 4.16,
         "channels": 1,
         "integrated_lufs": -20.1,
         "true_peak_dbtp": -1.5
       },
       "edit": {
-        "trim_start_s": 0.11,
-        "trim_end_s": 4.11,
+        "trim_start_s": 0.04,
+        "trim_end_s": 4.2,
         "fade_in_s": 0.005,
         "fade_out_s": 0.02,
-        "gain_db": 7.1,
+        "gain_db": 2.2,
         "trim_threshold_db": -45
-      }
+      },
+      "replaces_text": "We need to clear out the processes gathered at the gates at the edge of the area."
     },
     {
       "index": "02",
@@ -140,5 +141,7 @@
         "trim_threshold_db": -45
       }
     }
-  ]
+  ],
+  "prior_takes_credits": 56.0,
+  "updated_at": "2026-12-18T04:40:00+00:00"
 }
