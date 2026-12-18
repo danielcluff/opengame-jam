@@ -2055,17 +2055,17 @@
     },
     {
       "id": "hall-p7",
-      "group": "hall-platform-7",
+      "group": "hall-platform-end",
       "type": "box",
-      "position": [500, -563.982, -10],
+      "position": [500, -560, -10],
       "size": [14, 1, 9.5],
       "color": "#1b2630"
     },
     {
       "id": "hall-p7-edge0",
-      "group": "hall-platform-7",
+      "group": "hall-platform-end",
       "type": "box",
-      "position": [500, -563.632, -5.24],
+      "position": [500, -559.65, -5.24],
       "size": [14, 0.12, 0.06],
       "color": "#00e5ff",
       "glow": 3,
@@ -2073,9 +2073,9 @@
     },
     {
       "id": "hall-p7-edge2",
-      "group": "hall-platform-7",
+      "group": "hall-platform-end",
       "type": "box",
-      "position": [507.01, -563.632, -10],
+      "position": [507.01, -559.65, -10],
       "size": [0.06, 0.12, 9.5],
       "color": "#00e5ff",
       "glow": 3,
@@ -2083,9 +2083,9 @@
     },
     {
       "id": "hall-p7-edge3",
-      "group": "hall-platform-7",
+      "group": "hall-platform-end",
       "type": "box",
-      "position": [492.99, -563.632, -10],
+      "position": [492.99, -559.65, -10],
       "size": [0.06, 0.12, 9.5],
       "color": "#00e5ff",
       "glow": 3,
@@ -2433,7 +2433,7 @@
     {
       "id": "teleporter-6",
       "type": "teleporter",
-      "position": [500.25, -563.482, -10.25],
+      "position": [500.25, -559, -10.25],
       "target": "teleporter-6-exit"
     },
     {
@@ -3184,7 +3184,8 @@
       "type": "jumpPad",
       "position": [467.75, -553.4, -43],
       "target": [492.91, -553.5, -42.99],
-      "apex": 5
+      "apex": 5,
+      "muteBark": true
     },
     {
       "id": "box-43",
@@ -5495,6 +5496,7 @@
       "position": [495.8, -552.6, -42.83],
       "knot": "hint_bhop",
       "mode": "bark",
+      "force": true,
       "size": [10, 8, 9.5]
     },
     {
@@ -6682,12 +6684,12 @@
       "group": "drone-room",
       "type": "dialogueTrigger",
       "position": [678, -551.8, -43],
+      "when": "drone-room-cleared",
       "knot": "hint_drones",
       "mode": "bark",
       "force": true,
       "size": [36, 8, 24],
-      "once": false,
-      "when": "drone-room-cleared"
+      "once": false
     },
     {
       "id": "drone-wall-e-n",
@@ -6837,7 +6839,7 @@
       "name": "Garbage overflow",
       "group": "overflow",
       "type": "dynamicBox",
-      "position": [494.14, -563.177, -13.726],
+      "position": [494.14, -559.195, -13.726],
       "rotation": [0, 57.8, 0],
       "size": [0.61, 0.61, 0.61],
       "density": 0.5,
@@ -6849,7 +6851,7 @@
       "name": "Garbage overflow",
       "group": "overflow",
       "type": "dynamicBox",
-      "position": [505.871, -563.232, -13.675],
+      "position": [505.871, -559.25, -13.675],
       "rotation": [0, 142, 0],
       "size": [0.5, 0.5, 0.5],
       "density": 0.5,
@@ -7557,7 +7559,7 @@
       "name": "Garbage overflow",
       "group": "overflow",
       "type": "dynamicBox",
-      "position": [494.872, -563.26, -13.666],
+      "position": [494.872, -559.278, -13.666],
       "rotation": [0, 76.6, 0],
       "size": [0.44, 0.44, 0.44],
       "density": 0.5,
@@ -7569,7 +7571,7 @@
       "name": "Garbage overflow",
       "group": "overflow",
       "type": "dynamicBox",
-      "position": [494.481, -563.27, -12.96],
+      "position": [494.481, -559.288, -12.96],
       "rotation": [0, 21.2, 0],
       "size": [0.42, 0.42, 0.42],
       "density": 0.5,
@@ -7581,8 +7583,8 @@
       "name": "Garbage overflow",
       "group": "overflow",
       "type": "dynamicBox",
-      "position": [505.976, -563.26, -13.167],
-      "rotation": [0, 288, 0],
+      "position": [505.976, -559.278, -13.167],
+      "rotation": [0, -72, 0],
       "size": [0.44, 0.44, 0.44],
       "density": 0.5,
       "color": "#8c00ff",
