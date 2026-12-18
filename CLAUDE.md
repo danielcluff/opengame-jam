@@ -321,7 +321,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   requisition +`HUB_CLEAR_CURRENCY` is granted → armory → "Arm yourself at the armory" (activating
   `hub/armory-terminal` sets `hub-armed`) → head → "Head to Central Processing" (return to the central portal
   sets `hub-central-arrived`) → siege → "Defend Central Processing" (portal-breach waves) → secured. The optional
-  rooftop objective stays listed until all three rooftop walkers are dead. Progress, UI and stage events are in
+  rooftop objective belongs to the clear stage and is dropped when the gateways are cleared. Progress, UI and stage events are in
   `__sandbox.objectives`; MCP `objectives_state` (also included in `progress_state`). `reset()` is called on
   play/reset/travel/respawn as needed.
 - Hub placed enemies (`enemy` entities with `ai: "patrol"`, `activation: 300` so they all exist on entering the

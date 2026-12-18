@@ -183,8 +183,9 @@ export class ObjectiveTracker {
 
     const state = this.buildState();
     const roofsDone = HUB_ROOFTOPS.flags.every((f) => this.flags.has(f));
-    if (this.lastOptionalDone === false && roofsDone) this.cb.onEvent?.({ type: 'optional-cleared' });
-    this.lastOptionalDone = roofsDone;
+    const optionalRelevant = state.stage === 'clear' || this.lastStage === 'clear';
+    if (optionalRelevant && this.lastOptionalDone === false && roofsDone) this.cb.onEvent?.({ type: 'optional-cleared' });
+    this.lastOptionalDone = state.stage === 'clear' ? roofsDone : null;
 
     if (this.lastStage && state.stage !== this.lastStage) {
       this.cb.onEvent?.({ type: 'stage', stage: state.stage, previous: this.lastStage });
@@ -242,7 +243,7 @@ export class ObjectiveTracker {
     } else if (!armed) {
       stage = 'armory';
       primary = 'Arm yourself at the armory';
-      hint = 'Armory and health station unlocked.';
+      sub = [{ id: 'armory', label: 'Go to the armory', done: 0, total: 1, complete: false, optional: false }];
     } else if (!central) {
       stage = 'head';
       primary = 'Head to Central Processing';
@@ -258,8 +259,8 @@ export class ObjectiveTracker {
       primary = 'Central Processing secured';
       hint = 'All primary objectives complete.';
     }
-    // Optional rooftops stay visible from the clear stage onward until all three walkers are dead.
-    const showOptional = (stage === 'clear' || stage === 'armory' || stage === 'head' || stage === 'siege' || stage === 'secured') && optional;
+    // Optional rooftops belong to the clear stage only: once the gateways are cleared the next stage drops it, even if unfinished.
+    const showOptional = stage === 'clear' && optional;
     return { stage, primary, hint, sub, optional: showOptional || null };
   }
 
