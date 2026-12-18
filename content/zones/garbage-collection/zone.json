@@ -886,6 +886,22 @@
       "size": [8, 8],
       "target": "garbage-collection-hall/exit",
       "oneWay": true
+    },
+    {
+      "id": "platform-2-mover",
+      "name": "Platform 2 to destination",
+      "type": "mover",
+      "position": [-5259, 32.22, 1163.25],
+      "groups": [
+        "platform-2"
+      ],
+      "curve": [
+        { "p": [0, 0, 0], "out": [11.083, 3.792, 4.667] },
+        { "p": [33.25, 11.375, 14], "in": [-11.083, -3.792, 0], "out": [11.083, 3.792, 0] },
+        { "p": [66.5, 22.75, 0], "in": [-11.083, -3.792, -4.667] }
+      ],
+      "speed": 8,
+      "wait": 2
     }
   ]
 }
