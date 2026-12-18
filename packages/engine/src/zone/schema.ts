@@ -412,6 +412,14 @@ export const SurfRampEntity = v.object({
    * shifts as you move past it.
    */
   drift: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
+  /**
+   * Flag-gated cloak reveal: while this custom flag is unset the ramp is hidden and has no collider. When the flag
+   * is set, a shimmering Fresnel reveal front sweeps along the curve from the first point to the last (if the flag is
+   * already set when the zone loads, the ramp is already fully shown). Works on `shader: 'stream'` ramps.
+   */
+  revealFlag: v.optional(v.pipe(v.string(), v.regex(FLAG_PATTERN))),
+  /** Seconds the reveal front takes to travel the whole curve when `revealFlag` triggers (default 6). */
+  revealTime: v.optional(v.pipe(v.number(), v.gtValue(0)), 6),
   /** false = no collider: seen but passed through (a ledge you can't land on). */
   solid: v.optional(v.boolean(), true),
   color: v.optional(Color, 0xff00ff),

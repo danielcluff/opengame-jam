@@ -4,9 +4,9 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
+import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, rampRevealLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, HUB_GC_BREACHED_FLAG, HEALTH_RULES, SurfVocals, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
+import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, HUB_GC_BREACHED_FLAG, HEALTH_RULES, SurfVocals, RampReveal, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
 import { hair, idleTuning, IDLE_ROUTINE_DURATION, loadHair, setHairHealth } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -643,6 +643,7 @@ async function main() {
     if (storyOn) triggers.tick();
     checkpoints.tick();
     flags.tick(player);
+    rampReveal.tick(TICK);
     gates.tick();
     armoryEvent.tick(TICK);
     barks.tick();
@@ -1013,7 +1014,13 @@ async function main() {
   doors.onClosed = (at) => combat.sfx.playDoorClose(at);
   const movers = new MoverSystem(world, physics, (f) => flags.has(f), NO_ENEMIES); // moving platforms / triggered geometry
   doors.movers = movers;
-  flags.onSet = (flag, value) => { if (value) shatterBowls(world, combat, flag, fracture); };
+  const rampReveal = new RampReveal(world, flags);
+  flags.onSet = (flag, value) => {
+    if (value) {
+      shatterBowls(world, combat, flag, fracture);
+      rampReveal.flagSet(flag);
+    }
+  };
   flags.onFlagSet = (flag) => saveStory(`flag:${flag}`);
   flags.load(progress.loaded);
   const difficultyParam = params.get('difficulty');
@@ -1324,6 +1331,7 @@ async function main() {
     progress.use(slot, newGame);
     const saved = progress.loaded;
     flags.reset();
+    rampReveal.reset();
     dialogue.resetState();
     triggers.reset();
     tutorial.reset();
@@ -1869,6 +1877,7 @@ async function main() {
       .on('progress.reset', () => {
         progress.reset();
         flags.reset();
+        rampReveal.reset();
         askDifficulty();
         dialogue.resetState();
         triggers.reset();
@@ -2027,6 +2036,8 @@ async function main() {
       world,
       checkpoints,
       flags,
+      rampReveal,
+      rampRevealLook,
       get zone() {
         return zone();
       },

@@ -29,6 +29,7 @@ import { fogAmount } from './atmosphere';
 import { cycleTime, loopTime } from './clock';
 import { glassWarpTexture } from './glass';
 import { SKATE_PULSE, fresnel, objectTint } from './materials';
+import { revealSurface } from './reveal';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -74,6 +75,9 @@ export function sharedStreamSurface(opts: { skate?: boolean } = {}) {
     m.fog = false; // fades in alpha (see below), so it melts into the sky instead of glowing through the haze
     const tint: N = objectTint();
     const uvq: N = attribute('uv', 'vec2');
+    // Distance along the curve in meters (also used for the skate pulse and the reveal front). Unlike uv.x it
+    // covers the end caps (profile-plane UVs).
+    const along: N = attribute('flow', 'float');
     const drift: N = (uniform(1) as N).onObjectUpdate(
       ({ object }: { object?: THREE.Object3D }) => object?.userData.glassDrift ?? 1,
     );
@@ -112,9 +116,8 @@ export function sharedStreamSurface(opts: { skate?: boolean } = {}) {
 
     let glowA: N = line.add(halo.mul(0.55)).add(fres.mul(0.25));
     if (opts.skate) {
-      const flow: N = attribute('flow', 'float');
       const spacing: N = float(SKATE_PULSE.spacing * 2.0);
-      const s: N = fract(flow.div(spacing).sub(streamPulseClock));
+      const s: N = fract(along.div(spacing).sub(streamPulseClock));
       // Soft comet running along the ridges: a broad bright head with a long fade.
       const pulse: N = smoothstep(0.45, 0.9, s).mul(float(1).sub(smoothstep(0.9, 1.0, s))).mul(halo.add(line));
       col = col.add(light.mul(pulse.mul(streamLook.pulse)));
@@ -122,13 +125,18 @@ export function sharedStreamSurface(opts: { skate?: boolean } = {}) {
     }
 
     const fog: N = fogAmount;
-    const alpha: N = clamp(
+    const baseAlpha: N = clamp(
       streamLook.opacity.add(ribbon.mul(0.05)).add(glowA).sub(fog.mul(0.85)),
       0.0,
       1.0,
     );
+    // Flag-gated cloak reveal (surfRamp `revealFlag`): a shimmering Fresnel front sweeps along the curve.
+    const cloak = revealSurface(along, uvq.y, fres, light);
+    col = col.add(cloak.glow);
+    const alpha: N = clamp(baseAlpha.mul(cloak.mask).add(cloak.glowAlpha.mul(float(1).sub(fog))), 0.0, 1.0);
     m.colorNode = col;
     m.opacityNode = alpha;
+    m.alphaTest = 0.002; // discard fully cloaked (alpha 0) pixels so depthWrite doesn't occlude behind them
     m.userData.shared = true;
     streamMats.set(key, m);
   }

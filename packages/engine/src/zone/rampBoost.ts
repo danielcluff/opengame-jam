@@ -6,9 +6,10 @@
 //   buildRampBoost: the glowing strip on the surface, an editor-only outline of the volume, and the trigger volume.
 
 import * as THREE from 'three/webgpu';
-import { abs, attribute, fract, min, smoothstep } from 'three/tsl';
+import { abs, attribute, float, fract, min, mix, smoothstep, uniform, vec3 } from 'three/tsl';
 import { loopTime } from '../render/clock';
 import { objectTint } from '../render/materials';
+import { revealSurface } from '../render/reveal';
 import { rideSurface, sampleCurve, widthScale, type CurveSample, type CurveTwist, type SurfRampParams } from './curve';
 import type { Entity } from './schema';
 
@@ -316,7 +317,14 @@ export function sharedBoostSurface() {
     // Arrow speed is one of 4/8/12/16 m/s (integer multiples over a 4 s warp), so the slide loops every 4 s.
     const phase: N = fract(e.x.add(side.mul(0.6)).div(16).sub(chevrClock.mul(face.z.div(16))));
     const chevron: N = smoothstep(0.0, 0.045, phase).mul(smoothstep(0.315, 0.21, phase));
-    m.colorNode = objectTint().mul(chevron.mul(0.55).add(border.mul(0.9)).add(0.06));
+    const tint: N = objectTint();
+    // Reveal along the ramp: the strip's local along-boost distance maps onto the ramp's curve arc.
+    const arcBase: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => object?.userData.revealArcStart ?? 0);
+    const arcDir: N = (uniform(1) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => object?.userData.revealArcDir ?? 1);
+    const along: N = arcBase.add(e.x.mul(arcDir));
+    const cloak = revealSurface(along, e.y, float(0.6), mix(tint, vec3(1, 1, 1), 0.45));
+    const light: N = tint.mul(chevron.mul(0.55).add(border.mul(0.9)).add(0.06));
+    m.colorNode = light.mul(cloak.mask).add(cloak.glow);
     m.userData.shared = true;
     sharedBoost = m;
   }

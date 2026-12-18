@@ -44,8 +44,11 @@ export class Flags {
     return this.custom.has(flag);
   }
 
-  /** Does an entity exist with the current flags? */
-  shown = (def: Entity) => conditionMet(def.when, (f) => this.has(f));
+  /** Does an entity exist with the current flags? (A ramp with `revealFlag` stays cloaked until its flag is set.) */
+  shown = (def: Entity) => {
+    if (def.type === 'surfRamp' && def.revealFlag && !this.has(def.revealFlag)) return false;
+    return conditionMet(def.when, (f) => this.has(f));
+  };
 
   set(flag: string, value = true) {
     if ((DIFFICULTIES as readonly string[]).includes(flag)) {

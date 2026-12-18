@@ -148,6 +148,11 @@ Companion: Now let's head to the armory.
 Companion: Use the rocket launcher to open the way.
 -> DONE
 
+// Garbage Collection jump-pad platform: the companion cloaks a route ramp into existence.
+=== gc_path_reveal ===
+Companion: I'll create a path for us.
+-> DONE
+
 // ---- Hub: back from arena 1 (dialogueTrigger return-talk, requires arena-1) ----
 === hub_after_arena_1 ===
 Companion: You're back. The first vault is open, and they noticed.

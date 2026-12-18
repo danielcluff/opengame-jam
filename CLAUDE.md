@@ -461,7 +461,13 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   Saved in `ogj-save-v1` (`flags`, `difficulty`). Unmet entities are
   `hidden` (no body, not drawn) via `World.setShown`, and `World.entities()`/`get()` skip them, so systems needn't check.
   Editor: toolbar "show: all/normal/hard" previews a difficulty (hidden rows dimmed; Play here switches the game to it).
-  MCP: progress_set { flag, value } / { difficulty }.
+  MCP: progress_set { flag, value } / { difficulty }. A `surfRamp` with `revealFlag` is cloaked while the flag is unset
+  (`Flags.shown` hides it and removes its collider); setting the flag live sweeps a shimmering Fresnel reveal front
+  along the curve over `revealTime` s (default 6) via `RampReveal` (`game/ramp-reveal.ts`) and per-object reveal
+  uniforms in `render/reveal.ts` (`userData.revealOn`/`reveal`/`revealLength`; stream cubes and ramp boosts reveal
+  with it). A flag already set when the zone loads shows the ramp fully; the editor ignores the flag. GC's cyan
+  `surf-ramp` uses `gc-path-revealed`, set with the companion bark `gc_path_reveal` ("I'll create a path for us.") on
+  the jump-pad platform (`gc-path-reveal-trigger` / `gc-path-reveal-talk`).
 - Checkpoints (`packages/game/src/checkpoints.ts`): `checkpoint` = invisible box (editor-only, green) whose `spawn` is a
   `checkpointSpawn` id in its zone; walking in makes it active and deaths respawn there (its yaw). Last one walked
   through wins; entering a zone with its own `spawn` (`World.checkpoint`) falls back to that spawn until a checkpoint

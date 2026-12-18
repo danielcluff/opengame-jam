@@ -19,6 +19,7 @@ export * from './render/teleport';
 export * from './render/outline';
 export * from './render/glass';
 export * from './render/stream';
+export * from './render/reveal';
 export * from './render/streamCubes';
 export * from './render/fogVolume';
 export * from './zone/water';

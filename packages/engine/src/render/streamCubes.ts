@@ -8,7 +8,8 @@ import * as THREE from 'three/webgpu';
 import { attribute, float, max, min, mix, sin, smoothstep, vec3 } from 'three/tsl';
 import { fogAmount } from './atmosphere';
 import { oscTime } from './clock';
-import { objectTint } from './materials';
+import { fresnel, objectTint } from './materials';
+import { revealSurface } from './reveal';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -54,7 +55,12 @@ export function sharedStreamCubeMaterial() {
   const twinkle: N = sin(twinkleClock.add(glow.y)).mul(0.35).add(0.75);
   const light: N = mix(tint, vec3(1, 0.9, 1), 0.35);
   const col: N = light.mul(edge.mul(1.6)).add(tint.mul(inner.add(0.1)));
-  m.colorNode = col.mul(glow.x).mul(twinkle).mul(max(float(0), float(1).sub(fogAmount)));
+  const keep: N = max(float(0), float(1).sub(fogAmount));
+  const shade: N = col.mul(glow.x).mul(twinkle).mul(keep);
+  // Reveal along the ramp (cubeArc = meters from the ramp's first point): cubes ahead of the front stay hidden and
+  // catch the shimmer as it passes over them.
+  const cloak = revealSurface(attribute('cubeArc', 'float'), uv.x.add(uv.y), fresnel(2), light);
+  m.colorNode = shade.mul(cloak.mask).add(cloak.glow.mul(glow.x).mul(twinkle).mul(keep));
   m.userData.shared = true;
   cubeMat = m;
   return m;
@@ -102,6 +108,7 @@ export function buildStreamCubes(samples: StreamCubeSample[], outline: [number, 
 
   const geo = new THREE.BoxGeometry(1, 1, 1);
   const glow = new Float32Array(count * 2);
+  const arcs = new Float32Array(count);
   const mesh = new THREE.InstancedMesh(geo, sharedStreamCubeMaterial(), count);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -137,8 +144,10 @@ export function buildStreamCubes(samples: StreamCubeSample[], outline: [number, 
     mesh.setMatrixAt(n, m.compose(p, q, sc.setScalar(size * Math.min(1, k))));
     glow[n * 2] = 0.45 + rand() * 0.75;
     glow[n * 2 + 1] = rand() * Math.PI * 2;
+    arcs[n] = s;
   }
   geo.setAttribute('cubeGlow', new THREE.InstancedBufferAttribute(glow, 2));
+  geo.setAttribute('cubeArc', new THREE.InstancedBufferAttribute(arcs, 1));
   mesh.instanceMatrix.needsUpdate = true;
   mesh.computeBoundingSphere();
   mesh.renderOrder = -1; // before the stream body, so the body tints them
