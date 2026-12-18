@@ -15,9 +15,9 @@
     "ground": "#6f5579"
   },
   "sky": {
-    "zenith": "#180f29",
-    "horizon": "#49305f",
-    "ground": "#20122f",
+    "zenith": "#3b1c5a",
+    "horizon": "#0e0718",
+    "ground": "#35194f",
     "horizonGlow": 0.06,
     "zenithHeight": 0.68,
     "fogNear": 440,
@@ -28,7 +28,7 @@
     "origin": [-10000, 0, 0],
     "anchor": [-4600, 0, 0],
     "scale": 1.2,
-    "fogScale": 1.4
+    "fogScale": 6
   },
   "entities": [
     {
