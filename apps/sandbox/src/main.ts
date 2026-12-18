@@ -19,9 +19,9 @@ const params = new URLSearchParams(location.search);
 /** Where a new game starts (the wake-up room). */
 const START_ZONE = 'wake-chamber';
 // Routes: / is the game (main menu, then the wake chamber). /editor (dev only) is the world editor: no menu, the
-// editor open, starting on the movement test map. ?zone= jumps straight into a zone (no menu) on either.
+// editor open, starting on wake-chamber. ?zone= jumps straight into a zone (no menu) on either.
 const editorRoute = import.meta.env.DEV && /\/editor$/.test(location.pathname);
-const zoneId = params.get('zone') ?? (editorRoute ? 'movement-test' : START_ZONE);
+const zoneId = params.get('zone') ?? START_ZONE;
 // Main menu at startup on / (unless ?zone=). ?menu forces it, ?menu=off skips it.
 const menuParam = params.get('menu');
 const menuOn = menuParam !== null ? menuParam !== 'off' : !editorRoute && !params.has('zone');

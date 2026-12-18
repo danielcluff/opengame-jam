@@ -194,7 +194,7 @@ Concept art (fal.ai, hand-drawn or both) → front/side/back turnaround sheet
 - Perf HUD (fps, frame ms, draw calls, physics ms, memory) is always available in dev.
 - Automated smoke test: headless Chrome loads the build, waits for `og:ready`, and checks time-to-playable and that there are no
   console errors. Also checks resize across the five required resolutions.
-- Movement regression: scripted input runs on the movement test map. Assert we reach checkpoint X within Y seconds
+- Movement regression: scripted input runs on a zone's ramps and route. Assert we reach checkpoint X within Y seconds
   (catches tuning regressions).
 - Frame benchmark: `__sandbox.bench({ width, height, frames, warmup, sim, input })` renders at a fixed size (pixel
   ratio 1), runs 2 sim ticks per frame and waits for the GPU after each frame, so it reports a conservative CPU+GPU
@@ -234,7 +234,7 @@ Concept art (fal.ai, hand-drawn or both) → front/side/back turnaround sheet
   them; boss models with their arena (or its neighbour), compiled in the background; nothing compiles on screen.
 - One 112 ms frame in the 69-enemy run (not investigated). Wake chamber has a lot of draw calls (978) for a small room.
 - `og:ready` = `og.ready()` from `@opengamehq/sdk`, sent after the first frame (461 ms after load on localhost).
-  Production builds start in wake-chamber (dev still defaults to movement-test).
+  Production builds and dev `/editor` start in wake-chamber.
 
 ## Risks
 

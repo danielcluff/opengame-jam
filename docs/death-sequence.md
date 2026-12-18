@@ -98,7 +98,7 @@ The temporary dev-overlay drawers (speed fx, hair and death) have been removed. 
 - `__sandbox.death.state()` / `__sandbox.death.fx()` — player beat and debris/layer state.
 - `__sandbox.death.enemyFx()` — active enemy death bursts (`{ motes, byStyle }`).
 - `__sandbox.death.styleFor(cause)` — the mapping, e.g. `death.styleFor('packetBurst') === 'bit-burn'`, `death.styleFor('killPlane') === 'void-uplift'`, `death.styleFor(undefined) === 'cube-collapse'`.
-- URL params seed **previews**: `?zone=movement-test&deathPose=voidpull&deathStyle=void-uplift` or `deathStyle=random`. Real deaths ignore these and follow the weapon/cause mapping. Invalid ids log a dev warning and fall back.
+- URL params seed **previews**: `?zone=wake-chamber&deathPose=voidpull&deathStyle=void-uplift` or `deathStyle=random`. Real deaths ignore these and follow the weapon/cause mapping. Invalid ids log a dev warning and fall back.
 - To inspect a preview from a chosen angle, orbit the camera with the mouse before calling `play` (or after `cancel`): the camera rig is frozen while the death beat runs.
 
 `PlayerAvatar.updateDeath(t, dt, player)`, `PlayerDeath`, `DeathFx`, `EnemyDeathFx`, `deathStyleForCause`, `deathStyleForReason` and `WEAPON_DEATH_STYLE` are exported from `@game/game`; `main.ts` wires `die(reason, cause)` → `startDeath` → `PlayerDeath.update` → `finishDeath` → `respawn`, and attaches `enemyDeathFx` to `EnemySystem`.

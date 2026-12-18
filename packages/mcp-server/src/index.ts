@@ -35,7 +35,7 @@ const server = new McpServer(
       '(the player\'s zone unless the editor picked another) or on any loaded zone via `zone`. world_state lists loaded zones and their bounds;',
       'world_travel starts over in another zone.',
       'Units are meters, +Y up, rotations are Euler degrees [x, y, z] applied YXZ. Surf ramps need angle > ~46° to be surfable.',
-      'Use zone_read on movement-test to see example entities of every type.',
+      'Use zones_list and zone_read to inspect zones and their entities.',
       'Dialogue is Ink (content/story/*.ink): story_check compiles it; dialogue_* tools drive conversations and barks in the running game;',
       'dialogueTrigger entities start a knot when the player walks in.',
       'Never deploy or publish the game: that needs explicit approval from the user.',
@@ -418,8 +418,7 @@ server.registerTool(
     description:
       'Deterministic movement test: runs fixed 120 Hz ticks synchronously (independent of frame rate) with scripted input, ' +
       'and returns samples. input: forward/right in -1..1, jump bool, fire bool, melee bool, walk bool, crouch bool (slide when pressed on the ground at speed), yaw radians (camera heading; 0 = -Z); step.weapon switches weapon. ' +
-      'Example: {"from": {"position": {"x": -2.5, "y": 8, "z": -24}, "velocity": {"x": 0, "y": 0, "z": -12}, "yaw": 0}, ' +
-      '"steps": [{"input": {"right": 1}, "seconds": 3}]} surfs the main ramp in movement-test.',
+      'Example: set `from` just above and facing along a surf ramp, e.g. "steps": [{"input": {"right": 1}, "seconds": 3}] to surf it.',
     inputSchema: {
       from: z.object({ position: xyz.optional(), velocity: xyz.optional(), yaw: z.number().optional() }).optional(),
       steps: z

@@ -96,7 +96,7 @@ The P0A timings and eventual variation targets are in the [effects inventory](ef
 
 ## P0–P1 · Effects and reuse
 
-The [current loadout](../../packages/game/src/combat/weapons.ts) starts empty. The [hub armory](../../content/zones/hub/zone.json) contains Packet Burst and Buffer Overflow, making them the first pair to audition. Use [movement-test](../../content/zones/movement-test/zone.json) to hear other enabled weapons and enemies independently of route completion.
+The [current loadout](../../packages/game/src/combat/weapons.ts) starts empty. The [hub armory](../../content/zones/hub/zone.json) contains Packet Burst and Buffer Overflow, making them the first pair to audition. Use `/editor` or a dev `?loadout=all` route to hear other enabled weapons and enemies independently of route completion.
 
 | Player action | Sound sequence | Sharing and timing |
 | --- | --- | --- |
