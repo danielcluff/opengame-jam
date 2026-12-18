@@ -949,10 +949,10 @@ export const SwitchEntity = v.object({
 });
 
 /**
- * Service terminal (hub): a console the player uses with E. `armory` grants the free rocket launcher and railgun and
- * sells one of the other weapons for requisition; `ammo` restocks every owned weapon's ammo; `medbay` restores health.
- * `ammo` and `medbay` act directly with no UI. The activation state and currency live in the save
- * (packages/game/src/stations).
+ * Service terminal (hub): a solid console (static box collider) the player uses with E. `armory` grants the free
+ * rocket launcher and railgun and sells one of the other weapons for requisition; `ammo` restocks every owned
+ * weapon's ammo; `medbay` restores health. `ammo` and `medbay` act directly with no UI. The activation state and
+ * currency live in the save (packages/game/src/stations).
  */
 export const TerminalEntity = v.object({
   ...base,

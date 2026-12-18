@@ -1691,8 +1691,18 @@ export class ZoneRuntime {
         group.add(plate, button);
         return { def, object: place(group), shapes: [] };
       }
-      case 'terminal':
-        return { def, object: place(buildTerminalVisual(def)), shapes: [] };
+      case 'terminal': {
+        // Solid lectern console: one static box covering the plinth, pedestal and sloped head.
+        const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
+        const shape = this.physics.addBox(
+          body,
+          { x: 1.15, y: 0.87, z: 0.52 },
+          { friction: 0.6 },
+          { p: { x: 0, y: 0.87, z: 0.02 }, q: { x: 0, y: 0, z: 0, w: 1 } },
+        );
+        if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: 'default' });
+        return { def, object: place(buildTerminalVisual(def)), body, shapes: shape >= 0 ? [shape] : [] };
+      }
       case 'serviceBay':
         return { def, object: place(buildServiceBayVisual(def)), shapes: [] };
       case 'weaponDisplay':

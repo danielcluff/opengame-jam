@@ -449,12 +449,11 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   ground-snapped) until the flag is set, then `EnemySystem.releaseWaveGroup` unfreezes them to patrol/fight and
   `onWaveRelease` fires. Unfinished encounters reset on death/travel (`waves.reset()` alongside `enemies.reset()`);
   cleared flags persist forever. Hub Garbage Collection gateway breach: `hub-wave-central` (`when: "hub-cleared
-  hub-armed !hub-central-wave-cleared"`, flag `hub-central-wave-cleared`, releaseFlag `hub-gc-breached`, 2 waves,
-  activation 500 at `[500, 2, 14]`, startDelay 0.6, waveDelay 2, reward 0): once the armory arms the player, wave 1
+  hub-armed !hub-central-wave-cleared"`, flag `hub-central-wave-cleared`, releaseFlag `hub-gc-breached`, 1 wave,
+  activation 500 at `[500, 2, 14]`, startDelay 0.6, reward 0): once the armory arms the player, the wave
   spawns held in the portal hallway behind the debris pile (`hub-wc1-*` 3 drones + walker) and waits; the rocket
-  blast releases it along the open `hub-march-{left,center,right}-*` waypoint chains out onto the arena floor. Once
-  wave 1 is wiped out, wave 2 spawns (`hub-wc2-*` 2 walkers + 2 drones + delayed spider) and follows the same lanes.
-  Clearing it completes the tracker's final "secured" state. Editor palette: Wave encounter (activation ring,
+  blast releases it along the open `hub-march-{left,center,right}-*` waypoint chains out onto the arena floor.
+  Clearing that wave completes the tracker's final "secured" state. Editor palette: Wave encounter (activation ring,
   per-wave bars). `__sandbox.waves`, MCP `waves_state`/`waves_reset`.
 - Flags and difficulty (`packages/game/src/flags.ts`, engine `zone/conditions.ts`): any entity's `when` ("hard",
   "!hard", "<zone>:done", "returnPath !hard": all terms must hold) decides whether it exists; unset = always. Flags:
