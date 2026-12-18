@@ -12,11 +12,14 @@
 //                  textures, so its first frame on screen doesn't stall on shader compilation.
 //
 // Systems say what an entity needs with an AssetProvider (bosses: their creature model; enemies: their kind's
-// model). The loader is made in one place (`gltfLoader`), so Draco / meshopt / KTX2 decoders go there when
-// the assets get optimized.
+// model). The loader is made in one place (`gltfLoader`) with the Draco and KTX2 decoders the optimized models
+// need (tools/assets/optimize-models.ts; decoder files in content/decoders/, served at ./decoders/).
+// `configureModelDecoders(renderer)` must run after renderer.init() and before the first model loads.
 
 import * as THREE from 'three/webgpu';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { isCharacterOutline, type Entity, type World, type ZoneRuntime } from '@game/engine';
 import { fetchModelBytes, modelCacheState } from './model-cache';
 
@@ -45,9 +48,21 @@ interface Entry {
 }
 
 let loader: GLTFLoader | null = null;
-/** The one glTF loader (add decoders here when assets get compressed). */
+/** The one glTF loader, with Draco (geometry) and KTX2 (textures) decoders. */
 export function gltfLoader() {
-  return (loader ??= new GLTFLoader());
+  if (loader) return loader;
+  loader = new GLTFLoader();
+  const draco = new DRACOLoader().setDecoderPath('./decoders/draco/').setDecoderConfig({ type: 'wasm' });
+  draco.preload();
+  loader.setDRACOLoader(draco);
+  return loader;
+}
+
+/** KTX2 needs the renderer to pick a GPU texture format: call once after renderer.init(). */
+export function configureModelDecoders(renderer: THREE.WebGPURenderer) {
+  const ktx2 = new KTX2Loader().setTranscoderPath('./decoders/basis/');
+  ktx2.detectSupport(renderer);
+  gltfLoader().setKTX2Loader(ktx2);
 }
 
 export class AssetStreamer {

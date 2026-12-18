@@ -25,7 +25,7 @@ import { assets } from './assets';
 import { PLAYER_OUTLINE_COLOR, SENTINEL_DEFAULT_SKIN, addCharacterOutlines, isCharacterOutline, pbrCharacterMaterial, type PortalIndex, type PortalLink } from '@game/engine';
 import { objectBody, type PortalBody } from './doorways';
 import { yawOf } from './pads';
-import modelUrl from '../../../art/characters/companion-sentinel-game.glb?url';
+import modelUrl from '../../../art/optimized/characters/companion-sentinel-game.glb?url';
 import type { Capsule, Physics, Vec3 } from '@game/box3d-wasm';
 
 // Median sRGB of the companion's authored off-white housing texture (Sentinel family): the material color is

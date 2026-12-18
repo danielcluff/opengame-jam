@@ -5,7 +5,7 @@ import { BodyType } from '@game/box3d-wasm';
 import { addCharacterOutlines, eulerQuat, isCharacterOutline, bossNames, type Entity, type BossKind, type BossProfile } from '@game/engine';
 import type { BossSystem } from './bosses';
 import { assets, warmModel, type GLTF } from '../assets';
-import clawUrl from '../../../../art/characters/emberclaw-leviathan-boss-game.glb?url';
+import clawUrl from '../../../../art/optimized/characters/emberclaw-leviathan-boss-game.glb?url';
 
 export type CreatureKind = Exclude<BossKind, 'garbageCollector'>;
 type BossDef = Extract<Entity, { type: 'boss' }>;

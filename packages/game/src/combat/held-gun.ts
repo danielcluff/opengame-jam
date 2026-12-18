@@ -12,12 +12,12 @@ import * as THREE from 'three/webgpu';
 import { PLAYER_OUTLINE_COLOR, addCharacterOutlines, pbrCharacterMaterial } from '@game/engine';
 import { assets, warmModel } from '../assets';
 import type { WeaponId } from './weapons';
-import disintegratorUrl from '../../../../art/weapons/disintegrator-game.glb?url';
-import bruteForceUrl from '../../../../art/weapons/brute-force-game.glb?url';
-import memoryLeakUrl from '../../../../art/weapons/memory-leak-game.glb?url';
-import packetBurstUrl from '../../../../art/weapons/packet-burst-game.glb?url';
-import killProcessUrl from '../../../../art/weapons/kill-process-game.glb?url';
-import bufferOverflowUrl from '../../../../art/weapons/buffer-overflow-game.glb?url';
+import disintegratorUrl from '../../../../art/optimized/weapons/disintegrator-game.glb?url';
+import bruteForceUrl from '../../../../art/optimized/weapons/brute-force-game.glb?url';
+import memoryLeakUrl from '../../../../art/optimized/weapons/memory-leak-game.glb?url';
+import packetBurstUrl from '../../../../art/optimized/weapons/packet-burst-game.glb?url';
+import killProcessUrl from '../../../../art/optimized/weapons/kill-process-game.glb?url';
+import bufferOverflowUrl from '../../../../art/optimized/weapons/buffer-overflow-game.glb?url';
 
 export const heldGunTuning = {
   /** Hand position from the body center: right, up, forward (m, in the facing frame). */

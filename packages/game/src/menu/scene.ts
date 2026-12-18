@@ -21,7 +21,7 @@ import {
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { gaussianBlur } from 'three/addons/tsl/display/GaussianBlurNode.js';
-import lilyUrl from '../../../../art/characters/clinic-lily.glb?url';
+import lilyUrl from '../../../../art/optimized/characters/clinic-lily.glb?url';
 import { assets } from '../assets';
 import { CUFF_MM, makeClinic } from './clinic';
 import { clinicProbe } from './finishes';

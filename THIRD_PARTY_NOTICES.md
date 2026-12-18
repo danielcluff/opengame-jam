@@ -6,6 +6,8 @@ Dev-only tools (Vite, TypeScript, the MCP SDK, the Ink compiler used at build ti
 | Component | Version | License | Copyright | Used for |
 |---|---|---|---|---|
 | [three.js](https://github.com/mrdoob/three.js) | 0.184.0 | MIT | © 2010-2026 three.js authors | Rendering (WebGPU), TSL shaders, post-processing |
+| [Draco](https://github.com/google/draco) decoder (`content/decoders/draco/`, from three.js `examples/jsm/libs/draco/gltf`) | 1.5.x | Apache-2.0 | © Google LLC | Decoding Draco-compressed model geometry |
+| [Basis Universal](https://github.com/BinomialLLC/basis_universal) transcoder (`content/decoders/basis/`, from three.js `examples/jsm/libs/basis`) | as shipped with three.js 0.184.0 | Apache-2.0 | © Binomial LLC | Transcoding KTX2 (UASTC / ETC1S) model textures to GPU formats |
 | [Box3D](https://github.com/erincatto/box3d) | git submodule | MIT | © 2026 Erin Catto | Physics (compiled to WebAssembly) |
 | [inkjs](https://github.com/y-lohse/inkjs) | 2.4.0 | MIT | © 2017 inkle Ltd. | Dialogue runtime (Ink stories) |
 | [Valibot](https://github.com/fabian-hiller/valibot) | 1.5.0 | MIT | © Fabian Hiller | Zone file validation |

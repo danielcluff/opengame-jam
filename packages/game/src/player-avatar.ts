@@ -16,7 +16,7 @@ import { IdlePose, type IdleState } from './idle-pose';
 import type { WakeAvatarPose } from './cutscene/wake';
 import { getDeathStyle, type DeathStyle } from './death/styles';
 import type { DeathFrame, DeathSample } from './death/death-fx';
-import modelUrl from '../../../art/characters/character-assembly-39-game.glb?url';
+import modelUrl from '../../../art/optimized/characters/character-assembly-39-game.glb?url';
 
 const Y = new THREE.Vector3(0, 1, 0);
 const X = new THREE.Vector3(1, 0, 0);

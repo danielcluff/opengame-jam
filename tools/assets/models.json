@@ -1,0 +1,111 @@
+{
+  "defaults": {
+    "textures": "uastc",
+    "normals": "uastc",
+    "etc1sQuality": 200,
+    "uastcLevel": 2,
+    "maxTextureSize": 0,
+    "geometry": "auto",
+    "dracoBits": {
+      "position": 16,
+      "normal": 12,
+      "texcoord": 14,
+      "color": 10,
+      "generic": 12
+    },
+    "minGeometryBytes": 51200,
+    "minSavingsBytes": 24576,
+    "minSavingsRatio": 0.25
+  },
+  "models": [
+    {
+      "src": "art/characters/character-assembly-39-game.glb",
+      "out": "art/optimized/characters/character-assembly-39-game.glb",
+      "textures": "none",
+      "note": "player-avatar.ts reads its textures on the CPU",
+      "normals": "none"
+    },
+    {
+      "src": "art/characters/clinic-lily.glb",
+      "out": "art/optimized/characters/clinic-lily.glb",
+      "textures": "none",
+      "note": "menu/lily.ts reads its textures on the CPU",
+      "normals": "none"
+    },
+    {
+      "src": "art/characters/companion-sentinel-game.glb",
+      "out": "art/optimized/characters/companion-sentinel-game.glb",
+      "maxTextureSize": 1024
+    },
+    {
+      "src": "art/characters/enemy-sentinel-game.glb",
+      "out": "art/optimized/characters/enemy-sentinel-game.glb",
+      "maxTextureSize": 1024
+    },
+    {
+      "src": "art/characters/crimson-sentinel-game.glb",
+      "out": "art/optimized/characters/crimson-sentinel-game.glb",
+      "maxTextureSize": 1024
+    },
+    {
+      "src": "art/characters/crimson-sentinel-spider-game.glb",
+      "out": "art/optimized/characters/crimson-sentinel-spider-game.glb",
+      "maxTextureSize": 1024
+    },
+    {
+      "src": "art/characters/crimson-tripod-sentinel-game.glb",
+      "out": "art/optimized/characters/crimson-tripod-sentinel-game.glb",
+      "maxTextureSize": 1024
+    },
+    {
+      "src": "art/characters/emberclaw-leviathan-boss-game.glb",
+      "out": "art/optimized/characters/emberclaw-leviathan-boss-game.glb"
+    },
+    {
+      "src": "art/characters/celestial-shellcrab-game.glb",
+      "out": "art/optimized/characters/celestial-shellcrab-game.glb",
+      "maxTextureSize": 1024
+    },
+    {
+      "src": "art/characters/emberwing-spire-game.glb",
+      "out": "art/optimized/characters/emberwing-spire-game.glb",
+      "maxTextureSize": 1024
+    },
+    {
+      "src": "art/weapons/disintegrator-game.glb",
+      "out": "art/optimized/weapons/disintegrator-game.glb",
+      "textures": "etc1s",
+      "normals": "etc1s"
+    },
+    {
+      "src": "art/weapons/brute-force-game.glb",
+      "out": "art/optimized/weapons/brute-force-game.glb",
+      "textures": "etc1s",
+      "normals": "etc1s"
+    },
+    {
+      "src": "art/weapons/memory-leak-game.glb",
+      "out": "art/optimized/weapons/memory-leak-game.glb",
+      "textures": "etc1s",
+      "normals": "etc1s"
+    },
+    {
+      "src": "art/weapons/packet-burst-game.glb",
+      "out": "art/optimized/weapons/packet-burst-game.glb",
+      "textures": "etc1s",
+      "normals": "etc1s"
+    },
+    {
+      "src": "art/weapons/kill-process-game.glb",
+      "out": "art/optimized/weapons/kill-process-game.glb",
+      "textures": "etc1s",
+      "normals": "etc1s"
+    },
+    {
+      "src": "art/weapons/buffer-overflow-game.glb",
+      "out": "art/optimized/weapons/buffer-overflow-game.glb",
+      "textures": "etc1s",
+      "normals": "etc1s"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@ogj/asset-tools",
+  "private": true,
+  "type": "module",
+  "description": "Model compression pipeline (KTX2 textures + Draco geometry), ported from Redshift's tools/content/optimizer.",
+  "scripts": {
+    "optimize": "node optimize-models.ts"
+  },
+  "dependencies": {
+    "@gltf-transform/cli": "^4.4.0",
+    "@gltf-transform/core": "^4.4.0",
+    "@gltf-transform/extensions": "^4.4.0",
+    "@gltf-transform/functions": "^4.4.0",
+    "draco3d": "^1.5.7"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

@@ -41,6 +41,11 @@ export default defineConfig({
     // Saving a zone shouldn't reload the page (the editor already has the state)
     watch: { ignored: ['**/content/zones/**', '**/content/enemies.json'] },
   },
-  optimizeDeps: { exclude: ['@game/box3d-wasm'] }, // keep the Emscripten module's wasm URL intact
+  optimizeDeps: {
+    // @game/box3d-wasm: keep the Emscripten module's wasm URL intact. The Draco/KTX2 loaders: pre-bundled, they
+    // pulled a second copy of three's core into the dev deps (TSL broke); served as source they import the one
+    // three/webgpu through the alias above.
+    exclude: ['@game/box3d-wasm', 'three/addons/loaders/DRACOLoader.js', 'three/addons/loaders/KTX2Loader.js'],
+  },
   build: { target: 'es2022' },
 });
