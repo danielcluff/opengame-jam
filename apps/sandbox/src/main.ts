@@ -359,6 +359,10 @@ async function main() {
   let gameReady = false;
   /** In a game started from the menu: the mouse must be captured, else the game pauses (pause menu). */
   let playing = false;
+  /** Loading a game session from the menu (play()): don't draw or update the world until the player is placed. */
+  let sessionLoading = false;
+  /** Opaque cover shown while a session loads; lifted after the first frame at the placed location renders. */
+  const sessionFade = document.getElementById('session-fade')!;
   /** Opens the pause menu (set once the menu exists; events before that do nothing). */
   let pause = (): boolean => false;
 
@@ -1285,6 +1289,11 @@ async function main() {
   async function play(slot: number, newDifficulty?: Difficulty) {
     waypoints?.hide();
     const newGame = newDifficulty !== undefined;
+    // Cover the menu/old view and hold drawing (and world streaming around the stale player position) until the
+    // saved zone and checkpoint respawn have placed the character. The render loop lifts the cover after the first
+    // frame drawn at the placed location.
+    sessionLoading = true;
+    sessionFade.classList.add('show');
     // Opening cutscene on a new game: cover everything in black before the menu closes / the zone loads.
     const wantCutscene = newGame && !cutsceneOff;
     if (wantCutscene) cutscene?.prepare();
@@ -1311,39 +1320,44 @@ async function main() {
     stations.load(saved);
     dialogue.set('completedArenas', progress.count);
     if (newDifficulty) flags.setDifficulty(newDifficulty);
-    const savedZone = saved?.zone ?? (saved?.checkpoint ? saved.checkpoint.slice(0, saved.checkpoint.indexOf('/')) : START_ZONE);
+    // A saved checkpoint's zone is authoritative; a save without one continues at its zone spawn.
+    const checkpointZone = saved?.checkpoint?.includes('/') ? saved.checkpoint.slice(0, saved.checkpoint.indexOf('/')) : undefined;
+    const savedZone = checkpointZone ?? saved?.zone ?? START_ZONE;
     traveling = true;
-    let loaded = false;
     try {
-      await travelTo(savedZone);
-      loaded = true;
-      // Zone models (enemies, guns on display, bosses) don't stream while the menu is up: fetch this zone's now,
-      // behind the travel cover; its neighbours follow in the background.
-      if (world.current) await zoneAssets.ready(world.current.id);
-    } catch (err) {
-      console.error('[menu] could not load the saved zone, starting over at the start zone', err);
-      await travelTo(START_ZONE);
+      let loaded = false;
+      try {
+        await travelTo(savedZone);
+        loaded = true;
+        // Zone models (enemies, guns on display, bosses) don't stream while the menu is up: fetch this zone's now,
+        // behind the travel cover; its neighbours follow in the background.
+        if (world.current) await zoneAssets.ready(world.current.id);
+      } catch (err) {
+        console.error('[menu] could not load the saved zone, starting over at the start zone', err);
+        await travelTo(START_ZONE);
+      }
+      flags.apply();
+      // Continue at the checkpoint the save was written at (the zone's spawn for older saves / a new game).
+      checkpoints.restore(loaded ? saved?.checkpoint : undefined);
+      respawn();
+      combat.resetLoadout((saved?.weapons ?? []) as WeaponId[], saved?.stowed === true); // a new game: unarmed
+      // A new game writes its initial save at the starting spawn (the first save point).
+      if (newGame) progress.save();
+      objectives.reset();
+      junk.reset();
+      if (wantCutscene && cutscene?.start(readWakeLayout(world))) {
+        keys.clear();
+        firing = aiming = false; // the opening cutscene owns the tutorial start (onFinished)
+      } else {
+        if (wantCutscene) cutscene?.abort();
+        beginTutorial();
+      }
+      syncGameMusic();
+      gameMusic?.setActive(true);
     } finally {
       traveling = false;
+      sessionLoading = false;
     }
-    flags.apply();
-    // Continue at the checkpoint the save was written at (the zone's spawn for older saves / a new game).
-    checkpoints.restore(loaded ? saved?.checkpoint : undefined);
-    respawn();
-    combat.resetLoadout((saved?.weapons ?? []) as WeaponId[], saved?.stowed === true); // a new game: unarmed
-    // A new game writes its initial save at the starting spawn (the first save point).
-    if (newGame) progress.save();
-    objectives.reset();
-    junk.reset();
-    if (wantCutscene && cutscene?.start(readWakeLayout(world))) {
-      keys.clear();
-      firing = aiming = false; // the opening cutscene owns the tutorial start (onFinished)
-    } else {
-      if (wantCutscene) cutscene?.abort();
-      beginTutorial();
-    }
-    syncGameMusic();
-    gameMusic?.setActive(true);
   }
   /** Quit (pause menu): back to the main menu over its own scene, as at startup. Nothing is saved. */
   function quitToMenu() {
@@ -1544,7 +1558,7 @@ async function main() {
     const musicPaused = hostPaused || !!menu?.open || !!menu?.waiting;
     const frozen = musicPaused || stations.uiOpen;
     if (frozen) lastFrameDt = 0;
-    if (dialogue.active || traveling || frozen || cutscene?.blocking) acc = 0; // conversations / cutscene pause the game; so do loading a zone and the host page
+    if (dialogue.active || traveling || sessionLoading || frozen || cutscene?.blocking) acc = 0; // conversations / cutscene / session loading pause the game; so do loading a zone and the host page
     if (editor?.active) {
       acc = 0; // simulation paused while editing
       editor.update(frameDt);
@@ -1553,7 +1567,7 @@ async function main() {
       tick(readInput(), true);
       acc -= TICK;
     }
-    const audioActive = !document.hidden && !frozen && !dialogue.active && !traveling && !cutscene?.blocking &&
+    const audioActive = !document.hidden && !frozen && !dialogue.active && !traveling && !sessionLoading && !cutscene?.blocking &&
       !editor?.active && !dying && !difficultyPrompt.classList.contains('show') && !stations.uiOpen;
     const hover = audioActive && player.surfEffect ? (player.state === 'surf' ? 1 : 0.25) : 0;
     // Wind: squared ramp so low speeds stay quiet, capped at 50% of the old top volume.
@@ -1563,9 +1577,10 @@ async function main() {
     combat.sfx.setCatwalkDrop(audioActive && catwalkMoving);
     combat.sfx.setLeakStream(audioActive && combat.leakStreamActive);
     combat.sfx.setLeakPatch(audioActive ? combat.leakPatchSound : null);
-    // Streaming follows the player, or the editor camera while editing
+    // Streaming follows the player, or the editor camera while editing. Never stream around a stale player
+    // position while a zone/session loads: entering a neighbour would steal `world.checkpoint` before restore.
     if (editor?.active) world.updateEditor(editor.camera.position, editor.loadRange, [editZoneId]);
-    else world.update(player.position);
+    else if (!traveling && !sessionLoading) world.update(player.position);
     syncGameMusic();
     gameMusic?.setActive(playing && !musicPaused && !document.hidden);
     // Zone models stream only in play (or with no menu: ?zone=, the editor). Before the first play() the startup
@@ -1579,13 +1594,17 @@ async function main() {
     physMs = physMs * 0.9 + (performance.now() - ps) * 0.1;
 
     if (!firstFrameMs) loadTimes.firstRenderStart = performance.now();
-    if (menu?.open && !menu.pausedOpen && menuScene) {
-      menuScene.update(hostPaused ? 0 : frameDt, innerWidth / Math.max(1, innerHeight));
-      menuScene.render(renderer);
-    } else if (stations.armoryOpen) {
-      // The armory store draws its own 3D weapon preview behind the DOM panel
-      stations.renderArmory(frameDt, renderer, innerWidth / Math.max(1, innerHeight));
-    } else render(audioActive);
+    if (!sessionLoading) {
+      if (menu?.open && !menu.pausedOpen && menuScene) {
+        menuScene.update(hostPaused ? 0 : frameDt, innerWidth / Math.max(1, innerHeight));
+        menuScene.render(renderer);
+      } else if (stations.armoryOpen) {
+        // The armory store draws its own 3D weapon preview behind the DOM panel
+        stations.renderArmory(frameDt, renderer, innerWidth / Math.max(1, innerHeight));
+      } else render(audioActive);
+      // The first frame at the placed location is on the canvas: lift the loading cover now.
+      if (sessionFade.classList.contains('show')) sessionFade.classList.remove('show');
+    }
     combat.sfx.updateFlights(audioActive);
     combat.sfx.updateHoverLoops(audioActive);
     if (!firstFrameMs) {
