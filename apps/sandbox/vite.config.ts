@@ -6,20 +6,30 @@ import { inkPlugin } from '@game/editor/ink-plugin';
 const content = path.resolve(__dirname, '../../content');
 
 /**
- * Dev routes: / = the game (main menu), /editor = the world editor (the SPA fallback serves index.html for both).
- * /editor/ redirects to /editor: the page's relative URLs (zones/…, src/main.ts) must resolve from the root.
+ * App routes: / = the game (main menu), /editor (dev only) = the world editor, /gc = the temporary Garbage
+ * Collection playtest start (also in builds). The SPA fallback serves index.html for all of them; a trailing
+ * slash redirects to the extensionless path because relative URLs (assets/…, zones/…, src/main.ts) resolve
+ * from the parent directory of the page URL.
  */
-function editorRoute(): Plugin {
+function appRoutes(): Plugin {
+  const redirect = (
+    req: { url?: string },
+    res: { statusCode: number; setHeader(name: string, value: string): unknown; end(): unknown },
+    next: () => void,
+  ) => {
+    const m = req.url?.match(/^\/(editor|gc)\/+(\?.*)?$/);
+    if (!m) return next();
+    res.statusCode = 302;
+    res.setHeader('Location', `/${m[1]}` + (m[2] ?? ''));
+    res.end();
+  };
   return {
-    name: 'editor-route',
+    name: 'app-routes',
     configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        const m = req.url?.match(/^\/editor\/+(\?.*)?$/);
-        if (!m) return next();
-        res.statusCode = 302;
-        res.setHeader('Location', '/editor' + (m[1] ?? ''));
-        res.end();
-      });
+      server.middlewares.use(redirect);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(redirect);
     },
   };
 }
@@ -57,7 +67,7 @@ function stableEditorHmr(): Plugin {
 export default defineConfig({
   base: './', // jam rule: no absolute paths in the build
   publicDir: content, // zones and other runtime-loaded content, served at ./zones/...
-  plugins: [editorPlugin({ contentDir: content }), inkPlugin(), editorRoute(), stableEditorHmr()],
+  plugins: [editorPlugin({ contentDir: content }), inkPlugin(), appRoutes(), stableEditorHmr()],
   resolve: {
     // three addons import 'three'; point them at the WebGPU build so there is one copy of the core
     alias: [{ find: /^three$/, replacement: 'three/webgpu' }],

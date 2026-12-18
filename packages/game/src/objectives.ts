@@ -9,6 +9,7 @@
 //             terminals unlock via HUB_CLEAR_FLAG), plus an optional "Repair station" objective while injured
 //   head      head to the Garbage Collection gateway with your new weapons
 //   siege     defend Central Processing from the breach waves marching out of the Garbage Collection gate
+//   garbage-collection  make your way through Garbage Collection to the center core (until its arena is done)
 //   secured   everything primary is done
 //
 // Progression is stored in the normal saved custom flags (Flags): each gate/rooftop enemy carries its own
@@ -62,7 +63,7 @@ export const HUB_ROOFTOPS = {
   flags: ['hub-roof-front', 'hub-roof-medbay', 'hub-roof-armory'] as readonly string[],
 };
 
-export type ObjectiveStage = 'briefing' | 'travel' | 'clear' | 'armory' | 'head' | 'siege' | 'secured';
+export type ObjectiveStage = 'briefing' | 'travel' | 'clear' | 'armory' | 'head' | 'siege' | 'garbage-collection' | 'secured';
 
 /**
  * Objective ids a waypoint's `objective` field can name: stage ids and active sub-objective ids.
@@ -82,6 +83,7 @@ export const OBJECTIVE_LABELS: Readonly<Record<string, string>> = {
   head: 'Head to Garbage Collection',
   siege: 'Defend Central Processing',
   breach: 'Repel the garbage collection breach',
+  'garbage-collection': 'Clear out Garbage Collection',
   secured: 'Central Processing secured',
 };
 
@@ -399,6 +401,10 @@ export class ObjectiveTracker {
       const b = this.cb.breach?.();
       const progress = b && (b.phase === 'wave' || b.phase === 'between') ? `Wave ${Math.max(1, b.wave)} / ${b.waves}` : 'Incoming';
       sub = [{ id: 'breach', label: 'Repel the garbage collection breach', done: 0, total: 1, complete: false, optional: false, progress }];
+    } else if (!this.flags.has('garbage-collector-arena:done')) {
+      stage = 'garbage-collection';
+      primary = 'Clear out Garbage Collection';
+      hint = 'Find a way to the center core.';
     } else {
       stage = 'secured';
       primary = 'Central Processing secured';

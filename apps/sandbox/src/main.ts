@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, rampRevealLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, ModelProps, HUB_GC_BREACHED_FLAG, HEALTH_RULES, SurfVocals, RampReveal, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
+import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, WEAPON_ORDER, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, HUB_CLEAR_FLAG, HUB_ARRIVED_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_BREACH_FLAG, HUB_GUIDE_FLAG, HUB_GATES, HUB_ROOFTOPS, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, ModelProps, HUB_GC_BREACHED_FLAG, HEALTH_RULES, SurfVocals, RampReveal, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
 import { hair, idleTuning, IDLE_ROUTINE_DURATION, loadHair, setHairHealth } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -20,11 +20,25 @@ const params = new URLSearchParams(location.search);
 const START_ZONE = 'wake-chamber';
 // Routes: / is the game (main menu, then the wake chamber). /editor (dev only) is the world editor: no menu, the
 // editor open, starting on wake-chamber. ?zone= jumps straight into a zone (no menu) on either.
+// Temporary playtest route /gc (also builds): starts in the Garbage Collection hall with the hub objectives done.
 const editorRoute = import.meta.env.DEV && /\/editor$/.test(location.pathname);
-const zoneId = params.get('zone') ?? START_ZONE;
+const gcRoute = /\/gc\/?$/i.test(location.pathname);
+const zoneId = gcRoute ? 'garbage-collection-hall' : params.get('zone') ?? START_ZONE;
 // Main menu at startup on / (unless ?zone=). ?menu forces it, ?menu=off skips it.
 const menuParam = params.get('menu');
-const menuOn = menuParam !== null ? menuParam !== 'off' : !editorRoute && !params.has('zone');
+const menuOn = menuParam !== null ? menuParam !== 'off' : !editorRoute && !gcRoute && !params.has('zone');
+/** Hub objectives already completed when the temporary /gc playtest route starts. */
+const GC_ROUTE_FLAGS = [
+  HUB_ARRIVED_FLAG,
+  HUB_GUIDE_FLAG,
+  HUB_CLEAR_FLAG,
+  HUB_ARMED_FLAG,
+  HUB_CENTRAL_FLAG,
+  HUB_GC_BREACHED_FLAG,
+  HUB_BREACH_FLAG,
+  ...HUB_GATES.flatMap((g) => g.flags),
+  ...HUB_ROOFTOPS.flags,
+];
 // The dev overlay (stats readout, controls line) shows only on /editor (index.html CSS)
 if (editorRoute) document.body.classList.add('dev-overlay');
 
@@ -283,6 +297,8 @@ async function main() {
   // Checkpoints: the last `checkpoint` box walked through sets where dying respawns you (packages/game/src/checkpoints.ts).
   // Silent: nothing on screen when one is reached.
   const checkpoints = new Checkpoints(world, player);
+  // Temporary /gc playtest route: start at the Garbage Collection Hall checkpoint, facing the portal to GC.
+  if (gcRoute) checkpoints.restore('garbage-collection-hall/checkpoint');
   /** Clears the special idle at once; replaced with the avatar's resetIdle() once the avatar exists. */
   let resetIdle = () => {};
   const respawn = () => {
@@ -1002,10 +1018,11 @@ async function main() {
 
   // ---------- progress + save (localStorage; ?save=off to not load/save, ?save=new to start over) ----------
   const saveParam = params.get('save');
-  const progress = new Progress(saveParam !== 'off', saveParam === 'new');
+  // The temporary /gc playtest route never reads or overwrites a normal save slot.
+  const progress = new Progress(!gcRoute && saveParam !== 'off', saveParam === 'new');
   // Tutorial control prompts (keycap + label; packages/game/src/tutorial). ?tutorial=off hides them.
   const tutorial = new Tutorial();
-  tutorial.enabled = params.get('tutorial') !== 'off';
+  tutorial.enabled = !gcRoute && params.get('tutorial') !== 'off';
   tutorial.onFinish = (id) => saveStory(`tutorial:${id}`);
   // Ink: ~ prompt("id") (at a place: shows at once; `force` re-shows a finished prompt on death replays)
   dialogue.onPrompt = (id, force) => tutorial.show(id, force ?? false, true);
@@ -1025,6 +1042,11 @@ async function main() {
   };
   flags.onFlagSet = (flag) => saveStory(`flag:${flag}`);
   flags.load(progress.loaded);
+  if (gcRoute) {
+    // Temporary /gc playtest route: the hub and its objectives are already complete; the tracker moves on to GC.
+    for (const flag of GC_ROUTE_FLAGS) flags.custom.add(flag);
+    dialogue.set('met_companion', true);
+  }
   const difficultyParam = params.get('difficulty');
   if (difficultyParam === 'normal' || difficultyParam === 'hard') flags.setDifficulty(difficultyParam);
   flags.apply();
@@ -1128,6 +1150,7 @@ async function main() {
         else if (e.stage === 'armory') combat.hud.message('OBJECTIVE · VISIT THE ARMORY');
         else if (e.stage === 'head') combat.hud.message('OBJECTIVE · HEAD TO GARBAGE COLLECTION');
         else if (e.stage === 'siege') combat.hud.message('INCOMING · DEFEND CENTRAL PROCESSING');
+        else if (e.stage === 'garbage-collection') combat.hud.message('OBJECTIVE · CLEAR OUT GARBAGE COLLECTION');
         else if (e.stage === 'secured') {
           combat.hud.message('CENTRAL PROCESSING SECURED');
           combat.sfx.play('pickup');
@@ -1198,6 +1221,8 @@ async function main() {
   }
   stations.load(progress.loaded);
   combat.resetLoadout((progress.loaded?.weapons ?? []) as WeaponId[], progress.loaded?.stowed === true, progress.loaded ?? undefined);
+  // Temporary /gc playtest route: give every available weapon (the shippable client has no dev loadout).
+  if (gcRoute) combat.resetLoadout(WEAPON_ORDER, false);
   /** Tutorial prompts for a game (re)starting: the basics, plus the weapon ones once armed. */
   const beginTutorial = () => {
     tutorial.begin();

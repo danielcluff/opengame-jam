@@ -77,6 +77,7 @@ const OBJECTIVE_OPTIONS: [string, string][] = [
   ['head', 'Head to Central Processing'],
   ['siege', 'Defend Central Processing'],
   ['breach', 'Repel the portal breach'],
+  ['garbage-collection', 'Clear out Garbage Collection'],
   ['briefing', 'Talk to your companion'],
 ];
 

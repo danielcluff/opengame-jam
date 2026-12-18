@@ -349,7 +349,7 @@ server.registerTool(
 
 server.registerTool(
   'objectives_state',
-  { description: 'Objective tracker state: current stage (briefing/travel/clear/armory/head/siege/secured), primary objective text, active objective ids, required sub-objectives, optional rooftop objective and the underlying objective flags.', inputSchema: {}, annotations: ro },
+  { description: 'Objective tracker state: current stage (briefing/travel/clear/armory/head/siege/garbage-collection/secured), primary objective text, active objective ids, required sub-objectives, optional rooftop objective and the underlying objective flags.', inputSchema: {}, annotations: ro },
   () => attempt(async () => text(await bridge.call('objectives.state'))),
 );
 
