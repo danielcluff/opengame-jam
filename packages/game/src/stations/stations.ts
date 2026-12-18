@@ -8,7 +8,8 @@
 //   in 3D, and buys it with requisition (`ARMORY_COST`); bought weapons arrive fully stocked at max ammo.
 // - Ammo vendor (service `ammo`): no UI. Using it restocks every owned weapon's finite ammo to maximum for free
 //   every time (the prompt shows the E key).
-// - Health station (service `medbay`): no UI. Using it restores health to full for free every time.
+// - Health station (service `medbay`): no UI. Using it restores health to full and tops armor up to 50 for free
+//   every time (never adds more than 50 armor).
 // - Requisition (`currency`) is saved with the progress and granted by clearing the three hub gate areas (the
 //   objective tracker grants HUB_CLEAR_CURRENCY) and by wave encounters (WaveSystem: a cleared `enemyWave` calls
 //   `grantCurrency(reward)`). It is not shown on the gameplay HUD, only on the armory terminal. Terminals are
@@ -45,6 +46,9 @@ export const terminalTuning = {
   /** How directly the player must look toward the terminal (cosine of the max angle, horizontal). */
   facing: 0.25,
 };
+
+/** Repair station: tops armor up to this value (never adds more than 50 armor in one use). */
+export const REPAIR_ARMOR = 50;
 
 export const STATION_LABEL: Record<StationService, string> = {
   armory: 'Armory',
@@ -191,7 +195,7 @@ export class StationSystem {
     this.focus = best;
   }
 
-  /** Use the terminal in reach: activates it the first time; armory opens its UI, health station heals. */
+  /** Use the terminal in reach: activates it the first time; armory opens its UI, health station heals and adds armor. */
   interact(): boolean {
     if (this.uiOpen) return true;
     if (!this.focus) return false;
@@ -274,7 +278,7 @@ export class StationSystem {
         } else {
           const on = this.activated.has(this.focus);
           color = STATION_COLOR[inst.def.service];
-          if (inst.def.service === 'medbay') text = on ? 'Health station · Heal to full' : 'Activate health station · Heal';
+          if (inst.def.service === 'medbay') text = on ? 'Health station · Heal to full + armor' : 'Activate health station · Heal + armor';
           else if (inst.def.service === 'ammo') text = on ? 'Ammo vendor · Restock all ammo' : 'Activate ammo vendor · Restock';
           else text = on ? 'Armory terminal' : 'Activate armory terminal';
         }
@@ -402,15 +406,16 @@ export class StationSystem {
     }
   }
 
-  /** Health station: heal to full for free, no UI. */
+  /** Repair station: heal to full and top armor up to 50 for free, no UI. */
   private healToFull(first: boolean) {
     const hp = this.combat.health;
-    if (hp.hp < HEALTH_RULES.standardMax) {
-      hp.hp = HEALTH_RULES.standardMax;
-      this.combat.hud.message(first ? 'HEALTH STATION ONLINE · HEALTH RESTORED' : 'HEALTH RESTORED');
-    } else {
-      this.combat.hud.message(first ? 'HEALTH STATION ONLINE' : 'HEALTH ALREADY FULL');
-    }
+    const healed = hp.hp < HEALTH_RULES.standardMax;
+    if (healed) hp.hp = HEALTH_RULES.standardMax;
+    const armored = hp.armor < REPAIR_ARMOR;
+    if (armored) hp.armor = REPAIR_ARMOR;
+    const changes = healed && armored ? 'HEALTH AND ARMOR RESTORED' : healed ? 'HEALTH RESTORED' : armored ? 'ARMOR RESTORED' : '';
+    if (changes) this.combat.hud.message(first ? `HEALTH STATION ONLINE · ${changes}` : changes);
+    else this.combat.hud.message(first ? 'HEALTH STATION ONLINE' : 'HEALTH AND ARMOR ALREADY FULL');
   }
 
   private *terminalInstances() {
