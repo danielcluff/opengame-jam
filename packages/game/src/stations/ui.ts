@@ -48,6 +48,18 @@ const CSS = `
 #station-ui .st-hint { margin-top: 10px; font-size: 11px; font-weight: 400; color: #567; letter-spacing: 0.08em; }
 #station-ui .st-status { margin-top: 8px; min-height: 18px; font-size: 12px; color: #7fffc4; text-shadow: 0 0 8px rgba(80, 255, 180, 0.45); }
 #station-ui .st-status.warn { color: #ffb45c; text-shadow: 0 0 8px rgba(255, 154, 42, 0.5); }
+#station-ui .st-grant { position: absolute; inset: 0; z-index: 2; display: none; align-items: center; justify-content: center;
+  background: rgba(3, 6, 12, 0.72); backdrop-filter: blur(3px); }
+#station-ui .st-grant.show { display: flex; }
+#station-ui .st-grant-card { width: min(520px, 86vw); padding: 26px 30px 24px; background: rgba(8, 14, 24, 0.97);
+  border: 1px solid rgba(255, 154, 42, 0.65); box-shadow: 0 0 40px rgba(255, 154, 42, 0.22); box-sizing: border-box; }
+#station-ui .st-grant-card h2 { margin: 6px 0 16px; }
+#station-ui .st-grant-item { padding: 12px 14px; margin-top: 8px; background: rgba(15, 25, 38, 0.85); border-left: 3px solid #ffb45c; }
+#station-ui .st-grant-item .role { display: block; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: #ffb45c; }
+#station-ui .st-grant-item .name { display: block; margin-top: 2px; font-size: 17px; letter-spacing: 0.08em; color: #fff; }
+#station-ui .st-grant-item .blurb { display: block; margin-top: 2px; font-weight: 400; font-size: 11px; color: #9ab; }
+#station-ui .st-grant-note { margin-top: 14px; font-size: 11px; color: #7fffc4; letter-spacing: 0.06em; }
+#station-ui .st-grant-card .st-primary { width: 100%; margin-top: 18px; }
 `;
 
 export class StationUI {
@@ -56,6 +68,9 @@ export class StationUI {
   private credit: HTMLElement;
   private primary: HTMLButtonElement;
   private status: HTMLDivElement;
+  private grant: HTMLDivElement;
+  private grantList: HTMLDivElement;
+  private grantOpen = false;
   private isOpen = false;
   private items: WeaponId[] = [];
   private selected: WeaponId | null = null;
@@ -95,7 +110,21 @@ export class StationUI {
     this.primary.addEventListener('click', () => this.acquire());
     panel.querySelector('.st-ghost')!.addEventListener('click', () => this.cb.onClose());
 
-    this.root.append(armory);
+    this.grant = document.createElement('div');
+    this.grant.className = 'st-grant';
+    const grantCard = document.createElement('div');
+    grantCard.className = 'st-grant-card';
+    grantCard.innerHTML = `
+      <div class="st-kicker">ARMORY // WEAPONS ACQUIRED</div>
+      <h2>Loadout Updated</h2>
+      <div class="st-grant-list"></div>
+      <div class="st-grant-note">AMMO STOCKED TO MAXIMUM</div>
+      <button class="st-primary st-grant-ok" type="button">Continue [Enter]</button>`;
+    this.grantList = grantCard.querySelector('.st-grant-list')!;
+    grantCard.querySelector('.st-grant-ok')!.addEventListener('click', () => this.dismissGrant());
+    this.grant.append(grantCard);
+
+    this.root.append(armory, this.grant);
     document.body.append(this.root);
     addEventListener('keydown', this.onKey, true);
   }
@@ -104,7 +133,7 @@ export class StationUI {
     return this.isOpen;
   }
 
-  showArmory(items: WeaponId[], currency: number, cost: number) {
+  showArmory(items: WeaponId[], currency: number, cost: number, granted: readonly WeaponId[] = []) {
     this.isOpen = true;
     this.items = [...items];
     this.currency = currency;
@@ -132,13 +161,35 @@ export class StationUI {
     }
     this.root.classList.add('open');
     this.select(this.items[0] ?? null);
+    this.setGrant(granted);
   }
 
   close() {
     this.isOpen = false;
     this.items = [];
     this.selected = null;
+    this.setGrant([]);
     this.root.classList.remove('open');
+  }
+
+  /** Show the first-activation acquisition overlay, or hide it when there is nothing new. */
+  private setGrant(granted: readonly WeaponId[]) {
+    this.grantOpen = granted.length > 0;
+    this.grant.classList.toggle('show', this.grantOpen);
+    this.grantList.replaceChildren();
+    if (!this.grantOpen) return;
+    for (const id of granted) {
+      const w = WEAPONS[id];
+      const item = document.createElement('div');
+      item.className = 'st-grant-item';
+      item.innerHTML = `<span class="role">NEW WEAPON</span><span class="name">${w.name}</span><span class="blurb">${w.blurb}</span>`;
+      this.grantList.append(item);
+    }
+  }
+
+  private dismissGrant() {
+    if (!this.grantOpen) return;
+    this.setGrant([]);
   }
 
   private select(id: WeaponId | null) {
@@ -173,6 +224,13 @@ export class StationUI {
     if (!this.isOpen) return;
     e.stopImmediatePropagation();
     if (e.repeat) return;
+    if (this.grantOpen) {
+      if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault();
+        this.dismissGrant();
+      }
+      return;
+    }
     if (e.code === 'Escape') {
       e.preventDefault();
       this.cb.onClose();

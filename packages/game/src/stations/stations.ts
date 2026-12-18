@@ -1,9 +1,11 @@
 // Hub service terminals (armory weapons, ammo vendor, health station) and the hidden requisition currency.
 //
 // - A `terminal` entity is used with E (nearest one in reach that the player faces). The first interaction
-//   activates the station (saved); the armory grants its free rocket launcher and railgun on activation.
-// - Armory UI (service `armory`): lists only the stock weapons the player does not own (never the free rocket /
-//   railgun), lets the player pick one to preview in 3D, and buys it with requisition (`ARMORY_COST`).
+//   activates the station (saved); the armory grants its free rocket launcher and railgun on activation (full ammo)
+//   and shows an acquisition overlay before the purchase UI.
+// - Armory UI (service `armory`): first-open acquisition overlay for the granted weapons, then a list of only the
+//   stock weapons the player does not own (never the free rocket / railgun), lets the player pick one to preview
+//   in 3D, and buys it with requisition (`ARMORY_COST`).
 // - Ammo vendor (service `ammo`): no UI. Using it restocks every owned weapon's finite ammo to maximum for free
 //   every time (the prompt shows the E key).
 // - Health station (service `medbay`): no UI. Using it restores health to full for free every time.
@@ -207,20 +209,21 @@ export class StationSystem {
       return true;
     }
     this.combat.sfx.playTerminal();
-    const first = this.activateIfNeeded(key, inst.def);
+    const gained = this.activateIfNeeded(key, inst.def);
+    const first = gained !== null;
     if (inst.def.service === 'medbay') this.healToFull(first);
     else if (inst.def.service === 'ammo') this.restockAmmoAtVendor(first);
-    else this.open('armory');
+    else this.open('armory', gained ?? []);
     return true;
   }
 
   /** Open the armory UI (public for dev tools / tests). The health station has no UI. */
-  open(service: StationService) {
+  open(service: StationService, granted: readonly WeaponId[] = []) {
     if (service !== 'armory' || this.uiOpen) return;
     this.mode = 'armory';
     const stock = this.stock();
     this.armory?.show(stock[0] ?? null);
-    this.ui.showArmory(stock, this.currency, ARMORY_COST);
+    this.ui.showArmory(stock, this.currency, ARMORY_COST, granted);
     this.updatePrompt(true);
     this.onUIOpen?.();
   }
@@ -343,19 +346,24 @@ export class StationSystem {
     }
   }
 
-  private activateIfNeeded(key: string, def: TerminalDef): boolean {
-    if (this.activated.has(key)) return false;
+  private activateIfNeeded(key: string, def: TerminalDef): WeaponId[] | null {
+    if (this.activated.has(key)) return null;
     this.activated.add(key);
-    this.activate(key, def);
+    const gained = this.activate(key, def);
     this.save();
-    return true;
+    return gained;
   }
 
-  private activate(key: string, def: TerminalDef) {
+  private activate(key: string, def: TerminalDef): WeaponId[] {
+    const gained: WeaponId[] = [];
     if (def.service === 'armory') {
-      const gained: string[] = [];
-      for (const id of ARMORY_FREE_WEAPONS) if (this.combat.giveWeapon(id)) gained.push(WEAPONS[id].name);
-      this.combat.hud.message(gained.length ? `ARMORY ONLINE · ${gained.join(' + ')}` : 'ARMORY ONLINE');
+      for (const id of ARMORY_FREE_WEAPONS) {
+        if (this.combat.giveWeapon(id)) gained.push(id);
+        const max = WEAPONS[id].ammo?.max;
+        if (max) this.combat.addAmmo(id, max); // first grant comes fully stocked
+      }
+      const names = gained.map((id) => WEAPONS[id].name);
+      this.combat.hud.message(names.length ? `ARMORY ONLINE · ${names.join(' + ')}` : 'ARMORY ONLINE');
     } else if (def.service === 'medbay') {
       this.combat.hud.message('HEALTH STATION ONLINE');
     } else {
@@ -366,6 +374,7 @@ export class StationSystem {
       screen.userData.terminalOn = true;
       setGlow(screen, colorNumber(def.color), 1.9);
     }
+    return gained;
   }
 
   private acquire(id: WeaponId): boolean {
