@@ -79,15 +79,30 @@ export const convCameraTuning = {
   dofFarRadius: 0.007,
   /** Wide two-shot: keep both speakers sharp, only soften the background (scale of the depth-of-field amount). */
   dofTwoAmount: 0.6,
+  /** Armory/Garbage Collection beat (`hub_armory_dialog`): the player faces the gateway and the companion floats out
+   *  over the void on the sight line to it; camera behind the player's shoulder framing both plus the gateway. */
+  gatewayCompanionDist: 6.1,
+  gatewayCompanionLift: 0.32,
+  gatewayBack: 1.75,
+  gatewaySide: 1.18,
+  gatewayUp: 0.2,
+  gatewayFov: 38,
+  gatewayPitchBias: 0,
+  dofGatewayAmount: 0.22,
 };
 
-export type Shot = 'speaker' | 'player' | 'two' | 'door' | 'reveal';
+export type Shot = 'speaker' | 'player' | 'two' | 'door' | 'reveal' | 'gateway';
 
 export interface ConversationContext {
   /** Center of a doorway for `#shot:door` lines. */
   doorPoint?: THREE.Vector3 | null;
   /** Destination doorway/landmark for `#shot:reveal` lines. */
   revealTarget?: THREE.Vector3 | null;
+  /**
+   * Armory/gateway conversation: turn the player toward this objective, float the companion out off the roof on its
+   * sight line (over the void), and use the gateway shot looking over the player's shoulder with the gateway below.
+   */
+  gatewayTarget?: THREE.Vector3 | null;
 }
 
 interface Pose {
@@ -116,6 +131,8 @@ export class ConversationStage {
   private doorPoint: THREE.Vector3 | null = null;
   /** Destination shown before the pull-back on a `#shot:reveal` line, or null (falls back to `two`). */
   private revealTarget: THREE.Vector3 | null = null;
+  /** Objective framed in the background of the armory gateway shot, or null for ordinary conversations. */
+  private gatewayTarget: THREE.Vector3 | null = null;
   private talking = false;
   private blend = 1;
   private blendDur = 1;
@@ -141,34 +158,62 @@ export class ConversationStage {
     const t = convCameraTuning;
     this.doorPoint = context.doorPoint ? context.doorPoint.clone() : null;
     this.revealTarget = context.revealTarget ? context.revealTarget.clone() : null;
+    this.gatewayTarget = context.gatewayTarget ? context.gatewayTarget.clone() : null;
     const eye = this.eyeOverride ? this.eyeOverride.clone() : new THREE.Vector3(feet.x, feet.y + t.playerEye, feet.z);
-    // First clear spot, trying straight ahead (where the player looks), then fanning out
-    let spot: THREE.Vector3 | null = null;
+    let spot: THREE.Vector3;
     let yaw = viewYaw;
-    for (const deg of [0, 35, -35, 70, -70, 110, -110, 150, -150, 180]) {
-      yaw = viewYaw + THREE.MathUtils.degToRad(deg);
-      const dir = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-      const ray = dir.clone().multiplyScalar(t.distance + 0.4);
-      if (!this.physics.raycast(eye, ray, this.mask)) {
-        spot = eye.clone().addScaledVector(dir, t.distance);
-        break;
+    if (this.gatewayTarget) {
+      // Player faces the gateway; companion floats out over the void on the camera→gateway sight line so the
+      // gateway sits directly behind/below him in the over-the-shoulder shot.
+      const dx = this.gatewayTarget.x - feet.x;
+      const dz = this.gatewayTarget.z - feet.z;
+      const len = Math.hypot(dx, dz) || 1;
+      const u = new THREE.Vector3(dx / len, 0, dz / len);
+      yaw = Math.atan2(-u.x, -u.z);
+      const right = new THREE.Vector3().crossVectors(u, UP).normalize(); // camera's right (over the player's shoulder)
+      const cam = eye
+        .clone()
+        .addScaledVector(u, -t.gatewayBack)
+        .addScaledVector(right, t.gatewaySide)
+        .addScaledVector(UP, t.gatewayUp);
+      const camGround = cam.clone().setY(0);
+      const sight = this.gatewayTarget.clone().setY(0).sub(camGround).normalize();
+      const head = camGround.clone().addScaledVector(sight, t.gatewayCompanionDist);
+      head.y = eye.y + t.gatewayCompanionLift;
+      // Face back toward the player/camera.
+      const toPlayer = new THREE.Vector3(eye.x - head.x, 0, eye.z - head.z).normalize();
+      const faceYaw = Math.atan2(-toPlayer.x, -toPlayer.z);
+      spot = head.clone().setY(head.y - HEAD_Y);
+      this.companion.park(spot, faceYaw);
+    } else {
+      // First clear spot, trying straight ahead (where the player looks), then fanning out
+      let found: THREE.Vector3 | null = null;
+      for (const deg of [0, 35, -35, 70, -70, 110, -110, 150, -150, 180]) {
+        yaw = viewYaw + THREE.MathUtils.degToRad(deg);
+        const dir = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+        const ray = dir.clone().multiplyScalar(t.distance + 0.4);
+        if (!this.physics.raycast(eye, ray, this.mask)) {
+          found = eye.clone().addScaledVector(dir, t.distance);
+          break;
+        }
       }
+      if (!found) {
+        // Boxed in: as far as it fits straight ahead
+        yaw = viewYaw;
+        const dir = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+        const hit = this.physics.raycast(eye, dir.clone().multiplyScalar(t.distance), this.mask);
+        found = eye.clone().addScaledVector(dir, Math.max(0.8, (hit ? hit.fraction : 1) * t.distance - 0.4));
+      }
+      // Root so the eyes are level with the player's; facing back at the player
+      found.y -= HEAD_Y;
+      spot = found;
+      this.companion.park(spot, yaw + Math.PI);
     }
-    if (!spot) {
-      // Boxed in: as far as it fits straight ahead
-      yaw = viewYaw;
-      const dir = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-      const hit = this.physics.raycast(eye, dir.clone().multiplyScalar(t.distance), this.mask);
-      spot = eye.clone().addScaledVector(dir, Math.max(0.8, (hit ? hit.fraction : 1) * t.distance - 0.4));
-    }
-    // Root so the eyes are level with the player's; facing back at the player
-    spot.y -= HEAD_Y;
-    this.companion.park(spot, yaw + Math.PI);
 
     this.a.copy(eye);
     this.b.copy(spot).setY(spot.y + HEAD_Y);
     this.focusPoint.copy(this.b);
-    this.side = this.chooseSide();
+    this.side = this.gatewayTarget ? 1 : this.chooseSide();
     this.capture(this.from);
     this.blend = 0;
     this.blendDur = t.blendIn;
@@ -216,7 +261,7 @@ export class ConversationStage {
     this.companion.head(this.b);
     if (line !== this.lastLine) {
       this.lastLine = line;
-      const shot = shotFor(line, this.companion.name, playerName);
+      const shot = this.gatewayTarget ? 'gateway' : shotFor(line, this.companion.name, playerName);
       if (shot !== this.shot) {
         this.shot = shot;
         this.shotTime = 0; // cut (during the blend in, the blend just retargets)
@@ -237,7 +282,7 @@ export class ConversationStage {
     this.tmpForward.set(0, 0, -1).applyQuaternion(cam.quaternion);
     const focus = Math.max(0.3, this.tmpForward.dot(this.tmpFocus.copy(this.focusPoint).sub(cam.position)));
     const u = conversationPost;
-    u.amount.value = amount * (this.shot === 'reveal' ? t.dofRevealAmount : this.shot === 'two' || this.shot === 'door' ? t.dofTwoAmount : 1);
+    u.amount.value = amount * (this.shot === 'reveal' ? t.dofRevealAmount : this.shot === 'gateway' ? t.dofGatewayAmount : this.shot === 'two' || this.shot === 'door' ? t.dofTwoAmount : 1);
     u.focus.value = focus;
     u.nearStart.value = t.dofNearStart;
     u.nearEnd.value = t.dofNearEnd;
@@ -289,6 +334,37 @@ export class ConversationStage {
     let pos: THREE.Vector3;
     let fov: number;
     let frameX = t.frameX;
+    if (shot === 'gateway' && this.gatewayTarget) {
+      // Over the player's shoulder (camera behind and to the side) toward the companion floating over the void on
+      // the camera→gateway sight line; aim between companion and gateway so the gateway sits below him in frame.
+      const right = new THREE.Vector3().crossVectors(u, UP).normalize();
+      const subject = this.b;
+      const pos = this.a
+        .clone()
+        .addScaledVector(u, -t.gatewayBack)
+        .addScaledVector(right, t.gatewaySide)
+        .addScaledVector(UP, t.gatewayUp);
+      const dx = this.gatewayTarget.x - pos.x;
+      const dz = this.gatewayTarget.z - pos.z;
+      const yaw = Math.atan2(-dx, -dz);
+      const compPitch = Math.atan2(subject.y - pos.y, Math.hypot(subject.x - pos.x, subject.z - pos.z));
+      const gatePitch = Math.atan2(this.gatewayTarget.y - pos.y, Math.hypot(dx, dz));
+      const pitch = (compPitch + gatePitch) / 2 + THREE.MathUtils.degToRad(t.gatewayPitchBias);
+      if (!probeOnly) {
+        pos.addScaledVector(new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), push * 0.35);
+        pos.addScaledVector(right, Math.sin(this.shotTime * 0.45) * t.drift);
+      }
+      // Keep the camera inside the bay/out of geometry behind the player; normally clear.
+      const arm = pos.clone().sub(this.a);
+      const hit = this.physics.shapeCast(this.a, { c1: ORIGIN, c2: ORIGIN, radius: PROBE }, arm, this.mask);
+      const f = hit ? Math.max(hit.fraction - 0.03, 0) : 1;
+      if (probeOnly) return f;
+      this.focusPoint.copy(subject);
+      out.pos.copy(this.a).addScaledVector(arm, f);
+      out.quat.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
+      out.fov = t.gatewayFov;
+      return f;
+    }
     if (shot === 'reveal' && this.revealTarget) {
       // Hold on the destination doorway up the route, then pull back and widen into a two-shot behind the pair.
       const mid = this.a.clone().add(this.b).multiplyScalar(0.5);

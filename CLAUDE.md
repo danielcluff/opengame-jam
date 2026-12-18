@@ -318,7 +318,10 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   front of the player and runs the camera: eye-level over-the-shoulder on whoever speaks (near shoulder at the
   screen edge, speaker centered/tighter with slow push-in and gentle drift; every companion line is the companion's
   shot, every player line the reverse shot over the companion's shoulder; two-shot for narration; 180° rule; blends
-  in/out of the gameplay rig). Depth of field (`conversationPost`, engine `render/conversationFx.ts`, gathered in
+  in/out of the gameplay rig). `hub_armory_dialog` uses the `gateway` shot instead: main moves the player to the
+  armory alcove-mouth mark and turns them toward `hub/wp-gc`; the companion floats out over the void on the
+  camera→gateway sight line, and the camera sits behind the player's shoulder aiming between companion and gateway
+  (objective below him; reduced DOF). Depth of field (`conversationPost`, engine `render/conversationFx.ts`, gathered in
   the post pass `speedFx.ts` using the scene pass view depth + bloom texture): focus follows the photographed
   speaker's eyes along the view axis; anything much nearer (the foreground shoulder/head) or farther softens into
   a 24-tap bokeh disk (near/far radii, start/end distances, `dofTwoAmount` for the two-shot); amount ramps with the

@@ -920,12 +920,36 @@ async function main() {
     const portal = world.get('hub/wake-portal-low');
     return portal ? new THREE.Vector3(portal.def.position[0], portal.def.position[1] - 0.07, portal.def.position[2]) : null;
   };
+  /** Armory conversation: turn the player toward the Garbage Collection gateway for the gateway framing shot. */
+  const gatewayTargetFor = (knot: string | null) => {
+    if (knot !== 'hub_armory_dialog') return null;
+    const wp = world.get('hub/wp-gc');
+    if (wp?.def.type === 'waypoint') return new THREE.Vector3(wp.def.position[0], wp.def.position[1], wp.def.position[2]);
+    return new THREE.Vector3(500, 8, 17);
+  };
+  /** Staging mark inside the armory alcove mouth: clear camera view over her shoulder toward the gateway. */
+  const armoryStagingSpot = new THREE.Vector3(537.4, 30, 111.9);
   dialogue.onActiveChange = (on, knot) => {
     document.body.classList.toggle('talking', on);
     if (on) {
-      stage.begin(player.position, cutscene?.active ? cutscene.dialogueViewYaw : rig.yaw, {
+      const gatewayTarget = gatewayTargetFor(knot);
+      let viewYaw = cutscene?.active ? cutscene.dialogueViewYaw : rig.yaw;
+      if (gatewayTarget) {
+        // Step out of the terminal cluster to the clear mark and turn the player to face the Garbage Collection
+        // gateway, so the over-the-shoulder camera sees her and the companion out over the void, not the terminal.
+        const nearArmory = Math.hypot(player.position.x - 537.4, player.position.z - 114.5) < 16 && Math.abs(player.position.y - 30) < 8;
+        if (nearArmory) player.teleport(armoryStagingSpot);
+        const p = player.position;
+        viewYaw = Math.atan2(-(gatewayTarget.x - p.x), -(gatewayTarget.z - p.z));
+        rig.yaw = viewYaw;
+        rig.bodyOffset = 0;
+        rig.pitch = 0;
+        rig.bodyPitch = 0;
+      }
+      stage.begin(player.position, viewYaw, {
         doorPoint: cutscene?.active ? cutscene.doorPoint : null,
         revealTarget: revealTargetFor(knot),
+        gatewayTarget,
       });
     } else {
       combat.sfx.stopVoiceLine();
