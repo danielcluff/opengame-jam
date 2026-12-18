@@ -353,7 +353,8 @@ export const CurvePoint = v.object({
  * profile "surf": wedge with its base on the curve, sides at `angle` (> ~46° is surfable).
  * profile "oneSided": a single sloped slab (only one surfable face), `side` says which side of the
  *   curve direction it faces; the high edge runs along the curve, `thickness` is the slab depth.
- * profile "flat": strip with its top surface on the curve, `thickness` deep.
+ * profile "flat": strip with its top surface on the curve, `thickness` deep; always counts as surf contact even
+ *   when level, like a star stream face.
  * profile "ribbon": thin strip centered on the curve, `thickness` thick, both faces surfable (data streams).
  * profile "star": solid stream around the curve, `tips` points `halfWidth` out joined by faces bowed in by `pinch`;
  *   with `twist` the ridges spiral along it and riders work from face to face (data streams).

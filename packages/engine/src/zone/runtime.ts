@@ -58,7 +58,7 @@ export interface SurfaceInfo {
   entityId: string;
   surface: 'default' | 'skate';
   surfRamp?: boolean;
-  /** Surf ramp whose every face counts as surf contact, even when it turns walkable (star streams). */
+  /** Surf ramp whose every face counts as surf contact, even when it turns walkable (star streams, flat profiles). */
   alwaysSurf?: boolean;
   /** A surf ramp with the glass shader (drawn after the scene it refracts). */
   glass?: boolean;
@@ -1237,7 +1237,7 @@ export class ZoneRuntime {
         if (!def.solid) return { def, object: place(mesh), shapes: [] };
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
         const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0 });
-        if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: def.surface, surfRamp: true, alwaysSurf: def.profile === 'star', glass: def.shader === 'glass' });
+        if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: def.surface, surfRamp: true, alwaysSurf: def.profile === 'star' || def.profile === 'flat', glass: def.shader === 'glass' });
         return { def, object: place(mesh), body, shapes: shape >= 0 ? [shape] : [] };
       }
       case 'sun': {

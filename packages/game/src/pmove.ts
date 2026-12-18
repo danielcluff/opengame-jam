@@ -187,7 +187,7 @@ export class Player {
   private rampShape = -1;
   /** This surf mode started on a surf ramp (not a steep box edge or wall): see surfEffect. */
   private rampSurf = false;
-  /** Touching an always-surf ramp face this tick (star streams): keeps surf mode on at any face angle. */
+  /** Touching an always-surf ramp face this tick (star streams, flat profiles): keeps surf mode on at any face angle. */
   private alwaysSurfContact = false;
   /** Total speed and downward speed just before the last airborne tick (for landings). */
   private airSpeed = 0;
@@ -229,7 +229,7 @@ export class Player {
     private surfaceFriction: (shape: number) => number = () => 1,
     private mask = 0xffffffff,
     private isRamp: (shape: number) => boolean = () => false,
-    /** True for ramp shapes whose every face counts as surf contact regardless of angle (star streams). */
+    /** True for ramp shapes whose every face counts as surf contact regardless of angle (star streams, flat profiles). */
     private isAlwaysSurf: (shape: number) => boolean = () => false,
   ) {}
 
@@ -430,7 +430,7 @@ export class Player {
   private updateSurfMode(dt: number) {
     const t = tuning;
     if (this.alwaysSurfContact) {
-      // Star streams twist through every face angle: staying in contact keeps surf state on.
+      // Star streams twist through every face angle and flat ramps stay level: staying in contact keeps surf on.
       this.surfBlend = 1;
       this.sinceSurf = 0;
       this.surfEnding = false;

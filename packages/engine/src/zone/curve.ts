@@ -5,7 +5,7 @@
 // interpolated `roll`. Profiles are defined in (R, U) with the curve at (0, 0):
 //   surf: base on the curve, wedge rising to a ridge (both sides surfable at `angle`)
 //   oneSided: one sloped slab; its high edge runs along the curve and it slopes down to `side`
-//   flat: top surface on the curve, `thickness` below (paths, skate lanes)
+//   flat: top surface on the curve, `thickness` below (paths, skate lanes; always surf contact like star)
 //   ribbon: a thin strip centered on the curve, `thickness` thick; both faces are surfaces (data streams)
 //   star: a solid stream around the curve: `tips` points `halfWidth` out (default 5, a star), joined by faces
 //     bowed in toward the curve by `pinch` (0 = straight edges); every face is a surface (data streams)
