@@ -2431,10 +2431,10 @@
       "solid": false
     },
     {
-      "id": "teleporter-6",
+      "id": "teleporter-surf1",
       "type": "teleporter",
       "position": [500.25, -559, -10.25],
-      "target": "teleporter-6-exit"
+      "target": "teleporter-surf1-exit"
     },
     {
       "id": "hall-p6-mover",
@@ -2449,7 +2449,7 @@
       "wait": 0.25
     },
     {
-      "id": "teleporter-6-exit",
+      "id": "teleporter-surf1-exit",
       "group": "surf-1",
       "type": "teleporter",
       "position": [447.75, -557.38, -36.5],
@@ -2515,12 +2515,12 @@
       "color": "#1b2630"
     },
     {
-      "id": "teleporter",
+      "id": "teleporter-surf2",
       "group": "surf-1",
       "type": "teleporter",
       "position": [447.5, -563.75, 26.75],
       "rotation": [0, -179.69, 0],
-      "target": "teleporter-exit"
+      "target": "teleporter-surf2-exit"
     },
     {
       "id": "surf-ramp",
@@ -2639,7 +2639,7 @@
       "type": "teleporter",
       "position": [447.25, -572.5, 107.75],
       "rotation": [0, 180, 0],
-      "target": "teleporter-2-exit-2"
+      "target": "teleporter-3-exit"
     },
     {
       "id": "kill-plane",
@@ -2660,12 +2660,12 @@
       "drift": 0.35
     },
     {
-      "id": "teleporter-exit",
+      "id": "teleporter-surf3-exit",
       "group": "surf-2",
       "type": "teleporter",
       "position": [447.5, -557.38, 36.75],
       "rotation": [0, -179.69, 0],
-      "target": "teleporter",
+      "target": "teleporter-surf3",
       "oneWay": true
     },
     {
@@ -2839,12 +2839,12 @@
       "size": [6.5, 6.5, 20.5]
     },
     {
-      "id": "teleporter-3",
+      "id": "teleporter-surf3",
       "group": "surf-3",
       "type": "teleporter",
       "position": [603.75, -566.625, 128.5],
       "rotation": [0, -90, 0],
-      "target": "teleporter-3-exit"
+      "target": "teleporter-surf3-exit"
     },
     {
       "id": "surf-ramp-copy-2",
@@ -2861,12 +2861,12 @@
       "color": "#fbff00"
     },
     {
-      "id": "teleporter-2-exit-2",
+      "id": "teleporter-surf2-exit",
       "group": "surf-3",
       "type": "teleporter",
       "position": [414.25, -557.38, 128.75],
       "rotation": [0, -90, 0],
-      "target": "teleporter-2",
+      "target": "teleporter-surf2",
       "oneWay": true
     },
     {
@@ -7616,6 +7616,19 @@
       "position": [705, -550.5, -43.25],
       "label": "Portal to Central Processing",
       "objective": "travel"
+    },
+    {
+      "id": "checkpoint-surf3",
+      "type": "checkpoint",
+      "position": [447.415, -555.38, 35.825],
+      "spawn": "checkpoint-surf3-spawn",
+      "size": [10.25, 4, 7.75]
+    },
+    {
+      "id": "checkpoint-surf3-spawn",
+      "type": "checkpointSpawn",
+      "position": [447.5, -557.38, 41.25],
+      "rotation": [0, 180, 0]
     }
   ]
 }
