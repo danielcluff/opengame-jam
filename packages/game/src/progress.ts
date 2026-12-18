@@ -10,12 +10,12 @@
 // Saved in localStorage, in one of SLOTS save slots (`ogj-save-v1:<slot>`; the last one played is `ogj-save-last`):
 // completed arenas, fired once-only dialogue triggers, the Ink story state (choices, flags, which lines played),
 // finished tutorial prompts, flags and difficulty, the respawn checkpoint, the zone to continue in, and the
-// character's weapons/currency/stations. Progress is written when reaching a checkpoint, or when a story event
+// character's health/armor/weapons/ammo/currency/stations. Progress is written when reaching a checkpoint, or when a story event
 // fires (checkpoints.ts story checkpoints: dialogue end, weapon pickup, flag/arena change) — both save the full
 // snapshot and its respawn point. Continuing loads it (respawning at that checkpoint). `?save=off` plays without
 // loading or saving; `?save=new` starts the current slot over.
 
-import type { Difficulty, Entity, ZoneSet } from '@game/engine';
+import type { Difficulty, Entity, WeaponId, ZoneSet } from '@game/engine';
 
 export interface SaveData {
   version: 1;
@@ -37,6 +37,14 @@ export interface SaveData {
   weapons?: string[];
   /** Whether the equipped weapon was holstered when saved (false/absent = drawn). */
   stowed?: boolean;
+  /** Player health when saved (absent = default starting health, e.g. older saves). */
+  health?: number;
+  /** Player armor when saved (absent = 0). */
+  armor?: number;
+  /** Equipped weapon when saved (absent = first owned weapon). */
+  current?: WeaponId;
+  /** Ammo reserves per owned weapon when saved (absent = each weapon's starting ammo). */
+  ammo?: Partial<Record<WeaponId, number>>;
   /** Hidden requisition currency granted by tasks (stations/armory). */
   currency?: number;
   /** Activated service terminal keys (e.g. "hub/armory-terminal"). */
@@ -58,7 +66,7 @@ export class Progress {
   /** Loaded save (for restoring the story and triggers), or null. */
   loaded: SaveData | null = null;
   /** Gathers the rest of the save (story state, fired triggers) when saving. */
-  collect?: () => Partial<Pick<SaveData, 'fired' | 'story' | 'tutorial' | 'flags' | 'difficulty' | 'zone' | 'checkpoint' | 'weapons' | 'stowed' | 'currency' | 'stations'>>;
+  collect?: () => Partial<Pick<SaveData, 'fired' | 'story' | 'tutorial' | 'flags' | 'difficulty' | 'zone' | 'checkpoint' | 'weapons' | 'stowed' | 'health' | 'armor' | 'current' | 'ammo' | 'currency' | 'stations'>>;
   /** An arena was just completed. */
   onComplete?: (zone: string) => void;
   lastSaved = 0;
@@ -166,7 +174,15 @@ function read(key: string): SaveData | null {
     const d = JSON.parse(raw) as SaveData;
     if (!d || d.version !== 1 || !Array.isArray(d.completed)) return null;
     const difficulty = (d.difficulty as string) === 'easy' ? 'normal' : d.difficulty; // renamed
-    return { ...d, difficulty, fired: d.fired ?? [], story: d.story ?? null, tutorial: d.tutorial ?? [], currency: Math.max(0, Math.floor(d.currency ?? 0)), stations: d.stations ?? [], checkpoint: typeof d.checkpoint === 'string' && d.checkpoint ? d.checkpoint : undefined };
+    return {
+      ...d, difficulty, fired: d.fired ?? [], story: d.story ?? null, tutorial: d.tutorial ?? [],
+      currency: Math.max(0, Math.floor(d.currency ?? 0)), stations: d.stations ?? [],
+      checkpoint: typeof d.checkpoint === 'string' && d.checkpoint ? d.checkpoint : undefined,
+      health: typeof d.health === 'number' && Number.isFinite(d.health) ? d.health : undefined,
+      armor: typeof d.armor === 'number' && Number.isFinite(d.armor) ? d.armor : undefined,
+      current: typeof d.current === 'string' && d.current ? (d.current as WeaponId) : undefined,
+      ammo: d.ammo && typeof d.ammo === 'object' && !Array.isArray(d.ammo) ? d.ammo : undefined,
+    };
   } catch {
     return null;
   }

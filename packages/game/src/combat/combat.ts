@@ -299,13 +299,25 @@ export class Combat {
     return this.owned.size > 0;
   }
 
-  /** New game/load: the saved loadout (unarmed by default), then a fresh life; `stowed` restores the saved holster state. */
-  resetLoadout(weapons: readonly WeaponId[] = [], stowed = false) {
+  /**
+   * New game/load: the saved loadout (unarmed by default), then a fresh life; `state` restores saved health, armor,
+   * ammo and equipped weapon when loading a save, and `stowed` restores the saved holster state. Without `state`
+   * (new game) the fresh life defaults stay.
+   */
+  resetLoadout(weapons: readonly WeaponId[] = [], stowed = false, state: { health?: number; armor?: number; current?: string; ammo?: Partial<Record<WeaponId, number>> } = {}) {
     this.pickupReady.clear(); // new game / slot load: pickups fall back to owned-weapon state
     this.owned = new Set([...START_LOADOUT, ...weapons.filter((id) => id in WEAPONS && !DISABLED_WEAPONS.has(id))]);
     this.ammo = {};
     this.current = WEAPON_ORDER.find((id) => this.owned.has(id)) ?? this.current;
     this.respawn(true);
+    for (const id of this.owned) {
+      const a = WEAPONS[id].ammo;
+      const saved = state.ammo?.[id];
+      if (a && typeof saved === 'number' && Number.isFinite(saved)) this.ammo[id] = Math.min(a.max, Math.max(0, Math.round(saved)));
+    }
+    if (state.current && this.owned.has(state.current as WeaponId)) this.current = state.current as WeaponId;
+    if (typeof state.health === 'number' && Number.isFinite(state.health) && state.health > 0) this.health.hp = Math.min(state.health, HEALTH_RULES.max);
+    if (typeof state.armor === 'number' && Number.isFinite(state.armor)) this.health.armor = Math.min(Math.max(0, state.armor), HEALTH_RULES.armorMax);
     if (stowed) this.setStowed(true, true); // restoring a save: no equip cue
   }
 
