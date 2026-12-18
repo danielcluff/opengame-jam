@@ -176,3 +176,4 @@ packages/box3d-wasm/build/
 !/art/**/*-game.glb
 !/art/characters/clinic-lily.glb
 !/art/optimized/**/*.glb
+.opengame/
