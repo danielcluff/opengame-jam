@@ -12,7 +12,9 @@
 // the same base node, so they all share that one copy), and each glass pixel samples that copy at an offset. No
 // extra scene render. Works the same in portal views (their own target, their own copy) and with post off.
 // Limits of a single copy: glass seen through glass shows only what's behind both (its rails stay visible), and
-// other transparent effects drawn later aren't refracted.
+// other transparent effects drawn later aren't refracted. The offset sample is depth-checked: if it lands on an
+// opaque object in front of the glass (the player, held weapon, close geometry), the unshifted view at this pixel
+// is used instead, so foreground objects never ripple onto neighboring glass pixels. Rail beams draw after glass.
 //
 // Fog: the copy behind the glass is already fogged, so the material fogs itself (fog: false): its own tint and
 // pattern fade out with the fog amount at the glass, the see-through part is left alone.
@@ -21,6 +23,8 @@ import * as THREE from 'three/webgpu';
 import {
   abs,
   attribute,
+  cameraFar,
+  cameraNear,
   clamp,
   dot,
   float,
@@ -31,6 +35,7 @@ import {
   mix,
   mod,
   normalView,
+  perspectiveDepthToViewZ,
   positionView,
   screenUV,
   select,
@@ -40,6 +45,7 @@ import {
   uniform,
   vec2,
   vec3,
+  viewportDepthTexture,
   viewportTexture,
 } from 'three/tsl';
 import { fogAmount } from './atmosphere';
@@ -217,9 +223,14 @@ function sheetPattern(texture: GlassTexture, uv: N): N {
 const driftClock = loopTime(3600);
 
 let grab: N = null;
+let grabDepth: N = null;
 function sceneAt(screen: N): N {
   if (!grab) grab = viewportTexture();
   return grab.sample(clamp(screen, vec2(0.001, 0.001), vec2(0.999, 0.999)));
+}
+function depthAt(screen: N): N {
+  if (!grabDepth) grabDepth = viewportDepthTexture();
+  return grabDepth.sample(clamp(screen, vec2(0.001, 0.001), vec2(0.999, 0.999))).x;
 }
 
 const glassMats = new Map<string, THREE.MeshBasicNodeMaterial>();
@@ -262,6 +273,12 @@ export function sharedGlassSurface(opts: { skate?: boolean; texture?: GlassTextu
     }
     const depth: N = max(positionView.z.negate(), 1);
     const offset: N = clamp(dir.mul(glassLook.refraction).div(depth), vec2(-0.06, -0.06), vec2(0.06, 0.06));
+    const sampleUV: N = clamp(screenUV.add(offset), vec2(0.001, 0.001), vec2(0.999, 0.999));
+    // Only refract what is behind the glass. If the offset sample lands on an opaque object closer to the camera
+    // than this glass fragment (player, held weapon, nearby geometry), use the unshifted view at this pixel (which
+    // passed the depth test, so it is behind the glass) instead of dragging foreground ripples across the glass.
+    const sampleZ: N = perspectiveDepthToViewZ(depthAt(sampleUV), cameraNear, cameraFar);
+    const foreground: N = sampleZ.greaterThan(positionView.z.add(0.05));
 
     const fres: N = fresnel(4);
     let glow: N = pattern.mul(glassLook.seams).add(fres.mul(glassLook.sheen)).add(glassLook.base);
@@ -274,7 +291,9 @@ export function sharedGlassSurface(opts: { skate?: boolean; texture?: GlassTextu
     const filter: N = mix(vec3(1, 1, 1), tint, glassLook.tint).mul(glassLook.transmit);
     // Less shows through at grazing angles (reflection takes over), so the surface reads as a surface
     const through: N = filter.mul(float(1).sub(fres.mul(0.5)));
-    const seen: N = sceneAt(screenUV.add(offset)).rgb.mul(mix(through, vec3(1, 1, 1), fog));
+    const refracted: N = sceneAt(sampleUV);
+    const behind: N = select(foreground, sceneAt(screenUV), refracted);
+    const seen: N = behind.rgb.mul(mix(through, vec3(1, 1, 1), fog));
     m.colorNode = seen.add(tint.mul(glow).mul(float(1).sub(fog)));
     m.userData.shared = true;
     glassMats.set(key, m);

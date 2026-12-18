@@ -116,6 +116,7 @@
       "renderers": [
         {
           "type": "sprite",
+          "sortOrder": 3,
           "id": "sprite",
           "blend": "additive",
           "shape": "glow",
@@ -263,6 +264,7 @@
       "renderers": [
         {
           "type": "sprite",
+          "sortOrder": 3,
           "id": "sprite",
           "blend": "additive",
           "shape": "ring",
@@ -429,6 +431,7 @@
       "renderers": [
         {
           "type": "sprite",
+          "sortOrder": 3,
           "id": "sprite",
           "blend": "additive",
           "shape": "spark",
@@ -609,6 +612,7 @@
       "renderers": [
         {
           "type": "sprite",
+          "sortOrder": 3,
           "id": "sprite",
           "blend": "additive",
           "shape": "softCircle",

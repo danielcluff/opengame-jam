@@ -126,6 +126,9 @@ function makeBeam() {
   material.opacityNode = alpha;
   const mesh = new THREE.Mesh(beamGeo, material);
   mesh.frustumCulled = false; // long and thin: culling it would pop it in and out at the screen edge
+  // Draw over refractive glass (renderOrder 0): the beam is in front of the glass surface when it stops on it,
+  // so glass's frame copy must not contain it and bend it onto the glass behind.
+  mesh.renderOrder = 3;
   mesh.visible = false;
   return { mesh, color, heat, length: 1 };
 }

@@ -193,6 +193,7 @@
       "renderers": [
         {
           "type": "sprite",
+          "sortOrder": 3,
           "id": "sprite",
           "blend": "alpha",
           "shape": "texture",
@@ -373,6 +374,7 @@
       "renderers": [
         {
           "type": "sprite",
+          "sortOrder": 3,
           "id": "sprite",
           "blend": "additive",
           "shape": "spark",
