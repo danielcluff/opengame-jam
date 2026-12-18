@@ -896,12 +896,34 @@
         "platform-2"
       ],
       "curve": [
-        { "p": [0, 0, 0], "out": [11.083, 3.792, 4.667] },
-        { "p": [33.25, 11.375, 14], "in": [-11.083, -3.792, 0], "out": [11.083, 3.792, 0] },
-        { "p": [66.5, 22.75, 0], "in": [-11.083, -3.792, -4.667] }
+        { "p": [0, 0, 0], "out": [9.75, 3.792, 4.667] },
+        { "p": [29.25, 11.375, 14], "in": [-9.75, -3.792, 0], "out": [9.75, 3.792, 0] },
+        { "p": [58.5, 22.75, 0], "in": [-9.75, -3.792, -4.667] }
       ],
+      "mode": "once",
       "speed": 8,
-      "wait": 2
+      "active": "gc-platform-2-trip"
+    },
+    {
+      "id": "platform-2-trip-trigger",
+      "type": "flagTrigger",
+      "position": [-5259, 32.72, 1163.25],
+      "flag": "gc-platform-2-trip",
+      "size": [6.5, 4, 6.5]
+    },
+    {
+      "id": "platform-2-trip-checkpoint",
+      "type": "checkpoint",
+      "position": [-5259, 32.72, 1163.25],
+      "spawn": "platform-destination-spawn",
+      "size": [6.5, 4, 6.5],
+      "story": "flag:gc-platform-2-trip"
+    },
+    {
+      "id": "platform-destination-spawn",
+      "type": "checkpointSpawn",
+      "position": [-5192.5, 55.47, 1163.25],
+      "rotation": [0, -90, 0]
     }
   ]
 }
