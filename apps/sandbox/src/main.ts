@@ -175,6 +175,7 @@ async function main() {
   // Teleporters turn the view with the player (exit facing = entry facing relative to the teleporter)
   pads.onTeleport = (yawDelta, from, to) => {
     rig.yaw += yawDelta;
+    gameMusic?.noteTeleport(from, to);
     // Through a see-through portal the companion comes along (keeps its place beside you); teleporters snap it
     const link = portals.links.find((l) => l.key === from && l.exitKey === to);
     if (link) companion.carry(link);
@@ -1367,7 +1368,7 @@ async function main() {
   /** Game music follows the current zone and hub sub-area (see GameMusic / musicTrackForArea). */
   function syncGameMusic() {
     if (!gameMusic || !playing || traveling) return;
-    gameMusic.update(world.current?.id ?? null, player.position.y);
+    gameMusic.update(world.current?.id ?? null, player.position.x, player.position.y, player.position.z);
   }
   const menu = menuOn || !editorRoute
     ? new MainMenu(
