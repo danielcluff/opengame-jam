@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, HUB_GC_BREACHED_FLAG, SurfVocals, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
+import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, HUB_GC_BREACHED_FLAG, HEALTH_RULES, SurfVocals, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
 import { hair, idleTuning, IDLE_ROUTINE_DURATION, loadHair, setHairHealth } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -1066,12 +1066,14 @@ async function main() {
     },
   });
   // Objective chain + on-screen tracker (from the first moment of play): talk to companion -> make your way to
-  // Central Processing -> clear the three gate areas (optional rooftops) -> arm at the armory -> head to the
-  // Garbage Collection gateway -> defend against the breach waves marching out of that gate.
+  // Central Processing -> clear the three gate areas (optional rooftops) -> go to the armory (optional repair
+  // station while injured) -> head to the Garbage Collection gateway -> defend against the breach waves
+  // marching out of that gate. Every time the active objective set changes, re-ping the active waypoints for 5 s.
   const objectives = new ObjectiveTracker(world, player, flags, {
     // `?story=off` skips dialogue triggers, so treat the intro as already seen rather than stranding the chain.
     metCompanion: () => !storyOn || Boolean(dialogue.get('met_companion')),
     armoryArmed: () => stations.activated.has('hub/armory-terminal'),
+    injured: () => combat.health.hp < HEALTH_RULES.standardMax,
     breach: () => {
       const enc = waves.state().encounters.find((e) => e.id === 'hub-wave-central');
       return enc ? { wave: enc.wave, waves: enc.waves, phase: enc.phase } : null;
@@ -1085,27 +1087,38 @@ async function main() {
         if (storyOn) dialogue.barkKnot('gc_rocket_prompt', 'gc_rocket_prompt', true);
       } else if (e.type === 'gates-cleared') {
         stations.grantCurrency(HUB_CLEAR_CURRENCY);
-        combat.hud.message(`GATES SECURED · ARMORY AND HEALTH STATION ONLINE · REQUISITION +${HUB_CLEAR_CURRENCY}`);
+        combat.hud.message(`GATES SECURED · ARMORY AND REPAIR STATION ONLINE · REQUISITION +${HUB_CLEAR_CURRENCY}`);
         combat.sfx.play('pickup');
+        if (storyOn) {
+          // Injured players get directed to the repair station first (and then the armory) before hearing
+          // about Garbage Collection.
+          const knot = combat.health.hp < HEALTH_RULES.standardMax ? 'bark_gates_cleared_injured' : 'bark_gates_cleared';
+          dialogue.barkKnot(knot, knot, true); // forced: the final kill's bark_kill must not swallow it
+        }
       } else if (e.type === 'gate-cleared') {
         // Clearing the first gate area — whichever of the three the player chose — is a calmer beat to teach the
         // Q waypoint ping, with a prominent callout that won't be missed mid-fight.
         if (e.count === 1) tutorial.show('nav', true, true);
-        if (storyOn) {
-          const knot = e.count === 1 ? 'bark_gate_one' : e.count === 2 ? 'bark_gate_two' : e.count >= e.total ? 'bark_gates_cleared' : null;
-          if (knot) dialogue.barkKnot(knot, knot, true); // forced: the final kill's bark_kill must not swallow it
+        if (storyOn && e.count < e.total) {
+          const knot = e.count === 1 ? 'bark_gate_one' : 'bark_gate_two';
+          dialogue.barkKnot(knot, knot, true); // forced: the final kill's bark_kill must not swallow it
         }
       } else if (e.type === 'optional-cleared') {
         combat.hud.message('OPTIONAL · ROOFTOPS CLEARED');
+      } else if (e.type === 'repair-complete') {
+        combat.hud.message('OPTIONAL · REPAIR STATION VISITED');
+        if (storyOn) dialogue.barkKnot('head_to_armory', 'head_to_armory', true);
+      } else if (e.type === 'objectives-changed') {
+        // Refresh the active navigation waypoints for 5 s whenever the objective set changes (stage advance,
+        // optional repair station appearing or resolved). If a conversation starts meanwhile the timer waits
+        // (WaypointSystem.update doesn't tick while hidden).
+        if (world.current?.id === 'hub' && e.active.length) waypoints?.show(5);
       } else if (e.type === 'stage') {
         if (e.stage === 'travel') combat.hud.message('OBJECTIVE · MAKE YOUR WAY TO CENTRAL PROCESSING');
         else if (e.stage === 'clear') combat.hud.message('OBJECTIVE · CLEAR OUT CENTRAL PROCESSING');
-        else if (e.stage === 'head') {
-          combat.hud.message('OBJECTIVE · HEAD TO GARBAGE COLLECTION');
-          // Temporary UI indicator pointing across the hub to the Garbage Collection gate. If the armory
-          // conversation starts right after this stage change, the hint timer waits for it to finish.
-          if (world.current?.id === 'hub') waypoints?.show(8);
-        } else if (e.stage === 'siege') combat.hud.message('INCOMING · DEFEND CENTRAL PROCESSING');
+        else if (e.stage === 'armory') combat.hud.message('OBJECTIVE · VISIT THE ARMORY');
+        else if (e.stage === 'head') combat.hud.message('OBJECTIVE · HEAD TO GARBAGE COLLECTION');
+        else if (e.stage === 'siege') combat.hud.message('INCOMING · DEFEND CENTRAL PROCESSING');
         else if (e.stage === 'secured') {
           combat.hud.message('CENTRAL PROCESSING SECURED');
           combat.sfx.play('pickup');

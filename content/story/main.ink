@@ -138,6 +138,11 @@ Companion: The system is flooded with useless data and needs to be reset.
 Companion: Let's head over to Garbage Collection.
 -> DONE
 
+// Follow-up after the optional repair station objective is resolved during the armory stage (bark by main.ts).
+=== head_to_armory ===
+Companion: Now let's head to the armory.
+-> DONE
+
 // Hub Garbage Collection gate, stepping into the gate box while the debris pile still blocks the doorway.
 === gc_rocket_prompt ===
 Companion: Use the rocket launcher to open the way.

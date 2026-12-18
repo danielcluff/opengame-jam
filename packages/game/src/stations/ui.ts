@@ -3,7 +3,6 @@
 // paused and the mouse is free. The ammo vendor and health station have no UI (E acts directly in the world).
 
 import { WEAPONS, type WeaponId } from '../combat/weapons';
-import { ARMORY_ROLE } from './catalog';
 
 export interface StationUICallbacks {
   /** Try to buy a weapon. Returns false if it couldn't be acquired. */
@@ -29,13 +28,13 @@ const CSS = `
 #station-ui .st-credit b { font-size: 22px; color: #ffd27a; text-shadow: 0 0 10px rgba(255, 180, 60, 0.8); margin-left: 6px; }
 #station-ui .st-sub { margin: 7px 0 10px; color: #8aa; font-weight: 400; }
 #station-ui .st-list { display: flex; flex-direction: column; gap: 8px; }
-#station-ui .st-card { text-align: left; font: inherit; color: #cfe; cursor: pointer; padding: 11px 13px; width: 100%;
+#station-ui .st-card { text-align: left; font: inherit; color: #cfe; cursor: pointer; padding: 14px 13px; width: 100%;
   background: rgba(8, 14, 24, 0.78); border: 1px solid #24384a; border-left: 3px solid #33536b; transition: border-color 0.12s, background 0.12s, box-shadow 0.12s; }
 #station-ui .st-card:hover { border-color: #ffb45c; background: rgba(24, 16, 8, 0.82); }
 #station-ui .st-card.sel { border-color: #ffb45c; border-left-color: #ffb45c; background: rgba(40, 22, 6, 0.86); box-shadow: 0 0 18px rgba(255, 154, 42, 0.18); }
-#station-ui .st-card .n { color: #ffb45c; margin-right: 8px; }
-#station-ui .st-card .role { font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: #ffb45c; }
-#station-ui .st-card .name { display: block; margin-top: 1px; font-size: 16px; letter-spacing: 0.08em; color: #fff; }
+#station-ui .st-card .top { display: flex; align-items: baseline; gap: 8px; }
+#station-ui .st-card .n { flex: 0 0 auto; font-size: 22px; color: #ffb45c; }
+#station-ui .st-card .name { display: block; font-size: 22px; line-height: 1.35; letter-spacing: 0.06em; color: #fff; }
 #station-ui .st-card .blurb { display: block; margin-top: 2px; font-weight: 400; font-size: 11px; color: #9ab; }
 #station-ui .st-empty { padding: 16px; border: 1px dashed #33536b; color: #789; font-weight: 400; }
 #station-ui .st-actions { margin-top: auto; padding-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
@@ -148,7 +147,7 @@ export class StationUI {
       b.className = 'st-card';
       b.dataset.id = id;
       const w = WEAPONS[id];
-      b.innerHTML = `<span class="n">${i + 1}</span><span class="role">${ARMORY_ROLE[id] ?? 'Weapon'}</span><span class="name">${w.name}</span><span class="blurb">${w.blurb}</span>`;
+      b.innerHTML = `<span class="top"><span class="n">${i + 1}</span><span class="name">${w.name}</span></span><span class="blurb">${w.blurb}</span>`;
       b.addEventListener('click', () => this.select(id));
       b.addEventListener('dblclick', () => this.acquire());
       this.list.append(b);

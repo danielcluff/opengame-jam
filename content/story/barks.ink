@@ -49,6 +49,10 @@ Companion: One to go.
 Companion: That's the last of the programs. Head to the armory!
 -> DONE
 
+=== bark_gates_cleared_injured ===
+Companion: The armory's unlocked, but let's get you patched up at the repair station first.
+-> DONE
+
 === bark_enter_connector_1 ===
 Companion: {Connector one. Stay on the lane and let the boosts carry you.|Back on the lane.}
 -> DONE

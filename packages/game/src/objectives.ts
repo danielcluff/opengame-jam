@@ -5,7 +5,8 @@
 //   travel    make your way to Central Processing (until the player reaches the hub's main platform)
 //   clear     clear out Central Processing: one sub-objective per gate area (Garbage Collection, Firewall,
 //             Access Control), plus the optional rooftop objective (three rooftop walkers)
-//   armory    arm yourself at the armory (the gate areas are secured; terminals unlock via HUB_CLEAR_FLAG)
+//   armory    arm yourself at the armory with the primary checkbox "Visit the armory" (gate areas secured;
+//             terminals unlock via HUB_CLEAR_FLAG), plus an optional "Repair station" objective while injured
 //   head      head to the Garbage Collection gateway with your new weapons
 //   siege     defend Central Processing from the breach waves marching out of the Garbage Collection gate
 //   secured   everything primary is done
@@ -66,6 +67,7 @@ export type ObjectiveStage = 'briefing' | 'travel' | 'clear' | 'armory' | 'head'
 /**
  * Objective ids a waypoint's `objective` field can name: stage ids and active sub-objective ids.
  * Optional rooftops stay active during the clear stage only, until all three rooftop walkers are dead.
+ * The optional repair station objective stays active during the armory stage only, while the player is injured.
  */
 export const OBJECTIVE_LABELS: Readonly<Record<string, string>> = {
   briefing: 'Talk to your companion',
@@ -75,7 +77,8 @@ export const OBJECTIVE_LABELS: Readonly<Record<string, string>> = {
   fw: 'Firewall gate',
   ac: 'Access Control gate',
   rooftops: 'Clear the rooftops',
-  armory: 'Arm yourself at the armory',
+  armory: 'Visit the armory',
+  repair: 'Repair station',
   head: 'Head to Garbage Collection',
   siege: 'Defend Central Processing',
   breach: 'Repel the garbage collection breach',
@@ -101,6 +104,8 @@ export interface ObjectiveState {
   stage: ObjectiveStage;
   primary: string;
   hint: string;
+  /** Render the hint after `sub` (and before `optional`) instead of between the primary title and the list. */
+  hintBelowSub?: boolean;
   sub: ObjectiveItem[];
   optional: ObjectiveItem | null;
   /** Objective ids active right now (stage id, incomplete sub-objective ids, optional): waypoint hints match these. */
@@ -112,6 +117,10 @@ export type ObjectiveEvent =
   | { type: 'gates-cleared' }
   | { type: 'gate-cleared'; count: number; total: number }
   | { type: 'optional-cleared' }
+  /** The optional repair station objective was active during the armory stage and is now resolved (healed). */
+  | { type: 'repair-complete' }
+  /** The set of active objective ids changed (stage advance, optional objective added or resolved). */
+  | { type: 'objectives-changed'; active: readonly string[] }
   /** The armed player stepped into the Garbage Collection gate box while the debris pile still stands. */
   | { type: 'gc-gate-entered' }
   /** 10 s after arriving in the upper hub: point out Garbage Collection as the first gate. */
@@ -122,6 +131,8 @@ export interface ObjectiveCallbacks {
   metCompanion: () => boolean;
   /** The armory terminal has been activated (free weapons granted). */
   armoryArmed: () => boolean;
+  /** Is the player below standard health? Drives the optional repair station objective. */
+  injured?: () => boolean;
   /** Current breach wave state, for the siege sub-objective progress text. */
   breach?: () => { wave: number; waves: number; phase: string } | null;
   onEvent?: (e: ObjectiveEvent) => void;
@@ -140,6 +151,7 @@ const css = `
 #objective-tracker .obj-kicker { font-size: 10px; letter-spacing: 0.28em; color: #6fe8ff; opacity: 0.85; text-shadow: 0 0 8px rgba(90, 240, 255, 0.65); }
 #objective-tracker .obj-primary { margin-top: 4px; font-size: 14px; letter-spacing: 0.08em; color: #f2fcff; text-shadow: 0 0 10px rgba(80, 235, 255, 0.55); }
 #objective-tracker .obj-hint { margin-top: 3px; font-size: 11px; font-weight: 500; color: #8fb7c7; letter-spacing: 0.03em; }
+#objective-tracker .obj-list .obj-hint { margin: 1px 0 3px 20px; }
 #objective-tracker .obj-hint:empty { display: none; }
 #objective-tracker .obj-list { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
 #objective-tracker .obj-row { display: flex; align-items: baseline; gap: 7px; font-size: 11.5px; letter-spacing: 0.03em; color: #b8e2ee; }
@@ -169,6 +181,8 @@ export class ObjectiveTracker {
   private lastStage: ObjectiveStage | null = null;
   private lastOptionalDone: boolean | null = null;
   private lastGatesDone: number | null = null;
+  private lastRepairPending: boolean | null = null;
+  private lastActiveSig: string | null = null;
   private inGcGate = false;
   /** Delayed first-gate hint after arriving in the upper hub. */
   private guideTimer = 0;
@@ -190,6 +204,8 @@ export class ObjectiveTracker {
     this.lastStage = null;
     this.lastOptionalDone = null;
     this.lastGatesDone = null;
+    this.lastRepairPending = null;
+    this.lastActiveSig = null;
     this.inGcGate = false;
     this.guideTimer = 0;
     this.guideStarted = false;
@@ -277,10 +293,24 @@ export class ObjectiveTracker {
     if (optionalRelevant && this.lastOptionalDone === false && roofsDone) this.cb.onEvent?.({ type: 'optional-cleared' });
     this.lastOptionalDone = state.stage === 'clear' ? roofsDone : null;
 
+    // Optional repair objective resolved during the armory stage (the player healed at the station or a pickup).
+    const repairPending = state.optional?.id === 'repair';
+    if (this.lastRepairPending === true && !repairPending && state.stage === 'armory') {
+      this.cb.onEvent?.({ type: 'repair-complete' });
+    }
+    this.lastRepairPending = state.stage === 'armory' ? repairPending : null;
+
     if (this.lastStage && state.stage !== this.lastStage) {
       this.cb.onEvent?.({ type: 'stage', stage: state.stage, previous: this.lastStage });
     }
     this.lastStage = state.stage;
+    // Active objective ids drive the automatic waypoint refresh: emit once whenever that set changes
+    // (stage advance, optional repair objective appearing or resolving), not on progress-counter ticks.
+    const activeSig = state.active.join('|');
+    if (this.lastActiveSig !== null && activeSig !== this.lastActiveSig) {
+      this.cb.onEvent?.({ type: 'objectives-changed', active: [...state.active] });
+    }
+    this.lastActiveSig = activeSig;
     this.render(state);
   }
 
@@ -329,10 +359,15 @@ export class ObjectiveTracker {
     const breachDone = this.flags.has(HUB_BREACH_FLAG);
     const roofs = this.item(HUB_ROOFTOPS.id, HUB_ROOFTOPS.label, HUB_ROOFTOPS.flags, true);
     const optional = roofs.complete ? null : roofs;
+    const injured = !!this.cb.injured?.();
+    const repair: ObjectiveItem | null = injured
+      ? { id: 'repair', label: 'Repair station', done: 0, total: 1, complete: false, optional: true }
+      : null;
 
     let stage: ObjectiveStage;
     let primary: string;
     let hint = '';
+    let hintBelowSub = false;
     let sub: ObjectiveItem[] = [];
     if (!met) {
       stage = 'briefing';
@@ -348,7 +383,9 @@ export class ObjectiveTracker {
     } else if (!armed) {
       stage = 'armory';
       primary = 'Arm yourself at the armory';
-      sub = [{ id: 'armory', label: 'Go to the armory', done: 0, total: 1, complete: false, optional: false }];
+      sub = [{ id: 'armory', label: 'Visit the armory', done: 0, total: 1, complete: false, optional: false }];
+      hint = repair ? "You're injured. Visit the repair station to heal up." : '';
+      hintBelowSub = true;
     } else if (!breached) {
       stage = 'head';
       primary = central ? 'Open the Garbage Collection gate' : 'Head to Garbage Collection';
@@ -367,16 +404,18 @@ export class ObjectiveTracker {
       primary = 'Central Processing secured';
       hint = 'All primary objectives complete.';
     }
-    // Optional rooftops belong to the clear stage only: once the gateways are cleared the next stage drops it, even if unfinished.
-    const showOptional = stage === 'clear' && optional;
-    // Active ids for waypoint hints: the current stage, incomplete sub-objectives and (during clear) the optional rooftops.
+    // Optional objectives belong to their stage only: rooftops to clear, repair station to armory while injured.
+    const showOptional =
+      stage === 'clear' ? optional : stage === 'armory' ? repair : null;
+    // Active ids for waypoint hints: the current stage, incomplete sub-objectives and the stage's optional objective.
     let active: string[];
     if (stage === 'clear') active = ['clear', ...gates.filter((g) => !g.complete).map((g) => g.id)];
+    else if (stage === 'armory') active = ['armory'];
     else if (stage === 'siege') active = ['siege', 'breach'];
     else if (stage === 'secured') active = [];
     else active = [stage];
-    if (showOptional) active.push('rooftops');
-    return { stage, primary, hint, sub, optional: showOptional || null, active };
+    if (showOptional) active.push(showOptional.id);
+    return { stage, primary, hint, hintBelowSub, sub, optional: showOptional, active };
   }
 
   private buildDom() {
@@ -403,8 +442,10 @@ export class ObjectiveTracker {
     this.hintEl.textContent = state.hint;
     const rows = [...state.sub, ...(state.optional ? [state.optional] : [])];
     const changed = this.listEl.childElementCount > 0;
+    const hintInList = Boolean(state.hintBelowSub && state.hint);
+    if (!hintInList) this.listEl.parentElement?.insertBefore(this.hintEl, this.listEl);
     this.listEl.replaceChildren();
-    for (const item of rows) {
+    const appendRow = (item: ObjectiveItem) => {
       const row = document.createElement('div');
       row.className = `obj-row${item.complete ? ' done' : ''}${item.optional ? ' optional' : ''}`;
       const mark = document.createElement('span');
@@ -424,7 +465,10 @@ export class ObjectiveTracker {
       progress.textContent = item.progress ?? `${item.done} / ${item.total}`;
       row.append(mark, label, progress);
       this.listEl.append(row);
-    }
+    };
+    for (const item of state.sub) appendRow(item);
+    if (hintInList) this.listEl.append(this.hintEl);
+    if (state.optional) appendRow(state.optional);
     if (changed && rows.length) {
       this.listEl.classList.remove('changed');
       void this.listEl.offsetWidth;

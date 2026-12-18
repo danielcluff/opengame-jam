@@ -728,8 +728,8 @@ export const WaypointEntity = v.object({
   label: v.optional(v.pipe(v.string(), v.maxLength(64)), ''),
   /**
    * Objective id this hint belongs to: a stage (briefing, travel, clear, armory, head, siege) or sub-objective
-   * (gc, fw, ac, rooftops, breach) of the hub objective tracker. Empty = no objective filter (shown whenever `when`
-   * holds, as long as a label is set).
+   * (gc, fw, ac, rooftops, repair, breach) of the hub objective tracker. Empty = no objective filter (shown whenever
+   * `when` holds, as long as a label is set).
    */
   objective: v.optional(v.pipe(v.string(), v.regex(/^[A-Za-z0-9_.:-]*$/, 'objective id (letters, digits, _ . : -) or blank')), ''),
   /** Marker color (hint waypoints). */

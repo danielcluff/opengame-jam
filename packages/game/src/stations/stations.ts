@@ -1,4 +1,4 @@
-// Hub service terminals (armory weapons, ammo vendor, health station) and the hidden requisition currency.
+// Hub service terminals (armory weapons, ammo vendor, repair station) and the hidden requisition currency.
 //
 // - A `terminal` entity is used with E (nearest one in reach that the player faces). The first interaction
 //   activates the station (saved); the armory grants its free rocket launcher and railgun on activation (full ammo)
@@ -8,7 +8,7 @@
 //   in 3D, and buys it with requisition (`ARMORY_COST`); bought weapons arrive fully stocked at max ammo.
 // - Ammo vendor (service `ammo`): no UI. Using it restocks every owned weapon's finite ammo to maximum for free
 //   every time (the prompt shows the E key).
-// - Health station (service `medbay`): no UI. Using it restores health to full and tops armor up to 50 for free
+// - Repair station (service `medbay`): no UI. Using it restores health to full and tops armor up to 50 for free
 //   every time (never adds more than 50 armor).
 // - Requisition (`currency`) is saved with the progress and granted by clearing the three hub gate areas (the
 //   objective tracker grants HUB_CLEAR_CURRENCY) and by wave encounters (WaveSystem: a cleared `enemyWave` calls
@@ -53,7 +53,7 @@ export const REPAIR_ARMOR = 50;
 export const STATION_LABEL: Record<StationService, string> = {
   armory: 'Armory',
   ammo: 'Ammo vendor',
-  medbay: 'Health station',
+  medbay: 'Repair station',
 };
 
 const STATION_COLOR: Record<StationService, string> = {
@@ -195,7 +195,7 @@ export class StationSystem {
     this.focus = best;
   }
 
-  /** Use the terminal in reach: activates it the first time; armory opens its UI, health station heals and adds armor. */
+  /** Use the terminal in reach: activates it the first time; armory opens its UI, repair station heals and adds armor. */
   interact(): boolean {
     if (this.uiOpen) return true;
     if (!this.focus) return false;
@@ -221,7 +221,7 @@ export class StationSystem {
     return true;
   }
 
-  /** Open the armory UI (public for dev tools / tests). The health station has no UI. */
+  /** Open the armory UI (public for dev tools / tests). The repair station has no UI. */
   open(service: StationService, granted: readonly WeaponId[] = []) {
     if (service !== 'armory' || this.uiOpen) return;
     this.mode = 'armory';
@@ -278,7 +278,7 @@ export class StationSystem {
         } else {
           const on = this.activated.has(this.focus);
           color = STATION_COLOR[inst.def.service];
-          if (inst.def.service === 'medbay') text = on ? 'Health station · Heal to full + armor' : 'Activate health station · Heal + armor';
+          if (inst.def.service === 'medbay') text = on ? 'Repair station · Heal to full + armor' : 'Activate repair station · Heal + armor';
           else if (inst.def.service === 'ammo') text = on ? 'Ammo vendor · Restock all ammo' : 'Activate ammo vendor · Restock';
           else text = on ? 'Armory terminal' : 'Activate armory terminal';
         }
@@ -369,7 +369,7 @@ export class StationSystem {
       const names = gained.map((id) => WEAPONS[id].name);
       this.combat.hud.message(names.length ? `ARMORY ONLINE · ${names.join(' + ')}` : 'ARMORY ONLINE');
     } else if (def.service === 'medbay') {
-      this.combat.hud.message('HEALTH STATION ONLINE');
+      this.combat.hud.message('REPAIR STATION ONLINE');
     } else {
       this.combat.hud.message('AMMO VENDOR ONLINE');
     }
@@ -414,8 +414,8 @@ export class StationSystem {
     const armored = hp.armor < REPAIR_ARMOR;
     if (armored) hp.armor = REPAIR_ARMOR;
     const changes = healed && armored ? 'HEALTH AND ARMOR RESTORED' : healed ? 'HEALTH RESTORED' : armored ? 'ARMOR RESTORED' : '';
-    if (changes) this.combat.hud.message(first ? `HEALTH STATION ONLINE · ${changes}` : changes);
-    else this.combat.hud.message(first ? 'HEALTH STATION ONLINE' : 'HEALTH AND ARMOR ALREADY FULL');
+    if (changes) this.combat.hud.message(first ? `REPAIR STATION ONLINE · ${changes}` : changes);
+    else this.combat.hud.message(first ? 'REPAIR STATION ONLINE' : 'HEALTH AND ARMOR ALREADY FULL');
   }
 
   private *terminalInstances() {

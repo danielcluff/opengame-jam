@@ -366,16 +366,21 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   Control gate, 3 gate drones + 1 ground-floor walker each; each enemy carries its own `clearFlag` and
   `when: "!<flag>"`) plus the optional "Clear the rooftops" objective (3 rooftop walkers: front block, medbay
   and armory roofs) → once all three gate areas are cleared `hub-cleared` is set, terminals unlock and
-  requisition +`HUB_CLEAR_CURRENCY` is granted → armory → "Arm yourself at the armory" (activating
-  `hub/armory-terminal` sets `hub-armed`) → head → "Head to Garbage Collection" (the stage change auto-shows the
-  active `wp-head` waypoint hint for 8 s — waiting while the armory conversation is open — and the companion says
-  `head_to_gc` when `hub_armory_dialog` ends; stepping into the 12 m gate box around `wp-gc` sets
-  `hub-central-arrived`, changes the tracker to "Open the Garbage Collection gate" and plays `gc_rocket_prompt`)
-  → siege → "Defend Central Processing" (set by `hub-gc-breached` after a Packet Burst rocket blows the debris
-  pile; waves march out of the Garbage Collection gate) → secured. The optional rooftop objective belongs to the
-  clear stage and is dropped when the gateways are cleared. Progress, UI and stage events are in
-  `__sandbox.objectives`; MCP `objectives_state` (also included in `progress_state`). `reset()` is called on
-  play/reset/travel/respawn as needed.
+  requisition +`HUB_CLEAR_CURRENCY` is granted → armory → "Arm yourself at the armory" with primary checkbox
+  "Visit the armory" (activating `hub/armory-terminal` sets `hub-armed`); while the player is injured (health
+  below `HEALTH_RULES.standardMax`) the hint under that checkbox says to heal up and an optional "Repair station"
+  objective points at `hub/wp-repair` / `medbay-terminal`; companion says
+  `bark_gates_cleared` when healthy or `bark_gates_cleared_injured` when hurt, and once the repair objective
+  resolves (healed) plays `head_to_armory` → head → "Head to Garbage Collection" (the companion says `head_to_gc`
+  when `hub_armory_dialog` ends; stepping into the 12 m gate box around `wp-gc` sets `hub-central-arrived`,
+  changes the tracker to "Open the Garbage Collection gate" and plays `gc_rocket_prompt`) → siege → "Defend
+  Central Processing" (set by `hub-gc-breached` after a Packet Burst rocket blows the debris pile; waves march
+  out of the Garbage Collection gate) → secured. Every change of the active objective set emits
+  `objectives-changed` and auto-shows the active hub waypoints for 5 s (waiting while a conversation or terminal
+  hides them; `hub-gate-guided` still auto-pings only `wp-gc` for 8 s). The optional rooftop objective belongs
+  to the clear stage and is dropped when the gateways are cleared; the optional repair objective belongs to the
+  armory stage only. Progress, UI and stage events are in `__sandbox.objectives`; MCP `objectives_state` (also
+  included in `progress_state`). `reset()` is called on play/reset/travel/respawn as needed.
 - Hub junk (`packages/game/src/hub-junk.ts`, `HubJunk` + baked `hub-scatter-data.ts`): static purple cube piles
   (wake-chamber `panels`/`hologram` styles, colours `#8c00ff`/`#9b2cff`/`#7a3cff`) block all three gateway entries —
   one merged-geometry group per pile (merged per style/colour) with one static compound collider. The Firewall and
@@ -408,7 +413,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
 - Service terminals and hidden requisition (`packages/game/src/stations/`, `terminal` entity, hub):
   the player starts unarmed; a Disintegrator pickup in `wake-chamber` gives the infinite-ammo machine gun.
   Hub has three `terminal` entities (`armory-terminal` = weapons shop, `ammo-vendor` = free ammo restock beside it
-  in the armory, `medbay-terminal` = health station; E in reach/facing activates a station the first time). They are
+  in the armory, `medbay-terminal` = repair station; E in reach/facing activates a station the first time). They are
   always present and drawn, but each has `unlockFlag: "hub-cleared"`: while the flag is unset `StationSystem` refuses
   the interaction (HUD "TERMINAL LOCKED", red prompt without the E keycap, `isLocked()`). Once the first hub clear sets
   `hub-cleared` they stay unlocked forever (so later hub wave fights can be broken up by retreating to restock/heal).
@@ -419,7 +424,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   gun model from `HeldGun.preview()` (scaled to `length`) and hides it once owned. Activating the armory weapons terminal
   grants Packet Burst (rocket) and Kill Process (rail) free; its UI lists only the unowned stock weapons
   (`ARMORY_STOCK`: Memory Leak, Brute Force, Buffer Overflow — never the free pair) with a 3D preview scene
-  (`stations/armory-scene.ts`) and buys one for `ARMORY_COST` hidden requisition. The ammo vendor and health
+  (`stations/armory-scene.ts`) and buys one for `ARMORY_COST` hidden requisition. The ammo vendor and repair
   station have no UI: their E prompts restock all ammo / heal health to full for free every time. Currency
   (`currency`) and activated stations (`stations`) are saved in `ogj-save-v1`. No HUD currency counter.
   `__sandbox.stations` + MCP `stations.state/open/close/activate`; `progress_state.stations`.

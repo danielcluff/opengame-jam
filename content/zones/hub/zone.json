@@ -723,7 +723,7 @@
     },
     {
       "id": "medbay-terminal",
-      "name": "Health station terminal",
+      "name": "Repair station terminal",
       "group": "medbay",
       "type": "terminal",
       "position": [462.8, 30, 116.1],
@@ -733,7 +733,7 @@
     },
     {
       "id": "medbay-bay",
-      "name": "Health station bay",
+      "name": "Repair station bay",
       "group": "medbay",
       "type": "serviceBay",
       "position": [462.8, 30, 117.62],
@@ -1809,6 +1809,15 @@
       "position": [537.4, 34.5, 113.4],
       "label": "Armory",
       "objective": "armory"
+    },
+    {
+      "id": "wp-repair",
+      "group": "waypoints",
+      "type": "waypoint",
+      "position": [462.8, 34.5, 113.4],
+      "label": "Repair station",
+      "objective": "repair",
+      "color": "#ffb45c"
     },
     {
       "id": "wp-head",
