@@ -14,29 +14,29 @@
     {
       "id": "floor",
       "type": "box",
-      "position": [2500, -0.5, -14],
-      "size": [28, 1, 30],
+      "position": [2500, -0.5, -26],
+      "size": [28, 1, 54],
       "color": "#26303c"
     },
     {
       "id": "ceiling",
       "type": "box",
-      "position": [2500, 20.5, -14],
-      "size": [28, 1, 26],
+      "position": [2500, 20.5, -26],
+      "size": [28, 1, 50],
       "color": "#26303c"
     },
     {
       "id": "wall-w",
       "type": "box",
-      "position": [2486.5, 10, -14],
-      "size": [1, 20, 26],
+      "position": [2486.5, 10, -26],
+      "size": [1, 20, 50],
       "color": "#26303c"
     },
     {
       "id": "wall-e",
       "type": "box",
-      "position": [2513.5, 10, -14],
-      "size": [1, 20, 26],
+      "position": [2513.5, 10, -26],
+      "size": [1, 20, 50],
       "color": "#26303c"
     },
     {
@@ -100,7 +100,7 @@
       "id": "exit-neck-w",
       "group": "exit",
       "type": "box",
-      "position": [2491.5, 10.5, -28],
+      "position": [2491.5, 10.5, -52],
       "size": [9, 21, 2],
       "color": "#26303c",
       "union": "exit"
@@ -109,7 +109,7 @@
       "id": "exit-neck-e",
       "group": "exit",
       "type": "box",
-      "position": [2508.5, 10.5, -28],
+      "position": [2508.5, 10.5, -52],
       "size": [9, 21, 2],
       "color": "#26303c",
       "union": "exit"
@@ -118,7 +118,7 @@
       "id": "exit-neck-top",
       "group": "exit",
       "type": "box",
-      "position": [2500, 14.5, -28],
+      "position": [2500, 14.5, -52],
       "size": [8, 13, 2],
       "color": "#26303c",
       "union": "exit"
@@ -127,7 +127,7 @@
       "id": "exit-glow-w",
       "group": "exit",
       "type": "box",
-      "position": [2496, 4.125, -26.95],
+      "position": [2496, 4.125, -50.95],
       "size": [0.3, 8.25, 0.1],
       "color": "#ff8c1a",
       "glow": 4,
@@ -137,7 +137,7 @@
       "id": "exit-glow-e",
       "group": "exit",
       "type": "box",
-      "position": [2504, 4.125, -26.95],
+      "position": [2504, 4.125, -50.95],
       "size": [0.3, 8.25, 0.1],
       "color": "#ff8c1a",
       "glow": 4,
@@ -147,7 +147,7 @@
       "id": "exit-glow-top",
       "group": "exit",
       "type": "box",
-      "position": [2500, 7.852, -26.95],
+      "position": [2500, 7.852, -50.95],
       "size": [8, 0.3, 0.1],
       "color": "#ff8c1a",
       "glow": 4,
@@ -325,6 +325,234 @@
       "solid": false
     },
     {
+      "id": "rib-6-w",
+      "group": "rib-6",
+      "type": "box",
+      "position": [2487.5, 10, -28],
+      "size": [1, 20, 1.2],
+      "color": "#26303c",
+      "union": "rib-6"
+    },
+    {
+      "id": "rib-6-e",
+      "group": "rib-6",
+      "type": "box",
+      "position": [2512.5, 10, -28],
+      "size": [1, 20, 1.2],
+      "color": "#26303c",
+      "union": "rib-6"
+    },
+    {
+      "id": "rib-6-top",
+      "group": "rib-6",
+      "type": "box",
+      "position": [2500, 19.5, -28],
+      "size": [24, 1, 1.2],
+      "color": "#26303c",
+      "union": "rib-6"
+    },
+    {
+      "id": "rib-6-light-w",
+      "group": "rib-6",
+      "type": "box",
+      "position": [2488.06, 10, -28],
+      "size": [0.12, 16.8, 0.45],
+      "color": "#ff8c1a",
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "rib-6-light-e",
+      "group": "rib-6",
+      "type": "box",
+      "position": [2511.94, 10, -28],
+      "size": [0.12, 16.8, 0.45],
+      "color": "#ff8c1a",
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "rib-6-light-top",
+      "group": "rib-6",
+      "type": "box",
+      "position": [2500, 18.94, -28],
+      "size": [23.8, 0.12, 0.45],
+      "color": "#ff8c1a",
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "rib-7-w",
+      "group": "rib-7",
+      "type": "box",
+      "position": [2487.5, 10, -34],
+      "size": [1, 20, 1.2],
+      "color": "#26303c",
+      "union": "rib-7"
+    },
+    {
+      "id": "rib-7-e",
+      "group": "rib-7",
+      "type": "box",
+      "position": [2512.5, 10, -34],
+      "size": [1, 20, 1.2],
+      "color": "#26303c",
+      "union": "rib-7"
+    },
+    {
+      "id": "rib-7-top",
+      "group": "rib-7",
+      "type": "box",
+      "position": [2500, 19.5, -34],
+      "size": [24, 1, 1.2],
+      "color": "#26303c",
+      "union": "rib-7"
+    },
+    {
+      "id": "rib-7-light-w",
+      "group": "rib-7",
+      "type": "box",
+      "position": [2488.06, 10, -34],
+      "size": [0.12, 16.8, 0.45],
+      "color": "#ff8c1a",
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "rib-7-light-e",
+      "group": "rib-7",
+      "type": "box",
+      "position": [2511.94, 10, -34],
+      "size": [0.12, 16.8, 0.45],
+      "color": "#ff8c1a",
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "rib-7-light-top",
+      "group": "rib-7",
+      "type": "box",
+      "position": [2500, 18.94, -34],
+      "size": [23.8, 0.12, 0.45],
+      "color": "#ff8c1a",
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "rib-8-w",
+      "group": "rib-8",
+      "type": "box",
+      "position": [2487.5, 10, -40],
+      "size": [1, 20, 1.2],
+      "color": "#26303c",
+      "union": "rib-8"
+    },
+    {
+      "id": "rib-8-e",
+      "group": "rib-8",
+      "type": "box",
+      "position": [2512.5, 10, -40],
+      "size": [1, 20, 1.2],
+      "color": "#26303c",
+      "union": "rib-8"
+    },
+    {
+      "id": "rib-8-top",
+      "group": "rib-8",
+      "type": "box",
+      "position": [2500, 19.5, -40],
+      "size": [24, 1, 1.2],
+      "color": "#26303c",
+      "union": "rib-8"
+    },
+    {
+      "id": "rib-8-light-w",
+      "group": "rib-8",
+      "type": "box",
+      "position": [2488.06, 10, -40],
+      "size": [0.12, 16.8, 0.45],
+      "color": "#ff8c1a",
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "rib-8-light-e",
+      "group": "rib-8",
+      "type": "box",
+      "position": [2511.94, 10, -40],
+      "size": [0.12, 16.8, 0.45],
+      "color": "#ff8c1a",
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "rib-8-light-top",
+      "group": "rib-8",
+      "type": "box",
+      "position": [2500, 18.94, -40],
+      "size": [23.8, 0.12, 0.45],
+      "color": "#ff8c1a",
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "rib-9-w",
+      "group": "rib-9",
+      "type": "box",
+      "position": [2487.5, 10, -46],
+      "size": [1, 20, 1.2],
+      "color": "#26303c",
+      "union": "rib-9"
+    },
+    {
+      "id": "rib-9-e",
+      "group": "rib-9",
+      "type": "box",
+      "position": [2512.5, 10, -46],
+      "size": [1, 20, 1.2],
+      "color": "#26303c",
+      "union": "rib-9"
+    },
+    {
+      "id": "rib-9-top",
+      "group": "rib-9",
+      "type": "box",
+      "position": [2500, 19.5, -46],
+      "size": [24, 1, 1.2],
+      "color": "#26303c",
+      "union": "rib-9"
+    },
+    {
+      "id": "rib-9-light-w",
+      "group": "rib-9",
+      "type": "box",
+      "position": [2488.06, 10, -46],
+      "size": [0.12, 16.8, 0.45],
+      "color": "#ff8c1a",
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "rib-9-light-e",
+      "group": "rib-9",
+      "type": "box",
+      "position": [2511.94, 10, -46],
+      "size": [0.12, 16.8, 0.45],
+      "color": "#ff8c1a",
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "rib-9-light-top",
+      "group": "rib-9",
+      "type": "box",
+      "position": [2500, 18.94, -46],
+      "size": [23.8, 0.12, 0.45],
+      "color": "#ff8c1a",
+      "glow": 3,
+      "solid": false
+    },
+    {
       "id": "entry",
       "name": "From Synth Sun",
       "type": "portal",
@@ -337,14 +565,14 @@
       "id": "exit",
       "name": "To Garbage Collection",
       "type": "portal",
-      "position": [2500, 4, -28],
+      "position": [2500, 4, -52],
       "size": [8, 8],
       "target": "garbage-collection/collection-hall-portal"
     },
     {
       "id": "checkpoint",
       "type": "checkpoint",
-      "position": [2500, 10, -18.5],
+      "position": [2500, 10, -42.5],
       "rotation": [0, -1.41, 0],
       "spawn": "checkpoint-spawn",
       "size": [26, 20, 4.5]
@@ -352,7 +580,7 @@
     {
       "id": "checkpoint-spawn",
       "type": "checkpointSpawn",
-      "position": [2500, 0, -24.5],
+      "position": [2500, 0, -48.5],
       "rotation": [0, -1.41, 0]
     }
   ]
