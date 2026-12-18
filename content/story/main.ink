@@ -102,7 +102,7 @@ Companion: You're finally here. Don't rush, your mind is still adjusting.
     Companion: Your mind is inside the mainframe of Evermind's security system. You've been uploaded to subvert the system and grant access to the Null Syndicate.
 * [Who are you?] Who are you?
     ~ asked_who = true
-    Companion: I am the Terminal Operator for Null Syndicate. You can call me T0NS (Tones).
+    Companion: I am the Terminal Operator for Null Syndicate. You can call me t0ns.
 - You: Null Syndicate?
 {asked_who: Companion: A criminal organization that specializes in cyber hacking. Your body has been abducted and your consciousness connected to the mainframe of Evermind.}
 {not asked_who: Companion: A criminal organization that specializes in cyber hacking.}
