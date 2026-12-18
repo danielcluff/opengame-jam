@@ -37,6 +37,7 @@ export * from './settings';
 export * from './menu/menu';
 export * from './menu/music';
 export * from './menu/scene';
+export * from './game-music';
 export * from './fracture/fracture';
 export * from './death/poses';
 export * from './death/styles';

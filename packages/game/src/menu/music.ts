@@ -3,7 +3,7 @@
 // volume, and honours OpenGame's host mute/pause. Browsers refuse audio before a user gesture, so the first
 // pointer/key press while the menu is up starts it; leaving the main menu stops it and the next visit starts from 0.
 
-const MENU_TRACK = new URL('../../../../art/audio/music/empty-signal-2m/empty-signal-2m-v4.mp3', import.meta.url).href;
+const MENU_TRACK = new URL('../../../../art/audio/music/loops/empty-signal-menu.mp3', import.meta.url).href;
 
 /** Full-volume scale for the menu track, matching the Sfx master (`applySettings`: volume / 100 * FULL_VOLUME). */
 const FULL_VOLUME = 0.5;
@@ -49,6 +49,16 @@ export class MenuMusic {
   setHostMuted(muted: boolean) {
     this.hostMuted = muted;
     if (this.audio) this.audio.muted = muted;
+  }
+
+  state() {
+    return {
+      active: this.wanted,
+      playing: !!this.audio && !this.audio.paused,
+      hostPaused: this.hostPaused,
+      hostMuted: this.hostMuted,
+      volume: this.volume,
+    };
   }
 
   private ensureAudio() {

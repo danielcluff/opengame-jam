@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, makeWarmer, setModelWarmer, ZoneAssets, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, HUB_GC_BREACHED_FLAG, SurfVocals, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
+import { assets, makeWarmer, setModelWarmer, ZoneAssets, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, HUB_GC_BREACHED_FLAG, SurfVocals, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
 import { hair, idleTuning, IDLE_ROUTINE_DURATION, loadHair, setHairHealth } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -659,6 +659,7 @@ async function main() {
     else if (padsKill) die('you fell', 'killPlane', padsKill === 'killPlane');
     physics.step(TICK, 4);
     peakSpeed = Math.max(peakSpeed, player.horizontalSpeed);
+    syncGameMusic();
   }
 
   // ---------- render loop ----------
@@ -1240,7 +1241,10 @@ async function main() {
         console.error(err);
         respawn();
       })
-      .finally(() => (traveling = false));
+      .finally(() => {
+        traveling = false;
+        syncGameMusic();
+      });
   };
 
   // ---------- main menu and game sessions ----------
@@ -1255,6 +1259,7 @@ async function main() {
     if (wantCutscene) cutscene?.prepare();
     combat.sfx.unlock();
     menuMusic?.setActive(false);
+    gameMusic?.reset();
     menu?.hide();
     playing = true;
     void canvas.requestPointerLock()?.catch?.(() => undefined); // the menu click: capture the mouse now (refused: pause menu)
@@ -1303,9 +1308,13 @@ async function main() {
       if (wantCutscene) cutscene?.abort();
       beginTutorial();
     }
+    syncGameMusic();
+    gameMusic?.setActive(true);
   }
   /** Quit (pause menu): back to the main menu over its own scene, as at startup. Nothing is saved. */
   function quitToMenu() {
+    gameMusic?.setActive(false);
+    gameMusic?.reset();
     playing = false;
     waypoints?.hide();
     keys.clear();
@@ -1338,6 +1347,7 @@ async function main() {
   pause = () => {
     if (!menu || menu.open || menu.waiting || !gameReady || editor?.active || dialogue.active || stations.uiOpen || traveling || cutscene?.blocking) return false;
     menuMusic?.setActive(false);
+    gameMusic?.setActive(false);
     avatar.noteActivity(); // pausing (Esc / mouse released) is an input: it restarts the idle wait and ends the routine
     combat.sfx.stopVoiceLine();
     keys.clear();
@@ -1348,6 +1358,13 @@ async function main() {
   // The page's own menu exists on / (and in builds): main menu at startup, pause menu in game
   const menuMusic = menuOn || !editorRoute ? new MenuMusic() : null;
   menuMusic?.setVolume(settings.volume);
+  const gameMusic = editorRoute ? null : new GameMusic();
+  gameMusic?.setVolume(settings.volume);
+  /** Game music follows the current zone and hub sub-area (see GameMusic / musicTrackForArea). */
+  function syncGameMusic() {
+    if (!gameMusic || !playing || traveling) return;
+    gameMusic.update(world.current?.id ?? null, player.position.y);
+  }
   const menu = menuOn || !editorRoute
     ? new MainMenu(
         {
@@ -1356,6 +1373,7 @@ async function main() {
           settingsChanged: (next) => {
             applySettings(next, combat.sfx, renderer);
             menuMusic?.setVolume(next.volume);
+            gameMusic?.setVolume(next.volume);
             post.bloomResolution = BLOOM_DETAIL_SCALE[next.bloomDetail];
             saveSettings(next);
           },
@@ -1457,6 +1475,7 @@ async function main() {
     og.onPause((paused) => {
       hostPaused = paused;
       menuMusic?.setHostPaused(paused);
+      gameMusic?.setHostPaused(paused);
       if (paused) {
         combat.sfx.stopMovement();
         combat.sfx.stopVoiceLine();
@@ -1465,12 +1484,14 @@ async function main() {
     og.audio.onHostMute((muted) => {
       combat.sfx.muted = muted;
       menuMusic?.setHostMuted(muted);
+      gameMusic?.setHostMuted(muted);
     });
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       combat.sfx.stopMovement();
       combat.sfx.stopVoiceLine();
+      gameMusic?.setActive(false);
     }
   });
 
@@ -1510,6 +1531,8 @@ async function main() {
     // Streaming follows the player, or the editor camera while editing
     if (editor?.active) world.updateEditor(editor.camera.position, editor.loadRange, [editZoneId]);
     else world.update(player.position);
+    syncGameMusic();
+    gameMusic?.setActive(playing && !frozen && !document.hidden);
     zoneAssets.tick();
     if (editor?.active) {
       applyAmbient(zone());
@@ -1595,6 +1618,7 @@ async function main() {
       for (let i = 0; i < ticks; i++) {
         tick({ forward: 0, right: 0, jump: false, yaw: rig.yaw, pitch: rig.pitch, ...step.input });
         world.update(player.position); // zone tracking (loads that need a fetch finish after the script)
+        syncGameMusic();
         if (++n % every === 0) {
           const s = playerState();
           samples.push({
@@ -1967,6 +1991,14 @@ async function main() {
       tutorial,
       gates,
       stage,
+      music: {
+        get state() {
+          return { game: gameMusic?.state() ?? null, menu: menuMusic?.state() ?? null };
+        },
+        game: gameMusic,
+        menu: menuMusic,
+        sync: syncGameMusic,
+      },
       triggers,
       post,
       postTuning,
