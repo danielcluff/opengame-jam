@@ -107,6 +107,18 @@ for (const entry of manifest.models) {
     const normal = withTextures ? ktx(s.normals, /^normalTexture$/i) : null;
     if (color) await doc.transform(color);
     if (normal) await doc.transform(normal);
+    // toktx only logs a texture it can't encode (e.g. a JPEG layout ktx's decoder rejects) and keeps the original:
+    // fail instead of shipping it uncompressed.
+    if (color || normal) {
+      const left = doc.getRoot().listTextures().filter((t) => {
+        if (t.getMimeType() === 'image/ktx2') return false;
+        const slots = doc.getGraph().listParentEdges(t).map((e) => e.getName());
+        return slots.some((n) => (/^normalTexture$/i.test(n) ? !!normal : /Texture$/i.test(n) && !!color));
+      });
+      if (left.length) {
+        throw new Error(`${entry.out}: ${left.length} texture(s) failed to encode to KTX2 (${left.map((t) => t.getName()).join(', ')}); see the ktx error above`);
+      }
+    }
 
     // Geometry (Redshift compress-geometry.ts): Draco candidate, kept when it pays.
     const geoBytes = geometryBytes(doc);
