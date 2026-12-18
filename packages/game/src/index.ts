@@ -46,7 +46,6 @@ export * from './death/kill-map';
 export * from './death/enemy-death-fx';
 export * from './cutscene/poses';
 export * from './cutscene/wake';
-export * from './cutscene/breach';
 export * from './hub-junk';
 export * from './idle-pose';
 export * from './surf-vocals';

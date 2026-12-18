@@ -336,25 +336,25 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `when: "!<flag>"`) plus the optional "Clear the rooftops" objective (3 rooftop walkers: front block, medbay
   and armory roofs) → once all three gate areas are cleared `hub-cleared` is set, terminals unlock and
   requisition +`HUB_CLEAR_CURRENCY` is granted → armory → "Arm yourself at the armory" (activating
-  `hub/armory-terminal` sets `hub-armed`) → head → "Head to Garbage Collection" (reaching within 12 m of the
-  `wp-gc` waypoint at the south gateway sets `hub-central-arrived`; waypoints `wp-head`/`wp-siege` point at the
-  gateway) → siege → "Defend Central Processing" (breach waves marching out of the Garbage Collection gate) →
-  secured. The optional rooftop objective belongs to the clear stage and is dropped when the gateways are cleared. Progress, UI and
-  stage events are in `__sandbox.objectives`; MCP `objectives_state` (also included in `progress_state`). `reset()`
-  is called on play/reset/travel/respawn as needed.
+  `hub/armory-terminal` sets `hub-armed`) → head → "Head to Garbage Collection" (the stage change auto-shows the
+  active `wp-head` waypoint hint for 8 s — waiting while the armory conversation is open — and the companion says
+  `head_to_gc` when `hub_armory_dialog` ends; stepping into the 12 m gate box around `wp-gc` sets
+  `hub-central-arrived`, changes the tracker to "Open the Garbage Collection gate" and plays `gc_rocket_prompt`)
+  → siege → "Defend Central Processing" (set by `hub-gc-breached` after a Packet Burst rocket blows the debris
+  pile; waves march out of the Garbage Collection gate) → secured. The optional rooftop objective belongs to the
+  clear stage and is dropped when the gateways are cleared. Progress, UI and stage events are in
+  `__sandbox.objectives`; MCP `objectives_state` (also included in `progress_state`). `reset()` is called on
+  play/reset/travel/respawn as needed.
 - Hub junk (`packages/game/src/hub-junk.ts`, `HubJunk` + baked `hub-scatter-data.ts`): static purple cube piles
   (wake-chamber `panels`/`hologram` styles, colours `#8c00ff`/`#9b2cff`/`#7a3cff`) block all three gateway entries —
-  one merged-geometry group per pile (merged per style/colour) with one static compound collider, immovable and
-  indestructible. `hub-gc-breached` (saved) removes the Garbage Collection pile permanently. 66 loose cubes with
-  baked settled transforms (varying sizes, orientations including stair/lip/roof tilts) are merged into one group +
-  one static collider; they disappear when `garbage-collector-arena:done` (`HUB_SCATTER_CLEAR_FLAG`). Both live
-  under the hub `ZoneRuntime.root` and sync with the loaded hub zone and flags (`__sandbox.junk.state()`).
-- Garbage Collection breach cutscene (`packages/game/src/cutscene/breach.ts`, `HubBreachCutscene`,
-  `hubBreachCutsceneTuning`): when the armed player reaches the GC gateway (`hub-central-arrived` set and
-  `hub-gc-breached` unset), the simulation freezes and a ~4 s camera shot pushes toward the gateway; at `blastAt`
-  `HubJunk.explodeGcPile()` launches the pile cubes as flying debris, explosions/particles and sfx play, and
-  `hub-gc-breached` is set; the waves then start and march out along the `hub-march-{left,center,right}-*` waypoint
-  lanes (spawners `hub-wc1-*`/`hub-wc2-*` positioned inside the gate on the upper floor). `__sandbox.breachCutscene`.
+  one merged-geometry group per pile (merged per style/colour) with one static compound collider. The Firewall and
+  Access Control piles are indestructible; the Garbage Collection pile is a quiet combat target (`@hub-junk-gc`) that
+  only a Packet Burst rocket hit (direct or splash) blows apart: `HubJunk` calls `onGcPileShot`, main calls
+  `HubJunk.explodeGcPile()` (flying cubes + explosions + sfx) and sets `hub-gc-breached` (saved), which removes the
+  pile permanently and releases the waiting wave. 66 loose cubes with baked settled transforms (varying sizes,
+  orientations including stair/lip/roof tilts) are merged into one group + one static collider; they disappear when
+  `garbage-collector-arena:done` (`HUB_SCATTER_CLEAR_FLAG`). Both live under the hub `ZoneRuntime.root` and sync with
+  the loaded hub zone and flags (`__sandbox.junk.state()`).
 - Hub placed enemies (`enemy` entities with `ai: "patrol"`, `activation: 300` so they all exist on entering the
   hub; `syncPlaced` only spawns placed enemies in `world.current` zone): each gate area has 3 drones floating in
   its `patrolVolume` (`hub-patrol-gc` south, `hub-patrol-fw` NE, `hub-patrol-ac` NW) plus a ground-floor walker
@@ -400,13 +400,16 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   zone is within `activation` m, after `startDelay` s; a wave clears when all its enemies are dead, the next starts
   `waveDelay` s later. Clearing the last wave sets the encounter's `flag` (saved) and grants `reward` requisition
   tokens (default 1); put `!flag` in `when` so a cleared encounter stays gone, and use `when` to gate later stages.
-  An encounter with no spawners in wave 1 is dormant (future content). Unfinished encounters reset on death/travel
-  (`waves.reset()` alongside `enemies.reset()`); cleared flags persist forever. Hub Garbage Collection gateway
-  breach: `hub-wave-central` (`when: "hub-cleared hub-armed hub-central-arrived !hub-central-wave-cleared"`, flag
-  `hub-central-wave-cleared`, 2 waves, activation 90 at the south gate `[500, 2, 14]`, startDelay 0.6, waveDelay 2,
-  reward 0): its 9 spawners sit inside the GC gateway (`hub-wc1-*` 3 drones + walker, `hub-wc2-*` 2 walkers + 2
-  drones + delayed spider) and follow the open `hub-march-{left,center,right}-*` waypoint chains out onto the
-  arena floor; `hub-central-arrived` is set by the objective tracker when the armed player approaches `wp-gc`.
+  An encounter with no spawners in wave 1 is dormant (future content). `releaseFlag` holds every wave that starts
+  while that flag is unset: its enemies spawn frozen, unaware and invulnerable (at their authored points, not
+  ground-snapped) until the flag is set, then `EnemySystem.releaseWaveGroup` unfreezes them to patrol/fight and
+  `onWaveRelease` fires. Unfinished encounters reset on death/travel (`waves.reset()` alongside `enemies.reset()`);
+  cleared flags persist forever. Hub Garbage Collection gateway breach: `hub-wave-central` (`when: "hub-cleared
+  hub-armed !hub-central-wave-cleared"`, flag `hub-central-wave-cleared`, releaseFlag `hub-gc-breached`, 2 waves,
+  activation 500 at `[500, 2, 14]`, startDelay 0.6, waveDelay 2, reward 0): once the armory arms the player, wave 1
+  spawns held in the portal hallway behind the debris pile (`hub-wc1-*` 3 drones + walker) and waits; the rocket
+  blast releases it along the open `hub-march-{left,center,right}-*` waypoint chains out onto the arena floor. Once
+  wave 1 is wiped out, wave 2 spawns (`hub-wc2-*` 2 walkers + 2 drones + delayed spider) and follows the same lanes.
   Clearing it completes the tracker's final "secured" state. Editor palette: Wave encounter (activation ring,
   per-wave bars). `__sandbox.waves`, MCP `waves_state`/`waves_reset`.
 - Flags and difficulty (`packages/game/src/flags.ts`, engine `zone/conditions.ts`): any entity's `when` ("hard",

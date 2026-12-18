@@ -1068,7 +1068,7 @@ async function main() {
           combat.hud.message('OBJECTIVE · HEAD TO GARBAGE COLLECTION');
           // Temporary UI indicator pointing across the hub to the Garbage Collection gate. If the armory
           // conversation starts right after this stage change, the hint timer waits for it to finish.
-          waypoints?.show(8);
+          if (world.current?.id === 'hub') waypoints?.show(8);
         } else if (e.stage === 'siege') combat.hud.message('INCOMING · DEFEND CENTRAL PROCESSING');
         else if (e.stage === 'secured') {
           combat.hud.message('CENTRAL PROCESSING SECURED');
