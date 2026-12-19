@@ -25,8 +25,8 @@ export const wakeCutsceneTuning = {
   topHeight: 4.8,
   /** ...and how much higher it starts. */
   topPush: 0.6,
-  /** Companion pitch (rad) in the top-down shot so its face shows from above. */
-  companionTopTilt: 1.15,
+  /** Companion pitch (rad) in the top-down shot: looks down at the player lying on the bed, not up at the camera. */
+  companionTopTilt: -0.82,
   sitFov: 29,
   /** Beat after the cut before she starts to sit up. */
   sitDelay: 0.35,
@@ -63,7 +63,7 @@ export interface WakeLayout {
   /** Where the companion hovers during the diagonal shot and the conversation (root position, facing her). */
   companionPos: THREE.Vector3;
   companionYaw: number;
-  /** Where it hovers in the top-down shot (above the bed beside her, tilted to face the camera). */
+  /** Where it hovers in the top-down shot (above the bed beside her, looking down at her). */
   companionTopPos: THREE.Vector3;
   companionTopYaw: number;
   /** Framing reference for the player's eyes while she is seated during the conversation. */
