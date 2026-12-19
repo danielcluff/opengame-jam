@@ -943,8 +943,8 @@
       "id": "hub-canyon",
       "name": "Synth Sun gate",
       "type": "portal",
-      "position": [500, 5, 3.476],
-      "size": [8.64, 4.8],
+      "position": [500, 6, 3.476],
+      "size": [11, 8],
       "target": "synth-sun-hall/entry"
     },
     {

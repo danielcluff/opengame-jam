@@ -51,7 +51,7 @@
       "id": "hub",
       "type": "portal",
       "position": [-3200.25, 129, 1061.75],
-      "size": [6, 6],
+      "size": [8, 8],
       "target": "synth-sun-hall/exit",
       "viewAngle": 45,
       "fade": "clear",
