@@ -111,6 +111,11 @@ export const CylinderEntity = v.object({
    * other members or across their faces). The editor's Union button sets it for a selection.
    */
   union: v.optional(v.pipe(v.string(), v.minLength(1))),
+  /** Shatter the cylinder into prefractured Voronoi shards when `flag` is set (e.g. the arena's glass floor). */
+  shatterOn: v.optional(v.object({
+    flag: v.pipe(v.string(), v.regex(FLAG_PATTERN)),
+    drainTo: v.optional(Vec3),
+  })),
 });
 
 /**

@@ -223,6 +223,10 @@ export class Player {
     return tuning.airAccel + (tuning.surfAirAccel - tuning.airAccel) * this.surfBlend;
   }
 
+  private baseMask = 0xffffffff;
+  /** A guided launch temporarily widened/cleared collision bits (`mask` is restored when it ends). */
+  private maskOverride = false;
+
   constructor(
     private physics: Physics,
     /** Friction multiplier for a ground shape (skate surfaces return 0). */
@@ -231,7 +235,16 @@ export class Player {
     private isRamp: (shape: number) => boolean = () => false,
     /** True for ramp shapes whose every face counts as surf contact regardless of angle (star streams, flat profiles). */
     private isAlwaysSurf: (shape: number) => boolean = () => false,
-  ) {}
+  ) {
+    this.baseMask = mask;
+  }
+
+  /** Restore the normal collision mask once a guided launch ends (landing, teleport, water). */
+  private restoreMask() {
+    if (!this.maskOverride) return;
+    this.mask = this.baseMask;
+    this.maskOverride = false;
+  }
 
   teleport(p: Vec3, v: Vec3 = { x: 0, y: 0, z: 0 }) {
     this.surfBlend = 0;
@@ -244,8 +257,30 @@ export class Player {
     this.airSpeed = this.airFall = 0;
     this.sliding = false;
     this.guidedJump = false;
+    this.restoreMask();
     this.coyote = 0;
     this.lastSurfaceNormal = null;
+  }
+
+  /**
+   * Kick the player off the ground/ramp with a fixed velocity. With `guided`, air steering is held until the arc
+   * lands or touches a surface (jump pads, boss launches, deck collapse). `passMask` clears extra collision bits
+   * while guided (e.g. the boss whose slam is launching the player); the base mask returns when the arc ends.
+   */
+  launch(v: Vec3, guided = true, passMask?: number) {
+    this.restoreMask();
+    this.velocity = { ...v };
+    this.state = 'air';
+    this.groundShape = -1;
+    this.groundNormal = null;
+    this.lastSurfaceNormal = null;
+    this.sliding = false;
+    this.coyote = 0;
+    this.guidedJump = guided;
+    if (guided && passMask !== undefined) {
+      this.mask = (this.baseMask & passMask) >>> 0;
+      this.maskOverride = true;
+    }
   }
 
   /** Leave surf mode at once (death): no surf air control and no boot-glow state. */
@@ -286,6 +321,7 @@ export class Player {
     this.waterDepth = surface === null ? 0 : Math.max(0, surface - this.position.y);
     if (this.waterDepth >= t.swimDepth) {
       this.guidedJump = false;
+      this.restoreMask();
       this.swimMove(input, dt);
       return false;
     }
@@ -293,6 +329,7 @@ export class Player {
     this.coyote = this.state === 'ground' ? t.coyoteTime : Math.max(0, this.coyote - dt);
     if (this.guidedJump && this.state !== 'air') {
       this.guidedJump = false;
+      this.restoreMask();
       if (this.state === 'ground' && this.horizontalSpeed > t.maxSpeed) {
         const retain = t.maxSpeed / this.horizontalSpeed;
         v.x *= retain;
@@ -362,7 +399,10 @@ export class Player {
     this.position = r.position;
     this.velocity = r.velocity;
     this.touches = r.planes;
-    if (this.guidedJump && r.planes.some((plane) => plane.normal.y < t.walkableNormalY)) this.guidedJump = false;
+    if (this.guidedJump && r.planes.some((plane) => plane.normal.y < t.walkableNormalY)) {
+      this.guidedJump = false;
+      this.restoreMask();
+    }
     // Skate surfaces: curved meshes are flat facets, and the mover clips a little speed at every
     // concave seam. Give small losses back so halfpipes don't bleed speed; big losses (hitting a
     // wall) stay.

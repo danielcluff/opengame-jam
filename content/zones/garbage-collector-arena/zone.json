@@ -32,8 +32,8 @@
       "name": "Temporary Boss Kill Plane",
       "type": "killPlane",
       "position": [-4586.75, 0.182, 17.75],
-      "when": "collector-fight !garbage-collector-arena:done",
-      "size": [360, 480]
+      "size": [360, 480],
+      "when": "collector-fight !garbage-collector-arena:done"
     },
     {
       "id": "catwalk-2",
@@ -195,11 +195,14 @@
       "group": "bowl",
       "type": "cylinder",
       "position": [-4600, 0.5, 0],
-      "when": "collector-bowl-broken",
+      "when": "collector-bowl-broken !collector-floor-broken",
       "radius": 90,
       "segments": 96,
       "color": "#a68ef8",
-      "glass": true
+      "glass": true,
+      "shatterOn": {
+        "flag": "collector-floor-broken"
+      }
     },
     {
       "id": "catwalk-1",
@@ -321,69 +324,10 @@
       "solid": false
     },
     {
-      "id": "deck-tile-2",
-      "group": "deck-pad-2",
-      "type": "prism",
-      "position": [-4749.026, 129.4, 116.463],
-      "rotation": [0, 80, 0],
-      "points": [
-        [-5.763, 1.183],
-        [-2.498, -5.312],
-        [7.559, -4.622],
-        [0.703, 8.751]
-      ],
-      "height": 1.2,
-      "color": 7501184
-    },
-    {
-      "id": "deck-strip-9",
-      "group": "deck-pad-2",
-      "type": "box",
-      "position": [-4751.806, 129.544, 120.212],
-      "rotation": [0, 143.31, 0],
-      "size": [4.507, 0.16, 0.14],
-      "color": 16753210,
-      "glow": 3,
-      "solid": false
-    },
-    {
-      "id": "deck-strip-10",
-      "group": "deck-pad-2",
-      "type": "box",
-      "position": [-4753.526, 129.544, 113.096],
-      "rotation": [0, 76.08, 0],
-      "size": [6.25, 0.16, 0.14],
-      "color": 16753210,
-      "glow": 3,
-      "solid": false
-    },
-    {
-      "id": "deck-strip-11",
-      "group": "deck-pad-2",
-      "type": "box",
-      "position": [-4746.245, 129.544, 112.713],
-      "rotation": [0, -37.14, 0],
-      "size": [9.317, 0.16, 0.14],
-      "color": 16753210,
-      "glow": 3,
-      "solid": false
-    },
-    {
-      "id": "deck-strip-12",
-      "group": "deck-pad-2",
-      "type": "box",
-      "position": [-4744.549, 129.544, 119.861],
-      "rotation": [0, -149.49, 0],
-      "size": [6.171, 0.16, 0.14],
-      "color": 16753210,
-      "glow": 3,
-      "solid": false
-    },
-    {
       "id": "deck-tile-3",
       "group": "deck-pad-3",
       "type": "prism",
-      "position": [-4740.248, 129.4, 132.138],
+      "position": [-4740.248, 128.75, 132.138],
       "rotation": [0, 80, 0],
       "points": [
         [-6.966, 6.564],
@@ -398,7 +342,7 @@
       "id": "deck-strip-13",
       "group": "deck-pad-3",
       "type": "box",
-      "position": [-4739.709, 129.544, 138.458],
+      "position": [-4739.709, 128.894, 138.458],
       "rotation": [0, 159.82, 0],
       "size": [6.206, 0.16, 0.14],
       "color": 16753210,
@@ -409,7 +353,7 @@
       "id": "deck-strip-14",
       "group": "deck-pad-3",
       "type": "box",
-      "position": [-4744.81, 129.544, 132.55],
+      "position": [-4744.81, 128.894, 132.55],
       "rotation": [0, 95.14, 0],
       "size": [5.152, 0.16, 0.14],
       "color": 16753210,
@@ -420,7 +364,7 @@
       "id": "deck-strip-15",
       "group": "deck-pad-3",
       "type": "box",
-      "position": [-4740.831, 129.544, 125.822],
+      "position": [-4740.831, 128.894, 125.822],
       "rotation": [0, 30.45, 0],
       "size": [6.224, 0.16, 0.14],
       "color": 16753210,
@@ -431,7 +375,7 @@
       "id": "deck-strip-16",
       "group": "deck-pad-3",
       "type": "box",
-      "position": [-4735.686, 129.544, 131.724],
+      "position": [-4735.686, 128.894, 131.724],
       "rotation": [0, -84.95, 0],
       "size": [10.467, 0.16, 0.14],
       "color": 16753210,
@@ -442,7 +386,7 @@
       "id": "deck-tile-4",
       "group": "deck-pad-4",
       "type": "prism",
-      "position": [-4747.486, 129.4, 150.505],
+      "position": [-4747.486, 131.5, 150.505],
       "rotation": [0, 80, 0],
       "points": [
         [-9.962, -2.478],
@@ -457,7 +401,7 @@
       "id": "deck-strip-17",
       "group": "deck-pad-4",
       "type": "box",
-      "position": [-4752.851, 129.544, 155.147],
+      "position": [-4752.851, 131.644, 155.147],
       "rotation": [0, 103.56, 0],
       "size": [6.059, 0.16, 0.14],
       "color": 16753210,
@@ -468,7 +412,7 @@
       "id": "deck-strip-18",
       "group": "deck-pad-4",
       "type": "box",
-      "position": [-4750.466, 129.544, 147.215],
+      "position": [-4750.466, 131.644, 147.215],
       "rotation": [0, 41.69, 0],
       "size": [5.839, 0.16, 0.14],
       "color": 16753210,
@@ -479,7 +423,7 @@
       "id": "deck-strip-19",
       "group": "deck-pad-4",
       "type": "box",
-      "position": [-4742.154, 129.544, 145.828],
+      "position": [-4742.154, 131.644, 145.828],
       "rotation": [0, -20.28, 0],
       "size": [6.273, 0.16, 0.14],
       "color": 16753210,
@@ -490,7 +434,7 @@
       "id": "deck-strip-20",
       "group": "deck-pad-4",
       "type": "box",
-      "position": [-4744.509, 129.544, 153.795],
+      "position": [-4744.509, 131.644, 153.795],
       "rotation": [0, -139.26, 0],
       "size": [11.645, 0.16, 0.14],
       "color": 16753210,
@@ -501,7 +445,7 @@
       "id": "deck-tile-5",
       "group": "deck-pad-5",
       "type": "prism",
-      "position": [-4766.459, 129.4, 155.689],
+      "position": [-4766.459, 128.25, 155.689],
       "rotation": [0, 80, 0],
       "points": [
         [-4.597, 8.105],
@@ -516,7 +460,7 @@
       "id": "deck-strip-21",
       "group": "deck-pad-5",
       "type": "box",
-      "position": [-4767.366, 129.544, 160.166],
+      "position": [-4767.366, 128.394, 160.166],
       "rotation": [0, 169.44, 0],
       "size": [10.192, 0.16, 0.14],
       "color": 16753210,
@@ -527,7 +471,7 @@
       "id": "deck-strip-22",
       "group": "deck-pad-5",
       "type": "box",
-      "position": [-4772.523, 129.544, 154.514],
+      "position": [-4772.523, 128.394, 154.514],
       "rotation": [0, 54.02, 0],
       "size": [6.233, 0.16, 0.14],
       "color": 16753210,
@@ -538,7 +482,7 @@
       "id": "deck-strip-23",
       "group": "deck-pad-5",
       "type": "box",
-      "position": [-4765.553, 129.544, 151.213],
+      "position": [-4765.553, 128.394, 151.213],
       "rotation": [0, -11.21, 0],
       "size": [5.015, 0.16, 0.14],
       "color": 16753210,
@@ -549,7 +493,7 @@
       "id": "deck-strip-24",
       "group": "deck-pad-5",
       "type": "box",
-      "position": [-4760.387, 129.544, 156.824],
+      "position": [-4760.387, 128.394, 156.824],
       "rotation": [0, -76.38, 0],
       "size": [6.109, 0.16, 0.14],
       "color": 16753210,
@@ -560,7 +504,7 @@
       "id": "deck-tile-6",
       "group": "deck-pad-6",
       "type": "prism",
-      "position": [-4781.341, 129.4, 144.886],
+      "position": [-4781.341, 130.75, 144.886],
       "rotation": [0, 80, 0],
       "points": [
         [-9.3, 1.581],
@@ -575,7 +519,7 @@
       "id": "deck-strip-25",
       "group": "deck-pad-6",
       "type": "box",
-      "position": [-4785.272, 129.544, 147.121],
+      "position": [-4785.272, 130.894, 147.121],
       "rotation": [0, 117.93, 0],
       "size": [10.135, 0.16, 0.14],
       "color": 16753210,
@@ -586,8 +530,8 @@
       "id": "deck-strip-26",
       "group": "deck-pad-6",
       "type": "box",
-      "position": [-4784.244, 129.544, 139.462],
-      "rotation": [0, 20, 0],
+      "position": [-4784.244, 130.894, 139.462],
+      "rotation": [0, 5, 0],
       "size": [5.99, 0.16, 0.14],
       "color": 16753210,
       "glow": 3,
@@ -597,7 +541,7 @@
       "id": "deck-strip-27",
       "group": "deck-pad-6",
       "type": "box",
-      "position": [-4777.41, 129.544, 142.648],
+      "position": [-4777.41, 130.894, 142.648],
       "rotation": [0, -60.81, 0],
       "size": [5.008, 0.16, 0.14],
       "color": 16753210,
@@ -608,7 +552,7 @@
       "id": "deck-strip-28",
       "group": "deck-pad-6",
       "type": "box",
-      "position": [-4778.401, 129.544, 150.288],
+      "position": [-4778.401, 130.894, 150.288],
       "rotation": [0, -126.07, 0],
       "size": [6.229, 0.16, 0.14],
       "color": 16753210,
@@ -619,7 +563,7 @@
       "id": "deck-tile-7",
       "group": "deck-pad-7",
       "type": "prism",
-      "position": [-4782.381, 129.4, 125.448],
+      "position": [-4782.381, 125.25, 125.448],
       "rotation": [0, 80, 0],
       "points": [
         [-7.987, -6.479],
@@ -634,7 +578,7 @@
       "id": "deck-strip-29",
       "group": "deck-pad-7",
       "type": "box",
-      "position": [-4786.491, 129.544, 123.697],
+      "position": [-4786.491, 125.394, 123.697],
       "rotation": [0, 66.39, 0],
       "size": [11.464, 0.16, 0.14],
       "color": 16753210,
@@ -645,7 +589,7 @@
       "id": "deck-strip-30",
       "group": "deck-pad-7",
       "type": "box",
-      "position": [-4779.58, 129.544, 119.058],
+      "position": [-4779.58, 125.394, 119.058],
       "rotation": [0, -50.89, 0],
       "size": [6.143, 0.16, 0.14],
       "color": 16753210,
@@ -656,7 +600,7 @@
       "id": "deck-strip-31",
       "group": "deck-pad-7",
       "type": "box",
-      "position": [-4778.271, 129.544, 127.199],
+      "position": [-4778.271, 125.394, 127.199],
       "rotation": [0, -113.24, 0],
       "size": [5.729, 0.16, 0.14],
       "color": 16753210,
@@ -667,7 +611,7 @@
       "id": "deck-strip-32",
       "group": "deck-pad-7",
       "type": "box",
-      "position": [-4785.141, 129.544, 131.857],
+      "position": [-4785.141, 125.394, 131.857],
       "rotation": [0, -175.63, 0],
       "size": [6.224, 0.16, 0.14],
       "color": 16753210,
@@ -737,8 +681,8 @@
       "id": "deck-tile-9",
       "group": "deck-pad-9",
       "type": "prism",
-      "position": [-4732.965, 113.9, 111.381],
-      "rotation": [0, 80, 0],
+      "position": [-4711.039, 100.5, 96.008],
+      "rotation": [0, 85, 0],
       "points": [
         [-8.283, 2.431],
         [1.573, -8.474],
@@ -752,8 +696,8 @@
       "id": "deck-strip-37",
       "group": "deck-pad-9",
       "type": "box",
-      "position": [-4736.562, 114.044, 114.19],
-      "rotation": [0, 127.89, 0],
+      "position": [-4714.378, 100.644, 99.12],
+      "rotation": [0, 132.89, 0],
       "size": [9.114, 0.16, 0.14],
       "color": 16753210,
       "glow": 3,
@@ -763,8 +707,8 @@
       "id": "deck-strip-38",
       "group": "deck-pad-9",
       "type": "box",
-      "position": [-4738.504, 114.044, 104.247],
-      "rotation": [0, 57.79, 0],
+      "position": [-4717.179, 100.644, 89.384],
+      "rotation": [0, 62.79, 0],
       "size": [5.988, 0.16, 0.14],
       "color": 16753210,
       "glow": 3,
@@ -774,8 +718,8 @@
       "id": "deck-strip-39",
       "group": "deck-pad-9",
       "type": "box",
-      "position": [-4729.367, 114.044, 108.571],
-      "rotation": [0, -52.39, 0],
+      "position": [-4707.7, 100.644, 92.895],
+      "rotation": [0, -47.39, 0],
       "size": [13.17, 0.16, 0.14],
       "color": 16753210,
       "glow": 3,
@@ -785,8 +729,8 @@
       "id": "deck-strip-40",
       "group": "deck-pad-9",
       "type": "box",
-      "position": [-4727.451, 114.044, 118.534],
-      "rotation": [0, -162.03, 0],
+      "position": [-4704.923, 100.644, 102.653],
+      "rotation": [0, -157.03, 0],
       "size": [5.921, 0.16, 0.14],
       "color": 16753210,
       "glow": 3,
@@ -855,7 +799,7 @@
       "id": "deck-tile-11",
       "group": "deck-pad-11",
       "type": "prism",
-      "position": [-4749.004, 113.9, 168.696],
+      "position": [-4749.004, 110.75, 168.696],
       "rotation": [0, 80, 0],
       "points": [
         [-9.022, -5.605],
@@ -870,7 +814,7 @@
       "id": "deck-strip-45",
       "group": "deck-pad-11",
       "type": "box",
-      "position": [-4756.424, 114.044, 171.608],
+      "position": [-4756.424, 110.894, 171.608],
       "rotation": [0, 93.24, 0],
       "size": [6.213, 0.16, 0.14],
       "color": 16753210,
@@ -881,7 +825,7 @@
       "id": "deck-strip-46",
       "group": "deck-pad-11",
       "type": "box",
-      "position": [-4750.666, 114.044, 164.265],
+      "position": [-4750.666, 110.894, 164.265],
       "rotation": [0, 20.88, 0],
       "size": [7.973, 0.16, 0.14],
       "color": 16753210,
@@ -892,7 +836,7 @@
       "id": "deck-strip-47",
       "group": "deck-pad-11",
       "type": "box",
-      "position": [-4741.596, 114.044, 165.755],
+      "position": [-4741.596, 110.894, 165.755],
       "rotation": [0, -51.4, 0],
       "size": [5.974, 0.16, 0.14],
       "color": 16753210,
@@ -903,7 +847,7 @@
       "id": "deck-strip-48",
       "group": "deck-pad-11",
       "type": "box",
-      "position": [-4747.341, 114.044, 173.126],
+      "position": [-4747.341, 110.894, 173.126],
       "rotation": [0, -157.99, 0],
       "size": [11.676, 0.16, 0.14],
       "color": 16753210,
@@ -914,7 +858,7 @@
       "id": "deck-tile-12",
       "group": "deck-pad-12",
       "type": "prism",
-      "position": [-4772.587, 113.9, 169.613],
+      "position": [-4772.587, 115.5, 169.613],
       "rotation": [0, 80, 0],
       "points": [
         [-5.723, 9.913],
@@ -929,7 +873,7 @@
       "id": "deck-strip-49",
       "group": "deck-pad-12",
       "type": "box",
-      "position": [-4773.914, 114.044, 174.11],
+      "position": [-4773.914, 115.644, 174.11],
       "rotation": [0, 163.92, 0],
       "size": [13.011, 0.16, 0.14],
       "color": 16753210,
@@ -940,7 +884,7 @@
       "id": "deck-strip-50",
       "group": "deck-pad-12",
       "type": "box",
-      "position": [-4781.124, 114.044, 167.115],
+      "position": [-4781.124, 115.644, 167.115],
       "rotation": [0, 54.14, 0],
       "size": [6.136, 0.16, 0.14],
       "color": 16753210,
@@ -951,7 +895,7 @@
       "id": "deck-strip-51",
       "group": "deck-pad-12",
       "type": "box",
-      "position": [-4771.258, 114.044, 165.115],
+      "position": [-4771.258, 115.644, 165.115],
       "rotation": [0, -16.35, 0],
       "size": [8.933, 0.16, 0.14],
       "color": 16753210,
@@ -962,7 +906,7 @@
       "id": "deck-strip-52",
       "group": "deck-pad-12",
       "type": "box",
-      "position": [-4764.039, 114.044, 172.079],
+      "position": [-4764.039, 115.644, 172.079],
       "rotation": [0, -86.83, 0],
       "size": [6.072, 0.16, 0.14],
       "color": 16753210,
@@ -973,7 +917,7 @@
       "id": "deck-tile-13",
       "group": "deck-pad-13",
       "type": "prism",
-      "position": [-4792.018, 113.9, 155.964],
+      "position": [-4792.018, 111.25, 155.964],
       "rotation": [0, 80, 0],
       "points": [
         [-10.157, 3.541],
@@ -988,7 +932,7 @@
       "id": "deck-strip-53",
       "group": "deck-pad-13",
       "type": "box",
-      "position": [-4795.781, 114.044, 158.749],
+      "position": [-4795.781, 111.394, 158.749],
       "rotation": [0, 124.71, 0],
       "size": [11.856, 0.16, 0.14],
       "color": 16753210,
@@ -999,7 +943,7 @@
       "id": "deck-strip-54",
       "group": "deck-pad-13",
       "type": "box",
-      "position": [-4796.688, 114.044, 149.34],
+      "position": [-4796.688, 111.394, 149.34],
       "rotation": [0, 18.09, 0],
       "size": [5.886, 0.16, 0.14],
       "color": 16753210,
@@ -1010,7 +954,7 @@
       "id": "deck-strip-55",
       "group": "deck-pad-13",
       "type": "box",
-      "position": [-4788.257, 114.044, 153.176],
+      "position": [-4788.257, 111.394, 153.176],
       "rotation": [0, -53.87, 0],
       "size": [8.124, 0.16, 0.14],
       "color": 16753210,
@@ -1021,7 +965,7 @@
       "id": "deck-strip-56",
       "group": "deck-pad-13",
       "type": "box",
-      "position": [-4787.324, 114.044, 162.569],
+      "position": [-4787.324, 111.394, 162.569],
       "rotation": [0, -125.94, 0],
       "size": [6.191, 0.16, 0.14],
       "color": 16753210,
@@ -1032,8 +976,8 @@
       "id": "deck-tile-14",
       "group": "deck-pad-14",
       "type": "prism",
-      "position": [-4799.121, 113.9, 135.78],
-      "rotation": [0, 80, 0],
+      "position": [-4793.017, 113.9, 114.849],
+      "rotation": [0, 40, 0],
       "points": [
         [-8.913, -2.713],
         [6.892, -6.419],
@@ -1047,8 +991,8 @@
       "id": "deck-strip-57",
       "group": "deck-pad-14",
       "type": "box",
-      "position": [-4803.844, 114.044, 135.986],
-      "rotation": [0, 93.2, 0],
+      "position": [-4796.767, 114.044, 111.971],
+      "rotation": [0, 53.2, 0],
       "size": [10.065, 0.16, 0.14],
       "color": 16753210,
       "glow": 3,
@@ -1058,8 +1002,8 @@
       "id": "deck-strip-58",
       "group": "deck-pad-14",
       "type": "box",
-      "position": [-4799.46, 114.044, 128.925],
-      "rotation": [0, -12.93, 0],
+      "position": [-4788.87, 114.044, 109.38],
+      "rotation": [0, -52.93, 0],
       "size": [6.073, 0.16, 0.14],
       "color": 16753210,
       "glow": 3,
@@ -1069,8 +1013,8 @@
       "id": "deck-strip-59",
       "group": "deck-pad-14",
       "type": "box",
-      "position": [-4794.399, 114.044, 135.575],
-      "rotation": [0, -87.4, 0],
+      "position": [-4789.268, 114.044, 117.727],
+      "rotation": [0, -127.4, 0],
       "size": [6.837, 0.16, 0.14],
       "color": 16753210,
       "glow": 3,
@@ -1080,8 +1024,8 @@
       "id": "deck-strip-60",
       "group": "deck-pad-14",
       "type": "box",
-      "position": [-4798.754, 114.044, 142.634],
-      "rotation": [0, -161.83, 0],
+      "position": [-4797.141, 114.044, 120.336],
+      "rotation": [0, 158.17, 0],
       "size": [5.966, 0.16, 0.14],
       "color": 16753210,
       "glow": 3,
@@ -1091,7 +1035,7 @@
       "id": "deck-tile-15",
       "group": "deck-pad-15",
       "type": "prism",
-      "position": [-4775.483, 113.9, 99.595],
+      "position": [-4775.483, 116.25, 99.595],
       "rotation": [0, 80, 0],
       "points": [
         [-7.795, -4.082],
@@ -1106,7 +1050,7 @@
       "id": "deck-strip-61",
       "group": "deck-pad-15",
       "type": "box",
-      "position": [-4784.121, 114.044, 102.934],
+      "position": [-4784.121, 116.394, 102.934],
       "rotation": [0, 131.4, 0],
       "size": [6.054, 0.16, 0.14],
       "color": 16753210,
@@ -1117,7 +1061,7 @@
       "id": "deck-strip-62",
       "group": "deck-pad-15",
       "type": "box",
-      "position": [-4777.146, 114.044, 95.291],
+      "position": [-4777.146, 116.394, 95.291],
       "rotation": [0, 20.97, 0],
       "size": [13.521, 0.16, 0.14],
       "color": 16753210,
@@ -1128,7 +1072,7 @@
       "id": "deck-strip-63",
       "group": "deck-pad-15",
       "type": "box",
-      "position": [-4766.83, 114.044, 96.29],
+      "position": [-4766.83, 116.394, 96.29],
       "rotation": [0, -89.21, 0],
       "size": [6.021, 0.16, 0.14],
       "color": 16753210,
@@ -1139,7 +1083,7 @@
       "id": "deck-strip-64",
       "group": "deck-pad-15",
       "type": "box",
-      "position": [-4773.816, 114.044, 103.901],
+      "position": [-4773.816, 116.394, 103.901],
       "rotation": [0, -158.9, 0],
       "size": [9.332, 0.16, 0.14],
       "color": 16753210,
@@ -1150,7 +1094,7 @@
       "id": "deck-tile-16",
       "group": "deck-pad-16",
       "type": "prism",
-      "position": [-4752.103, 113.9, 98.506],
+      "position": [-4752.103, 111.25, 98.506],
       "rotation": [0, 80, 0],
       "points": [
         [-5.257, 5.404],
@@ -1165,7 +1109,7 @@
       "id": "deck-strip-65",
       "group": "deck-pad-16",
       "type": "box",
-      "position": [-4753.414, 114.044, 103.065],
+      "position": [-4753.414, 111.394, 103.065],
       "rotation": [0, 164.28, 0],
       "size": [7.351, 0.16, 0.14],
       "color": 16753210,
@@ -1176,7 +1120,7 @@
       "id": "deck-strip-66",
       "group": "deck-pad-16",
       "type": "box",
-      "position": [-4759.226, 114.044, 96.626],
+      "position": [-4759.226, 111.394, 96.626],
       "rotation": [0, 90.84, 0],
       "size": [5.936, 0.16, 0.14],
       "color": 16753210,
@@ -1187,7 +1131,7 @@
       "id": "deck-strip-67",
       "group": "deck-pad-16",
       "type": "box",
-      "position": [-4750.794, 114.044, 93.948],
+      "position": [-4750.794, 111.394, 93.948],
       "rotation": [0, -14.35, 0],
       "size": [10.803, 0.16, 0.14],
       "color": 16753210,
@@ -1198,7 +1142,7 @@
       "id": "deck-strip-68",
       "group": "deck-pad-16",
       "type": "box",
-      "position": [-4744.988, 114.044, 100.416],
+      "position": [-4744.988, 111.394, 100.416],
       "rotation": [0, -122.18, 0],
       "size": [6.202, 0.16, 0.14],
       "color": 16753210,
@@ -1466,38 +1410,47 @@
     {
       "id": "jump-pad",
       "type": "jumpPad",
-      "position": [-4650, 1.085, -56.75],
-      "target": [-4598.48, -7.415, -35.71]
+      "position": [-4624, 1.085, -67],
+      "target": [-4654.85, 26.39, -42.01],
+      "color": "#ff0095"
     },
     {
       "id": "jump-pad-2",
       "type": "jumpPad",
-      "position": [-4661.25, 1.085, -27],
-      "target": [-4598.48, -7.415, -35.71]
+      "position": [-4551.75, 1.085, -60],
+      "target": [-4572.7, 1, 17.51],
+      "apex": 32,
+      "color": "#00ffbf"
     },
     {
       "id": "jump-pad-3",
       "type": "jumpPad",
-      "position": [-4668.75, 1.085, 20.25],
-      "target": [-4598.48, -7.415, -35.71]
+      "position": [-4674, 1.085, -7],
+      "target": [-4604.68, 1, -38.37],
+      "apex": 32,
+      "color": "#00ffbf"
     },
     {
       "id": "jump-pad-4",
       "type": "jumpPad",
-      "position": [-4644.5, 1.085, 54.75],
-      "target": [-4598.48, -7.415, -35.71]
+      "position": [-4648.75, 1.085, 50.5],
+      "target": [-4605.19, 26.51, 69.5],
+      "color": "#ff0095"
     },
     {
       "id": "jump-pad-5",
       "type": "jumpPad",
-      "position": [-4600.5, 1.085, 66],
-      "target": [-4598.48, -7.415, -35.71]
+      "position": [-4586, 1.085, 70.75],
+      "target": [-4630.87, 1, 17.74],
+      "apex": 32,
+      "color": "#00ffbf"
     },
     {
       "id": "jump-pad-6",
       "type": "jumpPad",
-      "position": [-4536.5, 1.085, 24],
-      "target": [-4537.25, 26.45, -29.86]
+      "position": [-4534.5, 1.085, 21],
+      "target": [-4537.25, 26.45, -29.86],
+      "color": "#ff0095"
     },
     {
       "id": "surf-ramp",
@@ -1652,6 +1605,204 @@
       "ramp": "surf-ramp-copy-copy2-copy2",
       "to": 83.75,
       "color": "#212121"
+    },
+    {
+      "id": "mover",
+      "type": "mover",
+      "position": [-4711.039, 99, 96.008],
+      "groups": [
+        "deck-pad-9"
+      ],
+      "curve": [
+        { "p": [0, 0, 0] },
+        { "p": [-24.211, 15.5, 13.492] }
+      ]
+    },
+    {
+      "id": "mover-2",
+      "type": "mover",
+      "position": [-4725.166, 113.9, 133.417],
+      "groups": [
+        "deck-pad-10"
+      ],
+      "path": [
+        [0, 1, 0]
+      ],
+      "speed": 1,
+      "wait": 0
+    },
+    {
+      "id": "mover-3",
+      "type": "mover",
+      "position": [-4752.103, 111.25, 98.506],
+      "groups": [
+        "deck-pad-16"
+      ],
+      "curve": [
+        { "p": [0, 0, 0] },
+        { "p": [0, 2.25, 0] }
+      ],
+      "speed": 1,
+      "wait": 0
+    },
+    {
+      "id": "mover-4",
+      "type": "mover",
+      "position": [-4775.483, 116.25, 99.595],
+      "groups": [
+        "deck-pad-15"
+      ],
+      "curve": [
+        { "p": [0, 0, 0] },
+        { "p": [0, -10, 0] }
+      ],
+      "speed": 2,
+      "wait": 0
+    },
+    {
+      "id": "jump-pad-7",
+      "type": "jumpPad",
+      "position": [-4795.5, 114.585, 118],
+      "rotation": [0, -100, 0],
+      "target": [-4793.76, 114.5, 153.93],
+      "apex": 8
+    },
+    {
+      "id": "mover-5",
+      "type": "mover",
+      "position": [-4792.018, 111.25, 155.964],
+      "groups": [
+        "deck-pad-13"
+      ],
+      "curve": [
+        { "p": [0, 0, 0] },
+        { "p": [0, 7.25, 0] }
+      ],
+      "speed": 2.5,
+      "wait": 0
+    },
+    {
+      "id": "mover-6",
+      "type": "mover",
+      "position": [-4772.587, 115.5, 169.613],
+      "groups": [
+        "deck-pad-12"
+      ],
+      "curve": [
+        { "p": [0, 0, 0] },
+        { "p": [0, -3, 0] }
+      ],
+      "speed": 2.5,
+      "wait": 0
+    },
+    {
+      "id": "mover-7",
+      "type": "mover",
+      "position": [-4749.004, 110.75, 168.696],
+      "groups": [
+        "deck-pad-11"
+      ],
+      "curve": [
+        { "p": [0, 0, 0] },
+        { "p": [0, 26, 0] }
+      ],
+      "wait": 0
+    },
+    {
+      "id": "mover-8",
+      "type": "mover",
+      "position": [-4782.381, 125.25, 125.448],
+      "groups": [
+        "deck-pad-7"
+      ],
+      "curve": [
+        { "p": [0, 0, 0] },
+        { "p": [3.881, 20, 1.552] }
+      ],
+      "wait": 0
+    },
+    {
+      "id": "mover-9",
+      "type": "mover",
+      "position": [-4781.341, 130.75, 144.886],
+      "groups": [
+        "deck-pad-6"
+      ],
+      "curve": [
+        { "p": [0, 0, 0] },
+        { "p": [0, -6, 0] }
+      ],
+      "speed": 1.2,
+      "wait": 0
+    },
+    {
+      "id": "mover-10",
+      "type": "mover",
+      "position": [-4766.459, 128.25, 155.689],
+      "groups": [
+        "deck-pad-5"
+      ],
+      "curve": [
+        { "p": [0, 0, 0] },
+        { "p": [0, 7.25, 0] }
+      ],
+      "speed": 1.8,
+      "wait": 0
+    },
+    {
+      "id": "mover-11",
+      "type": "mover",
+      "position": [-4747.486, 131.5, 150.505],
+      "groups": [
+        "deck-pad-4"
+      ],
+      "curve": [
+        { "p": [0, 0, 0] },
+        { "p": [0, -6.25, 0] }
+      ],
+      "speed": 2,
+      "wait": 0
+    },
+    {
+      "id": "mover-12",
+      "type": "mover",
+      "position": [-4740.248, 128.75, 132.138],
+      "groups": [
+        "deck-pad-3"
+      ],
+      "curve": [
+        { "p": [0, 0, 0] },
+        { "p": [0, 5.25, 0] }
+      ],
+      "speed": 1.5
+    },
+    {
+      "id": "checkpoint",
+      "type": "checkpoint",
+      "position": [-4709.918, 101.1, 95.065],
+      "rotation": [0, 42.24, 0],
+      "spawn": "checkpoint-spawn",
+      "size": [7, 4, 21.5]
+    },
+    {
+      "id": "checkpoint-spawn",
+      "type": "checkpointSpawn",
+      "position": [-4702.5, 99.75, 88],
+      "rotation": [0, 135, 0]
+    },
+    {
+      "id": "kill-plane",
+      "type": "killPlane",
+      "position": [-4824.52, 88, 146.361],
+      "rotation": [0, 35, 0],
+      "size": [250.75, 345]
+    },
+    {
+      "id": "jump-pad-8",
+      "type": "jumpPad",
+      "position": [-4708.25, 99.835, 83],
+      "target": [-4763.27, 146, 131.76],
+      "apex": 6
     },
     {
       "id": "gc-floating-platforms-talk",
