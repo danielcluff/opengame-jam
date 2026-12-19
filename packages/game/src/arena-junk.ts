@@ -65,9 +65,19 @@ export const arenaJunkTuning = {
   bowlRimCubes: 22,
   innerRingCubes: 42,
   outerRingCubes: 38,
+  /** Lower the walkable heap crest (invisible floor and its cube cap) from the old level (m). */
+  floorDrop: 1,
   /** Invisible landing floor on top of the cap: cube tops sit this far below the floor top (m). */
   floorGap: 0.18,
   floorRadius: 140,
+  /**
+   * Cutaway at the cube gap straight ahead toward the cannon (`landing-spawn` yaw 130° faces polar 140°):
+   * the floor stops at cutFloorRadius over this world-XZ polar sector (0° = +X, 90° = +Z), ending under the
+   * cap-cube edge. A walk or run off it carries onto catwalk 3's ring (128–140 m) instead of past the outer edge.
+   */
+  cutFloorRadius: 125.5,
+  cutFromDeg: 139.2,
+  cutToDeg: 141.8,
   floorThickness: 0.6,
   /** Invisible bridge from the heap top to the Disintegrator deck (m wide). */
   walkWidth: 12,
@@ -274,7 +284,7 @@ export class ArenaJunk {
       let ringTop = this.waterY + (99.75 - 93.025);
       const catwalk = this.zone.entities.get('catwalk-3')?.def;
       if (catwalk?.type === 'cylinder') ringTop = catwalk.position[1] + catwalk.height / 2;
-      const floorY = this.findFloorY(this.waterY + (124 - 93.025));
+      const floorY = this.findFloorY(this.waterY + (124 - 93.025)) - arenaJunkTuning.floorDrop;
       this.floorY = floorY;
       this.clog = buildCubes(
         clogCubes(cx, cz, this.waterY, floorY, rimY, ringTop),
@@ -328,14 +338,39 @@ export class ArenaJunk {
     if (!zone) return;
     const body = this.physics.createBody(BodyType.Static, { x: 0, y: 0, z: 0 });
     const shapes: number[] = [];
-    const seg = 32;
-    const disc: [number, number][] = [];
+    // Core disc covers the plateau up to the cut radius. Every new hull is convex: the remaining outer ring is
+    // split into angular trapezoids so the cutaway sector really stays open (a single notched hull would be
+    // filled in by Box3D's convex hull).
+    const seg = 48;
+    const core: [number, number][] = [];
     for (let i = 0; i < seg; i++) {
       const a = (i / seg) * Math.PI * 2;
-      disc.push([cx + Math.cos(a) * t.floorRadius, cz + Math.sin(a) * t.floorRadius]);
+      core.push([cx + Math.cos(a) * t.cutFloorRadius, cz + Math.sin(a) * t.cutFloorRadius]);
     }
-    const discShape = this.addFloorPrism(body, disc, floorY, t.floorThickness);
-    if (discShape >= 0) shapes.push(discShape);
+    const coreShape = this.addFloorPrism(body, core, floorY, t.floorThickness);
+    if (coreShape >= 0) shapes.push(coreShape);
+    const outerFrom = (t.cutToDeg * Math.PI) / 180;
+    const outerSpan = (((t.cutFromDeg + 360 - t.cutToDeg) % 360) * Math.PI) / 180;
+    const innerR = t.cutFloorRadius - 0.5; // overlap the core slightly so there is no seam between hulls
+    if (outerSpan > 1e-3 && t.floorRadius > innerR + 0.01) {
+      const chunks = Math.max(1, Math.ceil(outerSpan / (Math.PI / 8)));
+      for (let i = 0; i < chunks; i++) {
+        const a0 = outerFrom + (outerSpan * i) / chunks;
+        const a1 = outerFrom + (outerSpan * (i + 1)) / chunks;
+        const c0 = Math.cos(a0);
+        const s0 = Math.sin(a0);
+        const c1 = Math.cos(a1);
+        const s1 = Math.sin(a1);
+        const quad: [number, number][] = [
+          [cx + c0 * innerR, cz + s0 * innerR],
+          [cx + c0 * t.floorRadius, cz + s0 * t.floorRadius],
+          [cx + c1 * t.floorRadius, cz + s1 * t.floorRadius],
+          [cx + c1 * innerR, cz + s1 * innerR],
+        ];
+        const ringShape = this.addFloorPrism(body, quad, floorY, t.floorThickness);
+        if (ringShape >= 0) shapes.push(ringShape);
+      }
+    }
     let bridge: WalkFloor['bridge'] = null;
     const target = this.deckBridgeTarget(floorY);
     if (target) {
