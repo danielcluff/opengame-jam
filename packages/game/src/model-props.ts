@@ -72,8 +72,8 @@ function energyCoreMaterial() {
 
 /** The platform's shot (`ModelProps.fire`): charge-up, beam, then it powers down for good. Seconds. */
 export const platformFireTuning = {
-  /** Build-up: the muzzle flare grows and arcs crackle off the barrel. */
-  charge: 5,
+  /** Build-up: the muzzle flare grows and arcs crackle off the barrel (matches the 7.2 s charge-up sound). */
+  charge: 7.2,
   beam: 5,
   /** Glow fade-out after the beam. */
   powerDown: 2.5,
