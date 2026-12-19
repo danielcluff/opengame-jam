@@ -932,6 +932,16 @@
       "position": [-5268.679, 36.728, 1163.504],
       "knot": "gc_arrival",
       "size": [2, 8, 2]
+    },
+    {
+      "id": "gc-checkpoint-talk",
+      "name": "Companion: almost there (checkpoint 2)",
+      "type": "dialogueTrigger",
+      "position": [-4848.5, 134.5, 1170.75],
+      "knot": "gc_checkpoint",
+      "mode": "bark",
+      "force": true,
+      "size": [8, 8, 8]
     }
   ]
 }

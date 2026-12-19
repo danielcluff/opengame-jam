@@ -153,6 +153,11 @@ Companion: Use the rocket launcher to open the way.
 Companion: I'll create a path for us.
 -> DONE
 
+// Garbage Collection checkpoint-2: one-line bark when landing on the platform (no cutscene).
+=== gc_checkpoint ===
+Companion: We're almost there! Once we're on the stream it will take us the rest of the way.
+-> DONE
+
 // ---- Hub: back from arena 1 (dialogueTrigger return-talk, requires arena-1) ----
 === hub_after_arena_1 ===
 Companion: You're back. The first vault is open, and they noticed.
