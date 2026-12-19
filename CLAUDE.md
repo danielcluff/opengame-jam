@@ -372,8 +372,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   procedural, built by `pickupVisual` (engine `render/healthPickup.ts` + `render/pickupFamily.ts`): health uses the
   selected **Heartbeat** look (dark-glass plus, pink neon outline, cyan ECG trace; `healthPickupTuning.variant = 'pulse'`,
   the seven alternate health studies stay selectable in dev with `?healthPickup=<id>`, gallery `/pickup-lab.html`);
-  armor uses **Shieldline** (cyan shield crest with a V-shaped bottom + violet sine trace; heavy armor adds echo
-  outline); generic ammo uses **Surge Cell** (amber energy cell + lime square-wave trace), replacing the earlier
+  armor uses **Shieldline** (cyan shield crest with a stepped tapered bottom + violet sine trace; heavy armor adds
+  echo outline); generic ammo uses **Surge Cell** (amber energy cell + lime square-wave trace), replacing the earlier
   canister model on pickups/drops (`combat/ammo-model.ts` / `AmmoModel` are no longer loaded
   by the game; the art/optimized files remain on disk). Drops are temporary thrown pickups (`Combat.spawnDrop`: fall,
   bounce, settle; despawn after 20 s).

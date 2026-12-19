@@ -104,11 +104,11 @@ function extrudedOutline(points: [number, number][], depth: number, bevel: numbe
  */
 function shieldGeometry() {
   return cachedGeo('family:shield', () => {
-    // Core outline; the 0.034 bevel expands it to ~0.78 m wide × ~0.82 m tall, centred. The lower edges run
-    // straight from the widest side corners down to the tip, giving the crest a clean V-shaped bottom.
+    // Core outline; the 0.034 bevel expands it to ~0.78 m wide × ~0.82 m tall, centred. The two lower corner
+    // points on each side give the bottom its stepped shield taper down to the tip.
     const pts: [number, number][] = [
-      [-0.26, 0.376], [0.26, 0.376], [0.346, 0.235], [0.346, -0.055],
-      [0.0, -0.376], [-0.346, -0.055], [-0.346, 0.235],
+      [-0.26, 0.376], [0.26, 0.376], [0.346, 0.235], [0.346, -0.055], [0.243, -0.276],
+      [0.0, -0.376], [-0.243, -0.276], [-0.346, -0.055], [-0.346, 0.235],
     ];
     return extrudedOutline(pts, 0.125, 0.034, 2);
   });

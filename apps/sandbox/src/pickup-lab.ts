@@ -59,7 +59,7 @@ const FAMILY: FamilyEntry[] = [
     id: 'armor',
     role: 'Armor',
     name: 'Shieldline',
-    blurb: 'Cyan-outlined shield crest with a straight V-shaped bottom and a violet sine-wave signal.',
+    blurb: 'Cyan-outlined shield crest with a tapered bottom and a violet sine-wave signal.',
     tiers: 'Armor shard · Armor · Heavy armor',
     accent: '#35d6ff',
     build: () => buildArmorPickup('armor'),

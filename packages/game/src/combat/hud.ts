@@ -9,17 +9,18 @@ const css = `
 #combat-hud .vitals { position: absolute; left: 24px; bottom: 20px; display: flex; gap: 24px; text-shadow: 0 0 8px currentColor; }
 #combat-hud .vital b { display: block; font-size: 42px; line-height: 1; }
 #combat-hud .vital span { font-size: 11px; letter-spacing: 0.2em; opacity: 0.7; }
-#combat-hud .hp { color: #4ff; } #combat-hud .hp.low { color: #f44; } #combat-hud .hp.over { color: #6af; }
-#combat-hud .armor { color: #fd4; }
-#combat-hud .weapon { position: absolute; right: 24px; bottom: 20px; text-align: right; color: #f6f; text-shadow: 0 0 8px currentColor; }
+/* Colours follow the pickup family: Heartbeat pink (health), Shieldline cyan (armor), Surge Cell yellow (weapons). */
+#combat-hud .hp { color: #ff5cbe; } #combat-hud .hp.low { color: #f44; } #combat-hud .hp.over { color: #ff9bdd; }
+#combat-hud .armor { color: #35d6ff; }
+#combat-hud .weapon { position: absolute; right: 24px; bottom: 20px; text-align: right; color: #ffcf4a; text-shadow: 0 0 8px currentColor; }
 #combat-hud .weapon b { display: block; font-size: 42px; line-height: 1; }
 #combat-hud .weapon span { font-size: 12px; letter-spacing: 0.15em; text-transform: uppercase; }
 #combat-hud .bar { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 4px; opacity: 0; transition: opacity 0.3s; }
 #combat-hud .bar.show { opacity: 1; transition: opacity 0.08s; }
 #combat-hud .weapon.stowed { opacity: 0.45; }
-#combat-hud .slot { width: 64px; padding: 3px 4px; border: 1px solid #234; background: rgba(5, 8, 16, 0.6); font-size: 10px; opacity: 0.35; }
-#combat-hud .slot.owned { opacity: 0.8; } #combat-hud .slot.cur { opacity: 1; border-color: #0ff; box-shadow: 0 0 8px #0ff; }
-#combat-hud .slot .n { color: #0ff; } #combat-hud .slot .a { float: right; color: #9bb; }
+#combat-hud .slot { width: 64px; padding: 3px 4px; border: 1px solid #3b2e12; background: rgba(10, 8, 5, 0.68); color: #f2e6bd; font-size: 10px; opacity: 0.35; }
+#combat-hud .slot.owned { opacity: 0.8; } #combat-hud .slot.cur { opacity: 1; border-color: #ffcf4a; box-shadow: 0 0 8px #ffcf4a; }
+#combat-hud .slot .n { color: #ffcf4a; } #combat-hud .slot .a { float: right; color: #b8a97c; }
 #combat-hud .slot .name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #combat-hud .hitmarker { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; opacity: 0; }
 #combat-hud .hitmarker::before, #combat-hud .hitmarker::after { content: ''; position: absolute; left: 10px; top: 0; width: 2px; height: 22px; background: currentColor; }
