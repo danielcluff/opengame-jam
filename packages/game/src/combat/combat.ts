@@ -308,6 +308,14 @@ export class Combat {
     return this.owned.size > 0;
   }
 
+  /** Owns a finite-ammo weapon, so ammo is useful. False in the early game with only the infinite-ammo gun. */
+  get hasFiniteAmmoWeapon() {
+    for (const id of this.owned) {
+      if (!DISABLED_WEAPONS.has(id) && WEAPONS[id].ammo) return true;
+    }
+    return false;
+  }
+
   /**
    * New game/load: the saved loadout (unarmed by default), then a fresh life; `state` restores saved health, armor,
    * ammo and equipped weapon when loading a save, and `stowed` restores the saved holster state. Without `state`

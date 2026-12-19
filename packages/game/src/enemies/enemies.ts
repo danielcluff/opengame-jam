@@ -178,7 +178,11 @@ for (const kind of ALL_KINDS.filter(supportsEnemySkin)) {
 export const enemyDetectRange: Partial<Record<EnemyKind, number>> = { drone: 50, crimson: 50, spider: 45, walker: 40 };
 const defaultAggro = (kind: EnemyKind) => enemyDetectRange[kind] ?? 25;
 
-/** Every player kill drops one role (health 30%, armor 10%, ammo 60%), then rolls common 80% / rare 20%. */
+/**
+ * Every player kill drops one role (health 30%, armor 10%, ammo 60%), then rolls common 80% / rare 20%.
+ * Before the player owns a finite-ammo weapon (the armory), ammo/weapon drops are skipped rather than rerolled,
+ * so useless ammo doesn't clutter the early game and health/armor don't get inflated to fill its chance.
+ */
 export const enemyDropTuning = {
   roles: { health: 0.3, armor: 0.1, ammo: 0.6 },
   rareChance: 0.2,
@@ -1273,24 +1277,38 @@ export class EnemySystem {
     this.breakUp(e, overkill, style);
     if (byPlayer) {
       this.stats.killed++;
+      const canDropAmmo = this.combat.hasFiniteAmmoWeapon; // before the armory everything only uses the infinite-ammo gun
+      let dropped = false;
       if (e.drop) {
         // Authored specific drop: guaranteed, in addition to the regular role/quality roll below.
-        this.combat.spawnDrop(e.pos.clone(), e.drop, e.dropWeapon);
-        this.stats.drops++;
+        const ammoItem = e.drop === 'ammo' || e.drop === 'weapon';
+        if (!ammoItem || canDropAmmo) {
+          this.combat.spawnDrop(e.pos.clone(), e.drop, e.dropWeapon);
+          dropped = true;
+        }
       }
       const d = enemyDropTuning;
       if (this.rng() < d.megaChance) {
         // Ultra-rare surprise: mega health or mega armor (heavy armor), weighted by the health/armor role split.
         const megaHealth = this.rng() < d.roles.health / (d.roles.health + d.roles.armor);
         this.combat.spawnDrop(e.pos.clone(), megaHealth ? 'megaHealth' : 'heavyArmor');
+        dropped = true;
       } else {
         const roleRoll = this.rng();
         const rare = this.rng() < d.rareChance;
-        if (roleRoll < d.roles.health) this.combat.spawnDrop(e.pos.clone(), rare ? 'health' : 'healthSmall');
-        else if (roleRoll < d.roles.health + d.roles.armor) this.combat.spawnDrop(e.pos.clone(), rare ? 'armor' : 'armorShard');
-        else this.combat.spawnDrop(e.pos.clone(), 'ammo', undefined, 20, rare ? d.ammoFraction.rare : d.ammoFraction.common);
+        if (roleRoll < d.roles.health) {
+          this.combat.spawnDrop(e.pos.clone(), rare ? 'health' : 'healthSmall');
+          dropped = true;
+        } else if (roleRoll < d.roles.health + d.roles.armor) {
+          this.combat.spawnDrop(e.pos.clone(), rare ? 'armor' : 'armorShard');
+          dropped = true;
+        } else if (canDropAmmo) {
+          // No reroll to health/armor when ammo is unusable: that would inflate early-game sustain.
+          this.combat.spawnDrop(e.pos.clone(), 'ammo', undefined, 20, rare ? d.ammoFraction.rare : d.ammoFraction.common);
+          dropped = true;
+        }
       }
-      this.stats.drops++;
+      if (dropped) this.stats.drops++;
     }
     this.remove(e.id);
   }
