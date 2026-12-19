@@ -648,6 +648,16 @@ export class PlayerAvatar {
         const spread = (i ? -0.46 : 0.55) + 0.08 * sway;
         arm.quaternion.premultiply(this.turn.setFromAxisAngle(Z, balance * spread));
       }
+      // Lead (left) arm: flex the shoulder and bend the elbow forward so the hand reaches ahead,
+      // lying flat with the ground.
+      const swing = this.turn.setFromAxisAngle(X, -0.35 * balance);
+      this.counter.copy(this.arms[0].quaternion).invert().multiply(swing).multiply(this.arms[0].quaternion);
+      this.upperArms[0].quaternion.premultiply(this.counter);
+      this.elbows[0].quaternion.multiply(this.turn.setFromAxisAngle(Z, -0.83 * balance));
+      // Back (right) arm: lift the hand slightly by bending the elbow up/back/out, and raise the
+      // elbow with a touch more shoulder spread. Small ~2° adjustments; the wrist stays as it is.
+      this.arms[1].quaternion.premultiply(this.turn.setFromAxisAngle(Z, -0.035 * balance));
+      this.elbows[1].quaternion.multiply(this.turn.setFromAxisAngle(X, 0.035 * balance));
     }
     this.spine.quaternion.premultiply(this.turn.setFromAxisAngle(X, this.lean * standing * (1 - surfing) + 0.1 * surfing));
     // Share the turn between spine and chest. Keep the entire carry frame
