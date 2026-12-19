@@ -79,8 +79,8 @@ export class RampReveal {
       o.userData.reveal = t;
     };
     mark(inst.object);
-    const cubes = inst.object.getObjectByName('stream-cubes');
-    if (cubes) mark(cubes);
+    // Stream cubes: a group with one instanced mesh per style (the uniforms read the drawn mesh)
+    inst.object.getObjectByName('stream-cubes')?.traverse(mark);
     // Boosts on this ramp reveal as the front reaches their span of the curve.
     for (const b of this.world.entities()) {
       if (b.def.type !== 'rampBoost' || b.def.ramp !== def.id) continue;

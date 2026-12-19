@@ -43,11 +43,14 @@ export class BackdropRenderer {
     camera.getWorldPosition(tmp);
     cam.position.set(ox + (tmp.x - ax) / s, oy + (tmp.y - ay) / s, oz + (tmp.z - az) / s);
     camera.getWorldQuaternion(cam.quaternion);
-    const fogFar = (sky.fogFar * backdrop.fogScale) / s;
+    const scaledFar = (sky.fogFar * backdrop.fogScale) / s;
+    // The backdrop's own fog distances when set (full-size m), else the sky's × fogScale
+    const fogFar = (backdrop.fogFar ?? sky.fogFar * backdrop.fogScale) / s;
+    const fogNear = Math.min(fogFar, (backdrop.fogNear ?? sky.fogNear * backdrop.fogScale) / s);
     cam.near = 0.01;
     // Beyond fogFar for huge backdrop fog layers (e.g. infinite floor/ceiling volumes): their back faces must stay
     // in the frustum so the march runs; reversed float depth keeps precision.
-    cam.far = Math.max(50, fogFar * 2);
+    cam.far = Math.max(50, Math.max(fogFar, scaledFar) * 2);
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
 
@@ -56,7 +59,7 @@ export class BackdropRenderer {
     for (const z of zones) z.root.visible = z === mini;
     const miniSky: SkySettings = {
       ...sky,
-      fogNear: (sky.fogNear * backdrop.fogScale) / s,
+      fogNear,
       fogFar,
       lowTop: oy + (sky.lowTop - ay) / s,
       lowBottom: oy + (sky.lowBottom - ay) / s,

@@ -28,7 +28,9 @@
     "origin": [-10000, 0, 0],
     "anchor": [-4600, 0, 0],
     "scale": 1.2,
-    "fogScale": 4
+    "fogScale": 4,
+    "fogNear": 1440,
+    "fogFar": 2400
   },
   "entities": [
     {

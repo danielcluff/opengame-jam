@@ -1163,6 +1163,9 @@ export const ZoneBackdrop = v.object({
   anchor: Vec3,
   scale: v.optional(v.pipe(v.number(), v.gtValue(0)), 16),
   fogScale: v.optional(v.pipe(v.number(), v.gtValue(0)), 1),
+  /** Own fog distances for the backdrop (full-size meters from the camera), in place of the sky's × fogScale. */
+  fogNear: v.optional(v.pipe(v.number(), v.minValue(0))),
+  fogFar: v.optional(v.pipe(v.number(), v.gtValue(0))),
 });
 export type ZoneBackdrop = v.InferOutput<typeof ZoneBackdrop>;
 

@@ -1023,7 +1023,7 @@ export class ZoneRuntime {
     inst.object.removeFromParent();
     inst.object.traverse((o) => {
       if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments || o instanceof THREE.Line) o.geometry.dispose();
-      if (o.name === 'stream-cubes' && o instanceof THREE.InstancedMesh) o.dispose(); // its instance buffers (material is shared)
+      if (o.name.startsWith('stream-cubes') && o instanceof THREE.InstancedMesh) o.dispose(); // its instance buffers (material is shared)
     });
   }
 

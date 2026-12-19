@@ -1,11 +1,11 @@
-// Data cubes frozen inside a stream (surf ramp `cubes`): one InstancedMesh per stream, cubes scattered at random
-// (seeded by the entity id, so a rebuild keeps them in place) through the volume of its profile, all along the
-// curve. Additive, no depth write, drawn before the stream body (renderOrder -1) so the translucent body tints
-// them and they read as inside it. Each cube is a faint fill with glowing edges that twinkles on its own phase.
-// No colliders: they are decoration inside the body.
+// Data cubes frozen inside a stream (surf ramp `cubes`): scattered at random (seeded by the entity id, so a rebuild
+// keeps them in place) through the volume of its profile, all along the curve, in the three crate styles mixed at
+// random: grid (dark faces, glowing grid), panels (dark faces, glowing inset frame) and hologram (additive scanlined
+// glass). One InstancedMesh per style under a `stream-cubes` group. No depth write, drawn before the stream body
+// (renderOrder -1) so the translucent body tints them and they read as inside it. No colliders.
 
 import * as THREE from 'three/webgpu';
-import { attribute, float, max, min, mix, sin, smoothstep, vec3 } from 'three/tsl';
+import { abs, attribute, float, fract, max, min, mix, positionLocal, sin, smoothstep, vec3 } from 'three/tsl';
 import { fogAmount } from './atmosphere';
 import { oscTime } from './clock';
 import { fresnel, objectTint } from './materials';
@@ -34,35 +34,70 @@ export const streamCubeLook = {
   inset: 0.82,
 };
 
-let cubeMat: THREE.MeshBasicNodeMaterial | null = null;
-const twinkleClock = oscTime(1.3);
+export const STREAM_CUBE_STYLES = ['grid', 'panels', 'hologram'] as const;
+export type StreamCubeStyle = (typeof STREAM_CUBE_STYLES)[number];
 
-/** Shared cube material: color per mesh via setTint(), per-instance brightness/phase in the `cubeGlow` attribute. */
-export function sharedStreamCubeMaterial() {
-  if (cubeMat) return cubeMat;
+const cubeMats = new Map<StreamCubeStyle, THREE.MeshBasicNodeMaterial>();
+const twinkleClock = oscTime(1.3);
+const scanClock = oscTime(2.2);
+
+/**
+ * Shared cube material per style: color per mesh via setTint(), per-instance brightness/phase in the `cubeGlow`
+ * attribute, meters along the ramp in `cubeArc` (cloak reveal).
+ */
+export function sharedStreamCubeMaterial(style: StreamCubeStyle = 'hologram') {
+  const cached = cubeMats.get(style);
+  if (cached) return cached;
   const m = new THREE.MeshBasicNodeMaterial();
   m.transparent = true;
   m.depthWrite = false;
-  m.blending = THREE.AdditiveBlending;
   m.fog = false;
   const tint: N = objectTint();
   const uv: N = attribute('uv', 'vec2');
   const glow: N = attribute('cubeGlow', 'vec2'); // x = brightness, y = twinkle phase
   // BoxGeometry uv runs 0..1 on every face: distance to the face's border = edge lines
   const border: N = min(min(uv.x, float(1).sub(uv.x)), min(uv.y, float(1).sub(uv.y)));
-  const edge: N = float(1).sub(smoothstep(0.02, 0.09, border));
-  const inner: N = float(1).sub(smoothstep(0.0, 0.5, border)).mul(0.25);
-  const twinkle: N = sin(twinkleClock.add(glow.y)).mul(0.35).add(0.75);
+  const edge: N = float(1).sub(smoothstep(0.02, 0.08, border));
+  const twinkle: N = sin(twinkleClock.add(glow.y)).mul(0.25).add(0.85);
   const light: N = mix(tint, vec3(1, 0.9, 1), 0.35);
-  const col: N = light.mul(edge.mul(1.6)).add(tint.mul(inner.add(0.1)));
   const keep: N = max(float(0), float(1).sub(fogAmount));
-  const shade: N = col.mul(glow.x).mul(twinkle).mul(keep);
+  const lit: N = glow.x.mul(twinkle);
+  const dark: N = mix(vec3(0.014, 0.016, 0.026), tint, 0.06);
+  let col: N;
+  let alpha: N;
+  if (style === 'hologram') {
+    // Additive see-through glass: bright face borders, fresnel rim, slow scanlines
+    m.blending = THREE.AdditiveBlending;
+    m.side = THREE.DoubleSide;
+    const scan: N = sin(positionLocal.y.mul(24.0).add(positionLocal.x.mul(3.0)).sub(scanClock)).mul(0.5).add(0.5);
+    col = tint.mul(1.6).mul(edge.mul(1.15).add(fresnel(2).mul(0.65)).add(scan.mul(0.14)).add(0.045)).mul(lit);
+    alpha = float(1);
+  } else if (style === 'panels') {
+    // Dark faces with a glowing inset frame and bright edges
+    const frame: N = float(1).sub(smoothstep(0.0, 0.022, abs(border.sub(0.16))));
+    const fill: N = smoothstep(0.15, 0.26, border).mul(0.1);
+    col = dark.add(tint.mul(frame.mul(1.45).add(fill).add(edge.mul(0.9))).mul(lit));
+    alpha = float(0.92);
+  } else {
+    // Dark faces with a glowing 4×4 grid and bright edges
+    const cell: N = fract(uv.mul(4));
+    const lineDist: N = min(min(cell.x, float(1).sub(cell.x)), min(cell.y, float(1).sub(cell.y)));
+    const grid: N = float(1).sub(smoothstep(0.0, 0.06, lineDist));
+    col = dark.add(tint.mul(grid.mul(0.8).add(edge.mul(1.3))).mul(lit));
+    alpha = float(0.92);
+  }
   // Reveal along the ramp (cubeArc = meters from the ramp's first point): cubes ahead of the front stay hidden and
   // catch the shimmer as it passes over them.
   const cloak = revealSurface(attribute('cubeArc', 'float'), uv.x.add(uv.y), fresnel(2), light);
-  m.colorNode = shade.mul(cloak.mask).add(cloak.glow.mul(glow.x).mul(twinkle).mul(keep));
+  if (style === 'hologram') {
+    m.colorNode = col.mul(cloak.mask).add(cloak.glow.mul(lit)).mul(keep);
+  } else {
+    // Fade into the sky with distance (alpha), like the stream body
+    m.colorNode = col.mul(cloak.mask).add(cloak.glow.mul(lit));
+    m.opacityNode = alpha.mul(cloak.mask).add(cloak.glowAlpha).mul(keep).clamp(0, 1);
+  }
   m.userData.shared = true;
-  cubeMat = m;
+  cubeMats.set(style, m);
   return m;
 }
 
@@ -106,11 +141,8 @@ export function buildStreamCubes(samples: StreamCubeSample[], outline: [number, 
   for (const [x, y] of shrunk) r = Math.max(r, Math.hypot(x, y));
   const rand = rng(seed);
 
-  const geo = new THREE.BoxGeometry(1, 1, 1);
-  const glow = new Float32Array(count * 2);
-  const arcs = new Float32Array(count);
-  const mesh = new THREE.InstancedMesh(geo, sharedStreamCubeMaterial(), count);
-  const m = new THREE.Matrix4();
+  type Item = { matrix: THREE.Matrix4; glow: [number, number]; arc: number };
+  const items: Item[][] = STREAM_CUBE_STYLES.map(() => []);
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
   const p = new THREE.Vector3();
@@ -141,18 +173,35 @@ export function buildStreamCubes(samples: StreamCubeSample[], outline: [number, 
       .addScaledVector(a.right.clone().lerp(b.right, t), x * k)
       .addScaledVector(a.up.clone().lerp(b.up, t), y * k);
     q.setFromEuler(e.set(rand() * Math.PI * 2, rand() * Math.PI * 2, rand() * Math.PI * 2));
-    mesh.setMatrixAt(n, m.compose(p, q, sc.setScalar(size * Math.min(1, k))));
-    glow[n * 2] = 0.45 + rand() * 0.75;
-    glow[n * 2 + 1] = rand() * Math.PI * 2;
-    arcs[n] = s;
+    const matrix = new THREE.Matrix4().compose(p, q, sc.setScalar(size * Math.min(1, k)));
+    const style = Math.min(STREAM_CUBE_STYLES.length - 1, Math.floor(rand() * STREAM_CUBE_STYLES.length));
+    items[style].push({ matrix, glow: [0.6 + rand() * 0.6, rand() * Math.PI * 2], arc: s });
   }
-  geo.setAttribute('cubeGlow', new THREE.InstancedBufferAttribute(glow, 2));
-  geo.setAttribute('cubeArc', new THREE.InstancedBufferAttribute(arcs, 1));
-  mesh.instanceMatrix.needsUpdate = true;
-  mesh.computeBoundingSphere();
-  mesh.renderOrder = -1; // before the stream body, so the body tints them
-  mesh.raycast = () => {};
-  mesh.userData.tint = new THREE.Color(color);
-  mesh.name = 'stream-cubes';
-  return mesh;
+  const group = new THREE.Group();
+  group.name = 'stream-cubes';
+  STREAM_CUBE_STYLES.forEach((style, si) => {
+    const list = items[si];
+    if (!list.length) return;
+    const geo = new THREE.BoxGeometry(1, 1, 1);
+    const glow = new Float32Array(list.length * 2);
+    const arcs = new Float32Array(list.length);
+    const mesh = new THREE.InstancedMesh(geo, sharedStreamCubeMaterial(style), list.length);
+    list.forEach((it, j) => {
+      mesh.setMatrixAt(j, it.matrix);
+      glow[j * 2] = it.glow[0];
+      glow[j * 2 + 1] = it.glow[1];
+      arcs[j] = it.arc;
+    });
+    geo.setAttribute('cubeGlow', new THREE.InstancedBufferAttribute(glow, 2));
+    geo.setAttribute('cubeArc', new THREE.InstancedBufferAttribute(arcs, 1));
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+    mesh.renderOrder = -1; // before the stream body, so the body tints them
+    mesh.raycast = () => {};
+    mesh.userData.tint = new THREE.Color(color);
+    mesh.name = `stream-cubes-${style}`;
+    group.add(mesh);
+  });
+  return group.children.length ? group : null;
 }
+
