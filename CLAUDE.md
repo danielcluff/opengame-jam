@@ -209,7 +209,15 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `art/weapons/<name>-game.glb`. Live Wire and Zero Day have no model yet. Set pieces: the `model` zone entity (`model-props.ts`, `ModelProps`, streamed with its zone, cloned onto the
   entity's object at `scale`; the editor shows a bounds outline) places the giant Disintegrator platform, exported by
   `art/weapons/export-disintegrator-platform.py` (shell = cel material, `ContainmentGlass` = see-through sleeve,
-  `EnergyCore` = additive TSL lightning tuned by `platformCoreLook`). Concept sheets live on the
+  `EnergyCore` = additive TSL lightning tuned by `platformCoreLook`). It hangs over a concept-C tile deck east of Catwalk 3 in
+  `garbage-collector-arena` (group `disintegrator-deck`). The deck console's switch sets `disintegrator-fired`
+  (saved): `ModelProps.fire(target, FireScript)` (`platformFireTuning`) charges 5 s (muzzle flare quads +
+  CPU-built lightning ribbons widened in the vertex shader, `Arcs`), beams 5 s, then fades every glow out
+  (`platformCoreLook.power`); it stays dark while the flag is set. `fireDisintegrator` in main.ts scripts the beam:
+  `ArenaJunk.eruptClog` launches the heap's cubes over its first 3 s, at 3.2 s `breakBowl` sets
+  `collector-bowl-broken` (shatter + drain), at 5 s `collector-fight` (catwalk walls lower). Sound hooks:
+  `onCharge`/`onArc`/`onBeam`/`onBeamEnd` (placeholder sfx). A reload mid-shot finishes it at once.
+  Its capsule hull (`MODEL_PROP_COLLIDERS`, `alwaysSurf`) blocks the player and camera but can't be stood on. Concept sheets live on the
   `art/weapon-concepts` branch in `art/weapons/concepts/`. The Disintegrator fires amber bolts (`look: 'bolt'`)
   with particle `trail`/`impact` effects (`amber-bolt-trail`, `amber-bolt-impact`; projectile defs name them).
   Brute Force throws 15 crystal shards (`look: 'shard'`: a procedural faceted splinter + `DataTexture`, `Vfx.crystal`,

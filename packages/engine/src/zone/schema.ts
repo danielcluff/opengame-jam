@@ -994,12 +994,29 @@ export const MODEL_PROP_IDS = ['disintegratorPlatform'] as const;
 export const MODEL_PROP_SIZE: Record<(typeof MODEL_PROP_IDS)[number], [number, number, number]> = {
   disintegratorPlatform: [0.98, 0.301, 0.219], // barrel along -X
 };
+/**
+ * Rough collision per model (scale 1, model-local): capsules [x1, y1, z1, x2, y2, z2, radius] wrapped round the hull
+ * so a jump can't carry the camera inside it. They're `alwaysSurf` surfaces: nobody can stand on them, a landing
+ * slides off like a surf ramp.
+ */
+export const MODEL_PROP_COLLIDERS: Record<(typeof MODEL_PROP_IDS)[number], [number, number, number, number, number, number, number][]> = {
+  disintegratorPlatform: [
+    [-0.47, 0, 0, -0.14, 0, 0, 0.06], // barrel + muzzle rings
+    [-0.16, 0, 0, 0.01, 0, 0, 0.095], // barrel/body joint
+    [0.03, 0.045, 0, 0.27, 0.045, 0, 0.09], // chamber (taller than wide: two stacked)
+    [0.03, -0.045, 0, 0.27, -0.045, 0, 0.09],
+    [0.27, 0, 0, 0.4, 0, 0, 0.06], // rear neck
+    [0.42, 0, 0, 0.49, 0, 0, 0.09], // hex loop
+  ],
+};
 export const ModelPropEntity = v.object({
   ...base,
   type: v.literal('model'),
   model: v.optional(v.picklist(MODEL_PROP_IDS), 'disintegratorPlatform'),
   /** Uniform scale. */
   scale: v.optional(v.pipe(v.number(), v.gtValue(0)), 40),
+  /** Rough capsule hull (MODEL_PROP_COLLIDERS) that blocks the player and shots but can't be stood on. */
+  collider: v.optional(v.boolean(), true),
 });
 
 /** One anchor of a curved mover path: offset in meters from the targets' placed position (world axes). */

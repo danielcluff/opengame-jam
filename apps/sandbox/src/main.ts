@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, rampRevealLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, WEAPON_ORDER, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, HUB_CLEAR_FLAG, HUB_ARRIVED_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_BREACH_FLAG, HUB_GUIDE_FLAG, HUB_GATES, HUB_ROOFTOPS, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, ModelProps, HUB_GC_BREACHED_FLAG, FallingCubes, fallingCubesTuning, HEALTH_RULES, SurfVocals, RampReveal, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
+import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, WEAPON_ORDER, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, HUB_CLEAR_FLAG, HUB_ARRIVED_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_BREACH_FLAG, HUB_GUIDE_FLAG, HUB_GATES, HUB_ROOFTOPS, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, DISINTEGRATOR_FIRED_FLAG, platformFireTuning, ArenaJunk, ARENA_JUNK_ZONE, ARENA_BOWL_BROKEN_FLAG, ModelProps, HUB_GC_BREACHED_FLAG, FallingCubes, fallingCubesTuning, HEALTH_RULES, SurfVocals, RampReveal, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
 import { hair, idleTuning, IDLE_ROUTINE_DURATION, loadHair, setHairHealth } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -596,9 +596,18 @@ async function main() {
       }
     }
   }
+  let lastHintZone: string | null = null;
   /** `live`: real play (scripted runs and benchmarks don't advance the tutorial or touch its save). */
   function tick(input: Input, live = false) {
     junk.sync();
+    arenaJunk.sync();
+    const curZone = world.current?.id ?? null;
+    if (live && curZone !== lastHintZone) {
+      lastHintZone = curZone;
+      if (curZone === ARENA_JUNK_ZONE && !flags.has(ARENA_BOWL_BROKEN_FLAG)) {
+        combat.hud.message('CLIMB THE CATWALKS · CLEAR THE FISHBOWL CLOG WITH WEAPONS');
+      }
+    }
     if (cutscene?.blocking) return; // cutscenes freeze the simulation
     const prevSeconds = simulationSeconds;
     simulationSeconds += TICK;
@@ -709,16 +718,21 @@ async function main() {
       speedFx.idle(); // no speed effects in the editor view
       combat.syncPickupModels(); // show real gun models on weapon pickups while editing too
       modelProps.sync();
+      modelProps.update(0);
       waypoints?.update(0, editor.camera, false);
       post.render(editor.camera);
       return;
     }
     cutscene?.update(lastFrameDt); // opening cutscene timeline / fade (before the avatar is posed)
     junk.update(lastFrameDt); // flying pile cubes
+    arenaJunk.update(lastFrameDt); // flying clog debris + bobbing arena floaters
     world.syncDynamics(simulationSeconds);
     props.render();
     fallingCubes.render();
     modelProps.sync();
+    modelProps.update(lastFrameDt);
+    // Fired (saved) but the bowl never broke (reloaded mid-shot): land the shot now
+    if (!modelProps.firing && flags.has(DISINTEGRATOR_FIRED_FLAG) && !flags.has(ARENA_BOWL_BROKEN_FLAG) && world.zones.has('garbage-collector-arena')) disintegratorImpact();
     fracture.render();
     const a = acc / TICK;
     const ip = {
@@ -1054,6 +1068,7 @@ async function main() {
     if (value) {
       shatterBowls(world, combat, flag, fracture);
       rampReveal.flagSet(flag);
+      if (flag === DISINTEGRATOR_FIRED_FLAG) fireDisintegrator();
     }
   };
   flags.onFlagSet = (flag) => saveStory(`flag:${flag}`);
@@ -1187,14 +1202,101 @@ async function main() {
     flags.set(HUB_GC_BREACHED_FLAG, true);
     combat.hud.message('GARBAGE COLLECTION GATE BREACHED · WAVES INBOUND');
   }
+  /** Weapon damage broke the fishbowl clog: blow the heap apart, shatter the bowl and reveal the basin/boss. */
+  function clearArenaClog() {
+    if (flags.has(ARENA_BOWL_BROKEN_FLAG)) return;
+    const at = arenaJunk.explodeClog();
+    if (!at) return;
+    particles.spawn('explosion', { position: at, scale: 6.5 });
+    for (const [dx, dy, dz, s] of [[-28, 5, 2, 4.8], [27, 7, -5, 5.2], [2, 12, 21, 5.6], [-1, 2, -24, 5]] as const) {
+      particles.spawn('explosion', { position: at.clone().add(new THREE.Vector3(dx, dy, dz)), scale: s });
+    }
+    combat.sfx.play('explode', at);
+    flags.set(ARENA_BOWL_BROKEN_FLAG, true); // onSet: glass fracture + drain; flag reveal swaps in basin/boss/pads
+    combat.hud.message('FISHBOWL UNCLOGGED · TAKE A BLUE PAD INTO THE BASIN');
+  }
   // Static purple cube piles blocking the gateways + the 66 baked loose cubes scattered around the hub. The GC
   // pile is a rocket target: one Packet Burst hit blows it apart.
   const junk = new HubJunk(physics, world, flags, combat, { onGcPileShot: () => breachGcPile() });
+  // Garbage Collection arena: a bowl-clogging heap of the same purple cubes atop the fishbowl (cleared by weapon
+  // damage) with smaller cubes bobbing on the bowl's liquid. Breaking it shatters the bowl (collector-bowl-broken).
+  const arenaJunk = new ArenaJunk(physics, world, flags, combat, { onClogCleared: () => clearArenaClog() });
   // Ambient data-overflow rain in the open Garbage Collection zones: loose purple junk cubes fall around the
   // character as physics debris (never colliding with characters; spawn columns keep a clear cone ahead/above).
   const fallingCubes = new FallingCubes(physics, world, player, scene, flags, () => rig.yaw);
   // Streamed glTF set pieces (`model` entities, e.g. the giant Disintegrator platform)
   const modelProps = new ModelProps(world);
+  modelProps.poweredDown = () => flags.has(DISINTEGRATOR_FIRED_FLAG);
+  // Placeholder sounds for the shot (charge start, arc crackle, beam on/off): swap in the real cues here
+  let arcSoundT = 0;
+  modelProps.onCharge = (at) => combat.sfx.play('zap', at);
+  modelProps.onArc = (at) => {
+    if (simulationSeconds - arcSoundT < 0.12) return;
+    arcSoundT = simulationSeconds;
+    combat.sfx.play('zap', at);
+  };
+  modelProps.onBeam = (muzzle) => {
+    combat.sfx.play('heavy', muzzle);
+    particles.spawn('explosion', { position: muzzle, scale: 4 });
+  };
+  /** The bowl shatters and drains (flag onSet), revealing the basin and the boss. */
+  function breakBowl(at: THREE.Vector3) {
+    if (flags.has(ARENA_BOWL_BROKEN_FLAG)) return;
+    for (const [dx, dy, dz, s] of [[0, 0, 0, 6], [-30, -6, 4, 5], [28, -4, -8, 5], [4, -8, 30, 5], [-6, -5, -30, 5]] as const) {
+      particles.spawn('explosion', { position: at.clone().add(new THREE.Vector3(dx, dy, dz)), scale: s });
+    }
+    combat.sfx.play('explode', at);
+    flags.set(ARENA_BOWL_BROKEN_FLAG, true); // onSet: glass fracture + drain; flag reveal swaps in basin/boss/pads
+    combat.hud.message('FISHBOWL UNCLOGGED · TAKE A BLUE PAD INTO THE BASIN');
+  }
+  /** Fallback (reload mid-shot, zone gone): the whole break at once, then the fight starts (catwalk walls lower). */
+  const disintegratorImpact = () => {
+    clearArenaClog();
+    const bowl = world.get('garbage-collector-arena/collector-glass')?.def;
+    if (!flags.has(ARENA_BOWL_BROKEN_FLAG)) breakBowl(new THREE.Vector3(...(bowl?.position ?? [-4600, 1, 0])).add(new THREE.Vector3(0, 92, 0)));
+    flags.set('collector-fight', true);
+  };
+  /**
+   * Deck console (switch flag): the giant Disintegrator charges for 5 s and beams the heap in the fishbowl for 5 s.
+   * The heap's cubes erupt out of the bowl over the first 3 s, then the bowl shatters and drains, and the catwalk
+   * walls lower as the beam ends. Then the platform powers down for good.
+   */
+  function fireDisintegrator() {
+    const bowl = world.get('garbage-collector-arena/collector-glass')?.def;
+    if (!bowl || bowl.type !== 'bowlShell') return disintegratorImpact();
+    const water = new THREE.Vector3(bowl.position[0], bowl.position[1] + (bowl.liquidLevel ?? 92), bowl.position[2]);
+    const peak = water.clone().add(new THREE.Vector3(0, 20, 0)); // top of the heap
+    const deep = water.clone().add(new THREE.Vector3(0, -40, 0)); // into the draining bowl
+    const ERUPT = 3, SHATTER = 3.2;
+    let launchFx = 0, impactFx = 0;
+    const ok = modelProps.fire(peak, {
+      retarget: (t) => t < ERUPT ? peak.clone().lerp(water, (t / ERUPT) ** 2) : water.clone().lerp(deep, Math.min(1, (t - ERUPT) / 2)),
+      tick: (t, dt, at) => {
+        impactFx -= dt;
+        if (impactFx > 0) return;
+        impactFx = 0.12;
+        particles.spawn('amber-bolt-impact', { position: at, scale: 8 });
+        if (t < SHATTER) particles.spawn('explosion', { position: at, scale: 2.5 });
+      },
+      cues: [
+        {
+          at: 0,
+          run: () => {
+            particles.spawn('explosion', { position: peak, scale: 6 });
+            combat.sfx.play('explode', peak);
+            arenaJunk.eruptClog(peak, ERUPT, (at, size) => {
+              if (simulationSeconds - launchFx < 0.06) return;
+              launchFx = simulationSeconds;
+              particles.spawn('explosion', { position: at, scale: Math.max(1.5, size * 0.3) });
+            });
+          },
+        },
+        { at: SHATTER, run: () => breakBowl(water) },
+        { at: platformFireTuning.beam, run: () => flags.set('collector-fight', true) },
+      ],
+    });
+    if (!ok) disintegratorImpact();
+  }
   // Objective waypoint hints (Q): active waypoints in the current zone, shown by WaypointSystem (3D overlay
   // markers + off-screen edge arrows). Created after the tracker: waypoint `objective` ids match active objectives.
   const waypointsSystem = new WaypointSystem(world, physics, post, {
@@ -1418,6 +1520,7 @@ async function main() {
       if (newGame) progress.save();
       objectives.reset();
       junk.reset();
+      arenaJunk.reset();
       fallingCubes.reset();
       if (wantCutscene && cutscene?.start(readWakeLayout(world))) {
         keys.clear();
@@ -2099,6 +2202,7 @@ async function main() {
       waves,
       objectives,
       junk,
+      arenaJunk,
       fallingCubes,
       fallingCubesTuning,
       modelProps,

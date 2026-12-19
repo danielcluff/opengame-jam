@@ -7,7 +7,7 @@
   ],
   "bounds": {
     "min": [-4775, -30, -175],
-    "max": [-4425, 255, 285]
+    "max": [-4361, 255, 285]
   },
   "grid": false,
   "ambient": {
@@ -50,26 +50,6 @@
       "when": "garbage-collector-arena:done",
       "target": "garbage-collection/boss-arena-transit",
       "color": "#8e7bac"
-    },
-    {
-      "id": "bowl-controls-stand",
-      "group": "arrival",
-      "type": "box",
-      "position": [-4601.75, 0.65, 101],
-      "size": [0.8, 1.25, 0.6],
-      "color": "#786879"
-    },
-    {
-      "id": "bowl-shatter-switch",
-      "name": "Shatter fishbowl",
-      "group": "arrival",
-      "type": "switch",
-      "position": [-4601.75, 1.17, 101.31],
-      "rotation": [0, 180, 0],
-      "flag": "collector-bowl-broken",
-      "color": "#725b8c",
-      "closedColor": "#ff9d52",
-      "openColor": "#55ea99"
     },
     {
       "id": "fall-reset",
@@ -1101,11 +1081,11 @@
       "name": "Landing in the basin starts the fight",
       "group": "catwalk-drop",
       "type": "flagTrigger",
-      "position": [-4600, 9, 0],
+      "position": [-4600.625, 22.75, -1.75],
       "when": "collector-bowl-broken",
       "flag": "collector-fight",
       "shape": "cylinder",
-      "size": [100, 6, 100]
+      "size": [176.5, 43, 176.5]
     },
     {
       "id": "bowl-base",
@@ -1155,9 +1135,1198 @@
       "name": "Story checkpoint: Garbage Collector Arena",
       "type": "checkpoint",
       "position": [-4600, 1.5, 103],
-      "story": "flag:collector-bowl-broken flag:collector-fight arena:garbage-collector-arena",
       "spawn": "spawn",
-      "size": [4, 4, 4]
+      "size": [4, 4, 4],
+      "story": "flag:collector-bowl-broken flag:collector-fight arena:garbage-collector-arena"
+    },
+    {
+      "id": "deck-tile-1",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4421.304, 123.4, -47.882],
+      "points": [
+        [-9.146, -3.789],
+        [-3.789, -9.146],
+        [3.789, -9.146],
+        [9.146, -3.789],
+        [9.146, 3.789],
+        [3.789, 9.146],
+        [-3.789, 9.146],
+        [-9.146, 3.789]
+      ],
+      "height": 1.2,
+      "color": 7501184
+    },
+    {
+      "id": "deck-strip-1",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4427.807, 123.544, -54.384],
+      "rotation": [0, 45, 0],
+      "size": [4.698, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-2",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4421.304, 123.544, -57.078],
+      "size": [4.698, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-3",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4414.801, 123.544, -54.384],
+      "rotation": [0, -45, 0],
+      "size": [4.698, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-4",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4412.107, 123.544, -47.882],
+      "rotation": [0, -90, 0],
+      "size": [4.698, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-5",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4414.801, 123.544, -41.379],
+      "rotation": [0, -135, 0],
+      "size": [4.698, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-6",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4421.304, 123.544, -38.685],
+      "rotation": [0, -180, 0],
+      "size": [4.698, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-7",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4427.807, 123.544, -41.379],
+      "rotation": [0, 135, 0],
+      "size": [4.698, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-8",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4430.5, 123.544, -47.882],
+      "rotation": [0, 90, 0],
+      "size": [4.698, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-2",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4406.581, 123.4, -40.493],
+      "points": [
+        [-5.763, 1.183],
+        [-2.498, -5.312],
+        [7.559, -4.622],
+        [0.703, 8.751]
+      ],
+      "height": 1.2,
+      "color": 7501184
+    },
+    {
+      "id": "deck-strip-9",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4410.756, 123.544, -42.58],
+      "rotation": [0, 63.313, 0],
+      "size": [4.507, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-10",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4404.047, 123.544, -45.509],
+      "rotation": [0, -3.924, 0],
+      "size": [6.25, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-11",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4402.405, 123.544, -38.406],
+      "rotation": [0, -117.144, 0],
+      "size": [9.317, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-12",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4409.149, 123.544, -35.494],
+      "rotation": [0, 130.51, 0],
+      "size": [6.171, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-3",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4417.066, 123.4, -32.231],
+      "points": [
+        [-6.966, 6.564],
+        [-5.197, -3.287],
+        [2.825, -5.458],
+        [9.338, 2.181]
+      ],
+      "height": 1.2,
+      "color": 7501184
+    },
+    {
+      "id": "deck-strip-13",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4423.197, 123.544, -30.602],
+      "rotation": [0, 79.821, 0],
+      "size": [6.206, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-14",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4418.265, 123.544, -36.652],
+      "rotation": [0, 15.14, 0],
+      "size": [5.152, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-15",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4410.947, 123.544, -33.902],
+      "rotation": [0, -49.55, 0],
+      "size": [6.224, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-16",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4415.867, 123.544, -27.81],
+      "rotation": [0, -164.952, 0],
+      "size": [10.467, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-4",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4431.105, 123.4, -35.414],
+      "points": [
+        [-9.962, -2.478],
+        [-1.004, -6.384],
+        [6.386, -0.547],
+        [4.58, 9.408]
+      ],
+      "height": 1.2,
+      "color": 7501184
+    },
+    {
+      "id": "deck-strip-17",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4436.609, 123.544, -39.891],
+      "rotation": [0, 23.559, 0],
+      "size": [6.059, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-18",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4428.383, 123.544, -38.919],
+      "rotation": [0, -38.306, 0],
+      "size": [5.839, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-19",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4425.573, 123.544, -30.975],
+      "rotation": [0, -100.282, 0],
+      "size": [6.273, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-20",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4433.828, 123.544, -31.91],
+      "rotation": [0, 140.74, 0],
+      "size": [11.645, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-5",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4437.539, 123.4, -48.243],
+      "points": [
+        [-4.597, 8.105],
+        [-4.435, -8.333],
+        [4.602, -3.93],
+        [4.431, 4.158]
+      ],
+      "height": 1.2,
+      "color": 7501184
+    },
+    {
+      "id": "deck-strip-21",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4442.105, 123.544, -48.358],
+      "rotation": [0, 89.438, 0],
+      "size": [10.192, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-22",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4437.434, 123.544, -54.419],
+      "rotation": [0, -25.976, 0],
+      "size": [6.233, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-23",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4432.973, 123.544, -48.128],
+      "rotation": [0, -91.211, 0],
+      "size": [5.015, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-24",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4437.602, 123.544, -42.066],
+      "rotation": [0, -156.382, 0],
+      "size": [6.109, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-6",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4431.567, 123.4, -60.412],
+      "points": [
+        [-9.3, 1.581],
+        [3.592, -8.468],
+        [5.984, 0.892],
+        [-0.276, 5.996]
+      ],
+      "height": 1.2,
+      "color": 7501184
+    },
+    {
+      "id": "deck-strip-25",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4434.451, 123.544, -63.895],
+      "rotation": [0, 37.934, 0],
+      "size": [10.135, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-26",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4426.73, 123.544, -64.212],
+      "rotation": [0, -75.668, 0],
+      "size": [5.99, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-27",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4428.681, 123.544, -56.929],
+      "rotation": [0, -140.806, 0],
+      "size": [5.008, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-28",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4436.377, 123.544, -56.578],
+      "rotation": [0, 153.93, 0],
+      "size": [6.229, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-7",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4417.669, 123.4, -63.386],
+      "points": [
+        [-7.987, -6.479],
+        [9.985, -2.129],
+        [3.499, 5.362],
+        [-5.496, 3.246]
+      ],
+      "height": 1.2,
+      "color": 7501184
+    },
+    {
+      "id": "deck-strip-29",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4416.659, 123.544, -67.739],
+      "rotation": [0, -13.606, 0],
+      "size": [11.464, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-30",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4410.89, 123.544, -61.737],
+      "rotation": [0, -130.89, 0],
+      "size": [6.143, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-31",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4418.68, 123.544, -59.034],
+      "rotation": [0, 166.76, 0],
+      "size": [5.729, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-32",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4424.46, 123.544, -64.991],
+      "rotation": [0, 104.368, 0],
+      "size": [6.224, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-8",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4406.406, 123.4, -54.097],
+      "points": [
+        [-5.878, -2.294],
+        [0.798, -9.98],
+        [7.585, 6.472],
+        [-2.505, 5.802]
+      ],
+      "height": 1.2,
+      "color": 7501184
+    },
+    {
+      "id": "deck-strip-33",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4408.984, 123.544, -60.267],
+      "rotation": [0, 49.02, 0],
+      "size": [6.312, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-34",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4402.168, 123.544, -55.87],
+      "rotation": [0, -67.584, 0],
+      "size": [11.034, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-35",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4403.869, 123.544, -47.91],
+      "rotation": [0, 176.2, 0],
+      "size": [6.269, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-36",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4410.644, 123.544, -52.323],
+      "rotation": [0, 112.62, 0],
+      "size": [5.438, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-9",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4400.144, 123.4, -28.767],
+      "points": [
+        [-8.283, 2.431],
+        [1.573, -8.474],
+        [10.515, -4.823],
+        [-3.805, 10.866]
+      ],
+      "height": 1.2,
+      "color": 7501184
+    },
+    {
+      "id": "deck-strip-37",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4403.536, 123.544, -31.822],
+      "rotation": [0, 47.89, 0],
+      "size": [9.114, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-38",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4394.081, 123.544, -35.461],
+      "rotation": [0, -22.21, 0],
+      "size": [5.988, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-39",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4396.752, 123.544, -25.712],
+      "rotation": [0, -132.387, 0],
+      "size": [13.17, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-40",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4406.232, 123.544, -22.095],
+      "rotation": [0, 117.967, 0],
+      "size": [5.921, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-10",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4415.737, 123.4, -19.446],
+      "points": [
+        [-7.863, 6.296],
+        [-6.874, -3.37],
+        [5.104, -5.716],
+        [9.633, 2.79]
+      ],
+      "height": 1.2,
+      "color": 7501184
+    },
+    {
+      "id": "deck-strip-41",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4423.155, 123.544, -17.988],
+      "rotation": [0, 84.154, 0],
+      "size": [6.024, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-42",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4416.632, 123.544, -24.038],
+      "rotation": [0, 11.086, 0],
+      "size": [7.567, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-43",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4408.325, 123.544, -20.933],
+      "rotation": [0, -61.965, 0],
+      "size": [5.975, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-44",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4414.843, 123.544, -14.854],
+      "rotation": [0, -168.671, 0],
+      "size": [11.063, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-11",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4446.16, 123.4, -33.05],
+      "points": [
+        [-9.022, -5.605],
+        [0.732, -7.899],
+        [7.331, 3.138],
+        [0.959, 10.366]
+      ],
+      "height": 1.2,
+      "color": 7501184
+    },
+    {
+      "id": "deck-strip-45",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4450.316, 123.544, -39.851],
+      "rotation": [0, 13.235, 0],
+      "size": [6.213, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-46",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4442.085, 123.544, -35.456],
+      "rotation": [0, -59.124, 0],
+      "size": [7.973, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-47",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4441.977, 123.544, -26.265],
+      "rotation": [0, -131.404, 0],
+      "size": [5.974, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-48",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4450.234, 123.544, -30.643],
+      "rotation": [0, 122.005, 0],
+      "size": [11.676, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-12",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4449.81, 123.4, -51.064],
+      "points": [
+        [-5.723, 9.913],
+        [-3.498, -10.955],
+        [5.408, -6.639],
+        [3.813, 7.681]
+      ],
+      "height": 1.2,
+      "color": 7501184
+    },
+    {
+      "id": "deck-strip-49",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4454.47, 123.544, -51.59],
+      "rotation": [0, 83.915, 0],
+      "size": [13.011, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-50",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4448.833, 123.544, -59.906],
+      "rotation": [0, -25.857, 0],
+      "size": [6.136, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-51",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4445.15, 123.544, -50.537],
+      "rotation": [0, -96.354, 0],
+      "size": [8.933, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-52",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4450.754, 123.544, -42.218],
+      "rotation": [0, -166.829, 0],
+      "size": [6.072, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-13",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4442.134, 123.4, -67.859],
+      "points": [
+        [-10.157, 3.541],
+        [3.432, -9.913],
+        [7.903, -1.537],
+        [-1.178, 7.909]
+      ],
+      "height": 1.2,
+      "color": 7501184
+    },
+    {
+      "id": "deck-strip-53",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4445.531, 123.544, -71.081],
+      "rotation": [0, 44.713, 0],
+      "size": [11.856, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-54",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4436.422, 123.544, -73.608],
+      "rotation": [0, -61.91, 0],
+      "size": [5.886, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-55",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4438.735, 123.544, -64.639],
+      "rotation": [0, -133.871, 0],
+      "size": [8.124, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-56",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4447.823, 123.544, -62.089],
+      "rotation": [0, 154.064, 0],
+      "size": [6.191, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-14",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4427.657, 123.4, -76.345],
+      "points": [
+        [-8.913, -2.713],
+        [6.892, -6.419],
+        [6.391, 3.363],
+        [-4.37, 5.769]
+      ],
+      "height": 1.2,
+      "color": 7501184
+    },
+    {
+      "id": "deck-strip-57",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4428.68, 123.544, -80.96],
+      "rotation": [0, 13.195, 0],
+      "size": [10.065, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-58",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4420.966, 123.544, -77.87],
+      "rotation": [0, -92.93, 0],
+      "size": [6.073, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-59",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4426.636, 123.544, -71.73],
+      "rotation": [0, -167.397, 0],
+      "size": [6.837, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-60",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4434.343, 123.544, -74.793],
+      "rotation": [0, 118.174, 0],
+      "size": [5.966, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-15",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4396.892, 123.4, -62.612],
+      "points": [
+        [-7.795, -4.082],
+        [-1.703, -11.712],
+        [9.519, 6.988],
+        [-0.021, 8.806]
+      ],
+      "height": 1.2,
+      "color": 7501184
+    },
+    {
+      "id": "deck-strip-61",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4401.68, 123.544, -70.54],
+      "rotation": [0, 51.396, 0],
+      "size": [6.054, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-62",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4392.941, 123.544, -64.999],
+      "rotation": [0, -59.032, 0],
+      "size": [13.521, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-63",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4392.134, 123.544, -54.666],
+      "rotation": [0, -169.21, 0],
+      "size": [6.021, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-64",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4400.843, 123.544, -60.224],
+      "rotation": [0, 121.098, 0],
+      "size": [9.332, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-16",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4392.368, 123.4, -44.958],
+      "points": [
+        [-5.257, 5.404],
+        [-4.076, -6.393],
+        [5.327, -8.193],
+        [4.006, 9.181]
+      ],
+      "height": 1.2,
+      "color": 7501184
+    },
+    {
+      "id": "deck-strip-65",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4397.085, 123.544, -45.457],
+      "rotation": [0, 84.284, 0],
+      "size": [7.351, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-66",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4391.752, 123.544, -52.3],
+      "rotation": [0, 10.837, 0],
+      "size": [5.936, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-67",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4387.651, 123.544, -44.46],
+      "rotation": [0, -94.348, 0],
+      "size": [10.803, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-strip-68",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4393.012, 123.544, -37.619],
+      "rotation": [0, 157.822, 0],
+      "size": [6.202, 0.16, 0.14],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-17",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4380.561, 120.122, -52.445],
+      "points": [
+        [-2.497, -2.305],
+        [2.961, -0.859],
+        [1.129, 1.376],
+        [-1.593, 1.789]
+      ],
+      "height": 0.7,
+      "color": 7501184,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-18",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4384.763, 117.618, -28.865],
+      "points": [
+        [-2.421, -2.187],
+        [3.468, -0.043],
+        [-1.047, 2.23]
+      ],
+      "height": 0.7,
+      "color": 7501184,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-19",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4398.213, 117.452, -9.178],
+      "points": [
+        [-3.958, -2.355],
+        [3.072, -0.563],
+        [0.886, 2.917]
+      ],
+      "height": 0.7,
+      "color": 7501184,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-20",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4420.139, 118.176, -4.37],
+      "points": [
+        [-2.299, -1.372],
+        [2.657, -0.973],
+        [-0.359, 2.345]
+      ],
+      "height": 0.7,
+      "color": 7501184,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-21",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4446.111, 117.169, -16.128],
+      "points": [
+        [-2.883, -1.748],
+        [5.141, -2.522],
+        [-2.258, 4.27]
+      ],
+      "height": 0.7,
+      "color": 7501184,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-22",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4455.946, 117.727, -23.529],
+      "points": [
+        [-2.805, -0.931],
+        [1.574, -1.422],
+        [1.232, 2.353]
+      ],
+      "height": 0.7,
+      "color": 7501184,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-23",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4466.174, 121.77, -53.758],
+      "points": [
+        [-3.538, -1.447],
+        [4.964, -3.483],
+        [-1.427, 4.93]
+      ],
+      "height": 0.7,
+      "color": 7501184,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-24",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4461.217, 117.74, -63.022],
+      "points": [
+        [-2.399, -1.73],
+        [1.195, -0.569],
+        [2.45, 0.392],
+        [-1.245, 1.907]
+      ],
+      "height": 0.7,
+      "color": 7501184,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-25",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4444.714, 118.965, -82.517],
+      "points": [
+        [-4.281, -1.564],
+        [4.148, -3.646],
+        [3.415, 4.758],
+        [-3.283, 0.453]
+      ],
+      "height": 0.7,
+      "color": 7501184,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-26",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4416.624, 120.819, -85.185],
+      "points": [
+        [-3.95, -3.773],
+        [4.51, -1.106],
+        [1.798, 2.572],
+        [-2.358, 2.307]
+      ],
+      "height": 0.7,
+      "color": 7501184,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-27",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4404.467, 119.659, -83.233],
+      "points": [
+        [-2.936, -2.859],
+        [3.712, 0.137],
+        [1.811, 2.127],
+        [-2.588, 0.594]
+      ],
+      "height": 0.7,
+      "color": 7501184,
+      "solid": false
+    },
+    {
+      "id": "deck-tile-28",
+      "group": "disintegrator-deck",
+      "type": "prism",
+      "position": [-4391.267, 117.734, -70.574],
+      "points": [
+        [-2.96, -3.976],
+        [5.603, 1.53],
+        [-2.643, 2.446]
+      ],
+      "height": 0.7,
+      "color": 7501184,
+      "solid": false
+    },
+    {
+      "id": "disintegrator-platform",
+      "group": "disintegrator-deck",
+      "type": "model",
+      "position": [-4421.304, 160, -47.882],
+      "rotation": [0, 15, 38.66],
+      "scale": 80
+    },
+    {
+      "id": "disintegrator-console",
+      "name": "Disintegrator firing console",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4423.719, 124.6, -47.234],
+      "rotation": [0, -75, 0],
+      "size": [1.4, 1.2, 0.8],
+      "color": 7501184
+    },
+    {
+      "id": "disintegrator-console-strip",
+      "group": "disintegrator-deck",
+      "type": "box",
+      "position": [-4423.303, 124.35, -47.346],
+      "rotation": [0, -75, 0],
+      "size": [1.1, 0.1, 0.06],
+      "color": 16753210,
+      "glow": 3,
+      "solid": false
+    },
+    {
+      "id": "disintegrator-fire-switch",
+      "name": "Fire Disintegrator",
+      "group": "disintegrator-deck",
+      "type": "switch",
+      "position": [-4423.284, 124.95, -47.351],
+      "rotation": [0, -75, 0],
+      "flag": "disintegrator-fired",
+      "color": 7501184,
+      "closedColor": 16753210,
+      "openColor": 3814976
     }
   ]
 }

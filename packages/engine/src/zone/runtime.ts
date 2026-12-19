@@ -24,7 +24,7 @@ import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedBeamShellSurface, share
 import { buildJumpPadVisual } from '../render/jumpPad';
 import { buildTeleporterVisual } from '../render/teleport';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
-import { MODEL_PROP_SIZE, colorNumber, parseEntity, parseZone, parseZoneBackdrop, parseZoneSky, type Entity, type Zone, type ZoneSky } from './schema';
+import { MODEL_PROP_COLLIDERS, MODEL_PROP_SIZE, colorNumber, parseEntity, parseZone, parseZoneBackdrop, parseZoneSky, type Entity, type Zone, type ZoneSky } from './schema';
 import { hollowGeometry, hollowInner, hollowSlabs } from './hollow';
 import { buildServiceBayVisual, buildTerminalVisual, buildWeaponMountVisual } from './bays';
 import { trimEdges, unionSolid, type UnionDef } from './union';
@@ -1707,16 +1707,6 @@ export class ZoneRuntime {
         return { def, object: place(buildServiceBayVisual(def)), shapes: [] };
       case 'weaponDisplay':
         return { def, object: place(buildWeaponMountVisual(def)), shapes: [] };
-      case 'gate': {
-        // Energy barrier: translucent slab, glowing edges, horizontal bars
-        const color = colorNumber(def.color);
-        const [w, h, l] = def.size;
-        const box = new THREE.BoxGeometry(w, h, l);
-        const group = new THREE.Group();
-        const lineMat = cachedMat(`accelLine:${color}`, () => new THREE.LineBasicMaterial({ color, toneMapped: false }));
-        const slab = new THREE.Mesh(box, cachedMat(`gate:${color}`, () => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));
-        slab.add(new THREE.LineSegments(new THREE.EdgesGeometry(box), lineMat));
-        const bars: number[] = [];
       case 'model': {
         // Streamed set piece: the game's ModelProps attaches the model to this group once it loads. Until then (and
         // in the editor) its bounds outline stands in, which also gives the zone its size before the model streams.
@@ -1729,8 +1719,28 @@ export class ZoneRuntime {
         outline.userData.editorOnly = true;
         outline.visible = this._editorView;
         group.add(outline);
-        return { def, object: place(group), shapes: [] };
+        if (!def.collider) return { def, object: place(group), shapes: [] };
+        const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
+        const shapes: number[] = [];
+        const k = def.scale;
+        for (const [x1, y1, z1, x2, y2, z2, r] of MODEL_PROP_COLLIDERS[def.model]) {
+          const shape = this.physics.addCapsule(body, { c1: { x: x1 * k, y: y1 * k, z: z1 * k }, c2: { x: x2 * k, y: y2 * k, z: z2 * k }, radius: r * k }, { friction: 0 });
+          if (shape < 0) continue;
+          this.surfaces.set(shape, { entityId: def.id, surface: 'default', alwaysSurf: true });
+          shapes.push(shape);
+        }
+        return { def, object: place(group), body, shapes };
       }
+      case 'gate': {
+        // Energy barrier: translucent slab, glowing edges, horizontal bars
+        const color = colorNumber(def.color);
+        const [w, h, l] = def.size;
+        const box = new THREE.BoxGeometry(w, h, l);
+        const group = new THREE.Group();
+        const lineMat = cachedMat(`accelLine:${color}`, () => new THREE.LineBasicMaterial({ color, toneMapped: false }));
+        const slab = new THREE.Mesh(box, cachedMat(`gate:${color}`, () => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));
+        slab.add(new THREE.LineSegments(new THREE.EdgesGeometry(box), lineMat));
+        const bars: number[] = [];
         const rows = Math.max(2, Math.round(h / 1));
         for (let i = 1; i < rows; i++) {
           const y = -h / 2 + (h / rows) * i;

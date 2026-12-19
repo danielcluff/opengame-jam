@@ -1,0 +1,527 @@
+// Garbage Collection arena junk: the fishbowl's mouth is clogged with a heap of the hub's purple data cubes
+// (same shared panel/hologram cube materials and JUNK_PURPLES palette), while smaller cubes float and bob on the
+// bowl's liquid surface around it.
+//
+// The heap is one merged static geometry group (one mesh per style/colour) with one static compound Box3D
+// collider, and a quiet combat target: any weapon damage breaks the clog (one Packet Burst rocket or rail shot,
+// a burst of machine-gun fire, etc.). Breaking it fires `onClogCleared`, which blows the heap apart and shatters
+// the bowl; the existing `collector-bowl-broken` flag then reveals the basin and the boss encounter. Floaters are
+// style-only (no collider) and launch away with the heap's flying debris when it breaks.
+//
+// The pile and floaters live under the arena ZoneRuntime root (so they follow zone visibility / portal views) and
+// are rebuilt only when the arena zone instance changes or the bowl is restored for a new game / dev reset.
+
+import * as THREE from 'three/webgpu';
+import type { Physics } from '@game/box3d-wasm';
+import {
+  setGlow, setTint, sharedHoloCubeSurface, sharedPanelCubeSurface, type World, type ZoneRuntime,
+} from '@game/engine';
+import type { Flags } from './flags';
+import {
+  buildCubes, halfHeightY, mulberry32, randomQuat, type BuiltCubes, type CubeSpec, type JunkStyle, JUNK_PURPLES,
+} from './hub-junk';
+import type { Combat, TargetProvider } from './combat/combat';
+
+/** The arena zone the junk layer belongs to. */
+export const ARENA_JUNK_ZONE = 'garbage-collector-arena';
+/** Flag set when the fishbowl shatters (saved); also hides the junk layer and starts the basin encounter. */
+export const ARENA_BOWL_BROKEN_FLAG = 'collector-bowl-broken';
+/** Combat target id of the standing fishbowl clog. */
+export const ARENA_JUNK_TARGET = '@arena-junk';
+
+/** Tuning for the arena clog heap, floaters and weapon damage. */
+export const arenaJunkTuning = {
+  /** Total weapon damage needed to break the heap (one direct Packet Burst rocket / rail shot = 100). */
+  hp: 100,
+  /** Floating cubes bobbing on the liquid ring around the heap. */
+  floaters: 18,
+  /** Ring radius (m) from the bowl axis for the floaters (the heap reaches out to ~58 m). */
+  ringInner: 61,
+  ringOuter: 74,
+  sizeMin: 2.6,
+  sizeMax: 5.6,
+  /** Vertical bob (m) and angular rocking (rad) ranges, plus their speeds (rad/s). */
+  bobAmpMin: 0.35,
+  bobAmpMax: 1.0,
+  bobSpeedMin: 0.55,
+  bobSpeedMax: 1.25,
+  swayAmpMin: 0.06,
+  swayAmpMax: 0.18,
+  swaySpeedMin: 0.45,
+  swaySpeedMax: 0.95,
+  /** Small horizontal drift (m) so the floaters don't bob on perfectly fixed spots. */
+  driftMin: 0.15,
+  driftMax: 0.5,
+};
+
+interface ClogLayer {
+  /** Footprint radius of cube centres (m). */
+  r: number;
+  /** Height of the layer's base above the liquid surface (m). */
+  y: number;
+  /** Hex grid spacing (m): cubes overlap slightly so no see-through gaps remain. */
+  spacing: number;
+  /** Cube edge length range (m). */
+  size: [number, number];
+}
+
+/** Concentric shrinking layers stacked from the liquid surface up out of the bowl mouth. */
+const CLOG_LAYERS: readonly ClogLayer[] = [
+  { r: 46, y: 0, spacing: 11.8, size: [10, 14] },
+  { r: 36, y: 5.5, spacing: 11.6, size: [9, 13] },
+  { r: 26, y: 10.5, spacing: 11.2, size: [8.5, 12] },
+  { r: 16, y: 15, spacing: 10.5, size: [7.5, 11] },
+  { r: 7, y: 19, spacing: 9.5, size: [6.5, 9.5] },
+];
+
+/** Deterministic cube heap clogging the bowl mouth: stacked hex-grid layers with tumbled orientations. */
+export function clogCubes(cx: number, cz: number, waterY: number, seed = 0xc10b0e): CubeSpec[] {
+  const rng = mulberry32(seed);
+  const palette = JUNK_PURPLES;
+  const cubes: CubeSpec[] = [];
+  for (const layer of CLOG_LAYERS) {
+    const rowsZ = Math.ceil(layer.r / (layer.spacing * 0.866));
+    const colsX = Math.ceil(layer.r / layer.spacing);
+    for (let iz = -rowsZ; iz <= rowsZ; iz++) {
+      for (let ix = -colsX; ix <= colsX; ix++) {
+        const x = (ix + (iz & 1) * 0.5) * layer.spacing + (rng() - 0.5) * layer.spacing * 0.32;
+        const z = iz * layer.spacing * 0.866 + (rng() - 0.5) * layer.spacing * 0.32;
+        if (Math.hypot(x, z) > layer.r) continue;
+        const size = layer.size[0] + rng() * (layer.size[1] - layer.size[0]);
+        const quat = randomQuat(rng);
+        const ext = halfHeightY(size, quat);
+        cubes.push({
+          style: rng() < 0.62 ? 'panels' : 'hologram',
+          color: palette[Math.floor(rng() * palette.length)],
+          size: [size, size, size],
+          pos: [cx + x, waterY + layer.y + ext * 0.94, cz + z],
+          quat,
+        });
+      }
+    }
+  }
+  return cubes;
+}
+
+interface Floater {
+  mesh: THREE.Mesh;
+  geo: THREE.BoxGeometry;
+  size: number;
+  style: JunkStyle;
+  color: number;
+  /** Home spot on the liquid surface (world x, z). */
+  x: number;
+  z: number;
+  /** Height of the cube centre above the water surface (half-submerged). */
+  offsetY: number;
+  bobAmp: number;
+  bobSpeed: number;
+  phase: number;
+  swayAmp: number;
+  swaySpeed: number;
+  drift: number;
+  baseQuat: THREE.Quaternion;
+}
+
+interface FlyingCube {
+  mesh: THREE.Mesh;
+  geo: THREE.BoxGeometry;
+  pos: THREE.Vector3;
+  quat: THREE.Quaternion;
+  vel: THREE.Vector3;
+  spin: THREE.Vector3;
+  size: THREE.Vector3;
+  life: number;
+  maxLife: number;
+  /** Seconds until it launches (eruption: it sits in the heap until then). */
+  wait?: number;
+}
+
+export interface ArenaJunkOptions {
+  /** Called when the standing clog is destroyed by weapon damage (explode it, shatter the bowl, set flags). */
+  onClogCleared?: () => void;
+}
+
+const tmpPos = new THREE.Vector3();
+const tmpQuat = new THREE.Quaternion();
+const tmpEuler = new THREE.Euler();
+export class ArenaJunk {
+  private zone: ZoneRuntime | null = null;
+  private clog: BuiltCubes | null = null;
+  private floatersGroup: THREE.Group | null = null;
+  private floaters: Floater[] = [];
+  private flying: FlyingCube[] = [];
+  private targetActive = false;
+  private hp = arenaJunkTuning.hp;
+  private clock = 0;
+  private waterY = 93.025;
+
+  constructor(
+    private physics: Physics,
+    private world: World,
+    private flags: Pick<Flags, 'has'>,
+    combat: Pick<Combat, 'addTargets'>,
+    private options: ArenaJunkOptions = {},
+  ) {
+    combat.addTargets(this.provider());
+  }
+
+  /** Keep the arena clog and floaters in step with the loaded arena zone and the bowl flag. Call each tick. */
+  sync() {
+    const zone = this.world.zones.get(ARENA_JUNK_ZONE) ?? null;
+    if (zone !== this.zone) {
+      this.clear();
+      this.zone = zone;
+    }
+    if (!this.zone) return;
+    const broken = this.flags.has(ARENA_BOWL_BROKEN_FLAG);
+    if (broken) {
+      if (this.clog) this.removeClog();
+      if (this.floatersGroup) this.removeFloaters();
+      this.targetActive = false;
+      return;
+    }
+    if (!this.clog) {
+      // Read the bowl's liquid surface and axis from the collector bowl so the heap follows zone edits.
+      const bowl = this.zone.entities.get('collector-glass')?.def;
+      let cx = -4600;
+      let cz = 0;
+      if (bowl?.type === 'bowlShell') {
+        cx = bowl.position[0];
+        cz = bowl.position[2];
+        this.waterY = bowl.position[1] + (bowl.liquidLevel ?? 92) + 0.025;
+      } else {
+        this.waterY = 93.025;
+      }
+      this.clog = buildCubes(clogCubes(cx, cz, this.waterY), this.physics, this.zone.root, 'arena-junk-clog');
+      this.hp = arenaJunkTuning.hp;
+      this.targetActive = true;
+      if (!this.floatersGroup) this.buildFloaters(cx, cz);
+    }
+  }
+
+  private buildFloaters(cx: number, cz: number) {
+    const t = arenaJunkTuning;
+    const rng = mulberry32(0xf10a75);
+    const group = new THREE.Group();
+    group.name = 'arena-junk-floaters';
+    this.zone!.root.add(group);
+    this.floatersGroup = group;
+    const palette = JUNK_PURPLES;
+    for (let i = 0; i < t.floaters; i++) {
+      const size = t.sizeMin + rng() * (t.sizeMax - t.sizeMin);
+      const style: JunkStyle = rng() < 0.62 ? 'panels' : 'hologram';
+      const color = palette[Math.floor(rng() * palette.length)];
+      const geo = new THREE.BoxGeometry(size, size, size);
+      let mesh: THREE.Mesh;
+      if (style === 'panels') mesh = setTint(new THREE.Mesh(geo, sharedPanelCubeSurface()), color) as THREE.Mesh;
+      else mesh = setGlow(new THREE.Mesh(geo, sharedHoloCubeSurface()), color, 1.6) as THREE.Mesh;
+      mesh.name = `arena-junk-floater-${i}`;
+      const angle = (i / t.floaters) * Math.PI * 2 + (rng() - 0.5) * 0.22;
+      const radius = t.ringInner + rng() * (t.ringOuter - t.ringInner);
+      const baseQuat = new THREE.Quaternion().setFromEuler(
+        new THREE.Euler((rng() - 0.5) * 0.4, rng() * Math.PI * 2, (rng() - 0.5) * 0.4, 'YXZ'),
+      );
+      const floater: Floater = {
+        mesh, geo, size, style, color,
+        x: cx + Math.cos(angle) * radius,
+        z: cz + Math.sin(angle) * radius,
+        offsetY: size * (0.05 + rng() * 0.1),
+        bobAmp: t.bobAmpMin + rng() * (t.bobAmpMax - t.bobAmpMin),
+        bobSpeed: t.bobSpeedMin + rng() * (t.bobSpeedMax - t.bobSpeedMin),
+        phase: rng() * Math.PI * 2,
+        swayAmp: t.swayAmpMin + rng() * (t.swayAmpMax - t.swayAmpMin),
+        swaySpeed: t.swaySpeedMin + rng() * (t.swaySpeedMax - t.swaySpeedMin),
+        drift: t.driftMin + rng() * (t.driftMax - t.driftMin),
+        baseQuat,
+      };
+      mesh.position.set(floater.x, this.waterY + floater.offsetY, floater.z);
+      mesh.quaternion.copy(baseQuat);
+      group.add(mesh);
+      this.floaters.push(floater);
+    }
+    this.poseFloaters();
+  }
+
+  /** Bob and rock every floating cube on the liquid surface. */
+  private poseFloaters() {
+    const t = this.clock;
+    for (const f of this.floaters) {
+      const bob = Math.sin(t * f.bobSpeed + f.phase);
+      const cross = Math.cos(t * f.bobSpeed * 0.72 + f.phase * 1.3);
+      f.mesh.position.set(
+        f.x + cross * f.drift,
+        this.waterY + f.offsetY + bob * f.bobAmp,
+        f.z + bob * f.drift * 0.55,
+      );
+      tmpEuler.set(
+        Math.sin(t * f.swaySpeed + f.phase) * f.swayAmp,
+        Math.sin(t * f.swaySpeed * 0.45 + f.phase * 2) * 0.18,
+        Math.cos(t * f.swaySpeed * 0.8 + f.phase) * f.swayAmp,
+        'YXZ',
+      );
+      tmpQuat.setFromEuler(tmpEuler);
+      f.mesh.quaternion.copy(f.baseQuat).multiply(tmpQuat);
+    }
+  }
+
+  /**
+   * Combat target for the standing fishbowl clog: any weapon damage chips its HP; the hit that empties it fires
+   * `onClogCleared` once. Quiet (no damage numbers / kill stats), like the hub's gateway pile.
+   */
+  private provider(): TargetProvider {
+    return {
+      targets: () => {
+        const clog = this.targetActive ? this.clog : undefined;
+        if (!clog) return [];
+        const b = clog.bounds;
+        return [{
+          id: ARENA_JUNK_TARGET,
+          quiet: true,
+          center: () => b.getCenter(new THREE.Vector3()),
+          distance: (p) => {
+            const dx = Math.max(b.min.x - p.x, 0, p.x - b.max.x);
+            const dy = Math.max(b.min.y - p.y, 0, p.y - b.max.y);
+            const dz = Math.max(b.min.z - p.z, 0, p.z - b.max.z);
+            return Math.hypot(dx, dy, dz);
+          },
+          labelPos: () => b.getCenter(new THREE.Vector3()),
+        }];
+      },
+      shapeOwner: (shape) => {
+        const clog = this.targetActive ? this.clog : undefined;
+        return clog?.shapes.includes(shape) ? ARENA_JUNK_TARGET : null;
+      },
+      hurt: (id, amount) => {
+        if (id !== ARENA_JUNK_TARGET || !this.targetActive || !this.clog) return null;
+        const dealt = Math.min(Math.max(0, amount), Math.max(0, this.hp));
+        if (dealt <= 0) return { dealt: 0, killed: false };
+        this.hp = Math.max(0, this.hp - dealt);
+        if (this.hp > 0) return { dealt, killed: false };
+        this.targetActive = false;
+        this.options.onClogCleared?.();
+        if (this.clog) {
+          // Callback didn't remove the heap: leave it hittable (with a little HP back) instead of going inert.
+          this.hp = Math.max(1, Math.min(arenaJunkTuning.hp, dealt));
+          this.targetActive = true;
+          return null;
+        }
+        return { dealt, killed: true };
+      },
+    };
+  }
+
+  /** Blow the clog apart: remove its static group/body, launch the cubes and floating objects as flying debris. */
+  explodeClog(): THREE.Vector3 | null {
+    const clog = this.clog;
+    const zone = this.zone;
+    if (!clog || !zone) return null;
+    const cubeList = clog.cubes;
+    const center = new THREE.Vector3();
+    const bounds = new THREE.Box3();
+    for (const c of cubeList) bounds.expandByPoint(tmpPos.set(c.pos[0], c.pos[1], c.pos[2]));
+    bounds.getCenter(center);
+    this.removeClog();
+    this.targetActive = false;
+    const rng = mulberry32(0xa2e4a1);
+    const launch = (mesh: THREE.Mesh, geo: THREE.BoxGeometry, pos: THREE.Vector3, quat: THREE.Quaternion, size: [number, number, number]) => {
+      zone.root.add(mesh);
+      const from = tmpPos.set(pos.x, pos.y, pos.z).sub(center);
+      const flat = new THREE.Vector3(from.x, 0, from.z);
+      if (flat.lengthSq() < 1e-4) {
+        const a = rng() * Math.PI * 2;
+        flat.set(Math.cos(a), 0, Math.sin(a));
+      }
+      flat.normalize();
+      const vel = new THREE.Vector3(
+        flat.x * (5 + rng() * 9) + (rng() - 0.5) * 5,
+        4 + rng() * 8 + Math.max(0, from.y) * 0.9,
+        flat.z * (5 + rng() * 9) + (rng() - 0.5) * 5,
+      );
+      const spin = new THREE.Vector3((rng() - 0.5) * 6, (rng() - 0.5) * 6, (rng() - 0.5) * 6);
+      this.flying.push({
+        mesh, geo,
+        pos: new THREE.Vector3(pos.x, pos.y, pos.z),
+        quat: new THREE.Quaternion(quat.x, quat.y, quat.z, quat.w),
+        vel, spin,
+        size: new THREE.Vector3(size[0], size[1], size[2]),
+        life: 2.4 + rng() * 0.9,
+        maxLife: 3.3,
+      });
+    };
+    // Heap cubes: reuse the original spec through fresh unit meshes (the merged geometry is disposed with the pile).
+    for (const c of cubeList) {
+      const [sx, sy, sz] = c.size;
+      const geo = new THREE.BoxGeometry(sx, sy, sz);
+      let mesh: THREE.Mesh;
+      if (c.style === 'panels') mesh = setTint(new THREE.Mesh(geo, sharedPanelCubeSurface()), c.color) as THREE.Mesh;
+      else mesh = setGlow(new THREE.Mesh(geo, sharedHoloCubeSurface()), c.color, 1.6) as THREE.Mesh;
+      mesh.position.set(...c.pos);
+      mesh.quaternion.set(...c.quat);
+      launch(mesh, geo, mesh.position, mesh.quaternion, c.size);
+    }
+    // Floating objects join the blast: detach their meshes and hand ownership to the flying list.
+    if (this.floatersGroup) {
+      for (const f of this.floaters) {
+        f.mesh.removeFromParent();
+        launch(f.mesh, f.geo, f.mesh.position, f.mesh.quaternion, [f.size, f.size, f.size]);
+      }
+      this.floaters = [];
+      this.floatersGroup.removeFromParent();
+      this.floatersGroup = null;
+    }
+    return center;
+  }
+
+  /**
+   * The Disintegrator beam erupts the heap: the static pile and its collider go at once, then its cubes (and the
+   * floaters) launch one by one over `duration` s, nearest to `from` (the beam's impact) first, flying up and out
+   * of the bowl. `onLaunch` fires per cube (effects). Returns the heap centre, null if there's no heap.
+   */
+  eruptClog(from: THREE.Vector3, duration: number, onLaunch?: (at: THREE.Vector3, size: number) => void): THREE.Vector3 | null {
+    const clog = this.clog;
+    const zone = this.zone;
+    if (!clog || !zone) return null;
+    const center = new THREE.Vector3();
+    const bounds = new THREE.Box3();
+    for (const c of clog.cubes) bounds.expandByPoint(tmpPos.set(c.pos[0], c.pos[1], c.pos[2]));
+    bounds.getCenter(center);
+    const specs = clog.cubes.map((c) => ({ ...c }));
+    this.removeClog();
+    this.targetActive = false;
+    this.onLaunch = onLaunch;
+    const rng = mulberry32(0xe2a7f1);
+    const items: { mesh: THREE.Mesh; geo: THREE.BoxGeometry; size: number }[] = [];
+    for (const c of specs) {
+      const geo = new THREE.BoxGeometry(...c.size);
+      let mesh: THREE.Mesh;
+      if (c.style === 'panels') mesh = setTint(new THREE.Mesh(geo, sharedPanelCubeSurface()), c.color) as THREE.Mesh;
+      else mesh = setGlow(new THREE.Mesh(geo, sharedHoloCubeSurface()), c.color, 1.6) as THREE.Mesh;
+      mesh.position.set(...c.pos);
+      mesh.quaternion.set(...c.quat);
+      zone.root.add(mesh);
+      items.push({ mesh, geo, size: c.size[0] });
+    }
+    if (this.floatersGroup) {
+      for (const f of this.floaters) {
+        zone.root.add(f.mesh); // keeps its world pose: the floaters group sits at the identity zone root
+        items.push({ mesh: f.mesh, geo: f.geo, size: f.size });
+      }
+      this.floaters = [];
+      this.floatersGroup.removeFromParent();
+      this.floatersGroup = null;
+    }
+    // Nearest the impact goes first; a little jitter so it reads as a rolling blast, not a sweep
+    const reach = Math.max(1, ...items.map((i) => i.mesh.position.distanceTo(from)));
+    for (const { mesh, geo, size } of items) {
+      const pos = mesh.position.clone();
+      const out = new THREE.Vector3(pos.x - from.x, 0, pos.z - from.z);
+      if (out.lengthSq() < 1e-4) out.set(rng() - 0.5, 0, rng() - 0.5);
+      out.normalize();
+      const k = pos.distanceTo(from) / reach;
+      const light = 1 - Math.min(1, (size - 2.5) / 12) * 0.45; // small cubes fly faster
+      this.flying.push({
+        mesh, geo, pos,
+        quat: mesh.quaternion.clone(),
+        vel: new THREE.Vector3(
+          out.x * (14 + rng() * 16) * light,
+          (24 + rng() * 18) * light,
+          out.z * (14 + rng() * 16) * light,
+        ),
+        spin: new THREE.Vector3((rng() - 0.5) * 7, (rng() - 0.5) * 7, (rng() - 0.5) * 7),
+        size: new THREE.Vector3(size, size, size),
+        life: 3.2 + rng() * 1.2,
+        maxLife: 4.4,
+        wait: Math.min(duration, Math.max(0, k * duration * 0.92 + (rng() - 0.5) * 0.35)),
+      });
+    }
+    return center;
+  }
+
+  private onLaunch?: (at: THREE.Vector3, size: number) => void;
+
+  /** Rendered-frame debris/bobbing animation. `dt` = frame seconds (0 while paused). */
+  update(dt: number) {
+    const d = Math.min(Math.max(0, dt), 0.08);
+    this.clock += d;
+    if (this.floaters.length) this.poseFloaters();
+    if (!this.flying.length) return;
+    const zone = this.zone;
+    for (let i = this.flying.length - 1; i >= 0; i--) {
+      const f = this.flying[i];
+      if (f.wait !== undefined) {
+        if (!zone) f.life = 0;
+        else if ((f.wait -= d) > 0) continue;
+        else {
+          f.wait = undefined;
+          this.onLaunch?.(f.pos, f.size.x);
+        }
+      }
+      f.life -= d;
+      if (f.life <= 0 || !zone) {
+        f.mesh.removeFromParent();
+        f.geo.dispose();
+        this.flying.splice(i, 1);
+        continue;
+      }
+      f.vel.y -= 22 * d;
+      f.pos.addScaledVector(f.vel, d);
+      const a = f.spin.length() * d;
+      if (a > 1e-6) f.quat.premultiply(tmpQuat.setFromAxisAngle(tmpPos.copy(f.spin).normalize(), a));
+      f.mesh.position.copy(f.pos);
+      f.mesh.quaternion.copy(f.quat);
+      const fadeStart = 1.1;
+      const k = f.life < fadeStart ? Math.max(0.05, f.life / fadeStart) : 1;
+      f.mesh.scale.setScalar(k);
+    }
+  }
+
+  /** Remove everything (new game / zone unload / resets). Rebuilds on the next active tick. */
+  reset() {
+    this.clear();
+  }
+
+  private clear() {
+    for (const f of this.flying) {
+      f.mesh.removeFromParent();
+      f.geo.dispose();
+    }
+    this.flying = [];
+    if (this.clog) this.removeClog();
+    if (this.floatersGroup) this.removeFloaters();
+    this.targetActive = false;
+    this.clock = 0;
+    this.zone = null;
+  }
+
+  private removeClog() {
+    if (!this.clog) return;
+    const built = this.clog;
+    this.clog = null;
+    this.physics.destroyBody(built.body);
+    built.group.removeFromParent();
+    for (const g of built.geometries) g.dispose();
+    for (const e of built.edgeLines) e.geometry.dispose();
+  }
+
+  private removeFloaters() {
+    if (this.floatersGroup) this.floatersGroup.removeFromParent();
+    for (const f of this.floaters) f.geo.dispose();
+    this.floaters = [];
+    this.floatersGroup = null;
+  }
+
+  state() {
+    return {
+      zone: this.zone?.id ?? null,
+      clog: !!this.clog,
+      clogTarget: this.targetActive,
+      hp: this.hp,
+      cubes: this.clog?.cubes.length ?? 0,
+      floaters: this.floaters.length,
+      flying: this.flying.length,
+      erupting: this.flying.filter((f) => f.wait !== undefined).length,
+      bowlBroken: this.flags.has(ARENA_BOWL_BROKEN_FLAG),
+    };
+  }
+}

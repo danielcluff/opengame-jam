@@ -105,7 +105,7 @@ export const GATEWAY_PILES: Record<GatewayPileDef['id'], GatewayPileDef> = {
   },
 };
 
-function mulberry32(seed: number) {
+export function mulberry32(seed: number) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -126,7 +126,7 @@ const AXES = [
 ];
 
 /** Uniform random orientation quaternion (tumbled blocks, no tidy rows). */
-function randomQuat(rng: () => number): [number, number, number, number] {
+export function randomQuat(rng: () => number): [number, number, number, number] {
   let x = 0, y = 0, z = 0, w = 0;
   do {
     x = rng() * 2 - 1;
@@ -139,7 +139,7 @@ function randomQuat(rng: () => number): [number, number, number, number] {
 }
 
 /** Half-height of a cube along world Y after applying its orientation. */
-function halfHeightY(size: number, q: [number, number, number, number]): number {
+export function halfHeightY(size: number, q: [number, number, number, number]): number {
   tmpQ.set(q[0], q[1], q[2], q[3]);
   const h = size / 2;
   let ext = 0;
@@ -255,7 +255,7 @@ export function pileCubes(def: GatewayPileDef): CubeSpec[] {
   return cubes;
 }
 
-interface BuiltCubes {
+export interface BuiltCubes {
   group: THREE.Group;
   body: number;
   /** Physics shape handles of the compound body (maps a hit back to the pile target). */
@@ -274,7 +274,7 @@ const tmpMatrix = new THREE.Matrix4();
 const tmpCorner = new THREE.Vector3();
 const ONE = new THREE.Vector3(1, 1, 1);
 
-function buildCubes(
+export function buildCubes(
   cubes: CubeSpec[],
   physics: Physics,
   parent: THREE.Object3D,
