@@ -2,28 +2,35 @@ import * as THREE from 'three/webgpu';
 import { bowlShellGeometry, colorNumber, type Entity, type ZoneSet } from '@game/engine';
 import type { AssetProvider } from './assets';
 import type { Combat } from './combat/combat';
-import { prefractureReady, readySet, type FractureSystem } from './fracture/fracture';
+import { prefractureReady, readySet, type FractureSet, type FractureSystem } from './fracture/fracture';
 
 type Bowl = Extract<Entity, { type: 'bowlShell' }>;
 
-/** The glass bowl's shatter (fracture/fracture.ts): pieces, then a pull out over the edge and down into the abyss. */
+/**
+ * The glass bowl's shatter (fracture/fracture.ts): the Disintegrator's blast throws the shards out from the beam's
+ * impact point (the liquid surface) in every direction; they land and lie around the arena, then fizzle out.
+ */
 export const bowlShatterTuning = {
-  pieces: 120,
-  /** Outward and upward speed (m/s) at the break, random spin (rad/s). */
-  speed: 6,
-  up: 2,
-  spin: 0.5,
-  /** Pull into the abyss: m/s² toward a point `outward` m further out than the piece, at `depth` below the bowl. */
-  pull: 14,
+  /** 240 shards: half the size of the original 120. */
+  pieces: 240,
+  /** Outward speed (m/s) away from the impact point, extra upward speed, random spin (rad/s). */
+  speed: 12,
+  up: 7,
+  spin: 1.6,
+  /** Pull into the abyss (m/s², 0 = off): toward a point `outward` m further out than the piece, `depth` below the bowl. */
+  pull: 0,
   outward: 60,
   depth: -220,
-  /** Pieces below this height (relative to the bowl) are dropped; ones still in play after `life` s fizzle out. */
+  /** Pieces below this height (relative to the bowl) are dropped; ones still around after `life` s fizzle out. */
   killBelow: -90,
-  life: 14,
+  life: 60,
 };
 
 const keyOf = (zone: string, def: Bowl) =>
   `bowl:${zone}/${def.id}:${bowlShatterTuning.pieces}:${def.thickness}:${def.profile.flat().join(',')}`;
+
+/** Voronoi jobs still running (so a break before the prefracture finishes still gets the giant shards). */
+const pending = new Map<string, Promise<FractureSet>>();
 
 /** Voronoi seeds spread evenly over the shell (by area): even shards, none spanning half the bowl. */
 function shellSeeds(def: Bowl, count: number) {
@@ -56,13 +63,29 @@ export const bowlFractureProvider: AssetProvider = {
   prepare: (def, zone) => {
     if (def.type !== 'bowlShell' || !def.shatterOn) return;
     const { geometry } = bowlShellGeometry(def);
-    const p = prefractureReady(keyOf(zone, def), geometry, {
+    const key = keyOf(zone, def);
+    const p = prefractureReady(key, geometry, {
       count: bowlShatterTuning.pieces, seedPoints: shellSeeds(def, bowlShatterTuning.pieces), approximate: true,
     });
+    pending.set(key, p);
+    p.finally(() => {
+      if (pending.get(key) === p) pending.delete(key);
+    }).catch(() => {});
     geometry.dispose();
     return p.then(() => {}, () => {});
   },
 };
+
+/** The flat-shard fallback used only when no fracture set exists at all (no fracture system / failed job). */
+function fallbackShards(inst: { object: THREE.Object3D }, def: Bowl, combat: Combat, tint: number) {
+  for (let i = 0; i < 40; i++) {
+    const angle = i * 2.39996;
+    const [radius, y] = def.profile[Math.floor(i / 40 * (def.profile.length - 1)) + 1];
+    const outward = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
+    const at = inst.object.localToWorld(outward.clone().multiplyScalar(radius).setY(y));
+    combat.vfx.shard(at, outward.multiplyScalar(7 + i % 5).setY(4 + i % 7), 0.9 + i % 4 * 0.55, tint);
+  }
+}
 
 /** Play the breakup while the intact shell is still present, before the flag rebuilds the arena. */
 export function shatterBowls(world: ZoneSet, combat: Combat, flag: string, fracture?: FractureSystem) {
@@ -75,28 +98,31 @@ export function shatterBowls(world: ZoneSet, combat: Combat, flag: string, fract
       combat.sfx.playBowlDrain();
     }
     const tint = colorNumber(def.color);
-    const set = readySet(keyOf(inst.key.slice(0, inst.key.indexOf('/')), def));
+    const key = keyOf(inst.key.slice(0, inst.key.indexOf('/')), def);
     const glass = inst.object.children.find((o) => (o as THREE.Mesh).isMesh) as THREE.Mesh | undefined;
-    if (fracture && set && glass) {
+    if (fracture && glass) {
       inst.object.updateWorldMatrix(true, false);
       const base = inst.object.getWorldPosition(new THREE.Vector3());
+      const matrix = inst.object.matrixWorld.clone();
+      const material = glass.material as THREE.Material;
       const t = bowlShatterTuning;
-      fracture.shatter(set, inst.object.matrixWorld, glass.material as THREE.Material, tint, {
-        origin: base.clone().setY(base.y + def.profile[0][1]),
+      const spawn = (set: FractureSet) => fracture.shatter(set, matrix, material, tint, {
+        origin: base.clone().setY(base.y + (def.liquidLevel ?? def.profile[0][1])), // the beam's impact point
         speed: t.speed, up: t.up, spin: t.spin, life: t.life, killY: base.y + t.killBelow,
-        pull: { center: base, outward: t.outward, depth: base.y + t.depth, accel: t.pull },
+        pull: t.pull > 0 ? { center: base, outward: t.outward, depth: base.y + t.depth, accel: t.pull } : undefined,
         tint, selfCollide: false, spark: false, density: 0.3,
       });
+      const set = readySet(key);
+      if (set) spawn(set);
+      else {
+        const job = pending.get(key);
+        if (job) job.then(spawn, () => fallbackShards(inst, def, combat, tint));
+        else fallbackShards(inst, def, combat, tint);
+      }
       inst.object.visible = false; // the flag rebuilds the arena without it right after
     } else {
-      // Not fractured yet (or no fracture system): the old flat shards
-      for (let i = 0; i < 40; i++) {
-        const angle = i * 2.39996;
-        const [radius, y] = def.profile[Math.floor(i / 40 * (def.profile.length - 1)) + 1];
-        const outward = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
-        const at = inst.object.localToWorld(outward.clone().multiplyScalar(radius).setY(y));
-        combat.vfx.shard(at, outward.multiplyScalar(7 + i % 5).setY(4 + i % 7), 0.9 + i % 4 * 0.55, tint);
-      }
+      // No fracture system: the old flat shards
+      fallbackShards(inst, def, combat, tint);
     }
     combat.sfx.playBowlShatter();
     combat.hud.message('Bowl shattered. Take a blue pad into the basin.');

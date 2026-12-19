@@ -146,8 +146,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `spider`, `walker`) spawn `content/effects/mechanical-death-sparks.fx.json` (a few warm sparks + occasional cyan
   electrical arc from the `buffer-overflow-arcs` atlas, depth-test off) while the body is still intact, following
   the corpse holder and released in `dispose` before the break-up explosion. GC bowl: `bowlFractureProvider` (ZoneAssets) fractures a `bowlShell` with
-  `shatterOn` into 120 shards when its zone loads; the flag throws them out and pulls them into the abyss
-  (`bowlShatterTuning`). `__sandbox.fracture.state()`.
+  `shatterOn` into 240 shards when its zone loads; the flag blasts them out from the liquid surface (the
+  Disintegrator's impact point, no abyss pull); about a quarter land in the arena and lie there up to 60 s (`bowlShatterTuning`). `__sandbox.fracture.state()`.
 - Speed effects (`packages/game/src/speedfx.ts` + engine `render/speedFx.ts`): ten sense-of-speed effects, each on its
   own switch, all scaled by one eased amount, linear over `speedFxTuning.minSpeed`..`maxSpeed` (0..100 horizontal m/s). Screen (one post
   node, weight uniforms, no variants): lines, blur (zoom toward the heading), chroma, vignette, glow, scan. World/camera:
