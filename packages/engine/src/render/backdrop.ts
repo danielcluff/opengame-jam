@@ -13,6 +13,14 @@ import { newView } from './portals';
 const size = new THREE.Vector2();
 const tmp = new THREE.Vector3();
 
+/** Backdrop render cost controls (live-tunable through `__sandbox.backdropTuning`). */
+export const backdropTuning = {
+  /** Backdrop target resolution relative to the drawing buffer (skybox upscales it as the sky). */
+  resolutionScale: 0.5,
+  /** Raymarch steps for fog volumes inside the backdrop zone (the full-screen cloud layers are expensive). */
+  fogSteps: 10,
+};
+
 export class BackdropRenderer {
   private cam = new THREE.PerspectiveCamera();
 
@@ -55,7 +63,18 @@ export class BackdropRenderer {
     cam.updateMatrixWorld();
 
     this.renderer.getDrawingBufferSize(size);
-    if (backdropTarget.width !== size.x || backdropTarget.height !== size.y) backdropTarget.setSize(Math.max(1, size.x), Math.max(1, size.y));
+    const scale = Math.max(0.1, backdropTuning.resolutionScale);
+    const tw = Math.max(1, Math.round(size.x * scale));
+    const th = Math.max(1, Math.round(size.y * scale));
+    if (backdropTarget.width !== tw || backdropTarget.height !== th) backdropTarget.setSize(tw, th);
+    // Backdrop fog volumes march fewer steps: they fill the sky behind the scene and are heavily hazed anyway.
+    for (const inst of mini.entities.values()) {
+      if (inst.def.type !== 'fogVolume') continue;
+      inst.object.traverse((o) => {
+        const fv = o.userData.fogVolume as { steps?: number } | undefined;
+        if (fv) fv.steps = backdropTuning.fogSteps;
+      });
+    }
     for (const z of zones) z.root.visible = z === mini;
     const miniSky: SkySettings = {
       ...sky,

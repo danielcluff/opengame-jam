@@ -4,6 +4,10 @@
 // hitting static geometry (so walls of any thickness stop it), and a ray straight down finds a floor
 // (the water's bottom there). No floor below = the water would pour off an edge: the basin leaks. So does
 // reaching maxRadius. Only static geometry counts (STATIC_MASK): crates, enemies and the player don't.
+//
+// The grid is dense (a Float32Array of floor heights, NaN = dry) and indexed by integer cell offsets: a
+// string-keyed Map + array-shift BFS here allocated tens of thousands of strings/arrays per fill and
+// stalled the frame the arena bowl breaks. Everything below stays allocation-light for that reason.
 
 import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
@@ -32,27 +36,37 @@ export interface WaterFill {
   ox: number;
   oz: number;
   cell: number;
-  /** "i,j" → floor height. */
-  bottoms: Map<string, number>;
+  /** Grid radius in cells; cell (i, j) lives at (i + radius) + (j + radius) * side. */
+  radius: number;
+  side: number;
+  /** Floor height of each water cell, NaN = dry. */
+  heights: Float32Array;
   /**
-   * Shore cells (any of the 8 neighbours isn't water) → surface outline as distances from the cell center
-   * along SHORE_RAYS evenly spaced directions. Each reaches the cell's own square, or the geometry when
-   * that's closer, or past the square up to the geometry when the cell beyond isn't water. So the surface
+   * Shore cells (any of the 8 neighbours isn't water): cell index → surface outline as distances from the
+   * cell center along SHORE_RAYS evenly spaced directions. Each reaches the cell's own square, or the geometry
+   * when that's closer, or past the square up to the geometry when the cell beyond isn't water. So the surface
    * follows curved and diagonal shores instead of stopping in square steps. Other cells are plain squares.
    */
-  shore: Map<string, number[]>;
+  shore: Map<number, number[]>;
   /** Spilled over an edge or hit maxRadius. */
   leaks: boolean;
   /** XZ bounds of the water (for quick rejects). */
   box: THREE.Box3;
 }
 
-export function fillWater(physics: Physics, def: WaterDef): WaterFill {
+/**
+ * Stepped flood fill: yields every handful of cells so the runtime can spread the (~15 ms in a full zone) raycast
+ * pass over several frames instead of stalling the frame the bowl breaks. `fillWater` runs it to completion.
+ */
+export function* fillWaterSteps(physics: Physics, def: WaterDef): Generator<void, WaterFill, void> {
   const [ox, surface, oz] = def.position;
   const cell = def.cell;
   const y = surface - RAY_DROP;
-  const maxCells = Math.ceil(def.maxRadius / cell);
-  const bottoms = new Map<string, number>();
+  const radius = Math.max(1, Math.ceil(def.maxRadius / cell));
+  const side = radius * 2 + 1;
+  const heights = new Float32Array(side * side);
+  heights.fill(NaN);
+  const shore = new Map<number, number[]>();
   const box = new THREE.Box3();
   let leaks = false;
 
@@ -62,25 +76,41 @@ export function fillWater(physics: Physics, def: WaterDef): WaterFill {
   };
 
   const start = floorAt(ox, oz);
-  const shore = new Map<string, number[]>();
-  if (start === null) return { surface, ox, oz, cell, bottoms, shore, leaks: true, box };
+  const fill = (): WaterFill => ({ surface, ox, oz, cell, radius, side, heights, shore, leaks, box });
+  if (start === null) {
+    leaks = true;
+    return fill();
+  }
   const half = cell / 2;
-  bottoms.set('0,0', start);
-  const queue: [number, number][] = [[0, 0]];
-  // +x, -x, +z, -z (same order as reach)
-  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  while (queue.length) {
-    const [i, j] = queue.shift()!;
+  const startIdx = radius + radius * side; // cell (0, 0)
+  heights[startIdx] = start;
+  // Int32Array queue + head cursor instead of an array-shifted tuple queue (no per-cell allocations)
+  // At most MAX_CELLS cells ever join, so a tiny cell size can't blow up the queue allocation.
+  const queue = new Int32Array(Math.min(side * side, MAX_CELLS));
+  let head = 0,
+    tail = 0,
+    count = 1;
+  queue[tail++] = startIdx;
+  // +x, -x, +z, -z
+  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+  let processed = 0;
+  while (head < tail) {
+    const idx = queue[head++];
+    const i = (idx % side) - radius;
+    const j = Math.floor(idx / side) - radius;
     const ax = ox + i * cell,
       az = oz + j * cell;
-    for (const [di, dj] of dirs) {
+    for (let d = 0; d < 4; d++) {
+      const di = dirs[d][0],
+        dj = dirs[d][1];
       const ni = i + di,
         nj = j + dj;
-      const key = `${ni},${nj}`;
-      if (bottoms.has(key)) continue;
+      if (ni < -radius || ni > radius || nj < -radius || nj > radius) continue;
+      const nidx = ni + radius + (nj + radius) * side;
+      if (!Number.isNaN(heights[nidx])) continue;
       // Blocked by geometry between the two cell centers?
       if (physics.raycast({ x: ax, y, z: az }, { x: di * cell, y: 0, z: dj * cell }, STATIC_MASK)) continue;
-      if (Math.hypot(ni, nj) > maxCells || bottoms.size >= MAX_CELLS) {
+      if (Math.hypot(ni, nj) > radius || count >= MAX_CELLS) {
         leaks = true;
         continue;
       }
@@ -91,21 +121,36 @@ export function fillWater(physics: Physics, def: WaterDef): WaterFill {
         leaks = true;
         continue;
       }
-      bottoms.set(key, floor);
-      queue.push([ni, nj]);
+      heights[nidx] = floor;
+      count++;
+      queue[tail++] = nidx;
     }
+    if ((++processed & 31) === 0) yield;
   }
   // Shore outlines
-  const isWater = (i: number, j: number) => bottoms.has(`${i},${j}`);
-  for (const key of bottoms.keys()) {
-    const [i, j] = key.split(',').map(Number);
-    box.expandByPoint(new THREE.Vector3(ox + i * cell, surface, oz + j * cell));
-    let edge = false;
-    for (let di = -1; di <= 1 && !edge; di++) for (let dj = -1; dj <= 1; dj++) if (!isWater(i + di, j + dj)) edge = true;
-    if (!edge) continue;
+  const isWater = (i: number, j: number) => {
+    if (i < -radius || i > radius || j < -radius || j > radius) return false;
+    return !Number.isNaN(heights[i + radius + (j + radius) * side]);
+  };
+  let minX = Infinity,
+    maxX = -Infinity,
+    minZ = Infinity,
+    maxZ = -Infinity;
+  let shoreCells = 0;
+  for (let idx = 0; idx < heights.length; idx++) {
+    if (Number.isNaN(heights[idx])) continue;
+    const i = (idx % side) - radius;
+    const j = Math.floor(idx / side) - radius;
     const cx = ox + i * cell,
       cz = oz + j * cell;
-    const dists: number[] = [];
+    if (cx < minX) minX = cx;
+    if (cx > maxX) maxX = cx;
+    if (cz < minZ) minZ = cz;
+    if (cz > maxZ) maxZ = cz;
+    let edge = false;
+    for (let di = -1; di <= 1 && !edge; di++) for (let dj = -1; dj <= 1 && !edge; dj++) if (!isWater(i + di, j + dj)) edge = true;
+    if (!edge) continue;
+    const dists = new Array<number>(SHORE_RAYS);
     for (let k = 0; k < SHORE_RAYS; k++) {
       const a = (k / SHORE_RAYS) * Math.PI * 2;
       const dx = Math.cos(a),
@@ -119,12 +164,22 @@ export function fillWater(physics: Physics, def: WaterDef): WaterFill {
       let d = sq;
       if (hd < sq) d = Math.min(hd + SHORE_OVERLAP, beyondWater ? sq : hd + SHORE_OVERLAP);
       else if (!beyondWater) d = Number.isFinite(hd) ? hd + SHORE_OVERLAP : sq;
-      dists.push(d);
+      dists[k] = d;
     }
-    shore.set(key, dists);
+    shore.set(idx, dists);
+    if ((++shoreCells & 15) === 0) yield;
   }
-  box.expandByVector(new THREE.Vector3(cell * 1.5, 0, cell * 1.5));
-  return { surface, ox, oz, cell, bottoms, shore, leaks, box };
+  if (Number.isFinite(minX)) box.set(new THREE.Vector3(minX - cell * 1.5, surface, minZ - cell * 1.5), new THREE.Vector3(maxX + cell * 1.5, surface, maxZ + cell * 1.5));
+  return fill();
+}
+
+/** Complete flood fill (convenience wrapper around the stepped `fillWaterSteps`). */
+export function fillWater(physics: Physics, def: WaterDef): WaterFill {
+  const job = fillWaterSteps(physics, def);
+  for (;;) {
+    const r = job.next();
+    if (r.done) return r.value;
+  }
 }
 
 /** Water surface height if (x, y, z) is in this water's volume (between its floor and its surface + `above`), else null. */
@@ -132,23 +187,39 @@ export function waterSurfaceAt(f: WaterFill, x: number, y: number, z: number, ab
   if (x < f.box.min.x || x > f.box.max.x || z < f.box.min.z || z > f.box.max.z) return null;
   const i = Math.round((x - f.ox) / f.cell),
     j = Math.round((z - f.oz) / f.cell);
-  const bottom = f.bottoms.get(`${i},${j}`);
-  if (bottom === undefined || y < bottom - 0.25 || y > f.surface + above) return null;
+  if (i < -f.radius || i > f.radius || j < -f.radius || j > f.radius) return null;
+  const bottom = f.heights[i + f.radius + (j + f.radius) * f.side];
+  if (Number.isNaN(bottom) || y < bottom - 0.25 || y > f.surface + above) return null;
   return f.surface;
 }
 
-/** Surface mesh: one quad per cell at the surface height (world space). */
+/** Surface mesh: one quad per cell at the surface height (world space). Unlit, so positions only. */
 export function waterGeometry(f: WaterFill) {
-  const pos: number[] = [];
   const h = f.cell / 2;
   const y = f.surface;
-  for (const key of f.bottoms.keys()) {
-    const [i, j] = key.split(',').map(Number);
+  let vertices = 0;
+  for (let idx = 0; idx < f.heights.length; idx++) {
+    if (Number.isNaN(f.heights[idx])) continue;
+    const dists = f.shore.get(idx);
+    vertices += dists ? dists.length * 3 : 6;
+  }
+  const pos = new Float32Array(vertices * 3);
+  let o = 0;
+  const push = (x: number, py: number, z: number) => {
+    pos[o++] = x;
+    pos[o++] = py;
+    pos[o++] = z;
+  };
+  for (let idx = 0; idx < f.heights.length; idx++) {
+    if (Number.isNaN(f.heights[idx])) continue;
+    const i = (idx % f.side) - f.radius;
+    const j = Math.floor(idx / f.side) - f.radius;
     const x = f.ox + i * f.cell,
       z = f.oz + j * f.cell;
-    const dists = f.shore.get(key);
+    const dists = f.shore.get(idx);
     if (!dists) {
-      pos.push(x - h, y, z - h, x - h, y, z + h, x + h, y, z + h, x - h, y, z - h, x + h, y, z + h, x + h, y, z - h);
+      push(x - h, y, z - h); push(x - h, y, z + h); push(x + h, y, z + h);
+      push(x - h, y, z - h); push(x + h, y, z + h); push(x + h, y, z - h);
       continue;
     }
     // Shore cell: a fan from the center through the outline points
@@ -158,12 +229,13 @@ export function waterGeometry(f: WaterFill) {
         a1 = ((k + 1) / n) * Math.PI * 2;
       const d0 = dists[k],
         d1 = dists[(k + 1) % n];
-      pos.push(x, y, z, x + Math.cos(a1) * d1, y, z + Math.sin(a1) * d1, x + Math.cos(a0) * d0, y, z + Math.sin(a0) * d0);
+      push(x, y, z);
+      push(x + Math.cos(a1) * d1, y, z + Math.sin(a1) * d1);
+      push(x + Math.cos(a0) * d0, y, z + Math.sin(a0) * d0);
     }
   }
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.computeVertexNormals();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   return geo;
 }
 

@@ -37,6 +37,67 @@ export function creatureUrl(kind: BossKind) {
   return kind === 'garbageCollector' ? null : creatureProfiles[kind].url || null;
 }
 
+interface PreparedCreature {
+  kind: CreatureKind;
+  model: THREE.Group;
+  clips: THREE.AnimationClip[];
+  release: () => void;
+}
+
+/** Prebuilt (cloned + outlined + warmed) boss models waiting for the boss entity to spawn, per kind. */
+const preparedCreatures = new Map<CreatureKind, Promise<PreparedCreature>>();
+const yieldFrame = () =>
+  new Promise<void>((resolve) => {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
+    else setTimeout(resolve, 0);
+  });
+
+/**
+ * Build a boss model clone ahead of its spawn (called when its arena zone streams in as a neighbour): clones the
+ * glTF, builds ink outlines and runs the shader warm-up / texture uploads in the background. A boss created later
+ * claims the prepared model instead of doing that work on the checkpoint/cutscene turn.
+ */
+export function prewarmCreatureTemplate(kind: CreatureKind): Promise<void> {
+  const base = creatureProfiles[kind];
+  if (!base.url) return Promise.resolve();
+  let p = preparedCreatures.get(kind);
+  if (!p) {
+    const held = assets.acquire(base.url);
+    let promise!: Promise<PreparedCreature>;
+    promise = held.gltf
+      .then(async (gltf) => {
+        await yieldFrame(); // don't clone an already-cached model inside the zone-asset tick itself
+        const model = clone(gltf.scene) as THREE.Group;
+        addCharacterOutlines(model, { color: BOSS_OUTLINE_COLOR, widthScale: BOSS_OUTLINE_WIDTH });
+        await warmModel(model);
+        return { kind, model, clips: gltf.animations, release: held.release };
+      })
+      .catch((err: unknown) => {
+        held.release();
+        if (preparedCreatures.get(kind) === promise) preparedCreatures.delete(kind);
+        throw err;
+      });
+    p = promise;
+    preparedCreatures.set(kind, p);
+  }
+  return p.then(() => {}, () => {});
+}
+
+function claimPreparedCreature(kind: CreatureKind): Promise<PreparedCreature> | null {
+  const p = preparedCreatures.get(kind);
+  if (!p) return null;
+  preparedCreatures.delete(kind);
+  return p;
+}
+
+/** Drop templates nobody claimed (e.g. the arena unloaded before the boss spawned) so their model can unload. */
+export function releasePreparedCreatureTemplates() {
+  for (const [kind, p] of preparedCreatures) {
+    preparedCreatures.delete(kind);
+    void p.then((tpl) => tpl.release(), () => {});
+  }
+}
+
 export async function creaturePreview(kind: CreatureKind) {
   const held = assets.acquire(creatureProfiles[kind].url);
   const gltf = await held.gltf.catch((error) => (held.release(), Promise.reject(error)));
@@ -104,26 +165,65 @@ export class CreatureBoss {
     this.buildParts();
     sys.scene.add(this.root);
     this.sync();
-    const held = assets.acquire(base.url); // the model can't be freed while this boss exists
-    this.releaseModel = held.release;
-    this.ready = held.gltf.then(async gltf => {
+    this.releaseModel = () => {};
+    const claimed = claimPreparedCreature(kind);
+    if (claimed) {
+      this.ready = claimed
+        .then(async (tpl) => {
+          if (this.disposed) {
+            tpl.release();
+            return;
+          }
+          this.releaseModel = tpl.release;
+          await this.attachModel(tpl.model, { animations: tpl.clips } as unknown as GLTF, p, false, true);
+        })
+        .catch((error) => {
+          console.error('Could not load ' + bossNames[kind], error);
+          return this.loadModelFromAssets(base.url, p, kind);
+        });
+    } else {
+      this.ready = this.loadModelFromAssets(base.url, p, kind);
+    }
+  }
+
+  private async loadModelFromAssets(url: string, p: CreatureBoss['profile'], kind: CreatureKind): Promise<void> {
+    if (this.disposed) return;
+    const held = assets.acquire(url); // the model can't be freed while this boss exists
+    const prevRelease = this.releaseModel;
+    this.releaseModel = () => {
+      prevRelease();
+      held.release();
+    };
+    try {
+      const gltf = await held.gltf;
       if (this.disposed) return;
       const model = clone(gltf.scene) as THREE.Group;
-      model.scale.multiplyScalar(p.scale);
-      model.position.y += p.lift;
-      model.rotation.y += Math.PI;
-      addCharacterOutlines(model, { color: BOSS_OUTLINE_COLOR, widthScale: BOSS_OUTLINE_WIDTH });
-      this.model = model;
-      this.prepareModel(model, gltf); // clone materials etc. before shaders compile
+      await this.attachModel(model, gltf, p, true, true);
+    } catch (error) {
+      console.error('Could not load ' + bossNames[kind], error);
+    }
+  }
+
+  /** Pose the (freshly cloned or prewarmed) model, build its parts and start its animation. */
+  private async attachModel(model: THREE.Group, gltf: GLTF, p: CreatureBoss['profile'], addOutlines: boolean, warm: boolean) {
+    if (this.disposed) return;
+    model.scale.multiplyScalar(p.scale);
+    model.position.y += p.lift;
+    model.rotation.y += Math.PI;
+    if (addOutlines) addCharacterOutlines(model, { color: BOSS_OUTLINE_COLOR, widthScale: BOSS_OUTLINE_WIDTH });
+    this.model = model;
+    this.prepareModel(model, gltf); // clone materials etc. before shaders compile
+    if (warm) {
       await warmModel(model); // compile its shaders in the background before it shows
       if (this.disposed) return;
-      this.root.add(model);
-      this.root.updateMatrixWorld(true);
-      this.setupModel(model, gltf);
-      this.mixer = new THREE.AnimationMixer(model);
-      for (const clip of gltf.animations) this.actions.set(clip.name, this.mixer.clipAction(clip));
-      this.actions.get(this.clip)?.play();
-    }).catch(error => console.error('Could not load ' + bossNames[kind], error));
+    }
+    this.root.add(model);
+    this.root.updateMatrixWorld(true);
+    await this.setupModel(model, gltf);
+    if (this.disposed) return;
+    this.mixer = new THREE.AnimationMixer(model);
+    for (const clip of gltf.animations) this.actions.set(clip.name, this.mixer.clipAction(clip));
+    this.actions.get(this.clip)?.play();
   }
 
   /** Default single-sphere body (generic creature bosses). Emberclaw replaces this with its own part table. */
@@ -136,8 +236,8 @@ export class CreatureBoss {
 
   /** Called once the model is cloned and scaled, before its shaders are warmed. */
   protected prepareModel(_model: THREE.Group, _gltf: GLTF) {}
-  /** Called after the model is added to the root and its world matrices are current. Shapes built from vertices go here. */
-  protected setupModel(_model: THREE.Group, _gltf: GLTF) {}
+  /** Called after the model is added to the root and its world matrices are current. Shapes built from vertices go here. May yield frames. */
+  protected setupModel(_model: THREE.Group, _gltf: GLTF): void | Promise<void> {}
 
   get hp() { return this.parts[0].hp; }
 

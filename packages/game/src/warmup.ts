@@ -31,7 +31,10 @@ import {
   sharedStreamSurface,
   buildStreamCubes,
   sharedHoloCubeSurface,
+  sharedHoloCubeSurfaceInstanced,
   sharedPanelCubeSurface,
+  sharedPanelCubeSurfaceInstanced,
+  sharedDynamicEdgeMaterial,
   sharedOccluderDepthMaterial,
   sharedEdgeMaterial,
   sharedGlowSurface,
@@ -197,6 +200,22 @@ export function buildWarmup(s: WarmupSystems): () => void {
   add(setTint(new THREE.Mesh(box, sharedPanelCubeSurface(true)), 0x8c00ff));
   add(setTint(new THREE.LineSegments(new THREE.EdgesGeometry(box), sharedEdgeMaterial(true)), 0x8c00ff));
   add(setGlow(new THREE.Mesh(box, sharedHoloCubeSurface()), 0x8c00ff, 1.4));
+  // Falling-cube rain: instanced cube variants reading aCubeFade, and the packed edge-line buffer (aColor/aFade)
+  const instCube = geo(new THREE.BoxGeometry(1, 1, 1));
+  instCube.setAttribute('aCubeFade', new THREE.InstancedBufferAttribute(new Float32Array([1]), 1));
+  const instPanel = new THREE.InstancedMesh(instCube, sharedPanelCubeSurfaceInstanced(), 1);
+  instPanel.setMatrixAt(0, new THREE.Matrix4());
+  instPanel.instanceMatrix.needsUpdate = true;
+  add(setTint(instPanel, 0x8c00ff));
+  const instHolo = new THREE.InstancedMesh(instCube, sharedHoloCubeSurfaceInstanced(), 1);
+  instHolo.setMatrixAt(0, new THREE.Matrix4());
+  instHolo.instanceMatrix.needsUpdate = true;
+  add(setGlow(instHolo, 0x8c00ff, 1.4));
+  const rainEdgeGeo = geo(new THREE.BufferGeometry());
+  rainEdgeGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0]), 3));
+  rainEdgeGeo.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array([1, 1, 1, 1, 1, 1]), 3));
+  rainEdgeGeo.setAttribute('aFade', new THREE.BufferAttribute(new Float32Array([1, 1]), 1));
+  add(new THREE.LineSegments(rainEdgeGeo, sharedDynamicEdgeMaterial()));
   add(new THREE.Mesh(box, sharedOccluderDepthMaterial())); // depth-only occluder proxy for occlude-only fog
   add(setGlow(new THREE.Mesh(box, sharedGlowSurface()), 0xffffff, 2));
   add(new THREE.Mesh(box, hazeSurface())); // terrain lake: the closed ravine below it

@@ -114,26 +114,51 @@ function outlineNormals(src: THREE.BufferGeometry): THREE.BufferAttribute {
   const pos = src.getAttribute('position');
   const nrm = src.getAttribute('normal');
   const count = pos.count;
-  const sums = new Map<string, [number, number, number]>();
-  const keys = new Array<string>(count);
+  // Quantize positions and group by integer coordinates using an open-addressed hash table. The previous
+  // string-keyed Map allocated one string + one array per vertex; a 110k-vertex boss mesh took tens of ms
+  // on the frame it loaded/warmed its outline. This stays allocation-light and keeps the same grouping.
+  const tableSize = Math.max(4, 1 << Math.ceil(Math.log2(Math.max(2, count * 2))));
+  const table = new Int32Array(tableSize).fill(-1);
+  const mask = tableSize - 1;
+  const groupOf = new Int32Array(count);
+  const gx = new Float64Array(count), gy = new Float64Array(count), gz = new Float64Array(count);
+  const sums = new Float64Array(count * 3);
   const q = 10000;
+  let groups = 0;
   for (let i = 0; i < count; i++) {
-    const key = `${Math.round(pos.getX(i) * q)},${Math.round(pos.getY(i) * q)},${Math.round(pos.getZ(i) * q)}`;
-    keys[i] = key;
-    let s = sums.get(key);
-    if (!s) {
-      s = [0, 0, 0];
-      sums.set(key, s);
+    const ix = Math.round(pos.getX(i) * q), iy = Math.round(pos.getY(i) * q), iz = Math.round(pos.getZ(i) * q);
+    let h = Math.imul(ix | 0, 73856093) ^ Math.imul(iy | 0, 19349663) ^ Math.imul(iz | 0, 83492791);
+    h ^= h >>> 16;
+    let slot = h & mask;
+    let g = -1;
+    for (;;) {
+      const cur = table[slot];
+      if (cur === -1) {
+        g = groups++;
+        gx[g] = ix;
+        gy[g] = iy;
+        gz[g] = iz;
+        table[slot] = g;
+        break;
+      }
+      if (gx[cur] === ix && gy[cur] === iy && gz[cur] === iz) {
+        g = cur;
+        break;
+      }
+      slot = (slot + 1) & mask;
     }
-    s[0] += nrm.getX(i);
-    s[1] += nrm.getY(i);
-    s[2] += nrm.getZ(i);
+    groupOf[i] = g;
+    const s = g * 3;
+    sums[s] += nrm.getX(i);
+    sums[s + 1] += nrm.getY(i);
+    sums[s + 2] += nrm.getZ(i);
   }
   const out = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
-    const s = sums.get(keys[i])!;
-    const len = Math.hypot(s[0], s[1], s[2]);
-    if (len > 1e-4) out[i * 3] = s[0] / len, out[i * 3 + 1] = s[1] / len, out[i * 3 + 2] = s[2] / len;
+    const s = groupOf[i] * 3;
+    const sx = sums[s], sy = sums[s + 1], sz = sums[s + 2];
+    const len = Math.hypot(sx, sy, sz);
+    if (len > 1e-4) out[i * 3] = sx / len, out[i * 3 + 1] = sy / len, out[i * 3 + 2] = sz / len;
     else {
       const nx = nrm.getX(i), ny = nrm.getY(i), nz = nrm.getZ(i);
       const l = Math.hypot(nx, ny, nz) || 1;

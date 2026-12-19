@@ -402,6 +402,7 @@ export class World implements ZoneSet {
       z.refreshWater();
       z.refreshUnions();
       z.refreshRails();
+      z.refreshGlowBatches();
     }
     const now = performance.now();
     const deadline = now + this.budgetMs;
@@ -507,6 +508,11 @@ export class World implements ZoneSet {
 
   syncDynamics(seconds = 0) {
     for (const z of this.zones.values()) z.syncDynamics(seconds);
+  }
+
+  /** Update instanced glow-strip transforms now (movers/deck collapse moved entity objects directly). */
+  refreshGlowBatches(forceTransforms = false) {
+    for (const z of this.zones.values()) z.refreshGlowBatches(forceTransforms);
   }
 
   get editorView() {

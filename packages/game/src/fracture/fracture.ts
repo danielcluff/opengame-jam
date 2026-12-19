@@ -169,38 +169,112 @@ export function prefractureReady(key: string, geometry: THREE.BufferGeometry, o:
  */
 export function mergedRestGeometry(root: THREE.Object3D): THREE.BufferGeometry {
   root.updateWorldMatrix(true, true);
-  const toRoot = new THREE.Matrix4();
-  const inv = root.matrixWorld.clone().invert();
-  const pos: number[] = [], nrm: number[] = [], uv: number[] = [], idx: number[] = [];
-  const v = new THREE.Vector3();
-  const nm = new THREE.Matrix3();
+  const meshes: THREE.Mesh[] = [];
+  let vertexCount = 0;
+  let indexCount = 0;
   root.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh || m.userData.characterOutline === true) return; // skip inverted-hull outlines
+    meshes.push(m);
     const g = m.geometry;
     const p = g.getAttribute('position');
+    if (!p) return;
+    vertexCount += p.count;
+    const index = g.getIndex();
+    indexCount += index ? index.count : p.count;
+  });
+  const pos = new Float32Array(vertexCount * 3);
+  const nrm = new Float32Array(vertexCount * 3);
+  const uv = new Float32Array(vertexCount * 2);
+  const idx = new Uint32Array(indexCount);
+  const toRoot = new THREE.Matrix4();
+  const inv = root.matrixWorld.clone().invert();
+  const nm = new THREE.Matrix3();
+  let vBase = 0;
+  let iBase = 0;
+  for (const m of meshes) {
+    const g = m.geometry;
+    const p = g.getAttribute('position');
+    if (!p) continue;
     const n = g.getAttribute('normal');
     const t = g.getAttribute('uv');
     toRoot.multiplyMatrices(inv, m.matrixWorld);
+    const e = toRoot.elements;
     nm.getNormalMatrix(toRoot);
-    const base = pos.length / 3;
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i).applyMatrix4(toRoot);
-      pos.push(v.x, v.y, v.z);
-      if (n) v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize();
-      else v.set(0, 1, 0);
-      nrm.push(v.x, v.y, v.z);
-      uv.push(t ? t.getX(i) : 0, t ? t.getY(i) : 0);
+    const ne = nm.elements;
+    const count = p.count;
+    // Fast path: plain Float32 BufferAttributes (the glTF/Draco output); fallback handles interleaved attrs.
+    const isInterleaved = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined) =>
+      (a as { isInterleavedBufferAttribute?: boolean } | undefined)?.isInterleavedBufferAttribute === true;
+    const pArr = isInterleaved(p) ? null : ((p as THREE.BufferAttribute).array as ArrayLike<number> | undefined);
+    const nArr = n && !isInterleaved(n) ? ((n as THREE.BufferAttribute).array as ArrayLike<number> | undefined) : null;
+    const tArr = t && !isInterleaved(t) ? ((t as THREE.BufferAttribute).array as ArrayLike<number> | undefined) : null;
+    if (pArr) {
+      for (let i = 0; i < count; i++) {
+        const j = i * 3;
+        const x = pArr[j], y = pArr[j + 1], z = pArr[j + 2];
+        const o = (vBase + i) * 3;
+        pos[o] = e[0] * x + e[4] * y + e[8] * z + e[12];
+        pos[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+        pos[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+        if (n) {
+          const nx = nArr ? nArr[j] : n.getX(i), ny = nArr ? nArr[j + 1] : n.getY(i), nz = nArr ? nArr[j + 2] : n.getZ(i);
+          let rx = ne[0] * nx + ne[3] * ny + ne[6] * nz;
+          let ry = ne[1] * nx + ne[4] * ny + ne[7] * nz;
+          let rz = ne[2] * nx + ne[5] * ny + ne[8] * nz;
+          const len = Math.hypot(rx, ry, rz) || 1;
+          rx /= len; ry /= len; rz /= len;
+          nrm[o] = rx; nrm[o + 1] = ry; nrm[o + 2] = rz;
+        } else {
+          nrm[o + 1] = 1;
+        }
+        const uo = (vBase + i) * 2;
+        if (t) {
+          uv[uo] = tArr ? tArr[i * 2] : t.getX(i);
+          uv[uo + 1] = tArr ? tArr[i * 2 + 1] : t.getY(i);
+        }
+      }
+    } else {
+      for (let i = 0; i < count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        const o = (vBase + i) * 3;
+        pos[o] = e[0] * x + e[4] * y + e[8] * z + e[12];
+        pos[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+        pos[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+        if (n) {
+          const nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i);
+          let rx = ne[0] * nx + ne[3] * ny + ne[6] * nz;
+          let ry = ne[1] * nx + ne[4] * ny + ne[7] * nz;
+          let rz = ne[2] * nx + ne[5] * ny + ne[8] * nz;
+          const len = Math.hypot(rx, ry, rz) || 1;
+          rx /= len; ry /= len; rz /= len;
+          nrm[o] = rx; nrm[o + 1] = ry; nrm[o + 2] = rz;
+        } else {
+          nrm[o + 1] = 1;
+        }
+        const uo = (vBase + i) * 2;
+        if (t) {
+          uv[uo] = t.getX(i);
+          uv[uo + 1] = t.getY(i);
+        }
+      }
     }
     const index = g.getIndex();
-    if (index) for (let i = 0; i < index.count; i++) idx.push(base + index.getX(i));
-    else for (let i = 0; i < p.count; i++) idx.push(base + i);
-  });
+    if (index) {
+      const ia = index.array as ArrayLike<number>;
+      for (let i = 0; i < index.count; i++) idx[iBase + i] = vBase + ia[i];
+      iBase += index.count;
+    } else {
+      for (let i = 0; i < count; i++) idx[iBase + i] = vBase + i;
+      iBase += count;
+    }
+    vBase += count;
+  }
   const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  out.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
-  out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  out.setIndex(idx);
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  out.setIndex(new THREE.BufferAttribute(idx, 1));
   return out;
 }
 
@@ -240,6 +314,8 @@ export interface ShatterOptions {
   tint?: number;
   /** Pieces collide with each other (default true). */
   selfCollide?: boolean;
+  /** Use a box collider around each piece instead of a convex hull (much cheaper to create and solve for big shard bursts). */
+  boxShape?: boolean;
   density?: number;
   /** Spark ('fragment-fizzle') when a piece fizzles out (default true). */
   spark?: boolean;
@@ -342,21 +418,30 @@ export class FractureSystem {
     const origin = o.origin ?? new THREE.Vector3().setFromMatrixPosition(matrix);
     const core = new THREE.Color(coreColor).multiplyScalar(fractureTuning.coreGlow);
     const material = [outer, sharedFractureCore()];
-    const group = { left: set.length, onGone: o.onGone };
+    // Never create more bodies/meshes than the live-piece cap: drop the oldest first and sample the set
+    // evenly when it has more fragments than we can keep (the 240-shard bowl vs the 220 cap).
+    const limit = fractureTuning.maxPieces;
+    const total = set.length;
+    const take = Math.min(total, limit);
+    const group = { left: take, onGone: o.onGone };
     const speed = o.speed ?? fractureTuning.burstSpeed;
     const spin = o.spin ?? 8;
     const life = o.life ?? fractureTuning.pieceLife;
     const at = new THREE.Vector3();
     const out = new THREE.Vector3();
     const mask = pieceMask();
-    for (const f of set) {
+    while (this.pieces.length + take > limit) this.removePiece(0, false);
+    const stride = take ? total / take : 1;
+    for (let k = 0; k < take; k++) {
+      const f = set[Math.floor(k * stride)];
       at.copy(f.center).applyMatrix4(matrix);
       const body = this.physics.createBody(BodyType.Dynamic, at, { x: quat.x, y: quat.y, z: quat.z, w: quat.w });
       const shapeOpts = { density: o.density ?? 1, friction: 0.7, restitution: 0.15, category: DEBRIS_CATEGORY,
         mask: o.selfCollide === false ? (mask & ~DEBRIS_CATEGORY) >>> 0 : mask };
-      // Hull, unless it's a sliver (near-zero mass and inertia make the solver blow up): then a box around it
+      // Hull, unless it's a sliver (near-zero mass and inertia make the solver blow up) or the caller asked for
+      // cheap boxes (big bowl/floor shard bursts only bounce off the level; ~220 hulls cost ~13 ms to create).
       const half = f.half.clone().multiplyScalar(scale);
-      const thin = Math.min(half.x, half.y, half.z) < 0.04;
+      const thin = o.boxShape || Math.min(half.x, half.y, half.z) < 0.04;
       const shape = thin ? -1 : this.physics.addHull(body, scale === 1 ? f.hull : f.hull.map((x) => x * scale), shapeOpts);
       const mass = shape >= 0 ? this.physics.getMass(body) : 0;
       if (shape >= 0 && !(mass > 1e-3 && Number.isFinite(mass))) this.physics.destroyShape(shape);
@@ -383,9 +468,7 @@ export class FractureSystem {
       });
     }
     this.stats.shattered++;
-    this.stats.piecesMade += set.length;
-    // Too many: the oldest go now
-    while (this.pieces.length > fractureTuning.maxPieces) this.removePiece(0, false);
+    this.stats.piecesMade += take;
     this.readerDirty = true;
   }
 

@@ -78,6 +78,8 @@ export interface FogVolumeParams {
   drift: number;
   gradient: number;
   occludeOnly: number;
+  /** Optional per-mesh march step override (backdrop skybox volumes use fewer steps). */
+  steps?: number;
 }
 
 /** Global look (live: edit the uniforms' `.value`). */
@@ -246,7 +248,11 @@ export function sharedFogVolumeMaterial(occludeOnly = false) {
     const t1: N = min(tExit, tScene);
     const span: N = max(t1.sub(tEnter), 0);
 
-    const steps: N = max(fogVolumeLook.steps, 1);
+    const stepCount: N = (uniform(fogVolumeLook.steps.value) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => {
+      const fv = object?.userData.fogVolume as FogVolumeParams | undefined;
+      return fv?.steps ?? fogVolumeLook.steps.value;
+    });
+    const steps: N = max(stepCount, 1);
     const dt: N = span.div(float(steps));
     const t: N = tEnter.add(dt.mul(interleavedGradientNoise(screenCoordinate.xy))).toVar();
     const trans: N = float(1).toVar();

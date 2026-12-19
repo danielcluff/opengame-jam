@@ -11,7 +11,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
-import { bossShipped, CreatureBoss, creaturePreview, creatureProfiles, creatureUrl, type BossPart } from './creature';
+import { bossShipped, CreatureBoss, creaturePreview, creatureProfiles, creatureUrl, prewarmCreatureTemplate, releasePreparedCreatureTemplates, type BossPart } from './creature';
 import { EmberclawBoss } from './emberclaw';
 import type { AssetProvider } from '../assets';
 import { parseBossProfile, type BossProfile, type BossKind, bossNames, parseEntity, type Entity, type ZoneSet } from '@game/engine';
@@ -477,7 +477,19 @@ export class BossSystem {
       const url = creatureUrl(def.boss);
       return url ? [url] : [];
     },
+    // The arena zone loads as a neighbour long before the boss spawns at checkpoint 2 / the cutscene: clone,
+    // outline and warm the boss model now, so the boss claims it instantly instead of stalling that turn.
+    prepare: (def, zone) => {
+      if (def.type !== 'boss' || !bossShipped(def.boss) || (def.ai !== 'idle' && this.skip?.(`${zone}/${def.id}`))) return;
+      if (def.boss === 'garbageCollector' || this.bosses.has(`${zone}/${def.id}`)) return;
+      return prewarmCreatureTemplate(def.boss);
+    },
   };
+
+  /** Drop unclaimed preloaded boss models (arena zone unloaded). */
+  releasePreloads() {
+    releasePreparedCreatureTemplates();
+  }
 
   /** Include bosses already placed in loaded zones in the first shader warm-up. */
   async prepare() {

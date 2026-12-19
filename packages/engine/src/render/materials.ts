@@ -274,17 +274,12 @@ function cubeFade(): N {
   return (uniform(1) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.cubeFade as number | undefined) ?? 1);
 }
 
-let sharedPanelCube: THREE.MeshStandardNodeMaterial | null = null;
-let sharedPanelCubeFade: THREE.MeshStandardNodeMaterial | null = null;
+/** Per-instance opacity for cube InstancedMeshes (instanced attribute `aCubeFade`). */
+function instancedCubeFade(): N {
+  return attribute('aCubeFade', 'float');
+}
 
-/**
- * Garbage-overflow cube style "panels": dark tinted faces with a subtle glowing inset panel and bright
- * glowing edges. Pattern is in object UV space so it moves with a physics crate; color via `setTint`/`setGlow`.
- * `fade` = the transparent variant with per-object opacity (`userData.cubeFade`).
- */
-export function sharedPanelCubeSurface(fade = false) {
-  if (fade && sharedPanelCubeFade) return sharedPanelCubeFade;
-  if (!fade && sharedPanelCube) return sharedPanelCube;
+function makePanelCubeMaterial(fade: N | null): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial();
   const c = objectTint();
   m.colorNode = mix(vec3(0.014, 0.016, 0.026), c, 0.05);
@@ -298,46 +293,68 @@ export function sharedPanelCubeSurface(fade = false) {
   (m as THREE.MeshStandardNodeMaterial).emissiveNode = c.mul(frame.mul(1.45).add(fill).add(edge));
   if (fade) {
     m.transparent = true;
-    m.opacityNode = cubeFade();
-    m.userData.shared = true;
-    sharedPanelCubeFade = m;
-    return m;
+    m.opacityNode = fade;
   }
   m.userData.shared = true;
-  sharedPanelCube = m;
+  return m;
+}
+
+let sharedPanelCube: THREE.MeshStandardNodeMaterial | null = null;
+let sharedPanelCubeFade: THREE.MeshStandardNodeMaterial | null = null;
+let sharedPanelCubeInstanced: THREE.MeshStandardNodeMaterial | null = null;
+
+/**
+ * Garbage-overflow cube style "panels": dark tinted faces with a subtle glowing inset panel and bright
+ * glowing edges. Pattern is in object UV space so it moves with a physics crate; color via `setTint`/`setGlow`.
+ * `fade` = the transparent variant with per-object opacity (`userData.cubeFade`); the instanced variant reads
+ * per-instance opacity from the `aCubeFade` InstancedBufferAttribute.
+ */
+export function sharedPanelCubeSurface(fade = false) {
+  if (fade) return (sharedPanelCubeFade ??= makePanelCubeMaterial(cubeFade()));
+  return (sharedPanelCube ??= makePanelCubeMaterial(null));
+}
+
+export function sharedPanelCubeSurfaceInstanced() {
+  return (sharedPanelCubeInstanced ??= makePanelCubeMaterial(instancedCubeFade()));
+}
+
+function makeHoloCubeMaterial(fade: N): THREE.MeshBasicNodeMaterial {
+  const m = new THREE.MeshBasicNodeMaterial();
+  m.transparent = true;
+  m.blending = THREE.AdditiveBlending;
+  m.depthWrite = false;
+  m.side = THREE.DoubleSide;
+  m.toneMapped = false;
+  // Cubes rest on floors/platforms: bias the coplanar bottom face forward so it doesn't z-fight and flicker.
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = -2;
+  m.polygonOffsetUnits = -2;
+  const c = objectTint();
+  const f = uv();
+  const e = min(min(f.x, float(1).sub(f.x)), min(f.y, float(1).sub(f.y)));
+  const border = float(1).sub(smoothstep(0.0, 0.075, e));
+  const scan = sin(positionLocal.y.mul(24.0).add(positionLocal.x.mul(3.0)).sub(holoCubeScanClock)).mul(0.5).add(0.5);
+  const sweep = sin(positionLocal.y.mul(4.0).sub(holoCubeSweepClock)).mul(0.5).add(0.5);
+  const rim = fresnel(2).mul(0.65);
+  m.colorNode = c.mul(border.mul(1.15).add(rim).add(scan.mul(0.14)).add(sweep.mul(0.05)).add(0.045)).mul(fade);
+  m.userData.shared = true;
   return m;
 }
 
 let sharedHoloCube: THREE.MeshBasicNodeMaterial | null = null;
+let sharedHoloCubeInstanced: THREE.MeshBasicNodeMaterial | null = null;
 
 /**
  * Garbage-overflow cube style "hologram": additive, see-through scanlined glass with bright face borders and a
- * fresnel rim. Drawn double-sided so faces overlap translucently; color × brightness via `setGlow`.
+ * fresnel rim. Drawn double-sided so faces overlap translucently; color × brightness via `setGlow`. The instanced
+ * variant reads per-instance fade from `aCubeFade`.
  */
 export function sharedHoloCubeSurface() {
-  if (!sharedHoloCube) {
-    const m = new THREE.MeshBasicNodeMaterial();
-    m.transparent = true;
-    m.blending = THREE.AdditiveBlending;
-    m.depthWrite = false;
-    m.side = THREE.DoubleSide;
-    m.toneMapped = false;
-    // Cubes rest on floors/platforms: bias the coplanar bottom face forward so it doesn't z-fight and flicker.
-    m.polygonOffset = true;
-    m.polygonOffsetFactor = -2;
-    m.polygonOffsetUnits = -2;
-    const c = objectTint();
-    const f = uv();
-    const e = min(min(f.x, float(1).sub(f.x)), min(f.y, float(1).sub(f.y)));
-    const border = float(1).sub(smoothstep(0.0, 0.075, e));
-    const scan = sin(positionLocal.y.mul(24.0).add(positionLocal.x.mul(3.0)).sub(holoCubeScanClock)).mul(0.5).add(0.5);
-    const sweep = sin(positionLocal.y.mul(4.0).sub(holoCubeSweepClock)).mul(0.5).add(0.5);
-    const rim = fresnel(2).mul(0.65);
-    m.colorNode = c.mul(border.mul(1.15).add(rim).add(scan.mul(0.14)).add(sweep.mul(0.05)).add(0.045)).mul(cubeFade());
-    m.userData.shared = true;
-    sharedHoloCube = m;
-  }
-  return sharedHoloCube;
+  return (sharedHoloCube ??= makeHoloCubeMaterial(cubeFade()));
+}
+
+export function sharedHoloCubeSurfaceInstanced() {
+  return (sharedHoloCubeInstanced ??= makeHoloCubeMaterial(instancedCubeFade()));
 }
 
 let occluderDepth: THREE.MeshBasicNodeMaterial | null = null;
@@ -486,6 +503,26 @@ export function sharedEdgeMaterial(fade = false) {
   m.userData.shared = true;
   sharedEdges = m;
   return m;
+}
+
+let sharedEdgesDynamic: THREE.LineBasicNodeMaterial | null = null;
+
+/**
+ * Edge lines for a dynamic merged line buffer (the falling-cube rain draws all panel-cube edges as one
+ * LineSegments): per-vertex color (`aColor`, vec3) and opacity (`aFade`, float).
+ */
+export function sharedDynamicEdgeMaterial() {
+  if (!sharedEdgesDynamic) {
+    const m = new THREE.LineBasicNodeMaterial();
+    m.transparent = true;
+    const c: N = attribute('aColor', 'vec3');
+    const a: N = attribute('aFade', 'float');
+    m.colorNode = c;
+    m.opacityNode = a;
+    m.userData.shared = true;
+    sharedEdgesDynamic = m;
+  }
+  return sharedEdgesDynamic;
 }
 
 const fatLineMats = new Map<number, THREE.Line2NodeMaterial>();

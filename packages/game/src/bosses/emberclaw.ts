@@ -302,6 +302,88 @@ export function emberRawToLocal(x: number, y: number, z: number, scale: number, 
   return new THREE.Vector3(-x * scale, z * scale + lift, y * scale);
 }
 
+/** Yield to the next animation frame (or a macrotask when there is no rAF, e.g. headless script runs). */
+const nextFrame = () =>
+  new Promise<void>((resolve) => {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
+    else setTimeout(resolve, 0);
+  });
+
+/** Uniform XZ spatial hash over flat xyz triples for the boss deck sampling (O(1) local neighbourhoods). */
+interface PointGrid {
+  minX: number;
+  minZ: number;
+  cell: number;
+  bw: number;
+  bh: number;
+  buckets: Map<number, number[]>;
+}
+
+function buildPointGrid(pts: number[], cell: number): PointGrid {
+  const c = Math.max(cell, 1e-4);
+  if (!pts.length) return { minX: 0, minZ: 0, cell: c, bw: 0, bh: 0, buckets: new Map() };
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (let k = 0; k < pts.length; k += 3) {
+    if (pts[k] < minX) minX = pts[k];
+    if (pts[k] > maxX) maxX = pts[k];
+    if (pts[k + 2] < minZ) minZ = pts[k + 2];
+    if (pts[k + 2] > maxZ) maxZ = pts[k + 2];
+  }
+  const bw = Math.max(1, Math.ceil((maxX - minX) / c));
+  const bh = Math.max(1, Math.ceil((maxZ - minZ) / c));
+  const buckets = new Map<number, number[]>();
+  const n = pts.length / 3;
+  for (let p = 0; p < n; p++) {
+    const bx = Math.min(bw - 1, Math.max(0, Math.floor((pts[p * 3] - minX) / c)));
+    const bz = Math.min(bh - 1, Math.max(0, Math.floor((pts[p * 3 + 2] - minZ) / c)));
+    const key = bz * bw + bx;
+    let list = buckets.get(key);
+    if (!list) buckets.set(key, (list = []));
+    list.push(p);
+  }
+  return { minX, minZ, cell: c, bw, bh, buckets };
+}
+
+function forEachNearPoint(g: PointGrid, x: number, z: number, r: number, fn: (p: number) => void) {
+  if (!g.bw || !g.bh) return;
+  const bx0 = Math.max(0, Math.floor((x - r - g.minX) / g.cell));
+  const bx1 = Math.min(g.bw - 1, Math.floor((x + r - g.minX) / g.cell));
+  const bz0 = Math.max(0, Math.floor((z - r - g.minZ) / g.cell));
+  const bz1 = Math.min(g.bh - 1, Math.floor((z + r - g.minZ) / g.cell));
+  for (let bz = bz0; bz <= bz1; bz++) {
+    for (let bx = bx0; bx <= bx1; bx++) {
+      const list = g.buckets.get(bz * g.bw + bx);
+      if (!list) continue;
+      for (let i = 0; i < list.length; i++) fn(list[i]);
+    }
+  }
+}
+
+/** Append source positions transformed by `m` to `out` (xyz triples), optionally expanding `box`. */
+function appendTransformedPositions(
+  attr: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
+  m: THREE.Matrix4,
+  out: number[],
+  box?: THREE.Box3,
+  scratch?: THREE.Vector3,
+) {
+  const e = m.elements;
+  const count = attr.count;
+  const pa = attr as THREE.BufferAttribute;
+  const interleaved = (attr as { isInterleavedBufferAttribute?: boolean }).isInterleavedBufferAttribute === true;
+  const arr = interleaved ? null : (pa.array as ArrayLike<number> | undefined);
+  for (let i = 0; i < count; i++) {
+    const x = arr ? arr[i * 3] : attr.getX(i);
+    const y = arr ? arr[i * 3 + 1] : attr.getY(i);
+    const z = arr ? arr[i * 3 + 2] : attr.getZ(i);
+    const wx = e[0] * x + e[4] * y + e[8] * z + e[12];
+    const wy = e[1] * x + e[5] * y + e[9] * z + e[13];
+    const wz = e[2] * x + e[6] * y + e[10] * z + e[14];
+    out.push(wx, wy, wz);
+    if (box && scratch) box.expandByPoint(scratch.set(wx, wy, wz));
+  }
+}
+
 interface EmberPart extends BossPart {
   /** Plate index 0..4 on plate and flesh parts. */
   plate?: number;
@@ -421,6 +503,12 @@ export class EmberclawBoss extends CreatureBoss {
   private waveT = 10;
   private topCrawlerT = 1.2;
   private topSeahorseT = 2.5;
+  /** Adds waiting to spawn, drained one per fixed tick (see updateAdds). */
+  private pendingCrawlers = 0;
+  private pendingSeahorses = 0;
+  private pendingTopCrawlers = 0;
+  private pendingTopSeahorses = 0;
+  private addsDrainT = 0;
   /** Counters for tests and tuning (BossSystem.state() → stats). */
   fightStats = { beams: 0, beamHits: 0, swipes: 0, swipeHits: 0, smashes: 0, smashHits: 0, rampLaunches: 0, crawlers: 0, seahorses: 0, topCrawlers: 0, topSeahorses: 0 };
   /** Live add ids spawned by the fight (killed together once the boss is ground up below the arena). */
@@ -485,6 +573,8 @@ export class EmberclawBoss extends CreatureBoss {
     this.waveT = t.adds.waveEvery;
     this.topCrawlerT = 1.2;
     this.topSeahorseT = 2.5;
+    this.pendingCrawlers = this.pendingSeahorses = this.pendingTopCrawlers = this.pendingTopSeahorses = 0;
+    this.addsDrainT = 0;
     this.clawHeat = 0;
     this.lastClawHitTime = -Infinity;
   }
@@ -593,20 +683,12 @@ export class EmberclawBoss extends CreatureBoss {
         plate.shatterMaterial = plate.material.clone();
         plate.shatterMaterial.name = (plate.material.name || 'Shell') + 'Shards';
       }
-      // Prefracture this plate's raw rest mesh in the worker right away (before warm-up/loading finishes) so
-      // breaking it only spawns cached Voronoi pieces.
+      // Key set now; the geometry extraction + worker job run in the background a plate per frame below so the
+      // model-load turn never merges 5 shell meshes in one main-thread block.
       if (!plate.shatterKey) {
-        const node = model.getObjectByName('Shell' + (i + 1));
-        if (node) {
-          const shatter = emberclawTuning.plateShatter;
-          const seed = shatter.seed + i * 131;
-          const key = `emberclaw:plate${i + 1}:${shatter.pieces}:${seed}`;
-          const geometry = mergedRestGeometry(node);
-          plate.shatterKey = key;
-          plate.shatterPromise = prefractureReady(key, geometry, { count: shatter.pieces, seed });
-          plate.shatterPromise.catch(() => {});
-          geometry.dispose();
-        }
+        const shatter = emberclawTuning.plateShatter;
+        const seed = shatter.seed + i * 131;
+        plate.shatterKey = `emberclaw:plate${i + 1}:${shatter.pieces}:${seed}`;
       }
     }
     const flesh = model.getObjectByName('Flesh') as THREE.Mesh | undefined;
@@ -618,10 +700,41 @@ export class EmberclawBoss extends CreatureBoss {
       mat.emissiveIntensity = this.fleshBase;
       this.fleshMaterial = mat;
     }
+    // Start prefracture in the background: one plate per frame while warm-up compiles the model.
+    void this.prefracturePlates(model);
   }
 
-  /** Build the walkable shell deck (and hitboxes) of every plate and the permanent flesh deck under it. */
-  protected override setupModel(model: THREE.Group, _gltf: GLTF) {
+  /** Extract each shell plate's raw rest geometry one per frame and start its Voronoi fracture worker job. */
+  private async prefracturePlates(model: THREE.Group) {
+    await nextFrame();
+    for (let i = 0; i < emberclawTuning.plates; i++) {
+      if (this.disposed) return;
+      const plate = this.plate(i);
+      const node = model.getObjectByName('Shell' + (i + 1));
+      if (!plate?.shatterKey || !node || plate.shatterPromise) continue;
+      const shatter = emberclawTuning.plateShatter;
+      const seed = shatter.seed + i * 131;
+      const geometry = mergedRestGeometry(node);
+      plate.shatterPromise = prefractureReady(plate.shatterKey, geometry, { count: shatter.pieces, seed });
+      plate.shatterPromise.catch(() => {});
+      geometry.dispose();
+      await nextFrame();
+    }
+  }
+
+  /**
+   * Build the walkable shell deck (and hitboxes) of every plate and the permanent flesh deck under it.
+   * Deck sampling uses spatial point grids and the work yields to the next frame whenever ~4 ms is spent, so
+   * preloading at checkpoint 2 / spawning at the cutscene cue never blocks one frame for the whole build.
+   */
+  protected override async setupModel(model: THREE.Group, _gltf: GLTF) {
+    if (this.disposed) return;
+    const budget = { deadline: performance.now() + 4 };
+    const breathe = async () => {
+      if (performance.now() < budget.deadline) return;
+      await nextFrame();
+      budget.deadline = performance.now() + 4;
+    };
     // Cache the skeleton's rest pose for our procedural animation (the glTF clips are not used).
     this.rig = new EmberRig(model);
     this.baseModelY = model.position.y;
@@ -629,20 +742,18 @@ export class EmberclawBoss extends CreatureBoss {
     this.baseModelRotZ = model.rotation.z;
     const rootInv = this.root.matrixWorld.clone().invert();
     const rel = new THREE.Matrix4();
-    const v = new THREE.Vector3();
+    const scratch = new THREE.Vector3();
     // Flesh mesh vertices in root-local space: the permanent underlayer follows the visible meat surface.
     const fleshPts: number[] = [];
     const fleshMesh = model.getObjectByName('Flesh') as THREE.Mesh | undefined;
     if (fleshMesh) {
       rel.multiplyMatrices(rootInv, fleshMesh.matrixWorld);
-      const pos = fleshMesh.geometry.getAttribute('position');
-      for (let k = 0; k < pos.count; k++) {
-        v.fromBufferAttribute(pos, k).applyMatrix4(rel);
-        fleshPts.push(v.x, v.y, v.z);
-      }
+      appendTransformedPositions(fleshMesh.geometry.getAttribute('position'), rel, fleshPts);
     }
     const t = emberclawTuning, s = this.profile.scale;
+    const fleshGrid = fleshPts.length ? buildPointGrid(fleshPts, t.fleshSampleRadiusRaw * s * 2) : null;
     for (let i = 0; i < t.plates; i++) {
+      if (this.disposed) return;
       const meshes = this.shellMeshes(model, i);
       const plate = this.plate(i), flesh = this.fleshOf(i);
       if (!meshes.length || !plate || !flesh) continue;
@@ -650,12 +761,7 @@ export class EmberclawBoss extends CreatureBoss {
       const box = new THREE.Box3();
       for (const mesh of meshes) {
         rel.multiplyMatrices(rootInv, mesh.matrixWorld);
-        const pos = mesh.geometry.getAttribute('position');
-        for (let k = 0; k < pos.count; k++) {
-          v.fromBufferAttribute(pos, k).applyMatrix4(rel);
-          pts.push(v.x, v.y, v.z);
-          box.expandByPoint(v);
-        }
+        appendTransformedPositions(mesh.geometry.getAttribute('position'), rel, pts, box, scratch);
       }
       const center = box.getCenter(new THREE.Vector3());
       const size = box.getSize(new THREE.Vector3());
@@ -664,8 +770,11 @@ export class EmberclawBoss extends CreatureBoss {
       plate.size = size;
       plate.meshes ??= meshes;
       const grid = this.deckGrid(pts, t.deckCellRaw * s);
+      await breathe();
+      if (this.disposed) return;
       // Safe top layer: shell deck, destroyed with the armoured plate.
-      const deck = this.addDeckShapes(grid, t.deckThicknessRaw * s, t.deckBiasRaw * s);
+      const deck = await this.addDeckShapes(grid, t.deckThicknessRaw * s, t.deckBiasRaw * s, undefined, budget);
+      if (this.disposed) return;
       if (deck.length) {
         plate.shape = deck[0];
         plate.shapes = deck.slice(1);
@@ -676,11 +785,15 @@ export class EmberclawBoss extends CreatureBoss {
       }
       // Permanent layer under the shell: same footprint grid, top following the Flesh mesh; catches the player
       // (and shots) when the armour breaks, covering the whole plate instead of just one small sphere.
-      const fleshTops = this.fleshDeckNodes(grid, fleshPts, t, s);
-      flesh.shapes = this.addDeckShapes(grid, t.fleshDeckThicknessRaw * s, 0, fleshTops);
+      const fleshTops = this.fleshDeckNodes(grid, fleshPts, fleshGrid, t, s);
+      await breathe();
+      if (this.disposed) return;
+      flesh.shapes = await this.addDeckShapes(grid, t.fleshDeckThicknessRaw * s, 0, fleshTops, budget);
+      if (this.disposed) return;
       // Flesh weak point: a sphere tucked under the middle of this plate, revealed when the plate breaks.
       flesh.local.set(center.x, center.y - size.y * 0.12, center.z);
       flesh.radius = Math.max(s * 0.12, Math.min(size.x, size.z) * 0.4);
+      await breathe();
     }
   }
 
@@ -701,17 +814,19 @@ export class EmberclawBoss extends CreatureBoss {
     const cx = (maxX - minX) / nx, cz = (maxZ - minZ) / nz;
     const r = Math.max(cx, cz) * 0.8, r2 = r * r;
     const nodes: (number | null)[] = new Array((nx + 1) * (nz + 1)).fill(null);
+    const pointGrid = buildPointGrid(pts, Math.max(cx, cz, 1e-4));
     for (let j = 0; j <= nz; j++) {
       for (let i = 0; i <= nx; i++) {
         const x0 = minX + i * cx, z0 = minZ + j * cz;
         let sum = 0, cnt = 0;
-        for (let k = 0; k < pts.length; k += 3) {
+        forEachNearPoint(pointGrid, x0, z0, r, (pi) => {
+          const k = pi * 3;
           const dx = pts[k] - x0, dz = pts[k + 2] - z0;
           if (dx * dx + dz * dz <= r2) {
             sum += pts[k + 1];
             cnt++;
           }
-        }
+        });
         nodes[j * (nx + 1) + i] = cnt >= 6 ? sum / cnt : null;
       }
     }
@@ -719,11 +834,18 @@ export class EmberclawBoss extends CreatureBoss {
   }
 
   /** Permanent flesh-deck heights: sample the Flesh mesh at each covered grid node (fallback: below the shell). */
-  private fleshDeckNodes(grid: DeckGrid, fleshPts: number[], t: typeof emberclawTuning, s: number): (number | null)[] {
+  private fleshDeckNodes(
+    grid: DeckGrid,
+    fleshPts: number[],
+    fleshGrid: PointGrid | null,
+    t: typeof emberclawTuning,
+    s: number,
+  ): (number | null)[] {
     const drop = t.fleshDeckDropRaw * s;
     const sampleR = t.fleshSampleRadiusRaw * s;
     const sampleR2 = sampleR * sampleR;
     const nearestR2 = sampleR2 * 4;
+    const reach = Math.sqrt(nearestR2 + 1) * 1.000001;
     const shellBias = t.deckBiasRaw * s;
     const minGap = t.fleshDeckMinGapRaw * s;
     const bias = t.fleshDeckBiasRaw * s;
@@ -734,18 +856,21 @@ export class EmberclawBoss extends CreatureBoss {
       const i = idx % (grid.nx + 1), j = Math.floor(idx / (grid.nx + 1));
       const x = grid.minX + i * grid.cx, z = grid.minZ + j * grid.cz;
       let sumW = 0, sumY = 0, nearestD = nearestR2 + 1, nearestY = shellY - drop;
-      for (let k = 0; k < fleshPts.length; k += 3) {
-        const dx = fleshPts[k] - x, dz = fleshPts[k + 2] - z;
-        const d2 = dx * dx + dz * dz;
-        if (d2 < nearestD) {
-          nearestD = d2;
-          nearestY = fleshPts[k + 1];
-        }
-        if (d2 <= sampleR2) {
-          const w = 1 / (d2 + 0.25);
-          sumW += w;
-          sumY += fleshPts[k + 1] * w;
-        }
+      if (fleshGrid) {
+        forEachNearPoint(fleshGrid, x, z, reach, (pi) => {
+          const k = pi * 3;
+          const dx = fleshPts[k] - x, dz = fleshPts[k + 2] - z;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < nearestD) {
+            nearestD = d2;
+            nearestY = fleshPts[k + 1];
+          }
+          if (d2 <= sampleR2) {
+            const w = 1 / (d2 + 0.25);
+            sumW += w;
+            sumY += fleshPts[k + 1] * w;
+          }
+        });
       }
       let y = sumW > 0 ? sumY / sumW : nearestD <= nearestR2 ? nearestY : shellY - drop;
       // Keep the permanent layer just below the intact shell deck so the safe top is always what you walk on.
@@ -757,11 +882,18 @@ export class EmberclawBoss extends CreatureBoss {
   }
 
   /** Slab hulls for a deck grid (top heights from `tops`, or the grid's own heights + bias); returns shape handles. */
-  private addDeckShapes(grid: DeckGrid, thickness: number, bias: number, tops?: (number | null)[]): number[] {
+  private async addDeckShapes(
+    grid: DeckGrid,
+    thickness: number,
+    bias: number,
+    tops: (number | null)[] | undefined,
+    budget: { deadline: number },
+  ): Promise<number[]> {
     const { minX, minZ, nx, nz, cx, cz, nodes } = grid;
     const ys = tops ?? nodes;
     const shapes: number[] = [];
     const hull = new Float32Array(24);
+    let made = 0;
     for (let j = 0; j < nz; j++) {
       for (let i = 0; i < nx; i++) {
         const a = ys[j * (nx + 1) + i], b = ys[j * (nx + 1) + i + 1], c = ys[(j + 1) * (nx + 1) + i + 1], d = ys[(j + 1) * (nx + 1) + i];
@@ -772,6 +904,11 @@ export class EmberclawBoss extends CreatureBoss {
         hull.set([x0, ya, z0, x1, yb, z0, x1, yc, z1, x0, yd, z1, x0, bottom, z0, x1, bottom, z0, x1, bottom, z1, x0, bottom, z1]);
         const shape = this.sys.physics.addHull(this.body, hull, { category: BOSS_CATEGORY, density: 0 });
         if (shape >= 0) shapes.push(shape);
+        if ((++made & 7) === 0 && performance.now() >= budget.deadline) {
+          await nextFrame();
+          budget.deadline = performance.now() + 4;
+          if (this.disposed) return shapes;
+        }
       }
     }
     return shapes;
@@ -1609,17 +1746,40 @@ export class EmberclawBoss extends CreatureBoss {
   // Adds: regular waves scale with the HP phase; standing on the shell brings crawlers + a seahorse
 
   private updateAdds(dt: number, onShell: boolean) {
+    // Drain queued adds one per fixed tick: a full wave (up to 8 rigged crawlers + 3 seahorses, the latter
+    // running hundreds of placement raycasts and overlap tests each) used to spawn in a single tick, a periodic
+    // 10-second hitch during the fight. Spreading over a few ticks is visually identical.
+    this.addsDrainT -= dt;
+    if (this.addsDrainT <= 0) {
+      if (this.pendingCrawlers > 0) {
+        this.pendingCrawlers--;
+        this.spawnCrawlers(1);
+        this.addsDrainT = 0.03;
+      } else if (this.pendingSeahorses > 0) {
+        this.pendingSeahorses--;
+        this.spawnSeahorses(1);
+        this.addsDrainT = 0.05;
+      } else if (this.pendingTopSeahorses > 0) {
+        this.pendingTopSeahorses--;
+        this.spawnSeahorses(1);
+        this.addsDrainT = 0.05;
+      } else if (this.pendingTopCrawlers > 0) {
+        this.pendingTopCrawlers--;
+        this.spawnTopCrawlers(1);
+        this.addsDrainT = 0.03;
+      }
+    }
     const t = emberclawTuning.adds;
     if (onShell) {
       this.topCrawlerT -= dt;
       if (this.topCrawlerT <= 0) {
         this.topCrawlerT = t.topCrawlersEvery;
-        this.spawnTopCrawlers(t.topCrawlers);
+        this.pendingTopCrawlers += t.topCrawlers;
       }
       this.topSeahorseT -= dt;
       if (this.topSeahorseT <= 0) {
         this.topSeahorseT = t.topSeahorsesEvery;
-        this.spawnSeahorses(t.topSeahorses);
+        this.pendingTopSeahorses += t.topSeahorses;
         this.fightStats.topSeahorses += t.topSeahorses;
       }
       return;
@@ -1628,8 +1788,8 @@ export class EmberclawBoss extends CreatureBoss {
     if (this.waveT <= 0) {
       this.waveT = t.waveEvery;
       const w = t.waves[Math.min(t.waves.length - 1, this.fightPhase - 1)];
-      this.spawnCrawlers(w.crawlers);
-      this.spawnSeahorses(w.seahorses);
+      this.pendingCrawlers += w.crawlers;
+      this.pendingSeahorses += w.seahorses;
     }
   }
 

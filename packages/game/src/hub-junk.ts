@@ -10,7 +10,6 @@
 // Garbage Collection arena is finished (`garbage-collector-arena:done`).
 
 import * as THREE from 'three/webgpu';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BodyType, type Physics } from '@game/box3d-wasm';
 import {
   edgeLines, setGlow, setTint, sharedHoloCubeSurface, sharedPanelCubeSurface, type World, type ZoneRuntime,
@@ -270,21 +269,35 @@ export interface BuiltCubes {
 
 const tmpPos = new THREE.Vector3();
 const tmpQuat = new THREE.Quaternion();
-const tmpMatrix = new THREE.Matrix4();
 const tmpCorner = new THREE.Vector3();
-const ONE = new THREE.Vector3(1, 1, 1);
 
-export function buildCubes(
+// Canonical unit-box vertex layout, reused to bake merged cube geometry straight into typed arrays (no
+// per-cube BoxGeometry, no mergeGeometries pass: the arena heap is ~250 cubes and builds in one frame).
+const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+const REF_POS = UNIT_BOX.getAttribute('position').array as Float32Array;
+const REF_NRM = UNIT_BOX.getAttribute('normal').array as Float32Array;
+const REF_UV = UNIT_BOX.getAttribute('uv').array as Float32Array;
+const REF_IDX = UNIT_BOX.getIndex()!.array as Uint16Array;
+const REF_VERTS = REF_POS.length / 3;
+const REF_TRIS = REF_IDX.length;
+
+/**
+ * Stepped builder: callers that may run mid-game (the arena heap loaded as a neighbour zone) drain it a few
+ * milliseconds per frame via `update`. Physics shapes, each bucket's merged buffer and its edge lines yield
+ * separately so one frame never pays the full ~10 ms build.
+ */
+export function* buildCubesSteps(
   cubes: CubeSpec[],
   physics: Physics,
   parent: THREE.Object3D,
   name: string,
-): BuiltCubes {
+): Generator<void, BuiltCubes, void> {
   const body = physics.createBody(BodyType.Static, { x: 0, y: 0, z: 0 });
-  const buckets = new Map<string, { style: JunkStyle; color: number; geos: THREE.BoxGeometry[] }>();
+  const buckets = new Map<string, { style: JunkStyle; color: number; cubes: CubeSpec[] }>();
   const shapes: number[] = [];
   const bounds = new THREE.Box3();
-  for (const cube of cubes) {
+  for (let ci = 0; ci < cubes.length; ci++) {
+    const cube = cubes[ci];
     const [sx, sy, sz] = cube.size;
     const [px, py, pz] = cube.pos;
     const [qx, qy, qz, qw] = cube.quat;
@@ -299,23 +312,63 @@ export function buildCubes(
       tmpCorner.set((dx * sx) / 2, (dy * sy) / 2, (dz * sz) / 2).applyQuaternion(tmpQuat).add(tmpPos.set(px, py, pz));
       bounds.expandByPoint(tmpCorner);
     }
-    const geo = new THREE.BoxGeometry(sx, sy, sz);
-    tmpMatrix.compose(tmpPos.set(px, py, pz), tmpQuat.set(qx, qy, qz, qw), ONE);
-    geo.applyMatrix4(tmpMatrix);
     const key = `${cube.style}:${cube.color}`;
     let b = buckets.get(key);
-    if (!b) buckets.set(key, (b = { style: cube.style, color: cube.color, geos: [] }));
-    b.geos.push(geo);
+    if (!b) buckets.set(key, (b = { style: cube.style, color: cube.color, cubes: [] }));
+    b.cubes.push(cube);
+    if ((ci & 63) === 63) yield;
   }
   const group = new THREE.Group();
   group.name = name;
   const meshes: THREE.Mesh[] = [];
   const geometries: THREE.BufferGeometry[] = [];
   const edgeList: ReturnType<typeof edgeLines>[] = [];
-  for (const { style, color, geos } of buckets.values()) {
-    const merged = mergeGeometries(geos, false);
-    for (const g of geos) g.dispose();
-    if (!merged) continue;
+  for (const { style, color, cubes: list } of buckets.values()) {
+    const n = list.length;
+    if (!n) continue;
+    const pos = new Float32Array(n * REF_VERTS * 3);
+    const nrm = new Float32Array(n * REF_VERTS * 3);
+    const uv = new Float32Array(n * REF_VERTS * 2);
+    const idx = new Uint32Array(n * REF_TRIS);
+    for (let c = 0; c < n; c++) {
+      const cube = list[c];
+      const [sx, sy, sz] = cube.size;
+      const [px, py, pz] = cube.pos;
+      const [x, y, z, w] = cube.quat;
+      // Rotation matrix from the quaternion (matches Matrix4.compose / applyMatrix4 on a BoxGeometry)
+      const x2 = x + x, y2 = y + y, z2 = z + z;
+      const xx = x * x2, xy = x * y2, xz = x * z2;
+      const yy = y * y2, yz = y * z2, zz = z * z2;
+      const wx = w * x2, wy = w * y2, wz = w * z2;
+      const r00 = 1 - (yy + zz), r01 = xy - wz, r02 = xz + wy;
+      const r10 = xy + wz, r11 = 1 - (xx + zz), r12 = yz - wx;
+      const r20 = xz - wy, r21 = yz + wx, r22 = 1 - (xx + yy);
+      const vBase = c * REF_VERTS;
+      const pBase = vBase * 3;
+      for (let k = 0; k < REF_VERTS; k++) {
+        const o = pBase + k * 3;
+        const ax = REF_POS[k * 3] * sx, ay = REF_POS[k * 3 + 1] * sy, az = REF_POS[k * 3 + 2] * sz;
+        pos[o] = r00 * ax + r01 * ay + r02 * az + px;
+        pos[o + 1] = r10 * ax + r11 * ay + r12 * az + py;
+        pos[o + 2] = r20 * ax + r21 * ay + r22 * az + pz;
+        const bx = REF_NRM[k * 3], by = REF_NRM[k * 3 + 1], bz = REF_NRM[k * 3 + 2];
+        nrm[o] = r00 * bx + r01 * by + r02 * bz;
+        nrm[o + 1] = r10 * bx + r11 * by + r12 * bz;
+        nrm[o + 2] = r20 * bx + r21 * by + r22 * bz;
+        const u = vBase * 2 + k * 2;
+        uv[u] = REF_UV[k * 2];
+        uv[u + 1] = REF_UV[k * 2 + 1];
+      }
+      const iBase = c * REF_TRIS;
+      for (let k = 0; k < REF_TRIS; k++) idx[iBase + k] = vBase + REF_IDX[k];
+    }
+    const merged = new THREE.BufferGeometry();
+    merged.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    merged.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+    merged.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    merged.setIndex(new THREE.BufferAttribute(idx, 1));
+    merged.computeBoundingSphere();
+    yield;
     let mesh: THREE.Mesh;
     if (style === 'panels') {
       mesh = setTint(new THREE.Mesh(merged, sharedPanelCubeSurface()), color) as THREE.Mesh;
@@ -330,9 +383,26 @@ export function buildCubes(
     group.add(mesh);
     meshes.push(mesh);
     geometries.push(merged);
+    yield;
   }
   parent.add(group);
   return { group, body, shapes, bounds, meshes, geometries, edgeLines: edgeList, cubes };
+}
+
+function finishSteps(job: Generator<void, BuiltCubes, void>): BuiltCubes {
+  for (;;) {
+    const r = job.next();
+    if (r.done) return r.value;
+  }
+}
+
+export function buildCubes(
+  cubes: CubeSpec[],
+  physics: Physics,
+  parent: THREE.Object3D,
+  name: string,
+): BuiltCubes {
+  return finishSteps(buildCubesSteps(cubes, physics, parent, name));
 }
 
 interface FlyingCube {
@@ -357,6 +427,8 @@ export class HubJunk {
   private piles = new Map<GatewayPileDef['id'], BuiltCubes>();
   private scatter: BuiltCubes | null = null;
   private flying: FlyingCube[] = [];
+  /** Stepped pile/scatter builds for when the hub streams in as a neighbour zone. */
+  private jobs = new Map<string, Generator<void, BuiltCubes, void>>();
   private gcPileAvailable = false;
   private gcTargetActive = false;
 
@@ -378,24 +450,73 @@ export class HubJunk {
       this.zone = zone;
     }
     if (!this.zone) return;
-    const root = this.zone.root;
-    const gcGone = this.flags.has(HUB_GC_BREACHED_FLAG);
-    if (gcGone && this.piles.has('gc')) this.removePile('gc');
-    if (!gcGone && !this.piles.has('gc')) {
-      this.piles.set('gc', buildCubes(pileCubes(GATEWAY_PILES.gc), this.physics, root, 'hub-junk-gc'));
-      this.gcTargetActive = true;
-    }
-    for (const id of ['fw', 'ac'] as const) {
-      if (!this.piles.has(id)) {
-        this.piles.set(id, buildCubes(pileCubes(GATEWAY_PILES[id]), this.physics, root, `hub-junk-${id}`));
+    if (this.jobs.size && this.world.current?.id === 'hub') {
+      for (const key of [...this.jobs.keys()]) {
+        const job = this.jobs.get(key)!;
+        this.jobs.delete(key);
+        this.applyBuilt(key, finishSteps(job));
       }
     }
-    this.gcPileAvailable = this.piles.has('gc');
-    const scatterGone = this.flags.has(HUB_SCATTER_CLEAR_FLAG);
-    if (scatterGone && this.scatter) this.removeScatter();
-    if (!scatterGone && !this.scatter && HUB_SCATTER.length) {
-      this.scatter = buildCubes(HUB_SCATTER, this.physics, root, 'hub-junk-scatter');
+    const gcGone = this.flags.has(HUB_GC_BREACHED_FLAG);
+    if (gcGone && (this.piles.has('gc') || this.jobs.has('gc'))) {
+      this.cancelJob('gc');
+      this.removePile('gc');
     }
+    if (!gcGone && !this.piles.has('gc') && !this.jobs.has('gc')) {
+      this.startJob('gc', pileCubes(GATEWAY_PILES.gc), 'hub-junk-gc');
+    }
+    for (const id of ['fw', 'ac'] as const) {
+      if (!this.piles.has(id) && !this.jobs.has(id)) this.startJob(id, pileCubes(GATEWAY_PILES[id]), `hub-junk-${id}`);
+    }
+    this.gcPileAvailable = this.piles.has('gc') || this.jobs.has('gc');
+    const scatterGone = this.flags.has(HUB_SCATTER_CLEAR_FLAG);
+    if (scatterGone && (this.scatter || this.jobs.has('scatter'))) {
+      this.cancelJob('scatter');
+      this.removeScatter();
+    }
+    if (!scatterGone && !this.scatter && !this.jobs.has('scatter') && HUB_SCATTER.length) {
+      this.startJob('scatter', HUB_SCATTER, 'hub-junk-scatter');
+    }
+  }
+
+  private startJob(key: string, cubes: CubeSpec[], name: string) {
+    const zone = this.zone;
+    if (!zone) return;
+    const job = buildCubesSteps(cubes, this.physics, zone.root, name);
+    // Already in the hub (save load, dev route): finish now so scripts with no render frames still see it.
+    if (this.world.current?.id === 'hub') {
+      this.applyBuilt(key, finishSteps(job));
+    } else {
+      this.jobs.set(key, job);
+    }
+  }
+
+  private applyBuilt(key: string, built: BuiltCubes) {
+    if (key === 'scatter') {
+      if (this.flags.has(HUB_SCATTER_CLEAR_FLAG)) this.disposeBuilt(built);
+      else this.scatter = built;
+      return;
+    }
+    if (key !== 'gc' && key !== 'fw' && key !== 'ac') {
+      this.disposeBuilt(built);
+      return;
+    }
+    if (key === 'gc') {
+      if (this.flags.has(HUB_GC_BREACHED_FLAG)) {
+        this.disposeBuilt(built);
+        return;
+      }
+      this.gcTargetActive = true;
+      this.gcPileAvailable = true;
+    }
+    this.piles.set(key, built);
+  }
+
+  private cancelJob(key: string) {
+    const job = this.jobs.get(key);
+    if (!job) return;
+    this.jobs.delete(key);
+    this.disposeBuilt(finishSteps(job));
   }
 
   /**
@@ -487,6 +608,21 @@ export class HubJunk {
 
   /** Rendered-frame debris animation (keeps flying while the cutscene holds the simulation). */
   update(dt: number) {
+    if (this.jobs.size) {
+      const deadline = performance.now() + 2.5;
+      for (const [key, job] of [...this.jobs]) {
+        for (;;) {
+          const r = job.next();
+          if (r.done) {
+            this.jobs.delete(key);
+            this.applyBuilt(key, r.value);
+            break;
+          }
+          if (performance.now() >= deadline) break;
+        }
+        if (performance.now() >= deadline) break;
+      }
+    }
     if (!this.flying.length) return;
     const zone = this.zone;
     const d = Math.min(dt, 0.08);
@@ -523,6 +659,7 @@ export class HubJunk {
       f.geo.dispose();
     }
     this.flying = [];
+    for (const key of [...this.jobs.keys()]) this.cancelJob(key);
     for (const id of [...this.piles.keys()]) this.removePile(id);
     this.removeScatter();
     this.scatter = null;

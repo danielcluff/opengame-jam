@@ -25,7 +25,7 @@ import { buildJumpPadVisual } from '../render/jumpPad';
 import { buildTeleporterVisual } from '../render/teleport';
 import { buildHealthPickup } from '../render/healthPickup';
 import { buildAmmoPickup, buildArmorPickup, type ArmorPickupKind } from '../render/pickupFamily';
-import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
+import { fillWaterSteps, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
 import { MODEL_PROP_COLLIDERS, MODEL_PROP_SIZE, colorNumber, parseEntity, parseZone, parseZoneBackdrop, parseZoneSky, type Entity, type Zone, type ZoneSky } from './schema';
 import { hollowGeometry, hollowInner, hollowSlabs } from './hollow';
 import { buildPedestalSwitchVisual, buildServiceBayVisual, buildTerminalVisual, buildWeaponMountVisual } from './bays';
@@ -67,6 +67,21 @@ export interface SurfaceInfo {
 }
 
 const deg = THREE.MathUtils.degToRad;
+
+/** Shared unit cube for instanced glow-box batches (deck strips, light strips): scale per instance. */
+const GLOW_BOX_GEO = new THREE.BoxGeometry(1, 1, 1);
+type BoxDef = Extract<Entity, { type: 'box' }>;
+interface GlowBoxBatch {
+  key: string;
+  color: number;
+  glow: number;
+  mesh: THREE.InstancedMesh;
+  ids: string[];
+}
+const _glowMat = new THREE.Matrix4();
+const _glowPos = new THREE.Vector3();
+const _glowQuat = new THREE.Quaternion();
+const _glowScale = new THREE.Vector3();
 
 export function eulerQuat(rot: [number, number, number]) {
   return new THREE.Quaternion().setFromEuler(new THREE.Euler(deg(rot[0]), deg(rot[1]), deg(rot[2]), 'YXZ'));
@@ -455,6 +470,16 @@ export class ZoneRuntime {
   private _bounds?: THREE.Box3;
   /** Geometry changed since water was last filled. */
   private waterDirty = true;
+  /** Frames to wait before refilling water (spreads the flood-fill cost off a flag/shatter frame). */
+  private waterDelay = 0;
+  /** Stepped water fills in progress, keyed by entity id, and the ids waiting to start. */
+  private waterJobs = new Map<string, Generator<void, WaterFill, void>>();
+  private waterQueue: string[] = [];
+  /** Instanced batches of non-solid glowing box strips (one draw per color/glow instead of one per strip). */
+  private glowBatches: GlowBoxBatch[] = [];
+  private glowBatchIds = new Set<string>();
+  private glowBatchesDirty = true;
+  private glowTransformsDirty = false;
   /** Shape unions whose members changed since their edge lines were last trimmed. */
   private unionsDirty = new Set<string>();
   private railsDirty = false;
@@ -645,6 +670,9 @@ export class ZoneRuntime {
           if (o.userData.editorOnly) o.visible = on;
           else if (o.userData.gameOnly) o.visible = !on;
         });
+    this.syncGlowBatchVisibility();
+    this.glowBatchesDirty = true;
+    if (!on && this.ready) this.rebuildGlowBatches();
     this.showRails();
     if (this.patrolLinks) this.patrolLinks.visible = on;
   }
@@ -672,6 +700,9 @@ export class ZoneRuntime {
   private emit(c: ZoneChange) {
     this._bounds = undefined;
     this.waterDirty = true;
+    this.waterDelay = 1;
+    const def = this.entities.get(c.id)?.def;
+    if (def && this.glowBoxKey(def)) this.glowBatchesDirty = true;
     const t = this.entities.get(c.id)?.def.type;
     if (t === 'waypoint' || t === 'patrolVolume' || t === 'checkpoint' || t === 'checkpointSpawn' || t === 'spawn' || t === 'enemySpawn' || t === 'enemy' || t === 'boss' || this.patrolIds.has(c.id) || (c.kind === 'rename' && this.patrolIds.has(c.from))) this.updatePatrolLinks();
     for (const fn of this.listeners) fn(c);
@@ -702,6 +733,10 @@ export class ZoneRuntime {
     if (this.shown && !this.shown(def)) this.strip(inst, 'hidden');
     this.entities.set(def.id, inst);
     this.root.add(inst.object);
+    if (this.glowBoxKey(def)) {
+      this.glowBatchesDirty = true;
+      if (!this._editorView) inst.object.visible = false;
+    }
     if (def.type === 'dynamicBox') this.rebuildReader();
     if (def.type === 'surfRamp') this.rebuildBoosts(def.id);
     if (def.type === 'fogVolume') this.syncOccluders();
@@ -870,32 +905,160 @@ export class ZoneRuntime {
     }
   }
 
+  /** Batch key for plain non-solid glowing box strips (deck strips, light strips), else null. */
+  private glowBoxKey(def: Entity): string | null {
+    if (def.type !== 'box') return null;
+    if (def.solid !== false || (def.glow ?? 0) <= 0) return null;
+    if (this.id === 'hub' || def.invisible || def.facade || def.hologram || def.fence || def.hollow) return null;
+    return `${colorNumber(def.color)}:${def.glow}`;
+  }
+
+  /**
+   * One InstancedMesh per (color, glow) bucket for non-solid glow strips instead of one mesh/draw per strip
+   * (arena deck strips: 64 → 1; wake-chamber wall/floor strips: 330 → 9). The editor keeps the individual
+   * entities (so they stay selectable/editable); game view hides them and draws the batches. Call once per frame
+   * like refreshUnions; also updates instance matrices for movers / the arena deck collapse.
+   */
+  refreshGlowBatches(forceTransforms = false) {
+    if (!this.ready) return;
+    if (this.glowBatchesDirty) this.rebuildGlowBatches();
+    else if (!this._editorView && (forceTransforms || this.glowTransformsDirty)) this.updateGlowBatchMatrices(forceTransforms);
+  }
+
+  private disposeGlowBatches() {
+    for (const b of this.glowBatches) {
+      b.mesh.removeFromParent();
+      b.mesh.dispose(); // instance buffers only (geometry/material are shared)
+    }
+    this.glowBatches = [];
+    this.glowBatchIds.clear();
+  }
+
+  private syncGlowBatchVisibility() {
+    for (const inst of this.entities.values()) {
+      if (!this.glowBoxKey(inst.def)) continue;
+      inst.object.visible = this._editorView && !inst.hidden && !inst.disabled;
+    }
+    for (const b of this.glowBatches) b.mesh.visible = !this._editorView;
+  }
+
+  private rebuildGlowBatches() {
+    this.glowBatchesDirty = false;
+    this.glowTransformsDirty = false;
+    this.disposeGlowBatches();
+    if (this._editorView) return;
+    const groups = new Map<string, { color: number; glow: number; ids: string[] }>();
+    for (const inst of this.entities.values()) {
+      if (inst.hidden || inst.disabled || inst.broken) continue;
+      const key = this.glowBoxKey(inst.def);
+      if (!key) continue;
+      let g = groups.get(key);
+      if (!g) {
+        const def = inst.def as BoxDef;
+        g = { color: colorNumber(def.color), glow: def.glow ?? 1, ids: [] };
+        groups.set(key, g);
+      }
+      g.ids.push(inst.def.id);
+    }
+    for (const [key, g] of groups) {
+      const mesh = new THREE.InstancedMesh(GLOW_BOX_GEO, sharedGlowSurface(), g.ids.length);
+      setGlow(mesh, g.color, g.glow);
+      mesh.name = `glow-box-batch:${key}`;
+      mesh.frustumCulled = false;
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      this.root.add(mesh);
+      this.glowBatches.push({ key, color: g.color, glow: g.glow, mesh, ids: g.ids });
+      for (const id of g.ids) this.glowBatchIds.add(id);
+    }
+    this.syncGlowBatchVisibility();
+    this.updateGlowBatchMatrices(true);
+  }
+
+  private updateGlowBatchMatrices(force = false) {
+    if (this._editorView) return;
+    this.glowTransformsDirty = false;
+    for (const b of this.glowBatches) {
+      const mesh = b.mesh;
+      let changed = force;
+      for (let i = 0; i < b.ids.length; i++) {
+        const inst = this.entities.get(b.ids[i]);
+        if (!inst || inst.def.type !== 'box') continue;
+        const def = inst.def;
+        _glowPos.copy(inst.object.position);
+        _glowQuat.copy(inst.object.quaternion);
+        _glowScale.set(def.size[0], def.size[1], def.size[2]);
+        _glowMat.compose(_glowPos, _glowQuat, _glowScale);
+        mesh.setMatrixAt(i, _glowMat);
+        changed = true;
+      }
+      if (changed) mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+
   /**
    * (Re)fill water entities if the zone changed since the last fill. Call once per frame: fills need
    * the zone's geometry built first, and edits (moving a wall) change where the water goes.
    */
   refreshWater() {
-    if (!this.waterDirty || !this.ready) return;
-    this.waterDirty = false;
-    for (const inst of this.entities.values()) {
-      if (inst.def.type !== 'water' || inst.hidden || inst.disabled) continue;
-      const fill = fillWater(this.physics, inst.def);
-      inst.water = fill;
-      const old = inst.object.getObjectByName('surface') as THREE.Mesh | undefined;
-      if (old) {
-        // Never dispose the material (shared: that would release the pipeline for every water mesh). The geometry
-        // goes a moment later: freeing its GPU buffers while a frame still in flight draws it is a WebGPU error.
-        const oldGeo = old.geometry;
-        setTimeout(() => oldGeo.dispose(), 250);
-        old.removeFromParent();
+    if (!this.ready) return;
+    if (this.waterDirty) {
+      if (this.waterDelay > 0) {
+        this.waterDelay--;
+        return;
       }
-      const mesh = setTint(new THREE.Mesh(waterGeometry(fill), sharedWaterMaterial()), fill.leaks ? 0xff3050 : colorNumber(inst.def.color)) as THREE.Mesh;
-      mesh.name = 'surface';
-      // The geometry is in world space; the group sits at the source point
-      mesh.position.set(-inst.def.position[0], -inst.def.position[1], -inst.def.position[2]);
-      mesh.renderOrder = 2;
-      inst.object.add(mesh);
+      this.waterDirty = false;
+      // Start a fresh fill pass; anything still running for old geometry is dropped and rebuilt.
+      this.waterJobs.clear();
+      this.waterQueue = [];
+      for (const inst of this.entities.values()) {
+        if (inst.def.type === 'water' && !inst.hidden && !inst.disabled) this.waterQueue.push(inst.def.id);
+      }
     }
+    if (!this.waterQueue.length && !this.waterJobs.size) return;
+    // Stepped flood fill: a few milliseconds per frame keeps the arena basin fill off the shatter frame.
+    const deadline = performance.now() + 2.5;
+    while (this.waterQueue.length || this.waterJobs.size) {
+      if (!this.waterJobs.size) {
+        const id = this.waterQueue.shift()!;
+        const inst = this.entities.get(id);
+        if (!inst || inst.hidden || inst.disabled || inst.def.type !== 'water') continue;
+        this.waterJobs.set(id, fillWaterSteps(this.physics, inst.def));
+      }
+      for (const [id, job] of this.waterJobs) {
+        const inst = this.entities.get(id);
+        if (!inst || inst.hidden || inst.disabled || inst.def.type !== 'water') {
+          this.waterJobs.delete(id);
+          continue;
+        }
+        const r = job.next();
+        if (r.done) {
+          this.waterJobs.delete(id);
+          this.applyWaterFill(inst, r.value);
+        }
+        if (performance.now() >= deadline) return;
+      }
+      if (performance.now() >= deadline) return;
+    }
+  }
+
+  private applyWaterFill(inst: EntityInstance, fill: WaterFill) {
+    const def = inst.def;
+    if (def.type !== 'water') return;
+    inst.water = fill;
+    const old = inst.object.getObjectByName('surface') as THREE.Mesh | undefined;
+    if (old) {
+      // Never dispose the material (shared: that would release the pipeline for every water mesh). The geometry
+      // goes a moment later: freeing its GPU buffers while a frame still in flight draws it is a WebGPU error.
+      const oldGeo = old.geometry;
+      setTimeout(() => oldGeo.dispose(), 250);
+      old.removeFromParent();
+    }
+    const mesh = setTint(new THREE.Mesh(waterGeometry(fill), sharedWaterMaterial()), fill.leaks ? 0xff3050 : colorNumber(def.color)) as THREE.Mesh;
+    mesh.name = 'surface';
+    // The geometry is in world space; the group sits at the source point
+    mesh.position.set(-def.position[0], -def.position[1], -def.position[2]);
+    mesh.renderOrder = 2;
+    inst.object.add(mesh);
   }
 
   /** Water surface height at a point inside any of this zone's water, else null. */
@@ -963,6 +1126,9 @@ export class ZoneRuntime {
     inst.rampBoost = undefined;
     inst.water = undefined;
     this.waterDirty = true;
+    this.waterDelay = 1;
+    this.waterJobs.delete(inst.def.id);
+    if (this.glowBoxKey(inst.def)) this.glowBatchesDirty = true;
     inst[why] = true;
     inst.object.visible = false;
     this.markUnion(inst);
@@ -1012,6 +1178,7 @@ export class ZoneRuntime {
     inst.object.userData.moverOffset = [x, y, z];
     const [px, py, pz] = inst.def.position;
     inst.object.position.set(px + x, py + y, pz + z);
+    if (this.glowBatchIds.has(id)) this.glowTransformsDirty = true;
     if (inst.body !== undefined) {
       const q = inst.object.quaternion;
       this.physics.setTransform(inst.body, { x: px + x, y: py + y, z: pz + z }, { x: q.x, y: q.y, z: q.z, w: q.w });
@@ -1036,6 +1203,8 @@ export class ZoneRuntime {
   }
 
   private destroyInstance(inst: EntityInstance) {
+    this.waterJobs.delete(inst.def.id);
+    if (this.glowBoxKey(inst.def)) this.glowBatchesDirty = true;
     if (inst.object instanceof Crusher) this.crushers.delete(inst.object);
     this.markUnion(inst);
     if (inst.body !== undefined) this.physics.destroyBody(inst.body);
@@ -1059,10 +1228,15 @@ export class ZoneRuntime {
     if (this.shown && !this.shown(def)) this.strip(inst, 'hidden');
     this.entities.set(id, inst); // existing key: Map keeps its position
     this.root.add(inst.object);
+    if (this.glowBoxKey(def)) {
+      this.glowBatchesDirty = true;
+      if (!this._editorView) inst.object.visible = false;
+    }
     if (def.type === 'dynamicBox' || old.def.type === 'dynamicBox') this.rebuildReader();
     if (def.type === 'surfRamp') this.rebuildBoosts(id);
     if (def.type === 'fogVolume' || old.def.type === 'fogVolume') this.syncOccluders();
     this.waterDirty = true; // a water entity shown again (flags) needs its fill, and new geometry changes where water goes
+    this.waterDelay = 1;
   }
 
   /** True if any built/pending entity is an occlude-only fog volume. */
@@ -1131,6 +1305,9 @@ export class ZoneRuntime {
     this.rails?.geometry.dispose();
     this.rails = undefined;
     this.reader?.dispose();
+    this.waterJobs.clear();
+    this.waterQueue = [];
+    this.disposeGlowBatches();
     this.root.removeFromParent();
   }
 

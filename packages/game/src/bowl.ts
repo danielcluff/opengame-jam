@@ -170,7 +170,7 @@ export function shatterBowls(world: ZoneSet, combat: Combat, flag: string, fract
           pull: isBowl && bowlShatterTuning.pull > 0
             ? { center: base, outward: bowlShatterTuning.outward, depth: base.y + bowlShatterTuning.depth, accel: bowlShatterTuning.pull }
             : undefined,
-          tint, selfCollide: false, spark: false, density: 0.3,
+          tint, selfCollide: false, boxShape: true, spark: false, density: 0.3,
         });
       };
       const set = readySet(key);

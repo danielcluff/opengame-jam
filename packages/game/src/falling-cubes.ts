@@ -12,6 +12,10 @@
 // - Cubes use DEBRIS_CATEGORY, which the player mover / camera / companion masks ignore, and their own mask only
 //   sees level geometry and props: they can never bonk, push or block the character (or enemies).
 // - They are style objects only: no combat target, weapons pass by; noisy/awake bodies are kept low with damping.
+//
+// Rendering: cubes are drawn through one InstancedMesh per style/color bucket (per-instance fade in `aCubeFade`),
+// and all panel-cube edges are packed into one dynamic LineSegments buffer (per-vertex aColor/aFade). That is a
+// handful of draw calls instead of ~65 separate cube + edge objects every frame.
 
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
@@ -19,9 +23,9 @@ import {
   PROP_CATEGORY,
   setGlow,
   setTint,
-  sharedEdgeMaterial,
-  sharedHoloCubeSurface,
-  sharedPanelCubeSurface,
+  sharedDynamicEdgeMaterial,
+  sharedHoloCubeSurfaceInstanced,
+  sharedPanelCubeSurfaceInstanced,
   type World,
   type ZoneRuntime,
 } from '@game/engine';
@@ -29,7 +33,7 @@ import type { Player } from './pmove';
 import type { Flags } from './flags';
 import type { Sfx } from './combat/sfx';
 import { DEBRIS_CATEGORY } from './enemies/enemies';
-import { JUNK_PURPLES } from './hub-junk';
+import { JUNK_PURPLES, type JunkStyle } from './hub-junk';
 
 /** Zones where the data-overflow cube rain is active (open-sky Garbage Collection zones). */
 export const FALLING_CUBE_ZONES = ['garbage-collection', 'garbage-collector-arena'] as const;
@@ -89,8 +93,16 @@ export const fallingCubesTuning = {
 /** Collision mask of a falling cube: level geometry (bit 0) and dynamic props only — never characters. */
 const COLLIDE_MASK = (0x1 | PROP_CATEGORY) >>> 0;
 
-const BOX = new THREE.BoxGeometry(1, 1, 1);
-const EDGES = new THREE.EdgesGeometry(BOX);
+/** Unit cube corners in bit order (bit0 = +x, bit1 = +y, bit2 = +z), and its 12 edge endpoint pairs. */
+const CORNER_SIGNS = [-1, -1, -1, 1, -1, -1, -1, 1, -1, 1, 1, -1, -1, -1, 1, 1, -1, 1, -1, 1, 1, 1, 1, 1] as const;
+const EDGE_PAIRS = [0, 1, 0, 2, 0, 4, 1, 3, 1, 5, 2, 3, 2, 6, 3, 7, 4, 5, 4, 6, 5, 7, 6, 7] as const;
+/** 24 edge vertices (12 segments) written per panel cube. */
+const EDGE_VERTS_PER_CUBE = EDGE_PAIRS.length;
+
+const _mat = new THREE.Matrix4();
+const _pos = new THREE.Vector3();
+const _quat = new THREE.Quaternion();
+const _scale = new THREE.Vector3();
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -114,11 +126,24 @@ function randomQuat(rng: () => number): [number, number, number, number] {
   return [x / l, y / l, z / l, w / l];
 }
 
+interface CubeBucket {
+  style: JunkStyle;
+  color: number;
+  mesh: THREE.InstancedMesh;
+  geometry: THREE.BoxGeometry;
+  fade: THREE.InstancedBufferAttribute;
+  /** Linear edge tint (×1.8), panels only. */
+  edgeColor: THREE.Color | null;
+  capacity: number;
+  nextSlot: number;
+}
+
 interface RainCube {
   /** Box3D body handle; -1 while this cube waits for its initial wave. */
   body: number;
-  mesh: THREE.Mesh;
-  edges?: THREE.LineSegments;
+  /** Instanced batch and fixed slot this cube owns. */
+  bucket: CubeBucket;
+  slot: number;
   size: number;
   /** Seconds spent (nearly) at rest; drives the settle fade and respawn. */
   rest: number;
@@ -146,6 +171,12 @@ export class FallingCubes {
   private active: RainCube[] = [];
   private reader?: ReturnType<Physics['createTransformReader']>;
   private group = new THREE.Group();
+  private buckets: CubeBucket[] = [];
+  private edges?: THREE.LineSegments;
+  private edgeGeo?: THREE.BufferGeometry;
+  private edgePos?: THREE.BufferAttribute;
+  private edgeCol?: THREE.BufferAttribute;
+  private edgeFade?: THREE.BufferAttribute;
   private rng = mulberry32(0x0f411c0b);
   private soundCooldown = 0;
   stats = { count: 0, falling: 0, resting: 0, fading: 0, pending: 0 };
@@ -282,29 +313,81 @@ export class FallingCubes {
     this.stats.pending = pending;
   }
 
-  /** Per-frame: copy the physics body transforms to the cube meshes and update their spawn fade-in. */
+  /** Per-frame: copy physics body transforms into the instanced cube batches and the shared edge buffer. */
   render() {
     if (!this.reader || !this.group.visible) return;
     const xf = this.reader.read();
     const t = fallingCubesTuning;
-    // Pending cubes wait hidden for their wave; everything else shows from the active reader.
-    for (let i = 0; i < this.cubes.length; i++) {
-      const c = this.cubes[i];
-      if (c.pending > 0 || c.body < 0) c.mesh.visible = false;
-    }
+    const ePos = this.edgePos?.array as Float32Array | undefined;
+    const eCol = this.edgeCol?.array as Float32Array | undefined;
+    const eFade = this.edgeFade?.array as Float32Array | undefined;
+    let edgeVert = 0;
     for (let i = 0; i < this.active.length; i++) {
       const c = this.active[i];
       const o = i * 7;
-      c.mesh.position.set(xf[o], xf[o + 1], xf[o + 2]);
-      c.mesh.quaternion.set(xf[o + 3], xf[o + 4], xf[o + 5], xf[o + 6]);
+      const x = xf[o], y = xf[o + 1], z = xf[o + 2];
+      const qx = xf[o + 3], qy = xf[o + 4], qz = xf[o + 5], qw = xf[o + 6];
       const k = c.fading > 0 ? Math.max(0.001, c.fading / t.fadeTime) : 1;
-      c.mesh.scale.setScalar(c.size * k);
+      const scale = c.size * k;
       const fadeIn = t.fadeInTime > 0 && c.fadeIn > 0 ? Math.max(0, 1 - c.fadeIn / t.fadeInTime) : 1;
       const fadeOut = c.fading > 0 ? Math.min(1, Math.max(0, c.fading / t.fadeTime)) : 1;
       const alpha = fadeIn * fadeOut;
-      c.mesh.visible = alpha > 0.002;
-      c.mesh.userData.cubeFade = alpha;
-      if (c.edges) c.edges.userData.cubeFade = alpha;
+      const bucket = c.bucket;
+      const arr = bucket.mesh.instanceMatrix.array as Float32Array;
+      const slot = c.slot;
+      if (alpha > 0.002) {
+        _pos.set(x, y, z);
+        _quat.set(qx, qy, qz, qw);
+        _scale.setScalar(scale);
+        _mat.compose(_pos, _quat, _scale);
+        _mat.toArray(arr, slot * 16);
+        bucket.fade.array[slot] = alpha;
+        // Panel cubes: append this cube's 12 edges to the shared dynamic line buffer (in the same pose/scale).
+        if (bucket.edgeColor && ePos && eCol && eFade) {
+          const x2 = qx + qx, y2 = qy + qy, z2 = qz + qz;
+          const xx = qx * x2, xy = qx * y2, xz = qx * z2;
+          const yy = qy * y2, yz = qy * z2, zz = qz * z2;
+          const wx = qw * x2, wy = qw * y2, wz = qw * z2;
+          const r00 = 1 - (yy + zz), r01 = xy - wz, r02 = xz + wy;
+          const r10 = xy + wz, r11 = 1 - (xx + zz), r12 = yz - wx;
+          const r20 = xz - wy, r21 = yz + wx, r22 = 1 - (xx + yy);
+          const col = bucket.edgeColor;
+          const h = scale * 0.5;
+          for (let e = 0; e < EDGE_PAIRS.length; e += 2) {
+            for (let s = 0; s < 2; s++) {
+              const corner = EDGE_PAIRS[e + s] * 3;
+              const lx = CORNER_SIGNS[corner] * h, ly = CORNER_SIGNS[corner + 1] * h, lz = CORNER_SIGNS[corner + 2] * h;
+              const v = edgeVert++;
+              const vi = v * 3;
+              ePos[vi] = x + r00 * lx + r01 * ly + r02 * lz;
+              ePos[vi + 1] = y + r10 * lx + r11 * ly + r12 * lz;
+              ePos[vi + 2] = z + r20 * lx + r21 * ly + r22 * lz;
+              eCol[vi] = col.r;
+              eCol[vi + 1] = col.g;
+              eCol[vi + 2] = col.b;
+              eFade[v] = alpha;
+            }
+          }
+        }
+      } else {
+        const base = slot * 16;
+        arr.fill(0, base, base + 16);
+        arr[base + 15] = 1; // valid collapsed matrix at the origin (w stays 1)
+        bucket.fade.array[slot] = 0;
+      }
+    }
+    for (const b of this.buckets) {
+      b.mesh.instanceMatrix.needsUpdate = true;
+      b.fade.needsUpdate = true;
+    }
+    if (this.edges && this.edgeGeo) {
+      this.edgeGeo.setDrawRange(0, edgeVert);
+      this.edges.visible = edgeVert > 0;
+      if (edgeVert > 0) {
+        if (this.edgePos) this.edgePos.needsUpdate = true;
+        if (this.edgeCol) this.edgeCol.needsUpdate = true;
+        if (this.edgeFade) this.edgeFade.needsUpdate = true;
+      }
     }
   }
 
@@ -314,42 +397,79 @@ export class FallingCubes {
     const count = Math.max(20, Math.min(50, Math.round(t.count)));
     const waves = Math.max(1, Math.min(8, Math.round(t.initialWaves)));
     const delay = Math.max(0, t.waveDelay);
+    const specs: { style: JunkStyle; color: number; size: number; restFor: number; wave: number }[] = [];
     for (let i = 0; i < count; i++) {
-      const style: 'panels' | 'hologram' = this.rng() < t.panelChance ? 'panels' : 'hologram';
+      const style: JunkStyle = this.rng() < t.panelChance ? 'panels' : 'hologram';
       const color = JUNK_PURPLES[Math.floor(this.rng() * JUNK_PURPLES.length)];
       const lo = Math.min(t.sizeMin, t.sizeMax), hi = Math.max(t.sizeMin, t.sizeMax);
       const size = lo + (hi - lo) * this.rng();
-      let mesh: THREE.Mesh;
-      let edges: THREE.LineSegments | undefined;
-      if (style === 'panels') {
-        mesh = setTint(new THREE.Mesh(BOX, sharedPanelCubeSurface(true)), color) as THREE.Mesh;
-        edges = new THREE.LineSegments(EDGES, sharedEdgeMaterial(true));
-        setTint(edges, color);
-        if (edges.userData.tint instanceof THREE.Color) edges.userData.tint.multiplyScalar(1.8);
-        mesh.add(edges);
-      } else {
-        mesh = setGlow(new THREE.Mesh(BOX, sharedHoloCubeSurface()), color, 1.6) as THREE.Mesh;
-      }
-      mesh.visible = false;
-      mesh.userData.cubeFade = 0;
-      if (edges) edges.userData.cubeFade = 0;
       // Round-robin sets so every wave mixes styles and sizes; wave 0 starts at once.
-      const wave = i % waves;
+      specs.push({ style, color, size, restFor: t.settleTime + this.rng() * t.settleJitter, wave: i % waves });
+    }
+    const counts = new Map<string, number>();
+    for (const s of specs) {
+      const key = `${s.style}:${s.color}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const byKey = new Map<string, CubeBucket>();
+    let panelCapacity = 0;
+    for (const [key, capacity] of counts) {
+      const sep = key.indexOf(':');
+      const style = key.slice(0, sep) as JunkStyle;
+      const color = Number(key.slice(sep + 1));
+      const geometry = new THREE.BoxGeometry(1, 1, 1);
+      const fade = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1);
+      fade.setUsage(THREE.DynamicDrawUsage);
+      geometry.setAttribute('aCubeFade', fade);
+      const material = style === 'panels' ? sharedPanelCubeSurfaceInstanced() : sharedHoloCubeSurfaceInstanced();
+      const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+      if (style === 'panels') setTint(mesh, color);
+      else setGlow(mesh, color, 1.6);
+      mesh.name = `falling-cubes:${style}:${color.toString(16)}`;
+      mesh.count = capacity;
+      mesh.frustumCulled = false;
+      const mats = mesh.instanceMatrix.array as Float32Array;
+      mats.fill(0);
+      for (let i = 0; i < capacity; i++) mats[i * 16 + 15] = 1; // collapsed (hidden) slots, valid w = 1
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.instanceMatrix.needsUpdate = true;
+      this.group.add(mesh);
+      const bucket: CubeBucket = {
+        style, color, mesh, geometry, fade,
+        edgeColor: style === 'panels' ? new THREE.Color(color).multiplyScalar(1.8) : null,
+        capacity, nextSlot: 0,
+      };
+      byKey.set(key, bucket);
+      this.buckets.push(bucket);
+      if (style === 'panels') panelCapacity += capacity;
+    }
+    for (const s of specs) {
+      const bucket = byKey.get(`${s.style}:${s.color}`)!;
       const cube: RainCube = {
-        body: -1, mesh, edges, size,
-        rest: 0,
-        restFor: t.settleTime + this.rng() * t.settleJitter,
-        age: 0,
-        fading: 0,
-        fadeIn: 0,
-        pending: wave * delay,
-        prevVy: 0,
-        landed: false,
-        lastBounce: -1,
+        body: -1, bucket, slot: bucket.nextSlot++, size: s.size,
+        rest: 0, restFor: s.restFor, age: 0, fading: 0, fadeIn: 0,
+        pending: s.wave * delay, prevVy: 0, landed: false, lastBounce: -1,
       };
       this.cubes.push(cube);
-      this.group.add(mesh);
       if (cube.pending <= 0) this.spawnInitial(cube);
+    }
+    if (panelCapacity > 0) {
+      const verts = panelCapacity * EDGE_VERTS_PER_CUBE;
+      const geo = new THREE.BufferGeometry();
+      this.edgePos = new THREE.BufferAttribute(new Float32Array(verts * 3), 3).setUsage(THREE.DynamicDrawUsage);
+      this.edgeCol = new THREE.BufferAttribute(new Float32Array(verts * 3), 3).setUsage(THREE.DynamicDrawUsage);
+      this.edgeFade = new THREE.BufferAttribute(new Float32Array(verts), 1).setUsage(THREE.DynamicDrawUsage);
+      geo.setAttribute('position', this.edgePos);
+      geo.setAttribute('aColor', this.edgeCol);
+      geo.setAttribute('aFade', this.edgeFade);
+      geo.setDrawRange(0, 0);
+      const lines = new THREE.LineSegments(geo, sharedDynamicEdgeMaterial());
+      lines.name = 'falling-cubes:edges';
+      lines.frustumCulled = false;
+      lines.visible = false;
+      this.edges = lines;
+      this.edgeGeo = geo;
+      this.group.add(lines);
     }
     this.rebuildReader();
     this.group.visible = true;
@@ -422,8 +542,6 @@ export class FallingCubes {
     c.age = 0;
     c.fading = 0;
     c.fadeIn = Math.max(0, t.fadeInTime);
-    c.mesh.userData.cubeFade = 0;
-    if (c.edges) c.edges.userData.cubeFade = 0;
     c.restFor = t.settleTime + this.rng() * t.settleJitter;
     c.prevVy = 0;
     c.landed = false;
@@ -453,10 +571,20 @@ export class FallingCubes {
   private clear() {
     this.reader?.dispose();
     this.reader = undefined;
-    for (const c of this.cubes) {
-      if (c.body >= 0) this.physics.destroyBody(c.body);
-      c.mesh.removeFromParent();
+    for (const c of this.cubes) if (c.body >= 0) this.physics.destroyBody(c.body);
+    for (const b of this.buckets) {
+      b.mesh.removeFromParent();
+      b.mesh.dispose(); // instance buffers only (geometry disposed below, material is shared)
+      b.geometry.dispose();
     }
+    this.buckets = [];
+    if (this.edges) {
+      this.edges.removeFromParent();
+      this.edges = undefined;
+    }
+    this.edgeGeo?.dispose();
+    this.edgeGeo = undefined;
+    this.edgePos = this.edgeCol = this.edgeFade = undefined;
     this.cubes = [];
     this.active = [];
     this.group.visible = false;

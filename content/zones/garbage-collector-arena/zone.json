@@ -114,7 +114,7 @@
       "position": [-4600, 1.25, 0],
       "when": "collector-bowl-broken",
       "maxRadius": 100,
-      "cell": 2,
+      "cell": 3,
       "color": "#55417d"
     },
     {

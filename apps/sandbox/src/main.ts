@@ -4,7 +4,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, rampRevealLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, setHealthPickupVariant, HEALTH_PICKUP_VARIANT_IDS, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
+import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, backdropTuning, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, rampRevealLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, setHealthPickupVariant, HEALTH_PICKUP_VARIANT_IDS, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
 import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, FINAL_ARENA, showEnding, ProgressGates, teleport, ConversationStage, WEAPON_START, WEAPON_ORDER, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, HUB_CLEAR_FLAG, HUB_ARRIVED_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_BREACH_FLAG, HUB_GUIDE_FLAG, HUB_GATES, HUB_ROOFTOPS, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, DISINTEGRATOR_FIRED_FLAG, platformFireTuning, ArenaJunk, ARENA_JUNK_ZONE, ARENA_BOWL_BROKEN_FLAG, ARENA_FLOOR_BROKEN_FLAG, ArenaGrinders, arenaGrinderTuning, ModelProps, DeckCollapse, DECK_COLLAPSED_FLAG, HUB_GC_BREACHED_FLAG, FallingCubes, fallingCubesTuning, HEALTH_RULES, SurfVocals, RampReveal, activeKeybinds, keyTokenFromCode, isTokenBound, bindingHeldBy, defaultKeybinds, KEYBIND_ACTIONS, type KeybindAction, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
@@ -882,7 +882,9 @@ async function main() {
     fallingCubes.render();
     modelProps.sync();
     modelProps.update(lastFrameDt);
+    const collapseWasActive = deckCollapse.active;
     deckCollapse.update(lastFrameDt);
+    if (collapseWasActive || deckCollapse.active) world.refreshGlowBatches(true);
     // Reloaded after the shot but before the deck fell: it's gone
     if (!modelProps.firing && !deckCollapse.active && flags.has(ARENA_BOWL_BROKEN_FLAG) && flags.has(DISINTEGRATOR_FIRED_FLAG) && !flags.has(DECK_COLLAPSED_FLAG)) flags.set(DECK_COLLAPSED_FLAG, true);
     // Fired (saved) but the bowl never broke (reloaded mid-shot): land the shot now
@@ -1197,6 +1199,7 @@ async function main() {
   const surfVocals = new SurfVocals();
   enemies.onAggro = () => barks.aggroed();
   world.on((e) => {
+    if (e.kind === 'unloaded' && e.id === 'garbage-collector-arena') bosses.releasePreloads();
     if (e.kind !== 'entered') return;
     triggers.clearRoomHint(); // a room hint belongs to the zone it fired in
     if (e.from) barks.enteredZone(e.zone.id);
@@ -1465,13 +1468,15 @@ async function main() {
     const peak = water.clone().add(new THREE.Vector3(0, 20, 0)); // top of the heap
     const deep = water.clone().add(new THREE.Vector3(0, -40, 0)); // into the draining bowl
     const ERUPT = 3, SHATTER = 5;
+    // Impact/explosion bursts are throttled: every burst spawns a full multi-emitter particle effect (CPU melt +
+    // additive overdraw), and the original ~30 bursts/s saturated the particle world right at the shatter frame.
     let launchFx = 0, impactFx = 0;
     const ok = modelProps.fire(peak, {
       retarget: (t) => t < ERUPT ? peak.clone().lerp(water, (t / ERUPT) ** 2) : water.clone().lerp(deep, Math.min(1, (t - ERUPT) / 2)),
       tick: (t, dt, at) => {
         impactFx -= dt;
         if (impactFx > 0) return;
-        impactFx = 0.12;
+        impactFx = 0.22;
         particles.spawn('amber-bolt-impact', { position: at, scale: 8 });
         if (t < SHATTER) particles.spawn('explosion', { position: at, scale: 2.5 });
       },
@@ -1482,7 +1487,7 @@ async function main() {
             particles.spawn('explosion', { position: peak, scale: 6 });
             combat.sfx.playExplosionBig(.98);
             arenaJunk.eruptClog(peak, ERUPT, (at, size) => {
-              if (simulationSeconds - launchFx < 0.06) return;
+              if (simulationSeconds - launchFx < 0.16) return;
               launchFx = simulationSeconds;
               particles.spawn('explosion', { position: at, scale: Math.max(1.5, size * 0.3) });
             });
@@ -2622,6 +2627,7 @@ async function main() {
       triggers,
       post,
       postTuning,
+      backdropTuning,
       speedFx,
       hair,
       neonLook,
