@@ -7,7 +7,8 @@ const content = path.resolve(__dirname, '../../content');
 
 /**
  * App routes: / = the game (main menu), /editor (dev only) = the world editor, /gc = the temporary Garbage
- * Collection playtest start (also in builds). The SPA fallback serves index.html for all of them; a trailing
+ * Collection playtest start and /gc-arena = the GC Arena playtest start (also in builds). The SPA fallback serves
+ * index.html for all of them; a trailing
  * slash redirects to the extensionless path because relative URLs (assets/…, zones/…, src/main.ts) resolve
  * from the parent directory of the page URL.
  */
@@ -17,7 +18,7 @@ function appRoutes(): Plugin {
     res: { statusCode: number; setHeader(name: string, value: string): unknown; end(): unknown },
     next: () => void,
   ) => {
-    const m = req.url?.match(/^\/(editor|gc)\/+(\?.*)?$/);
+    const m = req.url?.match(/^\/(editor|gc-arena|gc)\/+(\?.*)?$/);
     if (!m) return next();
     res.statusCode = 302;
     res.setHeader('Location', `/${m[1]}` + (m[2] ?? ''));

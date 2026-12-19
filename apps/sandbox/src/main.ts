@@ -27,14 +27,17 @@ const START_ZONE = 'wake-chamber';
 const PLAYGROUND_ZONE = 'playground';
 // Routes: / is the game (main menu, then the wake chamber). /editor (dev only) is the world editor: no menu, the
 // editor open, starting on wake-chamber. ?zone= jumps straight into a zone (no menu) on either.
-// Temporary playtest route /gc (also builds): starts in the Garbage Collection hall with the hub objectives done.
+// Temporary playtest routes (also builds): /gc starts in the Garbage Collection hall with the hub objectives done;
+// /gc-arena (GC Arena) starts at the center of the arena landing plateau with the arena untouched, as if just arrived.
 const editorRoute = import.meta.env.DEV && /\/editor$/.test(location.pathname);
 const gcRoute = /\/gc\/?$/i.test(location.pathname);
-const zoneId = gcRoute ? 'garbage-collection-hall' : params.get('zone') ?? START_ZONE;
+const gcArenaRoute = /\/gc-arena\/?$/i.test(location.pathname);
+const gcPlaytest = gcRoute || gcArenaRoute;
+const zoneId = gcArenaRoute ? 'garbage-collector-arena' : gcRoute ? 'garbage-collection-hall' : params.get('zone') ?? START_ZONE;
 // Main menu at startup on / (unless ?zone=). ?menu forces it, ?menu=off skips it.
 const menuParam = params.get('menu');
-const menuOn = menuParam !== null ? menuParam !== 'off' : !editorRoute && !gcRoute && !params.has('zone');
-/** Hub objectives already completed when the temporary /gc playtest route starts. */
+const menuOn = menuParam !== null ? menuParam !== 'off' : !editorRoute && !gcPlaytest && !params.has('zone');
+/** Hub objectives already completed when a temporary GC playtest route (/gc or /gc-arena) starts. */
 const GC_ROUTE_FLAGS = [
   HUB_ARRIVED_FLAG,
   HUB_GUIDE_FLAG,
@@ -312,7 +315,9 @@ async function main() {
   // Silent: nothing on screen when one is reached.
   const checkpoints = new Checkpoints(world, player);
   // Temporary /gc playtest route: start at the Garbage Collection Hall checkpoint, facing the portal to GC.
+  // /gc-arena starts at the center of the arena landing plateau, as if just arrived from the stream.
   if (gcRoute) checkpoints.restore('garbage-collection-hall/checkpoint');
+  else if (gcArenaRoute) checkpoints.restore('garbage-collector-arena/landing-checkpoint');
   /** Clears the special idle at once; replaced with the avatar's resetIdle() once the avatar exists. */
   let resetIdle = () => {};
   const respawn = () => {
@@ -1091,11 +1096,11 @@ async function main() {
 
   // ---------- progress + save (localStorage; ?save=off to not load/save, ?save=new to start over) ----------
   const saveParam = params.get('save');
-  // The temporary /gc playtest route never reads or overwrites a normal save slot.
-  const progress = new Progress(!gcRoute && saveParam !== 'off', saveParam === 'new');
+  // The temporary playtest routes never read or overwrite a normal save slot.
+  const progress = new Progress(!gcPlaytest && saveParam !== 'off', saveParam === 'new');
   // Tutorial control prompts (keycap + label; packages/game/src/tutorial). ?tutorial=off hides them.
   const tutorial = new Tutorial();
-  tutorial.enabled = !gcRoute && params.get('tutorial') !== 'off';
+  tutorial.enabled = !gcPlaytest && params.get('tutorial') !== 'off';
   tutorial.onFinish = (id) => saveStory(`tutorial:${id}`);
   // Ink: ~ prompt("id") (at a place: shows at once; `force` re-shows a finished prompt on death replays)
   dialogue.onPrompt = (id, force) => tutorial.show(id, force ?? false, true);
@@ -1116,8 +1121,9 @@ async function main() {
   };
   flags.onFlagSet = (flag) => saveStory(`flag:${flag}`);
   flags.load(progress.loaded);
-  if (gcRoute) {
-    // Temporary /gc playtest route: the hub and its objectives are already complete; the tracker moves on to GC.
+  if (gcPlaytest) {
+    // Temporary GC playtest routes: the hub and its objectives are already complete; the tracker moves on to GC.
+    // /gc-arena starts with the arena untouched (bowl intact, heap in place, cannon unfired), like a fresh arrival.
     for (const flag of GC_ROUTE_FLAGS) flags.custom.add(flag);
     dialogue.set('met_companion', true);
   }
@@ -1420,8 +1426,8 @@ async function main() {
   }
   stations.load(progress.loaded);
   combat.resetLoadout((progress.loaded?.weapons ?? []) as WeaponId[], progress.loaded?.stowed === true, progress.loaded ?? undefined);
-  // Temporary /gc playtest route: give every available weapon (the shippable client has no dev loadout).
-  if (gcRoute) combat.resetLoadout(WEAPON_ORDER, false);
+  // Temporary GC playtest routes: give every available weapon (the shippable client has no dev loadout).
+  if (gcPlaytest) combat.resetLoadout(WEAPON_ORDER, false);
   /** Tutorial prompts for a game (re)starting: the basics, plus the weapon ones once armed. */
   const beginTutorial = () => {
     tutorial.begin();
