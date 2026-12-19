@@ -4,6 +4,8 @@
 //   - geometry that moves into the player pushes them along;
 //   - leaving a moving platform (jumping or walking off) keeps its velocity.
 // On/off: the mover's `active` flags and its switch state (`on`, toggled by a `switch` that targets it).
+// Mode `occupied`: rises while the player stands on its geometry, waits at the end while they stay, and goes back
+// to the start once they leave (or respawn / teleport away).
 
 import { MoverPath, conditionMet, keyOfTarget, moverEase, moverTargetIds, type MoverDef, type World } from '@game/engine';
 import type { Physics } from '@game/box3d-wasm';
@@ -42,6 +44,8 @@ export class MoverSystem {
   /** Velocity of the platform the player stood on last tick (null = not on one), and where they were then. */
   private ride: Vec | null = null;
   private rideFrom: Vec = { x: 0, y: 0, z: 0 };
+  /** Player position at the last tick: a jump since then is a teleport (respawn, travel, scripted run). */
+  private lastPos: Vec | null = null;
   /** Off while the editor is open: targets sit where they're placed. */
   enabled = true;
   /** True while an enabled mover advanced this tick within earshot of the player (false at stops/dwell or far away). */
@@ -86,14 +90,22 @@ export class MoverSystem {
       this.moving = false;
       return;
     }
+    // Ground contact from the last player tick, before targetOf is rebuilt (teleports leave a stale groundShape).
+    const p0 = player.position;
+    const teleported = this.lastPos !== null && Math.hypot(p0.x - this.lastPos.x, p0.y - this.lastPos.y, p0.z - this.lastPos.z) > TELEPORT_STEP;
+    this.lastPos = { x: p0.x, y: p0.y, z: p0.z };
+    const grounded = !teleported && player.state === 'ground' && player.groundShape >= 0;
+    const groundKey = grounded ? this.world.entityOfShape(player.groundShape) : undefined;
+    const riderKey = groundKey ? this.targetOf.get(groundKey) : undefined;
     this.targetOf.clear();
     let moving = false;
     for (const { key, def } of this.world.entities()) {
       if (def.type !== 'mover') continue;
       const s = this.state(key, def);
       const running = s.on && conditionMet(def.active, this.has);
+      if (teleported && def.mode === 'occupied') s.u = 0; // respawn/teleport: back at the start at once
       const uBefore = s.u;
-      this.advance(s, def, running, dt);
+      this.advance(s, def, running, dt, riderKey === key);
       if (s.u !== uBefore) this.advancing.add(key);
       const [ox, oy, oz] = s.path.offsetAt((def.ease ? moverEase(s.u) : s.u) * s.path.length);
       s.delta = [ox - s.offset[0], oy - s.offset[1], oz - s.offset[2]];
@@ -112,7 +124,7 @@ export class MoverSystem {
       }
     }
     this.moving = moving;
-    this.movePlayer(player, dt);
+    this.movePlayer(player, dt, teleported);
   }
 
   /** Editor opens / new game: everything back where it's placed, movers start over. */
@@ -122,6 +134,7 @@ export class MoverSystem {
     this.targetOf.clear();
     this.advancing.clear();
     this.ride = null;
+    this.lastPos = null;
     this.moving = false;
   }
 
@@ -148,12 +161,18 @@ export class MoverSystem {
     return s;
   }
 
-  private advance(s: MoverState, def: MoverDef, running: boolean, dt: number) {
+  private advance(s: MoverState, def: MoverDef, running: boolean, dt: number, occupied: boolean) {
     const trip = s.path.tripTime(def);
     if (!(trip > 0)) return;
     const step = dt / trip;
     if (def.mode === 'once') {
       s.u = running ? Math.min(1, s.u + step) : Math.max(0, s.u - step);
+      return;
+    }
+    if (def.mode === 'occupied') {
+      if (!running) return; // stops where it is while off
+      const target = occupied ? 1 : 0;
+      s.u = s.u < target ? Math.min(target, s.u + step) : Math.max(target, s.u - step);
       return;
     }
     if (!running) return; // stops where it is
@@ -178,15 +197,15 @@ export class MoverSystem {
   }
 
   /** Ride the ground, get pushed by what moves into you, keep a platform's speed when leaving it. */
-  private movePlayer(player: Player, dt: number) {
+  private movePlayer(player: Player, dt: number, teleported: boolean) {
     const p = player.position;
     // Left a moving platform last tick (jumped, walked off): carry its velocity
-    const grounded = player.state === 'ground' && player.groundShape >= 0;
+    const grounded = !teleported && player.state === 'ground' && player.groundShape >= 0;
     const groundKey = grounded ? this.world.entityOfShape(player.groundShape) : undefined;
     const under = groundKey ? this.targetOf.get(groundKey) : undefined;
     // Teleported since (respawn, travel, scripted run): not a jump off the platform
     const r = this.rideFrom;
-    if (this.ride && Math.hypot(p.x - r.x, p.y - r.y, p.z - r.z) > TELEPORT_STEP) this.ride = null;
+    if (teleported || (this.ride && Math.hypot(p.x - r.x, p.y - r.y, p.z - r.z) > TELEPORT_STEP)) this.ride = null;
     if (this.ride && !under) {
       player.velocity.x += this.ride.x;
       player.velocity.y += Math.max(0, this.ride.y); // only upward: a jump off a sinking platform is still a full jump

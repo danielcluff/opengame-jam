@@ -1061,6 +1061,8 @@ export type MoverCurvePoint = v.InferOutput<typeof MoverCurvePoint>;
  *   loop      start → … → end → back to the start, around and around. Stops where it is while off.
  *   once      triggered geometry: goes to the end while on, back to the start while off. Already on when it's first
  *             seen (a saved flag, a zone streaming in) = starts at the end.
+ *   occupied  elevator platform: rises to the end while the player stands on it, stays there as long as they do, and
+ *             goes back to the start once they leave (or respawn/teleport away). Stops where it is while off.
  * The player rides what they stand on and is pushed by what moves into them. Pads, triggers and pickups don't follow.
  */
 export const MoverEntity = v.object({
@@ -1075,7 +1077,7 @@ export const MoverEntity = v.object({
    * [0, 0, 0]); when set this replaces `path`. `mode: loop` joins the last anchor back to the first.
    */
   curve: v.optional(v.pipe(v.array(MoverCurvePoint), v.minLength(2))),
-  mode: v.optional(v.picklist(['pingpong', 'loop', 'once']), 'pingpong'),
+  mode: v.optional(v.picklist(['pingpong', 'loop', 'once', 'occupied']), 'pingpong'),
   /** Travel speed (m/s). */
   speed: v.optional(v.pipe(v.number(), v.gtValue(0)), 4),
   /** Seconds for one trip along the whole path, overriding `speed` (0 = use speed). */

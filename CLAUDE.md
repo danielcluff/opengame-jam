@@ -678,7 +678,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `targets` (ids of anything with a body) and every member of its `groups` (editor groups; `moverTargetIds`) along `path` (offsets from where they're placed, world axes; [0,0,0] implied)
   via `World.setOffset` (visuals + collider; a rebuild resets it, the system re-applies). `mode` pingpong / loop
   (platforms; stop in place while off) / once (triggered: at the end while on, back while off; already on when first
-  seen = starts at the end). On = `active` flags hold (like `when`) and its switch state (`on`; a `switch` targeting it
+  seen = starts at the end) / occupied (elevator: up to the end while the player stands on it, holds there while
+  they stay, back to the start once they leave or respawn/teleport away; deck-pad-9's `mover`). On = `active` flags hold (like `when`) and its switch state (`on`; a `switch` targeting it
   toggles it). Ticks before the player: they ride what they stand on (`groundShape`), get pushed by what moves into them,
   keep the platform's velocity jumping off (vertical: upward part only). Pads, triggers and pickups don't follow.
   Editor: path stops + preview slider in the inspector; the palette's Mover takes the selection as targets; geometry
