@@ -32,8 +32,8 @@
       "name": "Temporary Boss Kill Plane",
       "type": "killPlane",
       "position": [-4586.75, 0.182, 17.75],
-      "size": [360, 480],
-      "when": "collector-fight !garbage-collector-arena:done"
+      "when": "collector-fight !garbage-collector-arena:done",
+      "size": [360, 480]
     },
     {
       "id": "catwalk-2",
@@ -124,7 +124,7 @@
       "type": "boss",
       "position": [-4600, 0.67, 0],
       "rotation": [0, -35, 0],
-      "when": "collector-bowl-broken",
+      "when": "boss-spawned",
       "boss": "emberclawLeviathan",
       "activation": 72,
       "arenaRadius": 59

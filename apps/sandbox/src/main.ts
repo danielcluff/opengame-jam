@@ -13,6 +13,11 @@ import type { Editor, EditorHost } from '@game/editor';
 import { og } from '@opengamehq/sdk';
 
 const TICK = 1 / 120;
+/** Spawns the arena boss (dormant) early and loads/warms its model: set at the first-ramp checkpoint, with
+ *  later fallbacks on the Disintegrator shot / bowl break. The actual fight starts when the player reaches it. */
+const BOSS_SPAWN_FLAG = 'boss-spawned';
+/** Garbage Collection checkpoint reached after the first surf ramp (platform 4). */
+const BOSS_PRELOAD_CHECKPOINT = 'garbage-collection/checkpoint-2';
 const hud = document.getElementById('hud')!;
 const loadingStep = (text: string) => (document.getElementById('loading-step')!.textContent = text);
 const params = new URLSearchParams(location.search);
@@ -1325,6 +1330,7 @@ async function main() {
       particles.spawn('explosion', { position: at.clone().add(new THREE.Vector3(dx, dy, dz)), scale: s });
     }
     flags.set(ARENA_BOWL_BROKEN_FLAG, true); // onSet: glass fracture + drain; flag reveal swaps in basin/boss/pads
+    flags.set(BOSS_SPAWN_FLAG, true); // fallback paths (reload mid-shot / dev breaks) still spawn the boss
     combat.hud.message('FISHBOWL UNCLOGGED · TAKE A BLUE PAD INTO THE BASIN');
   }
   /** Fallback (reload mid-shot, zone gone): the whole break at once, then the fight starts (catwalk walls lower). */
@@ -1332,6 +1338,7 @@ async function main() {
     clearArenaClog();
     const bowl = world.get('garbage-collector-arena/collector-glass')?.def;
     if (!flags.has(ARENA_BOWL_BROKEN_FLAG)) breakBowl(new THREE.Vector3(...(bowl?.position ?? [-4600, 1, 0])).add(new THREE.Vector3(0, 92, 0)));
+    flags.set(BOSS_SPAWN_FLAG, true);
     flags.set('collector-fight', true);
   };
   /**
@@ -1346,7 +1353,7 @@ async function main() {
     const water = new THREE.Vector3(bowl.position[0], bowl.position[1] + (bowl.liquidLevel ?? 92), bowl.position[2]);
     const peak = water.clone().add(new THREE.Vector3(0, 20, 0)); // top of the heap
     const deep = water.clone().add(new THREE.Vector3(0, -40, 0)); // into the draining bowl
-    const ERUPT = 3, SHATTER = 3.2;
+    const ERUPT = 3, SHATTER = 5;
     let launchFx = 0, impactFx = 0;
     const ok = modelProps.fire(peak, {
       retarget: (t) => t < ERUPT ? peak.clone().lerp(water, (t / ERUPT) ** 2) : water.clone().lerp(deep, Math.min(1, (t - ERUPT) / 2)),
@@ -1372,6 +1379,7 @@ async function main() {
         },
         { at: 1, run: () => combat.sfx.playExplosionBig(.78, .96) },
         { at: 2, run: () => combat.sfx.playExplosionBig(.82, 1.04) },
+        { at: 3, run: () => flags.set(BOSS_SPAWN_FLAG, true) }, // fallback if the first-ramp preload wasn't reached (e.g. /gc-arena)
         { at: 3, run: () => combat.sfx.playExplosionBig(.8, 1.0) },
         { at: SHATTER, run: () => breakBowl(water) },
         { at: 4, run: () => combat.sfx.playExplosionBig(.84, 1.06) },
@@ -1418,7 +1426,11 @@ async function main() {
     if (event) checkpoints.activateStory(event);
     progress.save();
   }
-  checkpoints.onReached = () => saveStory();
+  checkpoints.onReached = (key) => {
+    // Start loading/warming the arena boss as soon as the player clears the first ramp checkpoint.
+    if (key === BOSS_PRELOAD_CHECKPOINT) flags.set(BOSS_SPAWN_FLAG, true);
+    saveStory();
+  };
   if (progress.loaded) {
     if (progress.loaded.story) dialogue.loadState(progress.loaded.story);
     for (const k of progress.loaded.fired) triggers.fired.add(k);
@@ -1595,6 +1607,9 @@ async function main() {
     tutorial.reset();
     stations.reset();
     flags.load(saved);
+    // Older saves with the bowl already broken (or resumed from the first-ramp checkpoint) predate the early
+    // boss-spawn flag: keep the boss preloaded/present.
+    if (flags.has(ARENA_BOWL_BROKEN_FLAG) || saved?.checkpoint === BOSS_PRELOAD_CHECKPOINT) flags.custom.add(BOSS_SPAWN_FLAG);
     if (saved) {
       if (saved.story) dialogue.loadState(saved.story);
       for (const k of saved.fired) triggers.fired.add(k);

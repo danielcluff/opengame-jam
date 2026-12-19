@@ -24,8 +24,10 @@
 //               as it creeps and turns.
 //
 // Behaviour & animation (procedural rig in ember-rig.ts; the glTF clips are not used):
-// The boss backs away around a ring of ~0.65 × arenaRadius from the arena center, staying on the opposite side
-// of the arena from the player and strafing sideways with a crab-leg scuttle while facing the player.
+// The boss holds the arena center through phase 1 (turning to face the player, walking back after a pincer
+// lunge). After the initial (66% HP) slam it retreats for phases 2-3 around a ring of ~0.65 × arenaRadius from
+// the arena center, staying on the opposite side of the arena from the player and strafing sideways with a
+// crab-leg scuttle while facing the player.
 // Attacks:
 //   beam    from range: charge 0.9 s with light-gathering motes at the eye (no ground warning line), then the
 //           beam fires. If the player is on the ground it starts right in front of the crab's feet and slowly sweeps
@@ -82,16 +84,17 @@ export const emberclawTuning = {
     rushDelay: 0.5,
   },
   /**
-   * Arena positioning: the boss backs away from the player around a ring of `fraction` × arenaRadius from the
-   * arena center, staying on the opposite side of the arena from the player, facing the player (a sideways
-   * crab strafe) while its legs scuttle. 0.65 of the 59 m arena radius is ≈ 38 m.
+   * Arena positioning after the initial 66% HP slam (phases 2-3): the boss backs away from the player around a
+   * ring of `fraction` × arenaRadius from the arena center, staying on the opposite side of the arena from the
+   * player, facing the player (a sideways crab strafe) while its legs scuttle. 0.65 of the 59 m arena radius is
+   * ≈ 38 m. During phase 1 it holds the arena center instead.
    */
   ring: {
     fraction: 0.65,
     /** Tangential strafe speed around the ring (m/s). */
-    speed: 8.5,
+    speed: 4.25,
     /** How quickly it corrects its radius back onto the ring (m/s). */
-    radialSpeed: 8.5,
+    radialSpeed: 4.25,
     /** Tangential speed per radian of angle error (1 = full speed at ~0.45 rad error). */
     angularGain: 2.2,
     /** Facing turn rate toward the player (rad/s). */
@@ -331,6 +334,8 @@ export class EmberclawBoss extends CreatureBoss {
   // Smash / death
   private pendingSmash = false;
   private phaseSmashes = 0;
+  /** True after the initial (66% HP) slam finishes: from then on (phases 2-3) the crab backs away around the ring. */
+  private retreating = false;
   private dying = false;
   private deathDone = false;
   private deathDrop = 0;
@@ -406,6 +411,7 @@ export class EmberclawBoss extends CreatureBoss {
     const t = emberclawTuning;
     this.attackT = t.attacks.firstDelay;
     this.beamCooldown = 0;
+    this.retreating = false;
     this.waveT = t.adds.waveEvery;
     this.topCrawlerT = 1.2;
     this.topSeahorseT = 2.5;
@@ -825,12 +831,20 @@ export class EmberclawBoss extends CreatureBoss {
 
     if (this.attackMode === 'idle') {
       if (!riding) {
-        // Back away around the assigned ring, always facing the player, and shoot from range.
-        const onRing = this.steerRing(dt, feet, dist);
         const trigger = t.pincer.trigger * this.profile.scale;
+        let ready: boolean;
+        if (this.retreating) {
+          // Phases 2-3: back away around the assigned ring, always facing the player, and shoot from range.
+          const onRing = this.steerRing(dt, feet, dist);
+          ready = onRing || dist <= trigger;
+        } else {
+          // Phase 1: hold the arena center, facing the player.
+          if (dist > 0.01) this.turnToward(feet, t.ring.turnRate, dt);
+          this.steerCenter(dt);
+          ready = true;
+        }
         if (dist <= trigger && this.attackT > t.attacks.rushDelay) this.attackT = t.attacks.rushDelay;
-        // Do not start shooting until it has backed out to its ring (unless the player is already on top of it).
-        if (onRing || dist <= trigger) this.attackT -= dt;
+        if (ready) this.attackT -= dt;
         if (this.attackT <= 0) {
           this.attackT = 0;
           this.chooseAttack(dist);
@@ -898,6 +912,18 @@ export class EmberclawBoss extends CreatureBoss {
       this.pos.x = ax + (ox / len) * limit;
       this.pos.z = az + (oz / len) * limit;
     }
+  }
+
+  /** Phase 1-2: walk back to the arena center after a pincer lunge and hold there. */
+  private steerCenter(dt: number) {
+    const t = emberclawTuning.ring;
+    const [cx, , cz] = this.def.position;
+    const ox = cx - this.pos.x, oz = cz - this.pos.z;
+    const d = Math.hypot(ox, oz);
+    if (d < 0.05) return;
+    const step = Math.min(d, t.radialSpeed * dt);
+    this.pos.x += (ox / d) * step;
+    this.pos.z += (oz / d) * step;
   }
 
   /**
@@ -973,6 +999,9 @@ export class EmberclawBoss extends CreatureBoss {
   private endAttack() {
     const wasPincer = this.attackMode === 'pincer';
     const wasBeam = this.attackMode === 'beam';
+    const wasSmash = this.attackMode === 'smash';
+    // After the initial (66% HP) slam finishes, phases 2-3 back away around the arena ring; phase 1 holds center.
+    if (wasSmash && this.phase !== 'phase1') this.retreating = true;
     this.clearBeam();
     this.attackMode = 'idle';
     this.attackStage = 'charge';
