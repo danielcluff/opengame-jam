@@ -960,7 +960,9 @@ async function main() {
     document.body.classList.toggle('talking', on);
     if (on) {
       const gatewayTarget = gatewayTargetFor(knot);
-      let viewYaw = cutscene?.active ? cutscene.dialogueViewYaw : rig.yaw;
+      const entryYaw = cutscene?.active ? cutscene.dialogueViewYaw : rig.yaw;
+      const gcArrival = knot === 'gc_arrival';
+      let viewYaw = entryYaw;
       if (gatewayTarget) {
         // Step out of the terminal cluster to the clear mark and turn the player to face the Garbage Collection
         // gateway, so the over-the-shoulder camera sees her and the companion out over the void, not the terminal.
@@ -972,11 +974,23 @@ async function main() {
         rig.bodyOffset = 0;
         rig.pitch = 0;
         rig.bodyPitch = 0;
+      } else if (gcArrival) {
+        // GC entry: companion parks front-left of the entry facing; the player turns left to them as the camera
+        // pans left into a wide shot with the streams/arena in the distance behind. Place the gameplay camera in
+        // the new zone first: the portal crossed this tick, so its last rendered pose is still in the hall.
+        rig.yaw = entryYaw;
+        rig.pitch = 0;
+        rig.bodyOffset = 0;
+        rig.bodyPitch = 0;
+        rig.update(player.position, 0);
+        viewYaw = entryYaw + THREE.MathUtils.degToRad(convCameraTuning.gcArriveTurn);
+        rig.yaw = viewYaw;
       }
-      stage.begin(player.position, viewYaw, {
+      stage.begin(player.position, gcArrival ? entryYaw : viewYaw, {
         doorPoint: cutscene?.active ? cutscene.doorPoint : null,
         revealTarget: revealTargetFor(knot),
         gatewayTarget,
+        gcArrival,
       });
     } else {
       combat.sfx.stopVoiceLine();

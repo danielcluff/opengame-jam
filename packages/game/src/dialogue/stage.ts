@@ -8,6 +8,9 @@
 //   reveal   establishing pull-back (a line tagged #shot:reveal, e.g. the hub bottom arrival): holds a long-lens
 //            shot on a destination doorway, then zooms out and pulls back into a wide two-shot behind the pair with
 //            the route/door up ahead in frame (needs the stage's reveal target; falls back to two without one)
+//   gcArrival  Garbage Collection entry: the companion is parked front-left of the player's entry facing and the
+//            player turns toward them; the camera pans left into a wide shot with the companion on the left third
+//            and the streams/arena in the distance across the middle and right
 // Shots cut on line changes and keep to one side of the line between the two (the 180° rule), chosen at the
 // start: the side the gameplay camera is on, unless the other side has more room. Each shot pushes in slowly
 // from the near speaker's eye height, with a subtle lateral drift. A conversation depth of field (engine
@@ -90,9 +93,24 @@ export const convCameraTuning = {
   gatewayFov: 38,
   gatewayPitchBias: 0,
   dofGatewayAmount: 0.22,
+  /** Garbage Collection arrival cutscene: park the companion this many degrees left of the player's entry facing
+   *  (the player turns to face them), then pan left into a wide shot with the companion on the left third. */
+  gcArriveTurn: 85,
+  gcArriveDistance: 2.6,
+  gcArriveBack: 3.76,
+  gcArriveSide: -1.68,
+  gcArriveUp: 0.92,
+  gcArriveFov: 52,
+  gcArriveFrameX: -0.33,
+  gcArriveFrameY: -0.3,
+  gcArriveBlendIn: 1.8,
+  gcArrivePush: 0.42,
+  gcArrivePushTime: 8,
+  gcArriveDrift: 0.015,
+  gcArriveDof: 0.06,
 };
 
-export type Shot = 'speaker' | 'player' | 'two' | 'door' | 'reveal' | 'gateway';
+export type Shot = 'speaker' | 'player' | 'two' | 'door' | 'reveal' | 'gateway' | 'gcArrival';
 
 export interface ConversationContext {
   /** Center of a doorway for `#shot:door` lines. */
@@ -104,6 +122,11 @@ export interface ConversationContext {
    * sight line (over the void), and use the gateway shot looking over the player's shoulder with the gateway below.
    */
   gatewayTarget?: THREE.Vector3 | null;
+  /**
+   * Garbage Collection arrival cutscene: park the companion front-left of the player's entry facing (the caller
+   * turns the player toward them) and use the gcArrival wide shot showing the viewer the route ahead.
+   */
+  gcArrival?: boolean;
 }
 
 interface Pose {
@@ -134,6 +157,8 @@ export class ConversationStage {
   private revealTarget: THREE.Vector3 | null = null;
   /** Objective framed in the background of the armory gateway shot, or null for ordinary conversations. */
   private gatewayTarget: THREE.Vector3 | null = null;
+  /** Garbage Collection entry: companion front-left, wide shot with the route ahead. */
+  private gcArrival = false;
   private talking = false;
   private blend = 1;
   private blendDur = 1;
@@ -160,10 +185,20 @@ export class ConversationStage {
     this.doorPoint = context.doorPoint ? context.doorPoint.clone() : null;
     this.revealTarget = context.revealTarget ? context.revealTarget.clone() : null;
     this.gatewayTarget = context.gatewayTarget ? context.gatewayTarget.clone() : null;
+    this.gcArrival = context.gcArrival === true;
     const eye = this.eyeOverride ? this.eyeOverride.clone() : new THREE.Vector3(feet.x, feet.y + t.playerEye, feet.z);
     let spot: THREE.Vector3;
     let yaw = viewYaw;
-    if (this.gatewayTarget) {
+    if (this.gcArrival) {
+      // Park the companion front-left of the player's entry facing; the caller turns the player toward them.
+      yaw = viewYaw + THREE.MathUtils.degToRad(t.gcArriveTurn);
+      const dir = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+      const hit = this.physics.raycast(eye, dir.clone().multiplyScalar(t.gcArriveDistance + 0.4), this.mask);
+      const dist = hit ? Math.max(0.8, hit.fraction * (t.gcArriveDistance + 0.4) - 0.4) : t.gcArriveDistance;
+      spot = eye.clone().addScaledVector(dir, dist);
+      spot.y -= HEAD_Y;
+      this.companion.park(spot, yaw + Math.PI);
+    } else if (this.gatewayTarget) {
       // Player faces the gateway; companion floats out over the void on the camera→gateway sight line so the
       // gateway sits directly behind/below him in the over-the-shoulder shot.
       const dx = this.gatewayTarget.x - feet.x;
@@ -217,7 +252,7 @@ export class ConversationStage {
     this.side = this.gatewayTarget ? 1 : this.chooseSide();
     this.capture(this.from);
     this.blend = 0;
-    this.blendDur = this.gatewayTarget ? t.gatewayBlendIn : t.blendIn;
+    this.blendDur = this.gatewayTarget ? t.gatewayBlendIn : this.gcArrival ? t.gcArriveBlendIn : t.blendIn;
     this.shot = null;
     this.lastLine = null;
     this.talking = true;
@@ -262,7 +297,7 @@ export class ConversationStage {
     this.companion.head(this.b);
     if (line !== this.lastLine) {
       this.lastLine = line;
-      const shot = this.gatewayTarget ? 'gateway' : shotFor(line, this.companion.name, playerName);
+      const shot = this.gatewayTarget ? 'gateway' : this.gcArrival ? 'gcArrival' : shotFor(line, this.companion.name, playerName);
       if (shot !== this.shot) {
         this.shot = shot;
         this.shotTime = 0; // cut (during the blend in, the blend just retargets)
@@ -283,7 +318,7 @@ export class ConversationStage {
     this.tmpForward.set(0, 0, -1).applyQuaternion(cam.quaternion);
     const focus = Math.max(0.3, this.tmpForward.dot(this.tmpFocus.copy(this.focusPoint).sub(cam.position)));
     const u = conversationPost;
-    u.amount.value = amount * (this.shot === 'reveal' ? t.dofRevealAmount : this.shot === 'gateway' ? t.dofGatewayAmount : this.shot === 'two' || this.shot === 'door' ? t.dofTwoAmount : 1);
+    u.amount.value = amount * (this.shot === 'gcArrival' ? t.gcArriveDof : this.shot === 'reveal' ? t.dofRevealAmount : this.shot === 'gateway' ? t.dofGatewayAmount : this.shot === 'two' || this.shot === 'door' ? t.dofTwoAmount : 1);
     u.focus.value = focus;
     u.nearStart.value = t.dofNearStart;
     u.nearEnd.value = t.dofNearEnd;
@@ -335,6 +370,33 @@ export class ConversationStage {
     let pos: THREE.Vector3;
     let fov: number;
     let frameX = t.frameX;
+    if (shot === 'gcArrival') {
+      // Wide establishing shot from behind-left of the player: park the companion at the left third and lower
+      // third, leaving the middle/right of the frame open on the streams and arena in the distance.
+      const right = new THREE.Vector3().crossVectors(u, UP).normalize();
+      const subject = this.b.clone();
+      const pushIn = t.gcArrivePush * ease(Math.min(1, this.shotTime / t.gcArrivePushTime));
+      const drift = Math.sin(this.shotTime * 0.35) * t.gcArriveDrift;
+      const pos = this.a
+        .clone()
+        .addScaledVector(u, -t.gcArriveBack + pushIn)
+        .addScaledVector(right, t.gcArriveSide + drift)
+        .addScaledVector(UP, t.gcArriveUp);
+      const dir = subject.clone().sub(pos);
+      let yaw = Math.atan2(-dir.x, -dir.z);
+      let pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
+      const tanV = Math.tan(THREE.MathUtils.degToRad(t.gcArriveFov / 2));
+      const camRight = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+      const s = Math.sign(camRight.dot(right)) || 1;
+      yaw += s * Math.atan(t.gcArriveFrameX * tanV * this.camera.aspect);
+      pitch -= Math.atan(t.gcArriveFrameY * tanV);
+      if (probeOnly) return 1;
+      this.focusPoint.copy(subject);
+      out.pos.copy(pos);
+      out.quat.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
+      out.fov = t.gcArriveFov;
+      return 1;
+    }
     if (shot === 'gateway' && this.gatewayTarget) {
       // Over the player's shoulder (camera behind and to the side) toward the companion floating over the void on
       // the camera→gateway sight line; aim between companion and gateway so the gateway sits below him in frame.
