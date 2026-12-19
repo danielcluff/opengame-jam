@@ -149,7 +149,11 @@ export function readWakeLayout(world: World): WakeLayout | null {
   const seatedEye = new THREE.Vector3(cx - halfW - 0.02, bedTop + 0.82, seatZ);
   const companionPos = new THREE.Vector3(cx - 1.95, seatedEye.y + 0.08 - HEAD_Y, cz + 0.3);
   const companionYaw = -Math.PI / 2; // facing +X (toward her)
-  const companionTopPos = new THREE.Vector3(cx - 0.85, seatedEye.y + 0.22 - HEAD_Y, cz + 0.62);
+  // Top-down shot: hover low in the dark floor pocket between the bed's bottom edge and the red diagonal floor
+  // strip (floor-strip-5) at the screen bottom-right. Keeping the model near bed height (center just below the
+  // bed top) limits its perspective enlargement, so through the whole push-in it keeps a clear gap from the bed
+  // edge above, the glowing strip to the lower-left, and the bottom/right screen edges.
+  const companionTopPos = new THREE.Vector3(cx - 1.125, seatedEye.y - 0.93 - HEAD_Y, cz + 1.6);
   const companionTopYaw = -Math.PI / 2;
   return { centerX: cx, centerZ: cz, bedTop, bedHalfW: halfW, bedHalfL: halfL, floorY, roomTopY, halfY, lyingHip, seatedHip, standPos, standYaw, seatedYaw, companionPos, companionYaw, companionTopPos, companionTopYaw, seatedEye, doorPoint };
 }
