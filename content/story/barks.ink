@@ -37,6 +37,28 @@ Companion: It's awake. Keep moving.
 Companion: Oh my, he doesn't look friendly.
 -> DONE
 
+// Garbage Collection Leviathan boss-fight mechanic callouts: queued one-time priority barks.
+=== bark_emberclaw_hull ===
+Companion: Small arms just bounce off that shell. Use rockets or the railgun!
+-> DONE
+
+=== bark_emberclaw_beam ===
+Companion: Laser charging. Keep moving!
+-> DONE
+
+=== bark_emberclaw_eye_shield ===
+Companion: It's shielding its eye with a claw. Shoot it when it fires the beam!
+-> DONE
+
+=== bark_emberclaw_shell_broken ===
+Companion: Shell's down! The soft tissue takes double damage!
+-> DONE
+
+// Sustained shots into a claw in phases 2-3: suggest the pink ramp jump pads for higher ground.
+=== bark_emberclaw_high_ground ===
+Companion: Stop shooting the claw! Take the pink jump pads up to the ramps and hit its shell from above!
+-> DONE
+
 === bark_respawn ===
 {bark_respawn == 1: Companion: I can bring you back, but you might lose yourself in the process, so be careful.}
 {bark_respawn > 1: {~Companion: Rebuilding you.|Companion: Try not to make a habit of it.|Companion: Back online. Again.|Companion: Restored from backup.}}

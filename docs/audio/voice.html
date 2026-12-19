@@ -68,14 +68,14 @@ footer a{color:var(--muted)}
 </header>
 <main>
 <div class="tabs" role="tablist" aria-label="Voice audio pages">
-  <button type="button" class="tab" role="tab" id="tab-gcem" aria-controls="panel-gcem" aria-selected="true">Grant · Emberclaw reveal · 1 line</button>
+  <button type="button" class="tab" role="tab" id="tab-gcem" aria-controls="panel-gcem" aria-selected="true">Grant · Emberclaw fight · 6 lines</button>
   <button type="button" class="tab" role="tab" id="tab-gcgc" aria-controls="panel-gcgc" aria-selected="false">Grant · GC lines · 8 lines</button>
   <button type="button" class="tab" role="tab" id="tab-vs" aria-controls="panel-vs" aria-selected="false">Chloe · void death scream · 4 takes</button>
   <button type="button" class="tab" role="tab" id="tab-sw" aria-controls="panel-sw" aria-selected="false">Chloe · surf woos · 1 cue</button>
   <button type="button" class="tab" role="tab" id="tab-s2" aria-controls="panel-s2" aria-selected="false">Chloe · surf short takes · 2 cues</button>
   <button type="button" class="tab" role="tab" id="tab-sf" aria-controls="panel-sf" aria-selected="false">Chloe · surf enjoyment 1 · 4 cues</button>
   <button type="button" class="tab" role="tab" id="tab-gb" aria-controls="panel-gb" aria-selected="false">Grant · event barks · 28 lines</button>
-  <button type="button" class="tab" role="tab" id="tab-gh" aria-controls="panel-gh" aria-selected="false">Grant · hub barks · 4 lines</button>
+  <button type="button" class="tab" role="tab" id="tab-gh" aria-controls="panel-gh" aria-selected="false">Grant · hub barks · 6 lines</button>
   <button type="button" class="tab" role="tab" id="tab-cc" aria-controls="panel-cc" aria-selected="false">Chloe · cutscene lines · 5 lines</button>
   <button type="button" class="tab" role="tab" id="tab-gc" aria-controls="panel-gc" aria-selected="false">Grant · cutscene lines · 13 lines</button>
   <button type="button" class="tab" role="tab" id="tab-ag" aria-controls="panel-ag" aria-selected="false">Grant · enemy callouts · 10 lines</button>
@@ -111,13 +111,13 @@ footer a{color:var(--muted)}
 
 <section class="script" id="gcem-intro">
   <div>
-    <p class="eyebrow">Grant · male companion · Emberclaw reveal</p>
-    <p class="line">Disintegrator deck collapse → launched into the arena → boss wakes</p>
-    <p class="direction">Startled and uneasy reaction to the Emberclaw Leviathan, played as a forced priority bark that locks out other companion barks for 5 s. Plain script text with audio tag [alarmed, uneasy] · trimmed and matched to one loudness.</p>
+    <p class="eyebrow">Grant · male companion · Emberclaw fight</p>
+    <p class="line">Disintegrator deck collapse → boss wakes → shell, laser and eye-shield callouts</p>
+    <p class="direction">Startled reveal (<code>bark_emberclaw_wake</code>, forced priority bark that locks out other barks for 5 s), then five queued one-time boss-fight callouts: shell bounce, second-beam laser warning, eye-claw shield, all-shells-broken weak point, and the phases 2-3 high-ground suggestion when the player keeps shooting a claw. Plain script text with audio tags [alarmed, uneasy], [matter-of-fact, urgent], [urgent, sharp], [urgent, matter-of-fact], [encouraging, urgent] · trimmed and matched to one loudness.</p>
   </div>
   <div class="script-actions">
-    <button type="button" class="play-all primary" data-panel="panel-gcem" data-idle="Play line" aria-pressed="false">Play line</button>
-    <p class="script-note">1 line · Grant · eleven_v4 · 50 credits.</p>
+    <button type="button" class="play-all primary" data-panel="panel-gcem" data-idle="Play all 6 in order" aria-pressed="false">Play all 6 in order</button>
+    <p class="script-note">6 lines · Grant · eleven_v4 · 468 active credits.</p>
   </div>
 </section>
 <div class="grid" id="panel-gcem" role="tabpanel" aria-labelledby="tab-gcem">
@@ -132,6 +132,66 @@ footer a{color:var(--muted)}
     <p class="cue">Grant Emberclaw reveal · emberclaw_wake · priority bark when the boss wakes as the player is launched into the arena</p>
     <button type="button" class="play" data-label="Grant Emberclaw reveal · “Oh my, he doesn&#x27;t look friendly.”" data-src="../../art/audio/voice/grant-emberclaw-01/01-emberclaw_wake.wav" aria-pressed="false" aria-label="Play Grant Emberclaw reveal">Play line 01</button>
     <p class="links"><a href="../../art/audio/voice/grant-emberclaw-01/01-emberclaw_wake.wav" download>WAV</a><a href="../../art/audio/voice/grant-emberclaw-01/original/01-emberclaw_wake.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gcem-02">
+    <div class="card-head">
+      <span class="number">02</span>
+      <div>
+        <h2>“Small arms just bounce off that shell. Use rockets or the railgun!”</h2>
+        <p class="meta">bark_emberclaw_hull · [matter-of-fact, urgent] · 3.9 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant Emberclaw callout · emberclaw_hull · queued priority bark on the first shell hit too weak to hurt armor (light weapons bounce)</p>
+    <button type="button" class="play" data-label="Grant Emberclaw callout · “Small arms just bounce off that shell. Use rockets or the railgun!”" data-src="../../art/audio/voice/grant-emberclaw-02/01-emberclaw_hull.wav" aria-pressed="false" aria-label="Play Grant Emberclaw callout 02">Play line 02</button>
+    <p class="links"><a href="../../art/audio/voice/grant-emberclaw-02/01-emberclaw_hull.wav" download>WAV</a><a href="../../art/audio/voice/grant-emberclaw-02/original/01-emberclaw_hull.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gcem-03">
+    <div class="card-head">
+      <span class="number">03</span>
+      <div>
+        <h2>“Laser charging. Keep moving!”</h2>
+        <p class="meta">bark_emberclaw_beam · [urgent, sharp] · 1.88 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant Emberclaw callout · emberclaw_beam · queued priority bark at the second eye-beam charge (laser callout)</p>
+    <button type="button" class="play" data-label="Grant Emberclaw callout · “Laser charging. Keep moving!”" data-src="../../art/audio/voice/grant-emberclaw-02/02-emberclaw_beam.wav" aria-pressed="false" aria-label="Play Grant Emberclaw callout 03">Play line 03</button>
+    <p class="links"><a href="../../art/audio/voice/grant-emberclaw-02/02-emberclaw_beam.wav" download>WAV</a><a href="../../art/audio/voice/grant-emberclaw-02/original/02-emberclaw_beam.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gcem-04">
+    <div class="card-head">
+      <span class="number">04</span>
+      <div>
+        <h2>“It&#x27;s shielding its eye with a claw. Shoot it when it fires the beam!”</h2>
+        <p class="meta">bark_emberclaw_eye_shield · [urgent, matter-of-fact] · 3.56 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant Emberclaw callout · emberclaw_eye_shield · queued priority bark when the eye cover threshold makes a claw shield the eye</p>
+    <button type="button" class="play" data-label="Grant Emberclaw callout · “It&#x27;s shielding its eye with a claw. Shoot it when it fires the beam!”" data-src="../../art/audio/voice/grant-emberclaw-02/03-emberclaw_eye_shield.wav" aria-pressed="false" aria-label="Play Grant Emberclaw callout 04">Play line 04</button>
+    <p class="links"><a href="../../art/audio/voice/grant-emberclaw-02/03-emberclaw_eye_shield.wav" download>WAV</a><a href="../../art/audio/voice/grant-emberclaw-02/original/03-emberclaw_eye_shield.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gcem-05">
+    <div class="card-head">
+      <span class="number">05</span>
+      <div>
+        <h2>“Shell&#x27;s down! The soft tissue takes double damage!”</h2>
+        <p class="meta">bark_emberclaw_shell_broken · [encouraging, urgent] · 3.17 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant Emberclaw callout · emberclaw_shell_broken · queued priority bark when the last shell plate breaks</p>
+    <button type="button" class="play" data-label="Grant Emberclaw callout · “Shell&#x27;s down! The soft tissue takes double damage!”" data-src="../../art/audio/voice/grant-emberclaw-02/04-emberclaw_shell_broken.wav" aria-pressed="false" aria-label="Play Grant Emberclaw callout 05">Play line 05</button>
+    <p class="links"><a href="../../art/audio/voice/grant-emberclaw-02/04-emberclaw_shell_broken.wav" download>WAV</a><a href="../../art/audio/voice/grant-emberclaw-02/original/04-emberclaw_shell_broken.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gcem-06">
+    <div class="card-head">
+      <span class="number">06</span>
+      <div>
+        <h2>“Stop shooting the claw! Take the pink jump pads up to the ramps and hit its shell from above!”</h2>
+        <p class="meta">bark_emberclaw_high_ground · [matter-of-fact, urgent] · 5.25 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant Emberclaw callout · emberclaw_high_ground · queued priority bark when the player keeps shooting a claw in fight phases 2-3 (pink ramp pads for higher ground)</p>
+    <button type="button" class="play" data-label="Grant Emberclaw callout · “Stop shooting the claw! Take the pink jump pads up to the ramps and hit its shell from above!”" data-src="../../art/audio/voice/grant-emberclaw-03/01-emberclaw_high_ground.wav" aria-pressed="false" aria-label="Play Grant Emberclaw callout 06">Play line 06</button>
+    <p class="links"><a href="../../art/audio/voice/grant-emberclaw-03/01-emberclaw_high_ground.wav" download>WAV</a><a href="../../art/audio/voice/grant-emberclaw-03/original/01-emberclaw_high_ground.mp3" download>Original MP3</a></p>
   </article>
 </div>
 
@@ -901,11 +961,11 @@ footer a{color:var(--muted)}
   <div>
     <p class="eyebrow">Grant · male companion · hub barks</p>
     <p class="line">Arrival and objective callouts in Central Processing</p>
-    <p class="direction">Companion barks in the Hub: the 10 s upper-hub arrival first-gate hint (hub_gate_hint, re-recorded to direct the player to the Garbage Collection gate first), plus gate-objective progress callouts (bark_gate_one, bark_gate_two, bark_gates_cleared).</p>
+    <p class="direction">Companion barks in the Hub: the 10 s upper-hub arrival first-gate hint (hub_gate_hint, re-recorded to direct the player to the Garbage Collection gate first), gate-objective progress callouts (bark_gate_one, bark_gate_two, bark_gates_cleared), the injured all-gates-cleared line (bark_gates_cleared_injured) and the post-repair head_to_armory follow-up.</p>
     <p class="direction">Plain script text with audio tag [matter-of-fact, faintly smug] · trimmed and matched.</p>
   </div>
   <div class="script-actions">
-    <p class="script-note">4 lines · Grant · eleven_v4 · 196 credits.</p>
+    <p class="script-note">6 lines · Grant · eleven_v4 · 311 active credits.</p>
   </div>
 </section>
 <div class="grid" id="panel-gh" role="tabpanel" aria-labelledby="tab-gh" hidden>
@@ -956,6 +1016,30 @@ footer a{color:var(--muted)}
     <p class="cue">Grant hub bark · bark_gates_cleared · hub objective: all three gate areas cleared</p>
     <button type="button" class="play" data-label="Grant hub bark · “That&#x27;s the last of the programs. Head to the armory!”" data-src="../../art/audio/voice/grant-hub-01/04-bark_gates_cleared.wav" aria-pressed="false" aria-label="Play Grant hub bark">Play line 04</button>
     <p class="links"><a href="../../art/audio/voice/grant-hub-01/04-bark_gates_cleared.wav" download>WAV</a><a href="../../art/audio/voice/grant-hub-01/original/04-bark_gates_cleared.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gh-05">
+    <div class="card-head">
+      <span class="number">05</span>
+      <div>
+        <h2>“The armory&#x27;s unlocked, but let&#x27;s get you patched up at the repair station first.”</h2>
+        <p class="meta">[matter-of-fact, faintly smug] · 4.5 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant hub bark · bark_gates_cleared_injured · hub objective: all three gate areas cleared while injured</p>
+    <button type="button" class="play" data-label="Grant hub bark · “The armory&#x27;s unlocked, but let&#x27;s get you patched up at the repair station first.”" data-src="../../art/audio/voice/grant-hub-03/01-bark_gates_cleared_injured.wav" aria-pressed="false" aria-label="Play Grant hub bark">Play line 05</button>
+    <p class="links"><a href="../../art/audio/voice/grant-hub-03/01-bark_gates_cleared_injured.wav" download>WAV</a><a href="../../art/audio/voice/grant-hub-03/original/01-bark_gates_cleared_injured.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gh-06">
+    <div class="card-head">
+      <span class="number">06</span>
+      <div>
+        <h2>“Now let&#x27;s head to the armory.”</h2>
+        <p class="meta">[matter-of-fact, faintly smug] · 1.95 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant hub bark · head_to_armory · optional repair station objective resolved during the armory stage</p>
+    <button type="button" class="play" data-label="Grant hub bark · “Now let&#x27;s head to the armory.”" data-src="../../art/audio/voice/grant-hub-03/02-head_to_armory.wav" aria-pressed="false" aria-label="Play Grant hub bark">Play line 06</button>
+    <p class="links"><a href="../../art/audio/voice/grant-hub-03/02-head_to_armory.wav" download>WAV</a><a href="../../art/audio/voice/grant-hub-03/original/02-head_to_armory.mp3" download>Original MP3</a></p>
   </article>
 </div>
 
@@ -2284,6 +2368,7 @@ footer a{color:var(--muted)}
   <a href="../../art/audio/voice/grant-cutscene-01/manifest.json">Grant cutscene settings</a>
   <a href="../../art/audio/voice/chloe-cutscene-01/manifest.json">Chloe cutscene settings</a>
   <a href="../../art/audio/voice/grant-hub-01/manifest.json">Grant hub bark settings</a>
+  <a href="../../art/audio/voice/grant-hub-03/manifest.json">Grant hub missing-line settings</a>
   <a href="../../art/audio/voice/grant-barks-01/manifest.json">Grant event barks settings</a>
   <a href="../../art/audio/voice/chloe-surf-01/manifest.json">Chloe surf vocal settings</a>
   <a href="../../art/audio/voice/chloe-surf-02/manifest.json">Chloe short surf vocal settings</a>
@@ -2293,6 +2378,8 @@ footer a{color:var(--muted)}
   <a href="../../art/audio/voice/grant-gc-02/manifest.json">Grant GC landing line settings</a>
   <a href="../../art/audio/voice/grant-gc-03/manifest.json">Grant floating platforms line settings</a>
   <a href="../../art/audio/voice/grant-emberclaw-01/manifest.json">Grant Emberclaw reveal settings</a>
+  <a href="../../art/audio/voice/grant-emberclaw-02/manifest.json">Grant Emberclaw fight callout settings</a>
+  <a href="../../art/audio/voice/grant-emberclaw-03/manifest.json">Grant Emberclaw high-ground callout settings</a>
   <a href="../../art/audio/voice/chloe-01/manifest.json">Chloe line settings</a>
   <a href="../../art/audio/voice/player-01/manifest.json">Voice pick settings</a>
   <span>ElevenLabs · eleven_v4 · 0 cues · 10 lines · 10 voice candidates</span>

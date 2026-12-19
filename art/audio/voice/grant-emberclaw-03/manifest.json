@@ -1,0 +1,56 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model_id": "eleven_v4",
+  "batch": "grant-emberclaw-03",
+  "generated_at": "2026-12-19T09:37:50+00:00",
+  "run_credits": 250.0,
+  "voice": {
+    "name": "Grant",
+    "voice_id": "JT6JlLsNCIFkPtexGwcM",
+    "character": "Male companion",
+    "direction": "Urgent, matter-of-fact boss-fight suggestion. Audio tag: [matter-of-fact, urgent]."
+  },
+  "scope": "Garbage Collection Leviathan (Emberclaw) high-ground callout: bark_emberclaw_high_ground, queued when the player keeps shooting a claw in fight phases 2-3.",
+  "processing": {
+    "loudness_target_lufs": -20.1,
+    "true_peak_cap_dbtp": -1.5,
+    "trim_threshold_db": -45,
+    "fade_in_s": 0.005,
+    "fade_out_s": 0.02,
+    "note": "Single take, trimmed to speech with short fades, mono 44.1 kHz 16-bit, matched to one integrated loudness (true-peak-capped); shipped in game as LAME VBR -q:a 2 MP3 alongside the WAV. Transcript verified with Eleven Scribe."
+  },
+  "prior_takes_credits": 132.0,
+  "lines": [
+    {
+      "index": "01",
+      "cue": "emberclaw_high_ground",
+      "knot": "bark_emberclaw_high_ground",
+      "trigger": "queued priority bark when the player keeps shooting the Emberclaw claw in fight phases 2-3 (suggests the pink jump pads up to the ramps for higher ground)",
+      "tag": "matter-of-fact, urgent",
+      "text": "Stop shooting the claw! Take the pink jump pads up to the ramps and hit its shell from above!",
+      "prompt": "[matter-of-fact, urgent] Stop shooting the claw! Take the pink jump pads up to the ramps and hit its shell from above!",
+      "wav": "01-emberclaw_high_ground.wav",
+      "original": "original/01-emberclaw_high_ground.mp3",
+      "wav_sha256": "a76eca5bca3e90634f54b12342a641064c95aac139b7442d99972673cc17b159",
+      "source_sha256": "2a7e91e0d1cd05db3968f1e156621f0fba11ab538f717c7379bceab9cb362ac7",
+      "generation_id": "dLtrvlUhMxCKVVzX8bg4",
+      "flow_id": "Ewgj8ebHIZvZMCZJiygB",
+      "node_id": "tKz3OSFuRSWBN3kpsug2",
+      "generation_price_credits": 118.0,
+      "measurements": {
+        "duration_s": 5.25,
+        "channels": 1,
+        "integrated_lufs": -20.1,
+        "true_peak_dbtp": -5.6
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 5.25,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 1.1,
+        "trim_threshold_db": -45
+      }
+    }
+  ]
+}

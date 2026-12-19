@@ -569,7 +569,7 @@ export const BossKind = v.picklist(['garbageCollector', 'neonThornburst', 'celes
 export type BossKind = v.InferOutput<typeof BossKind>;
 export const bossNames: Record<BossKind, string> = {
   garbageCollector: 'Garbage Collector', neonThornburst: 'Neon Thornburst',
-  celestialManta: 'Celestial Manta', emberclawLeviathan: 'Emberclaw Leviathan',
+  celestialManta: 'Celestial Manta', emberclawLeviathan: 'Garbage Collection Leviathan',
 };
 const hitPoints = v.pipe(v.number(), v.integer(), v.gtValue(0));
 const armorPoints = v.pipe(v.number(), v.integer(), v.minValue(0));

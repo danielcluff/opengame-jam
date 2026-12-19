@@ -48,7 +48,7 @@
 // them and an extra seahorse, and regular 10 s waves (crawlers + seahorses) scale with the HP phase (100-66, 66-33, 33-0).
 
 import * as THREE from 'three/webgpu';
-import { BOSS_CATEGORY, type BossSystem } from './bosses';
+import { BOSS_CATEGORY, type BossCalloutEvent, type BossSystem } from './bosses';
 import { CreatureBoss, type BossPart } from './creature';
 import { EmberRig, makePose, resetPose, type EmberClawPose } from './ember-rig';
 import { isCharacterOutline, type Entity } from '@game/engine';
@@ -77,6 +77,9 @@ export const emberclawTuning = {
   /** Single hits at or below this (machine gun 10, shotgun pellets 15, plasma 20, flame ticks) bounce off the
    *  shell plates: only heavy hits (railgun, rockets, melee) break armor. Weak spots take any weapon. */
   armorMinHit: 20,
+  /** High-ground hint: in fight phases 2-3, shots into a claw build heat (1 per hit tick) and decay per second.
+   *  At `heat`, the companion suggests the pink ramp jump pads; only while the player is low (boss pos + height). */
+  highGroundHint: { heat: 8, decay: 2.5, playerHeight: 12 },
   attacks: {
     firstDelay: 2.4,
     /** Beam cooldown: after a beam ends, the next beam waits a random roll in this 10-15 s window. */
@@ -422,6 +425,35 @@ export class EmberclawBoss extends CreatureBoss {
   fightStats = { beams: 0, beamHits: 0, swipes: 0, swipeHits: 0, smashes: 0, smashHits: 0, rampLaunches: 0, crawlers: 0, seahorses: 0, topCrawlers: 0, topSeahorses: 0 };
   /** Live add ids spawned by the fight (killed together once the boss is ground up below the arena). */
   private addIds = new Set<string>();
+  /** One-time companion mechanic callouts already sent this fight. */
+  private calloutsSent = new Set<BossCalloutEvent>();
+  /** Sustained fire into a claw in phases 2-3 (high-ground suggestion heat; decays each tick). */
+  private clawHeat = 0;
+  private lastClawHitTime = -Infinity;
+
+  /** Tell the game a one-time boss mechanic beat happened (the companion queues the matching bark). */
+  private callout(event: BossCalloutEvent) {
+    if (this.calloutsSent.has(event)) return;
+    this.calloutsSent.add(event);
+    this.sys.onCallout?.(event);
+  }
+
+  /**
+   * A player shot hit a claw (an invulnerable blocker). In phases 2-3, sustained fire into the claw (not once
+   * per pellet and only while low) builds heat until the companion suggests the pink ramp jump pads for higher ground.
+   */
+  noteClawHit() {
+    if (this.phase === 'dormant' || this.phase === 'defeated' || this.dying || this.fightPhase < 2) return;
+    if (this.time === this.lastClawHitTime) return; // one count per fixed tick (shapeOwner is called twice per hit)
+    this.lastClawHitTime = this.time;
+    const t = emberclawTuning.highGroundHint;
+    if (this.sys.player.position.y >= this.pos.y + t.playerHeight) return; // already up on a ramp or the shell
+    this.clawHeat += 1;
+    if (this.clawHeat >= t.heat) {
+      this.clawHeat = 0;
+      this.callout('emberclaw_high_ground');
+    }
+  }
 
   constructor(id: string, def: BossDef, sys: BossSystem) {
     super(id, def, 'emberclawLeviathan', sys);
@@ -453,6 +485,8 @@ export class EmberclawBoss extends CreatureBoss {
     this.waveT = t.adds.waveEvery;
     this.topCrawlerT = 1.2;
     this.topSeahorseT = 2.5;
+    this.clawHeat = 0;
+    this.lastClawHitTime = -Infinity;
   }
 
   protected override buildParts() {
@@ -775,9 +809,9 @@ export class EmberclawBoss extends CreatureBoss {
     return this.phase === 'phase3' ? 3 : this.phase === 'phase2' ? 2 : 1;
   }
 
+  /** The boss HUD shows only the boss's name — no mechanic status tag (eye cover, exposed, shell). */
   override hudSuffix() {
-    if (this.eyeOpenForBeam) return ' · EYE EXPOSED';
-    return this.eyeBlocking ? ' · EYE COVERED' : this.shellBroken ? ' · SHELL BROKEN' : '';
+    return '';
   }
 
   override extraState() {
@@ -808,11 +842,11 @@ export class EmberclawBoss extends CreatureBoss {
     if (this.phaseStage === 1 && this.phase === 'phase1' && core.hp <= core.max * (2 / 3) + 1e-6) {
       this.phase = 'phase2';
       this.pendingSmash = true;
-      this.sys.combat.hud.message('EMBERCLAW ENRAGED');
+      this.sys.combat.hud.message('GARBAGE COLLECTION LEVIATHAN ENRAGED');
     } else if (this.phaseStage === 2 && this.phase === 'phase2' && core.hp <= core.max / 3 + 1e-6) {
       this.phase = 'phase3';
       this.pendingSmash = true;
-      this.sys.combat.hud.message('EMBERCLAW CRITICAL');
+      this.sys.combat.hud.message('GARBAGE COLLECTION LEVIATHAN CRITICAL');
     }
   }
 
@@ -831,6 +865,7 @@ export class EmberclawBoss extends CreatureBoss {
     const at = this.partWorld(this.eye);
     this.sys.combat.hud.message('EYE COVERED — SHOOT IT WHEN IT FIRES ITS BEAM');
     this.sys.combat.sfx.play('heavy', at);
+    this.callout('emberclaw_eye_shield');
   }
 
   /** Keep a shielded eye covered, swapping which claw shields it every eyeBlock.swapEvery seconds. */
@@ -885,6 +920,7 @@ export class EmberclawBoss extends CreatureBoss {
 
     this.updateEyeBlock(dt);
     this.beamCooldown = Math.max(0, this.beamCooldown - dt);
+    this.clawHeat = Math.max(0, this.clawHeat - t.highGroundHint.decay * dt);
 
     // A phase threshold queues the arena smash: interrupt the current attack and go to the center.
     if (this.pendingSmash && !this.dying && this.attackMode !== 'smash' && this.attackMode !== 'dying') {
@@ -1098,6 +1134,8 @@ export class EmberclawBoss extends CreatureBoss {
     const eye = this.partWorld(this.eye);
     this.sys.combat.sfx.play('zap', eye);
     this.fightStats.beams++;
+    // Laser callout: the second beam, after the wake line's priority window and the player has seen one sweep.
+    if (this.fightStats.beams === 2) this.callout('emberclaw_beam');
   }
 
   /** Distance from the boss along (dx,dz) to the end of the floor at floorY (the arena edge). */
@@ -1760,7 +1798,10 @@ export class EmberclawBoss extends CreatureBoss {
     const core = this.parts[0];
     if (part.kind === 'plate') {
       // Light single hits (<= armorMinHit) bounce off the shell: only heavy weapons break armor.
-      if (amount <= t.armorMinHit) return null;
+      if (amount <= t.armorMinHit) {
+        this.callout('emberclaw_hull');
+        return null;
+      }
       const dealt = Math.min(amount, part.hp);
       part.hp -= amount;
       if (feedback) {
@@ -1852,6 +1893,7 @@ export class EmberclawBoss extends CreatureBoss {
     this.sys.combat.blood.death(world, 1.1);
     if (this.shellBroken) {
       this.sys.combat.hud.message('SHELL DESTROYED — SOFT TISSUE ×2');
+      this.callout('emberclaw_shell_broken');
     } else {
       this.sys.combat.hud.message('SHELL PLATE BROKEN');
     }
@@ -1943,7 +1985,7 @@ export class EmberclawBoss extends CreatureBoss {
     const at = this.partWorld(this.parts[0]);
     this.sys.combat.sfx.playEmberDefeat(at);
     this.sys.combat.blood.death(at, 1.6, { rain: true });
-    this.sys.combat.hud.message('EMBERCLAW LEVIATHAN DOWN');
+    this.sys.combat.hud.message('GARBAGE COLLECTION LEVIATHAN DOWN');
   }
 
   override dispose() {

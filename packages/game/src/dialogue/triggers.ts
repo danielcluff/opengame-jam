@@ -132,6 +132,10 @@ const SURF_LINE_CHANCE = 0.25;
 const PLATFORM_LINE_MIN_SPEED = 20;
 /** Enemy-aggro callouts play at most this often (s); waves alerting in quick succession share one line. */
 const AGGRO_BARK_COOLDOWN = 10;
+/** Minimum gap (s) since the last bark before a queued boss callout plays (never cuts off the wake line). */
+const BOSS_CALLOUT_GAP = 4;
+/** Priority window (s) a boss callout holds so kill/aggro/low-health barks don't talk over the mechanic cue. */
+const BOSS_CALLOUT_LOCK = 4;
 
 /**
  * Game events → barks (`bark_<event>` knots): kill, low_health, aggro, surf, jump, boss_wake, respawn and
@@ -143,6 +147,8 @@ export class BarkEvents {
   private surfing = false;
   private surfSessions = 0;
   private bossPhases = new Map<string, string>();
+  /** One-time boss mechanic callouts waiting for the subtitle/voice to be free. */
+  private callouts: string[] = [];
 
   constructor(
     private dialogue: Dialogue,
@@ -175,6 +181,30 @@ export class BarkEvents {
       }
       this.bossPhases.set(b.id, b.phase);
     }
+    this.playCallouts();
+  }
+
+  /** Queue a one-time boss callout knot (e.g. the Emberclaw shell/beam/eye mechanics). */
+  callout(knot: string) {
+    if (!this.dialogue.has(knot) || this.callouts.includes(knot)) return;
+    this.callouts.push(knot);
+  }
+
+  /** Play the next queued boss callout as a priority bark once the current line/priority lock clears. */
+  private playCallouts() {
+    if (!this.callouts.length || this.dialogue.active) return;
+    if (!this.dialogue.canPriorityBarkNow(BOSS_CALLOUT_GAP)) return;
+    this.dialogue.priorityBark(this.callouts.shift()!, BOSS_CALLOUT_LOCK);
+  }
+
+  /** Fresh session/zone/fight: clear pending callouts and tracked boss phases (the wake bark can play again). */
+  reset() {
+    this.callouts = [];
+    this.bossPhases.clear();
+    this.kills = this.combat.stats.kills;
+    this.lowHealth = false;
+    this.surfing = false;
+    this.surfSessions = 0;
   }
 
   /** One or more hostile enemies just noticed the player (unaware → alerted). */

@@ -1,0 +1,86 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model_id": "eleven_v4",
+  "batch": "grant-hub-03",
+  "generated_at": "2026-12-19T09:21:38+00:00",
+  "run_credits": 171.0,
+  "voice": {
+    "name": "Grant",
+    "voice_id": "JT6JlLsNCIFkPtexGwcM",
+    "character": "Male companion",
+    "direction": "Matter-of-fact, calm and a little smug — same delivery as the other hub barks. Audio tag: [matter-of-fact, faintly smug]."
+  },
+  "scope": "Missing voiced hub companion lines: the injured all-gates-cleared bark (bark_gates_cleared_injured) and the head_to_armory follow-up after the optional repair objective resolves.",
+  "processing": {
+    "loudness_target_lufs": -20.1,
+    "true_peak_cap_dbtp": -1.5,
+    "trim_threshold_db": -45,
+    "fade_in_s": 0.005,
+    "fade_out_s": 0.02,
+    "note": "Single take per line, trimmed to speech with short fades, mono 44.1 kHz 16-bit, matched to one integrated loudness (true-peak-capped); shipped in game as LAME VBR -q:a 2 MP3 alongside the WAV. Transcripts verified with Eleven Scribe."
+  },
+  "lines": [
+    {
+      "index": "01",
+      "cue": "bark_gates_cleared_injured",
+      "knot": "bark_gates_cleared_injured",
+      "trigger": "forced bark when all three hub gate areas are cleared while the player is injured",
+      "tag": "matter-of-fact, faintly smug",
+      "text": "The armory's unlocked, but let's get you patched up at the repair station first.",
+      "prompt": "[matter-of-fact, faintly smug] The armory's unlocked, but let's get you patched up at the repair station first.",
+      "wav": "01-bark_gates_cleared_injured.wav",
+      "original": "original/01-bark_gates_cleared_injured.mp3",
+      "wav_sha256": "eda8438f2bfae6e712b8ef15864c62c9df921777520b5ad9ce7a8b91216a3dfc",
+      "source_sha256": "ce803bad4c810e3de559beb4512dc3e5f9725de08f56df8bf35715e77666fb96",
+      "generation_id": "gLJl61kTB1Cgsn2PgjY6",
+      "flow_id": "wGpdizEiBavT9m14evE1",
+      "node_id": "CUlbN4whShvUu9yttMBR",
+      "generation_price_credits": 111.0,
+      "measurements": {
+        "duration_s": 4.5,
+        "channels": 1,
+        "integrated_lufs": -20.1,
+        "true_peak_dbtp": -3.5
+      },
+      "edit": {
+        "trim_start_s": 0.06,
+        "trim_end_s": 4.56,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 7.1,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "02",
+      "cue": "head_to_armory",
+      "knot": "head_to_armory",
+      "trigger": "forced bark when the optional repair-station objective resolves during the hub armory stage",
+      "tag": "matter-of-fact, faintly smug",
+      "text": "Now let's head to the armory.",
+      "prompt": "[matter-of-fact, faintly smug] Now let's head to the armory.",
+      "wav": "02-head_to_armory.wav",
+      "original": "original/02-head_to_armory.mp3",
+      "wav_sha256": "cf849c2211246355d3b44e93422dc3a65ae06ddd6f8d7d9b246d81206292500e",
+      "source_sha256": "8bca8d78a57681e609a60a149d34935c1ee6ae9d47fd0ab464be7f7740c7ff07",
+      "generation_id": "iTUxWDpt6SZbX1iWL4zw",
+      "flow_id": "bU5RzywnczauEXQwf3Wk",
+      "node_id": "XfmQE9LvTSOucOweOO7M",
+      "generation_price_credits": 60.0,
+      "measurements": {
+        "duration_s": 1.95,
+        "channels": 1,
+        "integrated_lufs": -20.1,
+        "true_peak_dbtp": -2.3
+      },
+      "edit": {
+        "trim_start_s": 0.14,
+        "trim_end_s": 2.09,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 8.4,
+        "trim_threshold_db": -45
+      }
+    }
+  ]
+}

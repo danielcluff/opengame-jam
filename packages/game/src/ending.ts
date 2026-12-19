@@ -32,7 +32,7 @@ export function showEnding(cb: EndingCallbacks) {
       <div class="ending-card">
         <div class="ending-kicker">Forced Uplink · Complete</div>
         <h1 id="ending-title">Thanks for playing</h1>
-        <p class="ending-lead">Congratulations — you defeated the Emberclaw Leviathan and cleared Garbage Collection. That's the end of the story for now.</p>
+        <p class="ending-lead">Congratulations — you defeated the Garbage Collection Leviathan and cleared Garbage Collection. That's the end of the story for now.</p>
         <p class="ending-copy">Want to build and play more? <b>The Level Editor is now unlocked in the main menu.</b> Make your own platforms, surf ramps, jump pads and Synth Canyon terrain, save them to your computer, and play them right away.</p>
         <div class="ending-actions">
           <button type="button" class="ending-primary" data-ending="editor">Try the Level Editor</button>

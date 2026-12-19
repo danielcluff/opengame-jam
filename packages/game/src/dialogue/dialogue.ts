@@ -252,6 +252,14 @@ export class Dialogue {
   }
 
   /**
+   * True when a priority bark can play now without cutting off an earlier bark or its priority lock window:
+   * no priority lock is active and at least `gap` seconds have passed since the last bark started.
+   */
+  canPriorityBarkNow(gap = 0): boolean {
+    return this.time >= this.priorityUntil && this.time - this.lastBark >= gap;
+  }
+
+  /**
    * Play a knot as a priority bark: forced (ignores cooldowns and interrupts whatever is showing), and every
    * other bark is ignored for `seconds` so nothing talks over it.
    */

@@ -340,6 +340,7 @@ async function main() {
     waves.reset(); // wave encounters start over from wave 1
     fracture.reset();
     bosses.reset(); // and a fresh boss fight
+    barks.reset(); // fresh boss wake/callout state
     props.reset(); // broken crates come back, spawned boxes go
     if (!deathQuiet) {
       // In a room with a companion hint: repeat it (and its control prompt) on some deaths (about 1 in 3); otherwise the respawn bark.
@@ -1192,6 +1193,7 @@ async function main() {
   const storyOn = params.get('story') !== 'off';
   const triggers = new DialogueTriggers(world, player, dialogue);
   const barks = new BarkEvents(dialogue, player, combat, bosses);
+  bosses.onCallout = (event) => barks.callout(`bark_${event}`);
   const surfVocals = new SurfVocals();
   enemies.onAggro = () => barks.aggroed();
   world.on((e) => {
@@ -1644,6 +1646,7 @@ async function main() {
     waves.reset();
     fracture.reset();
     bosses.reset();
+    barks.reset();
     combat.clearDrops();
   }
   /** Cross-zone teleporters: the simulation waits while the target zone loads, then you come out of its teleporter. */

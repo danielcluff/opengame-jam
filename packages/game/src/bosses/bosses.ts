@@ -36,6 +36,9 @@ export interface BossRampLaunch {
   center: THREE.Vector3;
 }
 
+/** One-time boss mechanic beats the companion calls out (Emberclaw shell armor, eye beam, eye shield). */
+export type BossCalloutEvent = 'emberclaw_hull' | 'emberclaw_beam' | 'emberclaw_eye_shield' | 'emberclaw_shell_broken' | 'emberclaw_high_ground';
+
 /** Overall size of the Garbage Collector (4 = four times the original prototype). */
 const SCALE = 4;
 
@@ -415,6 +418,8 @@ export class BossSystem {
   onRampLaunch?: (launch: BossRampLaunch) => void;
   /** The Emberclaw's final dying slam hit the arena glass floor (shatter `bowl-base` like the bowl). */
   onFinalSlamGlass?: (at: THREE.Vector3) => void;
+  /** A one-time boss mechanic beat happened (the companion queues its callout for this event). */
+  onCallout?: (event: BossCalloutEvent) => void;
   /** Bosses not to build (their arena is already completed). */
   skip?: (key: string) => boolean;
   private debris: Debris[] = [];
@@ -644,6 +649,8 @@ export class BossSystem {
         for (const b of this.bosses.values()) {
           if (b.phase === 'defeated' || (b.phase === 'dormant' && b.def.ai !== 'patrol')) continue;
           const p = b.partOfShape(shape);
+          // Claws are invulnerable blockers, but shots stopping on one count toward the high-ground hint.
+          if (p?.kind === 'claw' && b instanceof EmberclawBoss) b.noteClawHit();
           if (p && b.targetable(p)) return p.id;
         }
         return null;

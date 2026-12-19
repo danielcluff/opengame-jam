@@ -107,6 +107,8 @@ const samples = {
   grantHubGate: new URL('../../../../art/audio/voice/grant-hub-01/01-hub_gate_hint.mp3', import.meta.url).href,
   grantHeadToGc: new URL('../../../../art/audio/voice/grant-hub-02/01-head_to_gc.mp3', import.meta.url).href,
   grantGcRocketPrompt: new URL('../../../../art/audio/voice/grant-hub-02/02-gc_rocket_prompt.mp3', import.meta.url).href,
+  grantHeadToArmory: new URL('../../../../art/audio/voice/grant-hub-03/02-head_to_armory.mp3', import.meta.url).href,
+  grantBarkGatesClearedInjured: new URL('../../../../art/audio/voice/grant-hub-03/01-bark_gates_cleared_injured.mp3', import.meta.url).href,
   // Garbage Collection companion lines (arrival cutscene, path reveal, checkpoint cutscene, stream ride bark).
   grantGcArrival1: new URL('../../../../art/audio/voice/grant-gc-01/01-gc_arrival_1.mp3', import.meta.url).href,
   grantGcArrival2: new URL('../../../../art/audio/voice/grant-gc-01/02-gc_arrival_2.mp3', import.meta.url).href,
@@ -139,6 +141,11 @@ const samples = {
   grantBarkBossGc: new URL('../../../../art/audio/voice/grant-barks-01/18-boss_gc.mp3', import.meta.url).href,
   grantBarkCreatureAwake: new URL('../../../../art/audio/voice/grant-barks-01/19-creature_awake.mp3', import.meta.url).href,
   grantBarkEmberclawWake: new URL('../../../../art/audio/voice/grant-emberclaw-01/01-emberclaw_wake.mp3', import.meta.url).href,
+  grantBarkEmberclawHull: new URL('../../../../art/audio/voice/grant-emberclaw-02/01-emberclaw_hull.mp3', import.meta.url).href,
+  grantBarkEmberclawBeam: new URL('../../../../art/audio/voice/grant-emberclaw-02/02-emberclaw_beam.mp3', import.meta.url).href,
+  grantBarkEmberclawEyeShield: new URL('../../../../art/audio/voice/grant-emberclaw-02/03-emberclaw_eye_shield.mp3', import.meta.url).href,
+  grantBarkEmberclawShellBroken: new URL('../../../../art/audio/voice/grant-emberclaw-02/04-emberclaw_shell_broken.mp3', import.meta.url).href,
+  grantBarkEmberclawHighGround: new URL('../../../../art/audio/voice/grant-emberclaw-03/01-emberclaw_high_ground.mp3', import.meta.url).href,
   grantBarkRespawnFirst: new URL('../../../../art/audio/voice/grant-barks-01/20-respawn_first.mp3', import.meta.url).href,
   grantBarkRespawnRebuild: new URL('../../../../art/audio/voice/grant-barks-01/21-respawn_rebuild.mp3', import.meta.url).href,
   grantBarkRespawnHabit: new URL('../../../../art/audio/voice/grant-barks-01/22-respawn_habit.mp3', import.meta.url).href,
@@ -219,6 +226,7 @@ const voiceLineSamples: Record<string, Sample> = {
   hint_hall_portal: 'grantHallPortal',
   hub_gate_hint: 'grantHubGate',
   head_to_gc: 'grantHeadToGc',
+  head_to_armory: 'grantHeadToArmory',
   gc_rocket_prompt: 'grantGcRocketPrompt',
   gc_path_reveal: 'grantGcPathReveal',
   gc_stream_ride: 'grantGcStreamRide',
@@ -286,6 +294,11 @@ const barkLineSamples: Record<string, Sample> = {
   "That's the Garbage Collector. Strip its plates, then hit the core.": 'grantBarkBossGc',
   "It's awake. Keep moving.": 'grantBarkCreatureAwake',
   "Oh my, he doesn't look friendly.": 'grantBarkEmberclawWake',
+  "Small arms just bounce off that shell. Use rockets or the railgun!": 'grantBarkEmberclawHull',
+  'Laser charging. Keep moving!': 'grantBarkEmberclawBeam',
+  "It's shielding its eye with a claw. Shoot it when it fires the beam!": 'grantBarkEmberclawEyeShield',
+  "Shell's down! The soft tissue takes double damage!": 'grantBarkEmberclawShellBroken',
+  "Stop shooting the claw! Take the pink jump pads up to the ramps and hit its shell from above!": 'grantBarkEmberclawHighGround',
   "I can bring you back, but you might lose yourself in the process, so be careful.": 'grantBarkRespawnFirst',
   "Rebuilding you.": 'grantBarkRespawnRebuild',
   "Try not to make a habit of it.": 'grantBarkRespawnHabit',
@@ -298,6 +311,7 @@ const barkLineSamples: Record<string, Sample> = {
   "That's one down.": 'grantBarkGateOne',
   'One to go.': 'grantBarkGateTwo',
   "That's the last of the programs. Head to the armory!": 'grantBarkGatesCleared',
+  "The armory's unlocked, but let's get you patched up at the repair station first.": 'grantBarkGatesClearedInjured',
 };
 const organicFallSamples = ['organicFallA', 'organicFallB', 'organicFallC'] as const;
 export type ProjectileSound = 'packet' | 'buffer';

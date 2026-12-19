@@ -119,7 +119,7 @@
     },
     {
       "id": "fight-boss",
-      "name": "Emberclaw Leviathan",
+      "name": "Garbage Collection Leviathan",
       "group": "basin-encounter",
       "type": "boss",
       "position": [-4600, 0.67, 0],

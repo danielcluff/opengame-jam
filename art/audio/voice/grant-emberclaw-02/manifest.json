@@ -1,0 +1,149 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model_id": "eleven_v4",
+  "batch": "grant-emberclaw-02",
+  "generated_at": "2026-12-19T09:21:37+00:00",
+  "run_credits": 347.0,
+  "voice": {
+    "name": "Grant",
+    "voice_id": "JT6JlLsNCIFkPtexGwcM",
+    "character": "Male companion",
+    "direction": "Urgent, clear boss-fight callouts in his usual matter-of-fact companion voice — short mechanic cues over the fight. Audio tags: [matter-of-fact, urgent], [urgent, sharp], [urgent, matter-of-fact], [encouraging, urgent]."
+  },
+  "scope": "Garbage Collection Leviathan (Emberclaw) boss-fight companion callouts: shell armor bounce (emberclaw_hull), laser charge warning on the second eye beam (emberclaw_beam), eye-claw shield callout (emberclaw_eye_shield), and all-shells-broken weak-point callout (emberclaw_shell_broken).",
+  "processing": {
+    "loudness_target_lufs": -20.1,
+    "true_peak_cap_dbtp": -1.5,
+    "trim_threshold_db": -45,
+    "fade_in_s": 0.005,
+    "fade_out_s": 0.02,
+    "note": "Single take per line, trimmed to speech with short fades, mono 44.1 kHz 16-bit, matched to one integrated loudness (true-peak-capped); shipped in game as LAME VBR -q:a 2 MP3 alongside the WAV. Transcripts verified with Eleven Scribe."
+  },
+  "lines": [
+    {
+      "index": "01",
+      "cue": "emberclaw_hull",
+      "knot": "bark_emberclaw_hull",
+      "trigger": "queued priority bark on the first Emberclaw shell hit too weak to hurt armor (light weapons bounce off the shell)",
+      "tag": "matter-of-fact, urgent",
+      "text": "Small arms just bounce off that shell. Use rockets or the railgun!",
+      "prompt": "[matter-of-fact, urgent] Small arms just bounce off that shell. Use rockets or the railgun!",
+      "wav": "01-emberclaw_hull.wav",
+      "original": "original/01-emberclaw_hull.mp3",
+      "wav_sha256": "e3b27ad45a47c4eb644404919cbf2264ff9a0cf1812ff1e300530e23bfd50d78",
+      "source_sha256": "28aa54c9eecddc08a9d7daa31ec0b05f257dcefa45eab0c27efebe75a716f7f6",
+      "generation_id": "J7lR8FG9IQoUowkgx2hb",
+      "flow_id": "xwh2mo3zaZyyH47QD4vo",
+      "node_id": "5yj0zgfRhF04OUa3EfuC",
+      "generation_price_credits": 91.0,
+      "measurements": {
+        "duration_s": 3.9,
+        "channels": 1,
+        "integrated_lufs": -20.1,
+        "true_peak_dbtp": -4.9
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 3.9,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 1.2,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "02",
+      "cue": "emberclaw_beam",
+      "knot": "bark_emberclaw_beam",
+      "trigger": "queued priority bark at the second Emberclaw eye-beam charge (laser callout)",
+      "tag": "urgent, sharp",
+      "text": "Laser charging. Keep moving!",
+      "prompt": "[urgent, sharp] Laser charging. Keep moving!",
+      "wav": "02-emberclaw_beam.wav",
+      "original": "original/02-emberclaw_beam.mp3",
+      "wav_sha256": "93d76b23da2ad0adff56dad8b4275632d44e042d91ddd33385b1d38cd09238dc",
+      "source_sha256": "818ef6fa14a19af77b73324dcce4c3ba3e1d52d99ad24b992185ec3bd6a34b5c",
+      "generation_id": "j2KnrQPLHSAHMXdi9DR8",
+      "flow_id": "5o0omHNuN1cVMu0BdaO6",
+      "node_id": "TZypPpwOLSXuwXEqKfYz",
+      "generation_price_credits": 44.0,
+      "measurements": {
+        "duration_s": 1.88,
+        "channels": 1,
+        "integrated_lufs": -20.1,
+        "true_peak_dbtp": -4.3
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 1.88,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 0.2,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "03",
+      "cue": "emberclaw_eye_shield",
+      "knot": "bark_emberclaw_eye_shield",
+      "trigger": "queued priority bark when the Emberclaw first covers its eye with a claw (eye cover threshold reached)",
+      "tag": "urgent, matter-of-fact",
+      "text": "It's shielding its eye with a claw. Shoot it when it fires the beam!",
+      "prompt": "[urgent, matter-of-fact] It's shielding its eye with a claw. Shoot it when it fires the beam!",
+      "wav": "03-emberclaw_eye_shield.wav",
+      "original": "original/03-emberclaw_eye_shield.mp3",
+      "wav_sha256": "7c3b32e9c50433f5897db54bfd02d59af7f94df1460024e71a616fea17d59caa",
+      "source_sha256": "9ab885d3b66d21ff28f52626b9c1c75da0606d2edc43225fe9e52c71a7fe42ba",
+      "generation_id": "cWFWhOTIlYPScKDaINKn",
+      "flow_id": "ZGbpyD5g4a6OX5UCBxTW",
+      "node_id": "lO2KyGVNpQuj65rTCBRl",
+      "generation_price_credits": 93.0,
+      "measurements": {
+        "duration_s": 3.56,
+        "channels": 1,
+        "integrated_lufs": -20.1,
+        "true_peak_dbtp": -4.9
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 3.56,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 0.5,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "04",
+      "cue": "emberclaw_shell_broken",
+      "knot": "bark_emberclaw_shell_broken",
+      "trigger": "queued priority bark when the last Emberclaw shell plate breaks (shellBroken)",
+      "tag": "encouraging, urgent",
+      "text": "Shell's down! The soft tissue takes double damage!",
+      "prompt": "[encouraging, urgent] Shell's down! The soft tissue takes double damage!",
+      "wav": "04-emberclaw_shell_broken.wav",
+      "original": "original/04-emberclaw_shell_broken.mp3",
+      "wav_sha256": "34e22d92547092ea18c27cca1075d6a24ab5bfe4b3d99549cc134bd9a4a2ebc5",
+      "source_sha256": "e28933cdd06112186ecace4fc28fd746b2768a923b8b12df1b7e86a51a0b88d1",
+      "generation_id": "5UPGEOTO1rQDs4d38Ilo",
+      "flow_id": "cY1QwUsr0TvZD9WPJKX9",
+      "node_id": "lCiCQMW1rtYU7v7bEbVG",
+      "generation_price_credits": 72.0,
+      "measurements": {
+        "duration_s": 3.17,
+        "channels": 1,
+        "integrated_lufs": -20.1,
+        "true_peak_dbtp": -4.5
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 3.17,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 1.4,
+        "trim_threshold_db": -45
+      }
+    }
+  ],
+  "prior_takes_credits": 47.0
+}
