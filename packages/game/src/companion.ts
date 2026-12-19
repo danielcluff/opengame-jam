@@ -121,6 +121,8 @@ const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 export class Companion {
   readonly object = new THREE.Group();
+  /** Hide its visuals (screenshot mode: scenery with no characters); it still moves and collides. */
+  hidden = false;
   /** Root position (the model's "feet": it floats, so nothing is actually there). */
   readonly position = new THREE.Vector3();
   readonly velocity = new THREE.Vector3();
@@ -632,6 +634,6 @@ export class Companion {
     }
     this.fade += (target - this.fade) * (1 - Math.exp(-10 * dt));
     for (const m of this.meshes) m.userData.fade = this.fade;
-    this.object.visible = this.fade < 0.99;
+    this.object.visible = !this.hidden && this.fade < 0.99;
   }
 }

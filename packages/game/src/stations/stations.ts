@@ -24,7 +24,8 @@ import type { Combat } from '../combat/combat';
 import type { HeldGun } from '../combat/held-gun';
 import { WEAPONS, type WeaponId } from '../combat/weapons';
 import type { Player } from '../pmove';
-import { keycap, keycapCss } from '../tutorial/keycap';
+import { activeKeybinds } from '../keybinds';
+import { keycapCss, keycapForBinding } from '../tutorial/keycap';
 import { ArmoryScene } from './armory-scene';
 import {
   ARMORY_COST,
@@ -82,7 +83,7 @@ export class StationSystem {
   private ui: StationUI;
   private armory?: ArmoryScene;
   private mode: 'closed' | 'armory' = 'closed';
-  private prompt?: { el: HTMLDivElement; key: HTMLElement; label: HTMLSpanElement; text: string; color: string; locked: boolean };
+  private prompt?: { el: HTMLDivElement; key: HTMLElement; label: HTMLSpanElement; text: string; color: string; locked: boolean; binding: string };
 
   constructor(
     private world: World,
@@ -284,6 +285,7 @@ export class StationSystem {
         }
       }
     }
+    const bind = activeKeybinds().interact;
     if (!this.prompt) {
       if (!text) return;
       if (!document.getElementById('kc-css')) {
@@ -302,10 +304,17 @@ export class StationSystem {
         zIndex: '20', transition: 'opacity 0.15s',
       } satisfies Partial<CSSStyleDeclaration>);
       const label = document.createElement('span');
-      const key = keycap('E');
+      const key = keycapForBinding(bind);
       el.append(key, label);
       document.body.append(el);
-      this.prompt = { el, key, label, text: '', color: '', locked: false };
+      this.prompt = { el, key, label, text: '', color: '', locked: false, binding: bind };
+    } else if (this.prompt.binding !== bind) {
+      const key = keycapForBinding(bind); // custom interact binding: swap the keycap in place
+      this.prompt.el.replaceChild(key, this.prompt.key);
+      this.prompt.key = key;
+      this.prompt.binding = bind;
+      this.prompt.color = ''; // re-apply the station's color to the new keycap
+      key.style.display = locked ? 'none' : '';
     }
     if (color !== this.prompt.color) {
       this.prompt.color = color;

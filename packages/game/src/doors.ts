@@ -8,7 +8,8 @@
 
 import * as THREE from 'three/webgpu';
 import { colorNumber, eulerQuat, keyOfTarget, setGlow, type Entity, type World } from '@game/engine';
-import { keycap, keycapCss } from './tutorial/keycap';
+import { activeKeybinds } from './keybinds';
+import { keycapCss, keycapForBinding } from './tutorial/keycap';
 import type { Player } from './pmove';
 import type { MoverSystem } from './movers';
 
@@ -44,7 +45,7 @@ export class DoorSystem {
   flags?: { has(flag: string): boolean; set(flag: string): void };
   /** The switch the player can use right now (its key), or null. */
   focus: string | null = null;
-  private prompt?: { el: HTMLDivElement; label: HTMLSpanElement; text: string };
+  private prompt?: { el: HTMLDivElement; key: HTMLElement; label: HTMLSpanElement; text: string; binding: string };
   /** Switches can also target a `mover` (toggles it on/off). */
   movers?: MoverSystem;
   onOpening?: (at: THREE.Vector3) => (() => void) | undefined;
@@ -158,6 +159,7 @@ export class DoorSystem {
           this.isOpen(keyOfTarget(this.focus, sw.def.target)) ? 'Close door' : 'Open door';
       }
     }
+    const bind = activeKeybinds().interact;
     if (!this.prompt) {
       if (!text) return;
       if (!document.getElementById('kc-css')) {
@@ -175,9 +177,15 @@ export class DoorSystem {
         textShadow: '0 0 8px #0ff', pointerEvents: 'none', zIndex: '20', transition: 'opacity 0.15s',
       } satisfies Partial<CSSStyleDeclaration>);
       const label = document.createElement('span');
-      el.append(keycap('E'), label);
+      const key = keycapForBinding(bind);
+      el.append(key, label);
       document.body.append(el);
-      this.prompt = { el, label, text: '' };
+      this.prompt = { el, key, label, text: '', binding: bind };
+    } else if (this.prompt.binding !== bind) {
+      const key = keycapForBinding(bind); // custom interact binding: swap the keycap in place
+      this.prompt.el.replaceChild(key, this.prompt.key);
+      this.prompt.key = key;
+      this.prompt.binding = bind;
     }
     if (text !== this.prompt.text) {
       this.prompt.text = text;

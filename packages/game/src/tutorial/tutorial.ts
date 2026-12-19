@@ -10,6 +10,7 @@
 // - Runs in the fixed tick, so it pauses with the game (conversations, editor, zone loads).
 
 import type { Combat } from '../combat/combat';
+import { activeKeybinds, bindingLabel, type KeybindAction } from '../keybinds';
 import type { Input, Player } from '../pmove';
 import { keycapCss, keycaps } from './keycap';
 
@@ -32,8 +33,11 @@ export interface TutorialFrame {
 
 export interface PromptDef {
   id: string;
-  /** Key spec for the keycaps: see keycap.ts ("WASD", "Space", "1-8 / Wheel", "LMB"). */
-  keys: string;
+  /**
+   * Key spec for the keycaps: see keycap.ts ("WASD", "Space", "1-8 / Wheel", "LMB", "%action" for the
+   * player's current binding). A function is re-read when prompts are built and on keybind changes.
+   */
+  keys: string | (() => string);
   label: string;
   /** Smaller second line; a function is re-read while the prompt shows. */
   hint?: string | ((f: TutorialFrame) => string | null);
@@ -59,7 +63,24 @@ export const tutorialTuning = {
   gap: 0.5,
 };
 
-/** Bindings as in apps/sandbox/src/main.ts (keydown / mousedown / wheel handlers and readInput). */
+// Prompts show the player's live bindings (`%action` tokens in keycap specs): customising a binding in
+// Options → Keybinds updates them immediately (Tutorial.refreshKeys()).
+const WEAPON_SLOT_ACTIONS = ['slot1', 'slot2', 'slot3', 'slot4', 'slot5', 'slot6'] as const;
+const moveKeys = () => {
+  const b = activeKeybinds();
+  return b.forward === 'KeyW' && b.left === 'KeyA' && b.back === 'KeyS' && b.right === 'KeyD'
+    ? 'WASD'
+    : '%forward %left %back %right';
+};
+const weaponsKeys = () => {
+  const b = activeKeybinds();
+  const slotsDefault = WEAPON_SLOT_ACTIONS.every((id, i) => b[id] === `Digit${i + 1}`);
+  const slots = slotsDefault ? '1-6' : WEAPON_SLOT_ACTIONS.map((id) => `%${id}`).join(' ');
+  const cycle = b.weaponNext === 'WheelDown' && b.weaponPrev === 'WheelUp' ? 'Wheel' : '%weaponNext / %weaponPrev';
+  return `${slots} / ${cycle}`;
+};
+
+/** Prompt definitions; controls use `%action` tokens so they follow Options → Keybinds. */
 export const PROMPTS: Record<string, PromptDef> = {
   look: {
     id: 'look',
@@ -70,44 +91,44 @@ export const PROMPTS: Record<string, PromptDef> = {
   },
   move: {
     id: 'move',
-    keys: 'WASD',
+    keys: moveKeys,
     label: 'Move',
     done: (f, p) => (f.input.forward || f.input.right ? (p.acc += f.player.horizontalSpeed * f.dt) : p.acc) > 4,
   },
   jump: {
     id: 'jump',
-    keys: 'Space',
+    keys: '%jump',
     label: 'Jump',
     hint: 'hold to bunny hop',
     done: (f) => f.input.jump && f.player.state === 'air',
   },
   slide: {
     id: 'slide',
-    keys: 'Shift',
+    keys: '%crouch',
     label: 'Crouch',
     hint: 'while running: slide',
     done: (f) => f.player.sliding,
   },
   fire: {
     id: 'fire',
-    keys: 'LMB',
+    keys: '%fire',
     label: 'Fire',
     hint: (f) => (f.combat.stowed ? 'the first click draws your weapon' : null),
     done: (f) => f.shot,
   },
   weapons: {
     id: 'weapons',
-    keys: '1-6 / Wheel',
+    keys: weaponsKeys,
     label: 'Switch weapons',
     ready: (f) => f.combat.owned.size > 1,
     done: (f) => f.weaponChanged,
   },
-  stow: { id: 'stow', keys: 'G', label: 'Holster / draw weapon', hint: 'move faster, see more', done: (f) => f.stowChanged },
+  stow: { id: 'stow', keys: '%holster', label: 'Holster / draw weapon', hint: 'move faster, see more', done: (f) => f.stowChanged },
   // Not in the start sequence: for triggers / Ink / tools
-  /** First gate cleared (any gate area): a prominent Q prompt pings the active navigation waypoints. */
+  /** First gate cleared (any gate area): a prominent prompt pings the active navigation waypoints. */
   nav: {
     id: 'nav',
-    keys: 'Q',
+    keys: '%waypoints',
     label: 'Show waypoints',
     hint: 'ping objectives and gates',
     prominent: true,
@@ -117,30 +138,30 @@ export const PROMPTS: Record<string, PromptDef> = {
   /** Surf chambers (surf-1): hold forward on a ramp to stay on it and steer with the camera. */
   surf: {
     id: 'surf',
-    keys: 'W',
+    keys: '%forward',
     label: 'Surf',
-    hint: 'hold W on a ramp — steer with the mouse',
+    hint: () => `hold ${bindingLabel(activeKeybinds().forward)} on a ramp — steer with the mouse`,
     done: (f, p) => (f.player.surfMode && f.input.forward > 0 ? (p.acc += f.dt) : p.acc) > 0.6,
   },
   /** Bhop chamber: hold jump as you land to keep hopping and keep your speed. */
   bhop: {
     id: 'bhop',
-    keys: 'Space',
+    keys: '%jump',
     label: 'Bunny hop',
-    hint: 'hold Space as you land to keep your speed',
+    hint: () => `hold ${bindingLabel(activeKeybinds().jump)} as you land to keep your speed`,
     done: (f, p) => (f.input.jump && f.player.state === 'air' ? (p.acc += f.dt) : p.acc) > 0.5,
   },
   /** Wake chamber hallway: duck under the fallen column (dialogueTrigger on Ink knot tut_crouch). */
   crouch: {
     id: 'crouch',
-    keys: 'Shift',
+    keys: '%crouch',
     label: 'Crouch',
     hint: 'duck under low gaps',
     done: (f, p) => (f.player.crouched ? (p.acc += f.dt) : p.acc) > 0.4,
   },
   walk: {
     id: 'walk',
-    keys: 'Alt',
+    keys: '%walk',
     label: 'Walk',
     hint: 'slow and precise',
     done: (f, p) => (f.input.walk && (f.input.forward || f.input.right) ? (p.acc += f.dt) : p.acc) > 0.6,
@@ -189,6 +210,7 @@ ${keycapCss}
 interface Active {
   def: PromptDef;
   el: HTMLDivElement;
+  keysEl: HTMLElement;
   hint: HTMLSpanElement;
   acc: number;
   age: number;
@@ -329,6 +351,28 @@ export class Tutorial {
     this.events.clear();
   }
 
+  private keysSpec(def: PromptDef): string {
+    return typeof def.keys === 'function' ? def.keys() : def.keys;
+  }
+
+  /** Resolve `%action` tokens to their current friendly key labels (for state/tools). */
+  private displayKeys(def: PromptDef): string {
+    const b = activeKeybinds();
+    return this.keysSpec(def).replace(/%([A-Za-z0-9]+)/g, (m, id: string) => {
+      const binding = b[id as KeybindAction];
+      return binding ? bindingLabel(binding) : m;
+    });
+  }
+
+  /** Keybindings changed: rebuild the keycaps (and hints on the next tick) of prompts on screen. */
+  refreshKeys() {
+    for (const a of this.active) {
+      const next = keycaps(this.keysSpec(a.def));
+      a.keysEl.replaceWith(next);
+      a.keysEl = next;
+    }
+  }
+
   private present(def: PromptDef, f: TutorialFrame) {
     const el = document.createElement('div');
     el.className = `tp${def.prominent ? ' prominent' : ''}`;
@@ -340,11 +384,12 @@ export class Tutorial {
     const hint = document.createElement('span');
     hint.textContent = (typeof def.hint === 'function' ? def.hint(f) : def.hint) ?? '';
     lbl.append(b, hint);
-    el.append(keycaps(def.keys), lbl);
+    const keysEl = keycaps(this.keysSpec(def));
+    el.append(keysEl, lbl);
     this.root.append(el);
     void el.offsetWidth; // start the slide-in transition
     el.classList.add('in');
-    this.active.push({ def, el, hint, acc: 0, age: 0, met: false, leaving: 0 });
+    this.active.push({ def, el, keysEl, hint, acc: 0, age: 0, met: false, leaving: 0 });
   }
 
   private finish(a: Active, how: 'done' | 'timeout') {
@@ -371,7 +416,7 @@ export class Tutorial {
   state() {
     return {
       enabled: this.enabled,
-      showing: this.active.filter((a) => !a.leaving).map((a) => ({ id: a.def.id, keys: a.def.keys, label: a.def.label, age: +a.age.toFixed(2) })),
+      showing: this.active.filter((a) => !a.leaving).map((a) => ({ id: a.def.id, keys: this.displayKeys(a.def), label: a.def.label, age: +a.age.toFixed(2) })),
       queued: this.queue.map((d) => d.id),
       finished: [...this.finished],
       available: Object.keys(PROMPTS),

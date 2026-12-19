@@ -4,6 +4,8 @@
 //              (all full: pick one to overwrite)
 //   Load game  the save slots
 //   Options    mouse sensitivity, invert Y, field of view, resolution (render scale / native cap), bloom detail, volume (settings.ts)
+//              and Keybinds: every gameplay action's key / mouse binding (keybinds.ts), with click-to-rebind,
+//              conflict swap, Esc to cancel, Reset to defaults, saved in the same Settings object.
 // In game, Esc (or losing the mouse) opens the pause screen over the paused game (`showPause`): Resume, Save,
 // Load, Settings, Quit to main menu. Load and Settings come back to it. Only the panel's controls take clicks.
 // Resume asks the game to capture the mouse; the game hides the menu once it has it. Esc (which can never capture
@@ -13,6 +15,20 @@
 
 import type { Difficulty } from '@game/engine';
 import { DIFFICULTY_CHOICE } from '../flags';
+import {
+  KEYBIND_ACTIONS,
+  KEYBIND_DEFS,
+  KEYBIND_GROUPS,
+  assignKeybind,
+  bindingDescription,
+  bindingKind,
+  bindingLabel,
+  customKeybindCount,
+  isBindingAllowed,
+  keyTokenFromCode,
+  resetKeybinds,
+  type KeybindAction,
+} from '../keybinds';
 import { Progress, SLOTS, type SaveData } from '../progress';
 import { BLOOM_DETAILS, RESOLUTIONS, SETTING_RANGES, defaultSettings, pixelRatioFor, type BloomDetail, type Settings } from '../settings';
 import wordmark from './forced-uplink.svg?url';
@@ -39,7 +55,7 @@ export interface MenuCallbacks {
   quit?(): void;
 }
 
-type Screen = 'main' | 'pause' | 'difficulty' | 'overwrite' | 'load' | 'options';
+type Screen = 'main' | 'pause' | 'difficulty' | 'overwrite' | 'load' | 'options' | 'keybinds';
 
 const DIFFICULTY_TEXT: Record<Difficulty, { name: string; text: string }> = {
   normal: { name: 'Normal', text: 'The game as intended.' },
@@ -56,6 +72,12 @@ export class MainMenu {
   private clickOverlay = document.createElement('div');
   /** Opened in game (pause screen) rather than at the start. */
   private paused = false;
+  /** Keybind screen: the action currently listening for its new key / mouse input. */
+  private capturing: KeybindAction | null = null;
+  private kbRows = new Map<KeybindAction, { button: HTMLButtonElement; row: HTMLDivElement }>();
+  private kbStatus: HTMLDivElement | null = null;
+  /** Swallow the click that follows a mouse-button capture (so it doesn't immediately start another). */
+  private swallowClickUntil = 0;
 
   constructor(
     private cb: MenuCallbacks,
@@ -71,6 +93,9 @@ export class MainMenu {
     this.clickOverlay.addEventListener('click', () => this.cb.resume?.());
     document.body.append(this.root, this.clickOverlay);
     addEventListener('keydown', this.onKey, true);
+    addEventListener('mousedown', this.onCaptureMouse, true);
+    addEventListener('click', this.onCaptureClick, true);
+    addEventListener('wheel', this.onCaptureWheel, { capture: true, passive: false });
   }
 
   get open() {
@@ -112,6 +137,7 @@ export class MainMenu {
   hide() {
     this._open = false;
     this._waiting = false;
+    this.capturing = null;
     this.clickOverlay.classList.remove('show');
     this.root.classList.remove('show', 'mm-paused');
     document.body.classList.remove('in-menu', 'paused');
@@ -137,6 +163,10 @@ export class MainMenu {
 
   private go(screen: Screen) {
     this.screen = screen;
+    this.capturing = null;
+    this.swallowClickUntil = 0;
+    this.kbRows.clear();
+    this.kbStatus = null;
     this.panel.replaceChildren();
     const title = el('h1', 'mm-title', this.title);
     if (this.title === GAME_TITLE) {
@@ -146,7 +176,8 @@ export class MainMenu {
       logo.draggable = false; // no click-drag of the logo image
       title.replaceChildren(logo);
     }
-    this.panel.classList.toggle('mm-settings', screen === 'options');
+    this.panel.classList.toggle('mm-settings', screen === 'options' || screen === 'keybinds');
+    this.panel.classList.toggle('mm-keybinds', screen === 'keybinds');
     this.panel.append(title);
     const body = el('div', 'mm-body');
     this.panel.append(body);
@@ -155,6 +186,7 @@ export class MainMenu {
     else if (screen === 'difficulty') this.difficultyScreen(body);
     else if (screen === 'overwrite') this.overwriteScreen(body);
     else if (screen === 'load') this.loadScreen(body);
+    else if (screen === 'keybinds') this.keybindsScreen(body);
     else this.optionsScreen(body);
     this.panel.querySelector<HTMLElement>('button:not(:disabled), input')?.focus();
   }
@@ -283,7 +315,7 @@ export class MainMenu {
     };
     toggle('invertY', 'Invert mouse Y');
     slider('fov', 'Field of view', (v) => `${v}°`);
-    toggle('forwardSurf', 'Forward surfing (hold W on ramps)');
+    toggle('forwardSurf', `Forward surfing (hold ${bindingLabel(s.keybinds.forward)} on ramps)`);
     toggle('hideHud', 'Hide HUD');
     // Resolution: render scale, shown with the pixel size it gives in this window
     const res = el('label', 'mm-option');
@@ -323,6 +355,10 @@ export class MainMenu {
     bloomRow.append(el('span', 'mm-label', 'Bloom detail'), bloomSel);
     body.append(bloomRow);
     slider('volume', 'Volume', (v) => `${v}%`);
+    const custom = customKeybindCount(s.keybinds);
+    body.append(
+      item('Keybinds', custom ? `Keyboard & mouse · ${custom} customized` : 'Keyboard & mouse · defaults', () => this.go('keybinds')),
+    );
     const reset = item('Reset to defaults', '', () => {
       Object.assign(s, defaultSettings());
       changed();
@@ -332,6 +368,164 @@ export class MainMenu {
     body.append(reset);
     body.append(back(() => this.go(this.home)));
   }
+
+  /** Settings → Keybinds: every gameplay action with its current binding; click one and press the new input. */
+  private keybindsScreen(body: HTMLElement) {
+    body.append(el('div', 'mm-heading', 'Keybinds'));
+    body.append(el('div', 'mm-kb-help', 'Select a binding, then press a key, mouse button or scroll direction. Esc cancels. A binding that is already in use swaps with the other action.'));
+    const status = el('div', 'mm-kb-status', '');
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    this.kbStatus = status;
+    const list = el('div', 'mm-kb-list');
+    list.setAttribute('role', 'group');
+    list.setAttribute('aria-label', 'Key bindings');
+    for (const group of KEYBIND_GROUPS) {
+      if (!KEYBIND_ACTIONS.some((a) => a.group === group)) continue;
+      list.append(el('div', 'mm-kb-group', group));
+      for (const a of KEYBIND_ACTIONS) {
+        if (a.group !== group) continue;
+        const def = KEYBIND_DEFS[a.id];
+        const row = el('div', 'mm-kb-row');
+        row.dataset.action = def.id;
+        const info = el('div', 'mm-kb-info');
+        info.append(el('span', 'mm-kb-name', def.label));
+        if (def.hint) info.append(el('span', 'mm-kb-hint', def.hint));
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mm-kb-btn';
+        btn.dataset.action = def.id;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (this.capturing === def.id) this.cancelCapture();
+          else this.startCapture(def.id);
+        });
+        row.append(info, btn);
+        list.append(row);
+        this.kbRows.set(def.id, { button: btn, row });
+      }
+    }
+    body.append(list, status);
+    const actions = el('div', 'mm-kb-actions');
+    const reset = item('Reset to defaults', '', () => {
+      resetKeybinds(this.settings.keybinds);
+      this.changed();
+      this.syncKeybindRows();
+      this.setStatus('All keybindings reset to defaults.');
+    });
+    reset.dataset.kbReset = '1';
+    actions.append(reset, back(() => this.go('options')));
+    body.append(actions);
+    this.syncKeybindRows();
+  }
+
+  private changed() {
+    this.cb.settingsChanged(this.settings);
+  }
+
+  private setStatus(text: string, warn = false) {
+    if (!this.kbStatus) return;
+    this.kbStatus.textContent = text;
+    this.kbStatus.classList.toggle('warn', warn);
+  }
+
+  private syncKeybindRows() {
+    const binds = this.settings.keybinds;
+    for (const def of KEYBIND_ACTIONS) {
+      const row = this.kbRows.get(def.id);
+      if (!row) continue;
+      const listening = this.capturing === def.id;
+      const binding = binds[def.id];
+      const custom = binding !== def.default;
+      row.button.textContent = listening ? 'Listening…' : bindingLabel(binding);
+      row.button.classList.toggle('listening', listening);
+      row.button.classList.toggle('custom', custom && !listening);
+      row.row.classList.toggle('listening', listening);
+      row.button.setAttribute(
+        'aria-label',
+        listening
+          ? `${def.label}: listening for a new binding. Press Escape to cancel.`
+          : `${def.label}: ${bindingDescription(binding)}${custom ? ' (customized)' : ''}. Press to rebind.`,
+      );
+      row.button.title = listening ? 'Press a key, mouse button or scroll direction · Esc cancels' : `${bindingDescription(binding)} — press to rebind`;
+    }
+  }
+
+  private startCapture(action: KeybindAction) {
+    if (this.screen !== 'keybinds' || !this._open) return;
+    this.capturing = action;
+    this.setStatus(`Press a key, mouse button or scroll direction to bind ${KEYBIND_DEFS[action].label}. Esc cancels.`);
+    this.syncKeybindRows();
+  }
+
+  private cancelCapture(silent = false) {
+    if (!this.capturing) return;
+    this.capturing = null;
+    this.syncKeybindRows();
+    if (!silent) this.setStatus('Rebinding cancelled.');
+  }
+
+  /** Bind `token` to the action being captured (swap on conflict; reject wheel for held actions). */
+  private applyCapturedBinding(action: KeybindAction, token: string) {
+    const def = KEYBIND_DEFS[action];
+    const binds = this.settings.keybinds;
+    if (!isBindingAllowed(def, token)) {
+      const why = bindingKind(token) === 'wheel' ? 'Scroll directions can only be bound to press actions.' : 'That input cannot be bound.';
+      this.setStatus(`${def.label}: ${why} Press another key or mouse button, or Esc to cancel.`, true);
+      return; // keep listening
+    }
+    const label = bindingLabel(token);
+    if (token === binds[action]) {
+      this.capturing = null;
+      this.syncKeybindRows();
+      this.setStatus(`${def.label} is already ${label}.`);
+      return;
+    }
+    const res = assignKeybind(binds, action, token);
+    this.capturing = null;
+    this.syncKeybindRows();
+    if (!res.changed) {
+      this.setStatus(`That input cannot be bound to ${def.label}.`, true);
+      return;
+    }
+    this.changed(); // applies live (gameplay input + prompts) and saves
+    if (res.swapped) {
+      const other = KEYBIND_DEFS[res.swapped];
+      this.setStatus(`${def.label} → ${label} · ${other.label} swapped to ${bindingLabel(binds[res.swapped])}.`);
+    } else {
+      this.setStatus(`${def.label} → ${label}.`);
+    }
+    this.kbRows.get(action)?.button.focus();
+  }
+
+  /** While listening for a binding, mouse buttons bind instead of clicking the UI. */
+  private onCaptureMouse = (e: MouseEvent) => {
+    if (!this._open || !this.capturing) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    const action = this.capturing;
+    this.swallowClickUntil = performance.now() + 250; // the trailing click of this press must not start a capture
+    this.applyCapturedBinding(action, `Mouse${e.button}`);
+  };
+
+  private onCaptureClick = (e: MouseEvent) => {
+    if (!this._open || performance.now() > this.swallowClickUntil) return;
+    this.swallowClickUntil = 0;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+  };
+
+  private onCaptureWheel = (e: WheelEvent) => {
+    if (!this._open || !this.capturing) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    if (e.deltaY === 0) return;
+    const action = this.capturing;
+    this.applyCapturedBinding(action, e.deltaY < 0 ? 'WheelUp' : 'WheelDown');
+  };
 
   private summary(s: SaveData) {
     const parts = DIFFICULTY_CHOICE ? [s.difficulty === 'hard' ? 'Hard' : 'Normal'] : [];
@@ -349,6 +543,20 @@ export class MainMenu {
       return;
     }
     if (!this._open) return;
+    // Rebinding: the next key press is the new binding (Esc cancels; repeats ignored).
+    if (this.capturing) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      if (e.repeat) return;
+      if (e.code === 'Escape') {
+        this.cancelCapture();
+        return;
+      }
+      if (!e.code || e.code === 'Unidentified') return;
+      this.applyCapturedBinding(this.capturing, keyTokenFromCode(e.code));
+      return;
+    }
     const focusables = [...this.panel.querySelectorAll<HTMLElement>('button:not(:disabled), input')];
     const i = focusables.indexOf(document.activeElement as HTMLElement);
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && (document.activeElement as HTMLElement)?.tagName !== 'SELECT') {
@@ -360,7 +568,7 @@ export class MainMenu {
       if (!e.repeat) this.cb.resume?.(true);
     } else if (e.key === 'Escape' && this.screen !== 'main') {
       e.preventDefault();
-      this.go(this.screen === 'overwrite' && DIFFICULTY_CHOICE ? 'difficulty' : this.home);
+      this.go(this.screen === 'overwrite' && DIFFICULTY_CHOICE ? 'difficulty' : this.screen === 'keybinds' ? 'options' : this.home);
     }
     e.stopPropagation(); // the game doesn't see keys while the menu is open
   };
@@ -442,6 +650,44 @@ body.in-menu #tutorial, body.in-menu #boss-bar, body.in-menu #interact-prompt { 
 .mm-option select { grid-column: 2 / 4; min-width: 0; font: inherit; color: #c8edff; background: #0a1722; border: 1px solid #537686; padding: 4px 6px; }
 .mm-option input[type=checkbox] { accent-color: #a0eaff; justify-self: start; width: 18px; height: 18px; }
 .mm-value { color: #b6d2e3; text-align: right; }
+.mm-keybinds { gap: 2vh; }
+.mm-keybinds .mm-body { width: min(100%, 460px); min-height: 0; flex: 0 1 auto; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+.mm-kb-help { color: #8aa7bb; font-size: 11px; line-height: 1.45; letter-spacing: .02em; }
+.mm-kb-status { min-height: 17px; font-size: 11px; line-height: 1.35; color: #7fffc4; text-shadow: 0 0 8px rgba(80, 255, 180, 0.45); }
+.mm-kb-status.warn { color: #ffcf7a; text-shadow: 0 0 8px rgba(255, 180, 60, 0.5); }
+.mm-kb-list { flex: 1 1 auto; min-height: 60px; max-height: min(48vh, 520px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 2px 6px 4px 0; border-top: 1px solid #1c3a4a; border-bottom: 1px solid #1c3a4a;
+  scrollbar-width: thin; scrollbar-color: #3b6a80 transparent; }
+.mm-kb-list::-webkit-scrollbar { width: 6px; }
+.mm-kb-list::-webkit-scrollbar-thumb { background: #2f5a6e; border-radius: 3px; }
+.mm-kb-group { margin: 8px 0 3px; font-size: 10px; letter-spacing: .26em; text-transform: uppercase; color: #6fa9c4; }
+.mm-kb-group:first-child { margin-top: 4px; }
+.mm-kb-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 4px 4px 6px;
+  border-left: 2px solid transparent; }
+.mm-kb-row.listening { border-left-color: #ffd27a; background: linear-gradient(90deg, rgba(255, 180, 60, 0.14), transparent 85%); }
+.mm-kb-info { display: flex; flex-direction: column; min-width: 0; }
+.mm-kb-name { color: #d4e6f3; font: 500 clamp(12px, 0.95vw, 14px)/1.25 Arial, sans-serif; letter-spacing: .06em; }
+.mm-kb-hint { color: #6f8fa3; font: 10px/1.3 ui-monospace, monospace; letter-spacing: .02em; }
+.mm-kb-row.listening .mm-kb-name { color: #fff3e0; text-shadow: 0 0 10px rgba(255, 180, 60, 0.6); }
+.mm-kb-btn { all: unset; box-sizing: border-box; flex: 0 0 auto; min-width: 104px; max-width: 140px; padding: 5px 9px; text-align: center;
+  cursor: pointer; font: 700 12px/1.2 ui-monospace, Menlo, monospace; letter-spacing: .06em; color: #d8f6ff;
+  background: linear-gradient(#0d1a2a, #060b14); border: 1px solid #356476; border-bottom-width: 3px; border-radius: 5px;
+  box-shadow: inset 0 0 6px rgba(0, 255, 255, 0.08); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mm-kb-btn:hover, .mm-kb-btn:focus-visible { color: #fff; border-color: #a0eaff; box-shadow: 0 0 12px rgba(84, 223, 255, 0.45); outline: none; }
+.mm-kb-btn.custom { color: #ffd27a; border-color: #a6742c; box-shadow: 0 0 8px rgba(255, 180, 60, 0.22), inset 0 0 6px rgba(255, 180, 60, 0.1); }
+.mm-kb-btn.listening { color: #1c1003; border-color: #ffd27a; background: linear-gradient(#ffd27a, #ff9a2a);
+  box-shadow: 0 0 14px rgba(255, 154, 42, 0.55); animation: mm-kb-pulse 1s ease-in-out infinite; }
+.mm-kb-actions { display: flex; gap: 8px; margin-top: 2px; }
+.mm-kb-actions .mm-item { flex: 1 1 0; margin-top: 0; padding: .55em .8em; align-items: center; text-align: center;
+  font-size: 12px; letter-spacing: .16em; }
+.mm-kb-actions .mm-item::before { top: 12%; bottom: 12%; }
+@keyframes mm-kb-pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.12); } }
+@media (prefers-reduced-motion: reduce) { .mm-kb-btn.listening { animation: none; } }
+@media (max-height: 720px) {
+  .mm-keybinds .mm-title { display: none; }
+  .mm-keybinds { padding-block: 14px; gap: 10px; }
+  .mm-kb-list { max-height: min(58vh, 520px); }
+}
 @media (min-aspect-ratio: 2/1) {
   .mm-panel:not(.mm-settings) { width: 38vw; background: linear-gradient(90deg,#010409ef,#010409d9 42%,transparent); }
   .mm-panel:not(.mm-settings) .mm-body { max-width: 410px; }

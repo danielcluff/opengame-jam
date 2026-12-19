@@ -44,6 +44,12 @@
       body.unarmed #combat-hud .vitals, body.unarmed #combat-hud .weapon, body.unarmed #combat-hud .bar { display: none; }
       /* Options → Hide HUD (conversations and the use prompt still show) */
       body.hud-off #combat-hud, body.hud-off #crosshair, body.hud-off #boss-bar, body.hud-off #tutorial { display: none !important; }
+      /* Screenshot mode (F12 by default, options → Keybinds): state 1 hides the gameplay UI, state 2 also hides the
+         character (JS: playerMesh / companion / afterimages). Menus, conversations and terminal modals stay usable. */
+      body.screenshot-hud #combat-hud, body.screenshot-hud #crosshair, body.screenshot-hud #boss-bar, body.screenshot-hud #tutorial,
+      body.screenshot-hud #objective-tracker, body.screenshot-hud #waypoint-hud, body.screenshot-hud #waypoints,
+      body.screenshot-hud #interact-prompt, body.screenshot-hud #station-prompt, body.screenshot-hud .dlg-bark,
+      body.screenshot-hud #help, body.screenshot-hud #hud, body.screenshot-hud #playground-hint { display: none !important; }
       body.underwater::after { content: ''; position: fixed; inset: 0; pointer-events: none;
         background: radial-gradient(rgba(10, 60, 160, 0.28), rgba(4, 20, 70, 0.6)); }
       body.editing.underwater::after { display: none; }

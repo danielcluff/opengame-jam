@@ -33,6 +33,7 @@ export * from './dialogue';
 export * from './tutorial';
 export * from './doorways';
 export * from './assets';
+export * from './keybinds';
 export * from './settings';
 export * from './menu/menu';
 export * from './ending';

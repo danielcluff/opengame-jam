@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, rampRevealLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, setHealthPickupVariant, HEALTH_PICKUP_VARIANT_IDS, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, FINAL_ARENA, showEnding, ProgressGates, teleport, ConversationStage, WEAPON_START, WEAPON_ORDER, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, HUB_CLEAR_FLAG, HUB_ARRIVED_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_BREACH_FLAG, HUB_GUIDE_FLAG, HUB_GATES, HUB_ROOFTOPS, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, DISINTEGRATOR_FIRED_FLAG, platformFireTuning, ArenaJunk, ARENA_JUNK_ZONE, ARENA_BOWL_BROKEN_FLAG, ARENA_FLOOR_BROKEN_FLAG, ArenaGrinders, arenaGrinderTuning, ModelProps, DeckCollapse, DECK_COLLAPSED_FLAG, HUB_GC_BREACHED_FLAG, FallingCubes, fallingCubesTuning, HEALTH_RULES, SurfVocals, RampReveal, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
+import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, FINAL_ARENA, showEnding, ProgressGates, teleport, ConversationStage, WEAPON_START, WEAPON_ORDER, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, HUB_CLEAR_FLAG, HUB_ARRIVED_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_BREACH_FLAG, HUB_GUIDE_FLAG, HUB_GATES, HUB_ROOFTOPS, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, DISINTEGRATOR_FIRED_FLAG, platformFireTuning, ArenaJunk, ARENA_JUNK_ZONE, ARENA_BOWL_BROKEN_FLAG, ARENA_FLOOR_BROKEN_FLAG, ArenaGrinders, arenaGrinderTuning, ModelProps, DeckCollapse, DECK_COLLAPSED_FLAG, HUB_GC_BREACHED_FLAG, FallingCubes, fallingCubesTuning, HEALTH_RULES, SurfVocals, RampReveal, activeKeybinds, keyTokenFromCode, isTokenBound, bindingHeldBy, defaultKeybinds, KEYBIND_ACTIONS, type KeybindAction, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
 import { hair, idleTuning, IDLE_ROUTINE_DURATION, loadHair, setHairHealth } from '@game/game';
 import type { Editor, EditorHost } from '@game/editor';
@@ -89,7 +89,7 @@ async function main() {
     finalSlamActive = false;
     endingShown = true;
     keys.clear();
-    firing = aiming = false;
+    setScreenshotMode(0);
     combat.sfx.stopVoiceLine();
     if (document.pointerLockElement) document.exitPointerLock();
     showEnding({
@@ -446,9 +446,6 @@ async function main() {
     const profile = bossProfiles?.[kind];
     if (profile) bosses.setProfile(kind, profile);
   }
-  let firing = false;
-  /** Right mouse held: aim. The character turns with the camera while standing still (no free look). */
-  let aiming = false;
   /** Loaded and warmed up: the pause menu can open. */
   let gameReady = false;
   /** In a game started from the menu: the mouse must be captured, else the game pauses (pause menu). */
@@ -492,6 +489,27 @@ async function main() {
   // Experimental holographic hair (hair.ts): saved look choices, colours follow health; ?hair=off restores auburn
   loadHair();
   if (params.get('hair') === 'off' || params.get('hair') === '0') hair.look.enabled = false;
+  // Screenshot mode (Options → Keybinds, default F12): 0 normal → 1 HUD hidden → 2 HUD + character hidden → 0.
+  // Presentation only: physics, camera, controls and gameplay keep running; settings and saves are untouched.
+  // State 1 hides the gameplay HUD via `body.screenshot-hud` (CSS in index.html); state 2 also hides the player's
+  // visuals (avatar, outlines, held gun, hair, teleport shell), their speed afterimages and the companion's visuals.
+  let screenshotMode: 0 | 1 | 2 = 0;
+  const applyScreenshotMode = () => {
+    const hideCharacter = screenshotMode >= 2;
+    document.body.classList.toggle('screenshot-hud', screenshotMode >= 1);
+    document.body.classList.toggle('screenshot-character', hideCharacter);
+    playerMesh.visible = !hideCharacter;
+    companion.hidden = hideCharacter;
+    speedFx.hidePlayer = hideCharacter;
+  };
+  const setScreenshotMode = (mode: number) => {
+    screenshotMode = mode === 1 ? 1 : mode === 2 ? 2 : 0;
+    applyScreenshotMode();
+  };
+  const cycleScreenshotMode = () => {
+    setScreenshotMode((screenshotMode + 1) % 3);
+    return screenshotMode;
+  };
   if (editorRoute) {
     const help = document.getElementById('help');
     if (help) help.textContent = help.textContent!.replace('1-6 / wheel weapons', '1-6 weapons · wheel zoom');
@@ -513,20 +531,63 @@ async function main() {
   player.waterLevel = (p) => world.waterAt(p);
 
   // ---------- input ----------
+  // Bindings are customisable (Options → Keybinds, keybinds.ts): `keys` holds raw held inputs (keyboard
+  // `e.code` and `MouseN` while pointer-locked) and every check goes through the live mapping.
   const keys = new Set<string>();
+  /** Is the action's current binding among the held raw inputs? (Shift / Alt / Ctrl / Meta match either side.) */
+  const held = (binding: string) => {
+    for (const raw of keys) if (bindingHeldBy(binding, raw)) return true;
+    return false;
+  };
   /** Keys that make the character face the camera's way (free look while none is held): move, jump, crouch, walk. */
-  const BODY_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'AltLeft', 'AltRight'];
+  const bodyHeld = () => {
+    const b = activeKeybinds();
+    return held(b.forward) || held(b.back) || held(b.left) || held(b.right) || held(b.jump) || held(b.crouch) || held(b.walk);
+  };
   let scripted: Partial<Input> | null = null;
-  // Alt/Option = walk. While it's held the browser must not act on it or on the keys pressed with it (Alt focuses
-  // the menu bar, Alt+D the address bar, Alt+F opens the menu, Alt+arrows go back), or the game loses focus.
-  // Capture phase, so it holds whatever handles the key later; Cmd combos stay the browser's (dev tools).
+  // Alt/Option = walk by default. While it's bound, the browser must not act on it or on the keys pressed with it
+  // (Alt focuses the menu bar, Alt+D the address bar, Alt+F opens the menu, Alt+arrows go back), or the game loses
+  // focus. Capture phase, so it holds whatever handles the key later; Cmd combos stay the browser's (dev tools).
   const blockAlt = (e: KeyboardEvent) => {
     if (editor?.active || e.metaKey) return;
     if ((e.target as Element | null)?.closest?.('input, textarea, [contenteditable]')) return;
+    if (!Object.values(activeKeybinds()).includes('Alt')) return; // nothing uses Alt: leave it to the browser
     if (e.altKey || e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault();
   };
   addEventListener('keydown', blockAlt, true);
   addEventListener('keyup', blockAlt, true);
+  /** Edge-triggered actions for a pressed binding token (keyboard key, mouse button or wheel direction). */
+  const pressToken = (token: string) => {
+    const b = activeKeybinds();
+    if (token === b.interact) {
+      combat.sfx.unlock();
+      if (!stations.interact() && doors.interact()) combat.sfx.playSwitch();
+    } else if (token === b.holster) {
+      combat.setStowed(!combat.stowed);
+    } else if (token === b.waypoints) {
+      if (!document.body.classList.contains('in-menu')) {
+        waypoints?.toggleHint();
+        tutorial.did('nav');
+      }
+    } else if (token === b.weaponNext) {
+      combat.cycle(1);
+    } else if (token === b.weaponPrev) {
+      combat.cycle(-1);
+    } else if (token === b.screenshot) {
+      cycleScreenshotMode();
+    } else if (token === b.fire) {
+      // A press while stowed draws the weapon; holding the input fires once the draw finishes (Combat.tick gates on
+      // !stowed && switchT <= 0), and release stops it.
+      if (combat.stowed) combat.setStowed(false);
+    } else {
+      for (let slot = 1; slot <= 6; slot++) {
+        if (token === b[`slot${slot}` as keyof typeof b]) {
+          combat.selectSlot(slot);
+          break;
+        }
+      }
+    }
+  };
   addEventListener('keydown', (e) => {
     if (endingShown) return; // the "thanks for playing" popup owns the keyboard
     if (editor?.active || dialogue.active || stations.uiOpen || cutscene?.blocking) return; // conversations / terminals / cutscene own the keyboard
@@ -538,22 +599,17 @@ async function main() {
       }
       return;
     }
+    if (document.body.classList.contains('in-menu')) return; // menu (and keybind capture) own the keyboard
     avatar.noteActivity(); // any key press restarts the special-idle countdown
-    keys.add(e.code);
     // The mouse wasn't captured: Esc itself opens the pause menu (and stops there: the menu's Esc would resume)
     if (e.code === 'Escape' && !e.repeat && pause()) return void e.stopImmediatePropagation();
-    if (e.code === 'KeyE' && !e.repeat) {
-      combat.sfx.unlock();
-      if (!stations.interact() && doors.interact()) combat.sfx.playSwitch();
-    }
-    if (e.code === 'KeyG') combat.setStowed(!combat.stowed);
-    if (e.code === 'KeyQ' && !e.repeat && !document.body.classList.contains('in-menu')) {
-      waypoints?.toggleHint();
-      tutorial.did('nav');
-    }
-    if (import.meta.env.DEV && e.code === 'KeyH' && !e.repeat) enemies.hitboxes = !enemies.hitboxes; // debug: outline enemy hitboxes
-    const slot = /^Digit([1-9])$/.exec(e.code);
-    if (slot) combat.selectSlot(Number(slot[1]));
+    const b = activeKeybinds();
+    const token = keyTokenFromCode(e.code);
+    if (isTokenBound(b, token)) e.preventDefault(); // bound keys (Space, F12, Tab, arrows...) keep their browser default out of play
+    keys.add(e.code);
+    if (e.repeat) return; // edge actions ignore held-key repeats
+    pressToken(token);
+    if (import.meta.env.DEV && e.code === 'KeyH') enemies.hitboxes = !enemies.hitboxes; // debug: outline enemy hitboxes
   });
   addEventListener('keyup', (e) => {
     keys.delete(e.code);
@@ -567,21 +623,17 @@ async function main() {
   canvas.addEventListener('mousedown', (e) => {
     if (endingShown) return;
     if (editor?.active || dialogue.active || stations.uiOpen || cutscene?.blocking) return; // conversations / terminals / cutscene take clicks on their own UI
+    if (document.body.classList.contains('in-menu')) return;
     avatar.noteActivity();
     combat.sfx.unlock();
     if (document.pointerLockElement !== canvas) return void canvas.requestPointerLock();
-    if (e.button === 0) {
-      // A press while stowed draws the weapon; holding the button fires once the draw finishes (Combat.tick gates on !stowed && switchT <= 0), and release stops it
-      if (combat.stowed) combat.setStowed(false);
-      firing = true;
-    }
-    if (e.button === 2) aiming = true;
+    const token = `Mouse${e.button}`;
+    keys.add(token);
+    pressToken(token);
   });
   addEventListener('mouseup', (e) => {
-    if (e.button === 0) firing = false;
-    if (e.button === 2) aiming = false;
+    keys.delete(`Mouse${e.button}`);
   });
-  addEventListener('blur', () => (aiming = false));
   // Weapon scroll: the first wheel event after a pause steps immediately (mice with smooth/small deltas
   // send only ~10-15 px per notch). Within a continuous stream (trackpad swipe, momentum) accumulate to a
   // notch-sized delta, step once, then ignore the wheel for a moment.
@@ -610,7 +662,7 @@ async function main() {
       if (idle) {
         wheelAcc = 0;
         if (dy === 0) return;
-        combat.cycle(dy > 0 ? 1 : -1);
+        pressToken(dy > 0 ? 'WheelDown' : 'WheelUp'); // default: next / previous weapon
         wheelLast = now;
         return;
       }
@@ -620,14 +672,15 @@ async function main() {
       }
       wheelAcc += dy;
       if (Math.abs(wheelAcc) < WHEEL_STEP) return;
-      combat.cycle(wheelAcc > 0 ? 1 : -1);
+      pressToken(wheelAcc > 0 ? 'WheelDown' : 'WheelUp');
       wheelAcc = 0;
       wheelLast = now;
     },
     { passive: true },
   );
   document.addEventListener('pointerlockchange', () => {
-    if (document.pointerLockElement !== canvas) firing = aiming = false;
+    // Releasing the mouse lets go of any held mouse buttons (keyboard keys keep their own keyup / blur)
+    if (document.pointerLockElement !== canvas) for (const raw of [...keys]) if (raw.startsWith('Mouse')) keys.delete(raw);
     // Esc while the mouse is captured only lets it go (the page never sees the key): that opens the pause menu.
     // Checked a moment later, so conversations and menus that free the mouse themselves are open by then.
     if (!document.pointerLockElement) {
@@ -648,15 +701,16 @@ async function main() {
 
   function readInput(): Input {
     if (scripted) return { forward: 0, right: 0, jump: false, yaw: rig.yaw, pitch: rig.pitch, ...scripted };
+    const b = activeKeybinds();
     return {
-      forward: (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0),
-      right: (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0),
-      jump: keys.has('Space'),
-      walk: keys.has('AltLeft') || keys.has('AltRight'),
-      crouch: keys.has('ShiftLeft') || keys.has('ShiftRight'),
+      forward: (held(b.forward) ? 1 : 0) - (held(b.back) ? 1 : 0),
+      right: (held(b.right) ? 1 : 0) - (held(b.left) ? 1 : 0),
+      jump: held(b.jump),
+      walk: held(b.walk),
+      crouch: held(b.crouch),
       yaw: rig.yaw,
       pitch: rig.pitch,
-      fire: firing,
+      fire: held(b.fire),
     };
   }
 
@@ -849,7 +903,7 @@ async function main() {
       deathFinished = deathDirector!.done;
     }
     // Free look (camera.ts turnBody): the body follows the camera only while a move key is held, aiming or attacking
-    const engaged = !!scripted || firing || aiming || BODY_KEYS.some((k) => keys.has(k));
+    const engaged = !!scripted || held(activeKeybinds().fire) || held(activeKeybinds().aim) || bodyHeld();
     if (engaged) avatar.noteActivity(); // held inputs keep resetting the special-idle countdown
     rig.turnBody(lastFrameDt, dyingNow || !!cutscene?.blocking ? false : engaged);
     // The gun aims where the body faces: the camera's aim once turned, where she last faced during free look
@@ -1119,7 +1173,7 @@ async function main() {
     if (on) {
       combat.sfx.stopVoiceLine();
       keys.clear();
-      firing = aiming = false;
+      setScreenshotMode(0); // conversations restore the normal HUD / character presentation
       if (document.pointerLockElement) document.exitPointerLock(); // free the mouse for the wheel
     }
   };
@@ -1200,7 +1254,7 @@ async function main() {
   stations.onUIOpen = () => {
     combat.sfx.stopVoiceLine();
     keys.clear();
-    firing = aiming = false;
+    setScreenshotMode(0); // terminal UI takes over the screen: restore normal presentation
     document.body.classList.add('station-open');
     doors.updatePrompt(true);
     stations.updatePrompt(true);
@@ -1642,6 +1696,7 @@ async function main() {
     gameMusic?.reset();
     bossMusicEnded = false;
     menu?.hide();
+    setScreenshotMode(0); // every session starts with the normal HUD and character visible
     playing = true;
     void canvas.requestPointerLock()?.catch?.(() => undefined); // the menu click: capture the mouse now (refused: pause menu)
     // The menu scene stays loaded (not drawn in game), its pipelines compiled, so quitting shows it at once
@@ -1696,8 +1751,7 @@ async function main() {
       deckCollapse.reset();
       fallingCubes.reset();
       if (wantCutscene && cutscene?.start(readWakeLayout(world))) {
-        keys.clear();
-        firing = aiming = false; // the opening cutscene owns the tutorial start (onFinished)
+        keys.clear(); // (screenshot mode was reset to normal when the session started)
       } else {
         if (wantCutscene) cutscene?.abort();
         beginTutorial();
@@ -1717,7 +1771,7 @@ async function main() {
     playing = false;
     waypoints?.hide();
     keys.clear();
-    firing = aiming = false;
+    setScreenshotMode(0);
     menu!.show();
     menuMusic?.setActive(true);
     if (menuScene) return;
@@ -1750,7 +1804,6 @@ async function main() {
     avatar.noteActivity(); // pausing (Esc / mouse released) is an input: it restarts the idle wait and ends the routine
     combat.sfx.stopVoiceLine();
     keys.clear();
-    firing = aiming = false;
     menu.showPause();
     return true;
   };
@@ -1781,6 +1834,8 @@ async function main() {
           newGame: (slot, difficulty) => void play(slot, difficulty),
           settingsChanged: (next) => {
             applySettings(next, combat.sfx, renderer);
+            keys.clear(); // a changed binding must not leave a previously held action stuck
+            tutorial.refreshKeys(); // prompts on screen show the new keys immediately
             menuMusic?.setVolume(next.volume);
             gameMusic?.setVolume(next.volume);
             post.bloomResolution = BLOOM_DETAIL_SCALE[next.bloomDetail];
@@ -2130,7 +2185,7 @@ async function main() {
         rig.pitch = 0;
         rig.bodyOffset = 0;
         keys.clear();
-        firing = aiming = false;
+        setScreenshotMode(0);
         if (playground) {
           playgroundTesting = true;
           document.body.classList.add('playground-test');
@@ -2185,7 +2240,7 @@ async function main() {
     menu?.hide();
     playing = false;
     keys.clear();
-    firing = aiming = false;
+    setScreenshotMode(0);
     playground = true;
     playgroundTesting = false;
     waypoints?.hide();
@@ -2231,7 +2286,7 @@ async function main() {
     document.body.classList.remove('playground', 'playground-test');
     waypoints?.hide();
     keys.clear();
-    firing = aiming = false;
+    setScreenshotMode(0);
     combat.sfx.stopVoiceLine();
     combat.clearProjectiles();
     tutorial.enabled = params.get('tutorial') !== 'off';
@@ -2538,6 +2593,19 @@ async function main() {
       progress,
       stations,
       tutorial,
+      keybinds: {
+        actions: KEYBIND_ACTIONS,
+        active: () => ({ ...activeKeybinds() }),
+        defaults: () => defaultKeybinds(),
+      },
+      screenshotMode: {
+        state: () => screenshotMode,
+        cycle: () => cycleScreenshotMode(),
+        set: (mode: number) => {
+          setScreenshotMode(mode);
+          return screenshotMode;
+        },
+      },
       gates,
       stage,
       music: {

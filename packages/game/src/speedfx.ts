@@ -79,6 +79,8 @@ export class SpeedFx {
   readonly on: Record<SpeedFxKind, boolean> = defaultTable();
   /** Preview: force the amount (0..1) regardless of speed (null = from speed). */
   force: number | null = null;
+  /** Hide afterimage ghosts of the player (screenshot mode with the character hidden). */
+  hidePlayer = false;
   /** Current eased amount 0..1 (× strength). */
   amount = 0;
   readonly group = new THREE.Group();
@@ -276,7 +278,7 @@ export class SpeedFx {
   }
 
   private updateGhosts(dt: number, camera: THREE.Camera, body: THREE.Object3D, a: number, speed: number) {
-    const on = this.on.ghosts;
+    const on = this.on.ghosts && !this.hidePlayer;
     const mesh = this.ghostMesh;
     if (!on) {
       mesh.visible = false;

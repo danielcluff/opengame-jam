@@ -4,9 +4,12 @@
 //   WASD                  the four movement keys as a cluster
 //   LMB RMB MMB Wheel     mouse with that button (wheel) lit; `Mouse` = the whole mouse (look)
 //   /                     "or" between alternatives; `+` = held together
+//   %action               the player's current binding for a keybind action (`%jump`, `%interact`, ...)
 //   anything else         a keycap with that text (long names like Space or Shift get a wide cap)
 
-export const keycapCss = `
+import { activeKeybinds, bindingDescription, bindingLabel, type KeybindAction } from '../keybinds';
+
+export const keycapCss = `;
 .kc-row { display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; }
 .kc { box-sizing: border-box; min-width: 30px; height: 30px; padding: 0 7px; display: inline-grid; place-items: center;
   font: 700 13px/1 ui-monospace, Menlo, monospace; color: #dff; text-transform: uppercase; letter-spacing: 0.04em;
@@ -56,7 +59,19 @@ export function mouseIcon(kind: string): HTMLElement {
   return el;
 }
 
-/** Build the icons for a key spec (see the top of this file). */
+/** Icon for one binding token (`KeyW`, `Space`, `Mouse0`, `WheelDown`, ...); follows keybind customisation. */
+export function keycapForBinding(binding: string): HTMLElement {
+  let el: HTMLElement;
+  if (binding === 'Mouse0') el = mouseIcon('LMB');
+  else if (binding === 'Mouse1') el = mouseIcon('MMB');
+  else if (binding === 'Mouse2') el = mouseIcon('RMB');
+  else el = keycap(bindingLabel(binding));
+  el.title = bindingDescription(binding);
+  el.dataset.binding = binding;
+  return el;
+}
+
+/** Build the icons for a key spec (see the top of this file). `%action` tokens use the live keybinds. */
 export function keycaps(spec: string): HTMLElement {
   const row = document.createElement('span');
   row.className = 'kc-row';
@@ -70,7 +85,10 @@ export function keycaps(spec: string): HTMLElement {
       c.append(...'WASD'.split('').map(keycap));
       row.append(c);
     } else if (up in MOUSE) row.append(mouseIcon(tok));
-    else row.append(keycap(NAMES[up] ?? tok));
+    else if (tok.startsWith('%')) {
+      const binding = activeKeybinds()[tok.slice(1) as KeybindAction];
+      row.append(binding ? keycapForBinding(binding) : keycap(tok.slice(1)));
+    } else row.append(keycap(NAMES[up] ?? tok));
   }
   return row;
 }

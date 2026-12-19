@@ -3,6 +3,7 @@
 
 import { cameraTuning } from './camera';
 import type { Sfx } from './combat/sfx';
+import { defaultKeybinds, sanitizeKeybinds, setActiveKeybinds, type Keybinds } from './keybinds';
 import { tuning } from './pmove';
 
 export interface Settings {
@@ -25,6 +26,8 @@ export interface Settings {
   bloomDetail: BloomDetail;
   /** Hide the HUD: health, armor, weapons, crosshair, boss bar and tutorial prompts (conversations still show). */
   hideHud: boolean;
+  /** Custom key / mouse bindings per gameplay action (keybinds.ts; defaults fill anything missing/corrupt). */
+  keybinds: Keybinds;
 }
 
 export type BloomDetail = 'high' | 'medium' | 'low';
@@ -70,7 +73,17 @@ const OLD_DEFAULT_FOV = 75;
 /** Volume 100 = this sound-effect gain (50 = the old default). */
 const FULL_VOLUME = 0.5;
 
-export const defaultSettings = (): Settings => ({ sensitivity: 1, fov: BASE_FOV, volume: 50, invertY: false, forwardSurf: true, resolution: 0, bloomDetail: 'medium', hideHud: false });
+export const defaultSettings = (): Settings => ({
+  sensitivity: 1,
+  fov: BASE_FOV,
+  volume: 50,
+  invertY: false,
+  forwardSurf: true,
+  resolution: 0,
+  bloomDetail: 'medium',
+  hideHud: false,
+  keybinds: defaultKeybinds(),
+});
 
 export function loadSettings(): Settings {
   const s = defaultSettings();
@@ -89,6 +102,8 @@ export function loadSettings(): Settings {
       if (typeof raw.hideHud === 'boolean') s.hideHud = raw.hideHud;
       if (typeof raw.bloomDetail === 'string' && (BLOOM_DETAILS as readonly string[]).includes(raw.bloomDetail)) s.bloomDetail = raw.bloomDetail as BloomDetail;
       if ((RESOLUTIONS as readonly number[]).includes(raw.resolution as number)) s.resolution = raw.resolution!;
+      // Missing (older saves), corrupt or duplicate entries fall back to defaults safely.
+      s.keybinds = sanitizeKeybinds(raw.keybinds);
     }
   } catch {
     /* storage blocked or bad data: defaults */
@@ -115,6 +130,7 @@ export function applySettings(s: Settings, sfx: Sfx, renderer?: { setPixelRatio(
   cameraTuning.invertY = s.invertY;
   cameraTuning.baseFov = s.fov;
   tuning.forwardSurf = s.forwardSurf;
+  setActiveKeybinds(s.keybinds); // live mapping for gameplay input and prompts
   sfx.volume = (s.volume / 100) * FULL_VOLUME;
   if (typeof document !== 'undefined') document.body.classList.toggle('hud-off', s.hideHud); // CSS in index.html
 }
