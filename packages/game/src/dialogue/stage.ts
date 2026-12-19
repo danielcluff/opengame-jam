@@ -96,18 +96,18 @@ export const convCameraTuning = {
   /** Garbage Collection arrival cutscene: park the companion this many degrees left of the player's entry facing
    *  (the player turns to face them), then pan left into a wide shot with the companion on the left third. */
   gcArriveTurn: 85,
-  gcArriveDistance: 2.6,
-  gcArriveBack: 3.76,
-  gcArriveSide: -1.68,
-  gcArriveUp: 0.92,
-  gcArriveFov: 52,
+  gcArriveDistance: 2.3,
+  gcArriveBack: 1.0,
+  gcArriveSide: -0.8,
+  gcArriveUp: -0.05,
+  gcArriveFov: 43,
   gcArriveFrameX: -0.33,
-  gcArriveFrameY: -0.3,
+  gcArriveFrameY: -0.05,
   gcArriveBlendIn: 1.8,
-  gcArrivePush: 0.42,
+  gcArrivePush: 0.3,
   gcArrivePushTime: 8,
   gcArriveDrift: 0.015,
-  gcArriveDof: 0.06,
+  gcArriveDof: 0.34,
 };
 
 export type Shot = 'speaker' | 'player' | 'two' | 'door' | 'reveal' | 'gateway' | 'gcArrival';
