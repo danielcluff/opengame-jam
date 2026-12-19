@@ -81,6 +81,50 @@ function splatTexture() {
   return tex;
 }
 
+/**
+ * Procedural wet lump for the crawler blast (effect texture `crawler-ichor`): an irregular fleshy membrane blob with
+ * a bright wet rim, a hot nucleus, mottled pores and dark branching sinews. Greyscale-pale so the particle colour
+ * over life tints it purple/magenta; alpha cuts the lumpy silhouette out of the quad.
+ */
+export function crawlerIchorTexture() {
+  const n = TEX;
+  const px = new Uint8Array(n * n * 4);
+  for (let py = 0; py < n; py++) {
+    for (let pxi = 0; pxi < n; pxi++) {
+      const x = ((pxi + 0.5) / n) * 2 - 1;
+      const y = ((py + 0.5) / n) * 2 - 1;
+      const r = Math.hypot(x, y);
+      const a = Math.atan2(y, x);
+      const rim = 0.68 + 0.095 * Math.sin(a * 3 + 0.8) + 0.055 * Math.sin(a * 5 - 1.35) + 0.032 * Math.sin(a * 8 + 2.2) + 0.018 * Math.sin(a * 13 - 0.4);
+      const alpha = 1 - smooth(rim - 0.055, rim + 0.02, r);
+      const i = (py * n + pxi) * 4;
+      if (alpha <= 0.004) {
+        px[i + 3] = 0;
+        continue;
+      }
+      // Bright membrane band just inside the rim, hot nucleus off-centre, and dark branching veins inside.
+      const membrane = smooth(rim - 0.26, rim - 0.06, r) * (1 - smooth(rim - 0.07, rim + 0.01, r));
+      const nx = x + 0.12, ny = y - 0.09;
+      const nucleus = Math.exp(-(nx * nx + ny * ny) * 17);
+      const veinWave = Math.abs(Math.sin(x * 9.2 + Math.sin(y * 5.4) * 1.7 + 0.5));
+      const veins = (1 - smooth(0.05, 0.27, veinWave)) * smooth(0.08, rim - 0.13, r);
+      const pores = 0.5 + 0.5 * Math.sin(x * 19 + y * 3.2) * Math.sin(y * 16 - x * 4.6);
+      const lit = Math.min(1, Math.max(0.12, 0.46 + 0.34 * membrane + 0.42 * nucleus + 0.06 * pores - 0.25 * veins));
+      px[i] = Math.round(lit * 255);
+      px[i + 1] = Math.round(lit * 0.92 * 255);
+      px[i + 2] = Math.round(Math.min(1, lit * 1.04) * 255);
+      px[i + 3] = Math.round(alpha * 255);
+    }
+  }
+  const tex = new THREE.DataTexture(px, n, n, THREE.RGBAFormat);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 interface Drop {
   pos: THREE.Vector3;
   vel: THREE.Vector3;

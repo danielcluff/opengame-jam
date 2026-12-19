@@ -2239,7 +2239,7 @@ export class EnemySystem {
     this.remove(e.id);
   }
 
-  /** A suicide crawler's detonation: hurts and flings a nearby player, explosion, purple blood and floor splats. */
+  /** A suicide crawler's detonation: hurts and flings a nearby player, biological blast, purple blood and floor splats. */
   private crawlerBlast(e: Enemy, completedFuse = false) {
     e.stopFuseSound?.();
     e.stopFuseSound = undefined;
@@ -2257,7 +2257,7 @@ export class EnemySystem {
       this.combat.damagePlayer(dmg, false, 'blown up by a bit crawler', e.pos.clone());
     }
     const center = this.bodyCenter(e);
-    this.combat.vfx.burst(e.pos, t.explodeRadius * 0.7, t.color, 0.3);
+    this.combat.particles?.spawn('crawler-blast', { position: e.pos, scale: t.explodeRadius / 2.5 });
     if (completedFuse) this.combat.sfx.playCrawlerBurst(center);
     else this.combat.sfx.playCreatureDown(center);
     this.combat.blood.death(center, 1.0);

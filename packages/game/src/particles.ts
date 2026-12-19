@@ -17,6 +17,7 @@ import { normalizeEffect, type EffectDoc } from 'elate-particles';
 import { ParticleWorld, type ParticleEffect } from 'elate-particles/three';
 import { RAIL_BASE_COLOR, RAIL_FIZZLE, RAIL_FX_COLORS, RAIL_IMPACT, railFizzleTexture, railFxIds, retintColor } from './combat/rail';
 import { bufferOverflowArcsTexture } from './combat/lightning';
+import { crawlerIchorTexture } from './combat/blood';
 
 const files = import.meta.glob<unknown>('../../../content/effects/*.fx.json', { eager: true, import: 'default' });
 
@@ -70,6 +71,7 @@ for (const color of RAIL_FX_COLORS) {
 const proceduralTextures: Record<string, () => THREE.Texture> = {
   [RAIL_FIZZLE]: () => railFizzleTexture(RAIL_BASE_COLOR),
   'buffer-overflow-arcs': bufferOverflowArcsTexture,
+  'crawler-ichor': crawlerIchorTexture,
 };
 for (const color of RAIL_FX_COLORS) {
   if (color === RAIL_BASE_COLOR) continue;
