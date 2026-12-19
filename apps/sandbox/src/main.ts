@@ -540,11 +540,6 @@ async function main() {
     }
     avatar.noteActivity(); // any key press restarts the special-idle countdown
     keys.add(e.code);
-    if (e.code === 'KeyR') {
-      respawn();
-      combat.sfx.playRespawn();
-      tutorial.did('respawn');
-    }
     // The mouse wasn't captured: Esc itself opens the pause menu (and stops there: the menu's Esc would resume)
     if (e.code === 'Escape' && !e.repeat && pause()) return void e.stopImmediatePropagation();
     if (e.code === 'KeyE' && !e.repeat) {

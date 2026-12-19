@@ -145,7 +145,6 @@ export const PROMPTS: Record<string, PromptDef> = {
     hint: 'slow and precise',
     done: (f, p) => (f.input.walk && (f.input.forward || f.input.right) ? (p.acc += f.dt) : p.acc) > 0.6,
   },
-  respawn: { id: 'respawn', keys: 'R', label: 'Back to the spawn point', done: (f) => f.events.has('respawn') },
 };
 
 /** Shown at game start, in order. Jump and crouch are taught at the wake chamber hallway's obstacles (triggers). */

@@ -87,7 +87,7 @@ The player beat freezes the simulation for roughly **1.1–1.6 s**:
 2. **Derez** (`0.44–0.72 s`): the skinned character dissolves via its mask and `DeathFx` spawns debris + layers at the dissolve start.
 3. **Tail** (`0.28–0.45 s`): respawn; leftover debris keeps drifting/fading.
 
-Total: `pose.duration + style.dissolve + style.tail`. The simulation is paused in `tick()` while `dying`; `PlayerDeath.update` advances per rendered frame, so menus/host pause hold it. `R`, teleporting, MCP respawn or zone reload cancels immediately (`PlayerDeath.cancel`, clearing leftovers). Style durations (`dissolve + tail`): Cube Collapse 0.98 s, Void Uplift 1.16 s, Glitch Tear 0.80 s, Bit Burn 1.17 s, Signal Lost 0.72 s, Stack Overflow 1.00 s, Memory Shard 0.97 s.
+Total: `pose.duration + style.dissolve + style.tail`. The simulation is paused in `tick()` while `dying`; `PlayerDeath.update` advances per rendered frame, so menus/host pause hold it. Teleporting, MCP respawn or zone reload cancels immediately (`PlayerDeath.cancel`, clearing leftovers). Style durations (`dissolve + tail`): Cube Collapse 0.98 s, Void Uplift 1.16 s, Glitch Tear 0.80 s, Bit Burn 1.17 s, Signal Lost 0.72 s, Stack Overflow 1.00 s, Memory Shard 0.97 s.
 
 ## Previewing / inspecting (dev console)
 
