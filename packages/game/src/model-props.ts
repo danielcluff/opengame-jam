@@ -63,7 +63,8 @@ function skyClawMaterial(src: THREE.MeshStandardMaterial) {
   const glow: N = src.emissiveMap ? texture(src.emissiveMap).rgb.mul(L.power).mul(2) : vec3(0);
   m.colorNode = (L.silhouette as N).add(paint.mul(L.detail)).add(glow);
   // Always transparent (one pipeline: fading never recompiles), but it writes depth and draws before the
-  // transparent fog volumes (renderOrder -1), which read the scene depth, so at full opacity it acts opaque.
+  // transparent fog volumes (mesh renderOrder -3 vs the fog's -2), which read the scene depth, so at full opacity
+  // it acts opaque and the ceiling fog veils it.
   m.transparent = true;
   m.depthWrite = true;
   m.opacityNode = L.fade as N;
@@ -561,7 +562,7 @@ export class ModelProps {
           }
           mesh.material = mats.get(src)!;
           mesh.userData.noCharacterOutline = true;
-          mesh.renderOrder = -1;
+          mesh.renderOrder = -3; // before the transparent fog volumes (-2), so ceiling fog reads its depth and veils it
           return;
         }
         if (!mats.has(src)) {
