@@ -867,100 +867,20 @@
     },
     {
       "id": "surf-lower",
-      "group": "surf-lower",
       "type": "surfRamp",
-      "position": [500, 64, 99.1],
+      "position": [500, 80.25, 99.1],
       "points": [
-        { "p": [-16.624, 0, -57.6], "out": [7.392, 0, -12.8] },
-        { "p": [16.624, 0, -57.6], "in": [-7.392, 0, -12.8] },
-        { "p": [58.2, 0, 14.4], "out": [7.392, 0, 12.8] },
-        { "p": [41.568, 0, 43.2], "in": [14.784, 0, 0] },
-        { "p": [-41.568, 0, 43.2], "out": [-14.784, 0, 0] },
-        { "p": [-58.2, 0, 14.4], "in": [-7.392, 0, 12.8] }
+        { "p": [-16.624, -10.5, -57.6], "in": [-7.392, 1.75, 12.8], "out": [7.392, -1.75, -12.8] },
+        { "p": [16.624, -12, -57.6], "in": [-7.392, -1.75, -12.8], "out": [7.392, 1.75, 12.8] },
+        { "p": [58.2, 0, 14.4], "in": [-7.392, -1.5, -12.8], "out": [7.392, 1.5, 12.8] },
+        { "p": [41.568, 0, 43.2], "in": [14.784, 0.25, 0], "out": [-14.784, -0.25, 0] },
+        { "p": [-41.568, 0, 43.2], "in": [14.784, -0.25, 0], "out": [-14.784, 0.25, 0] },
+        { "p": [-58.2, 0, 14.4], "in": [-7.392, 1.75, 12.8], "out": [7.392, -1.75, -12.8] }
       ],
+      "profile": "oneSided",
       "closed": true,
+      "shader": "stream",
       "color": "#20e0ff"
-    },
-    {
-      "id": "surf-lower-boost-se1",
-      "group": "surf-lower",
-      "type": "accelZone",
-      "position": [523.552, 68.5, 53.5],
-      "rotation": [0, -150, 0],
-      "size": [9.6, 10, 4.8],
-      "speed": 30
-    },
-    {
-      "id": "surf-lower-boost-se2",
-      "group": "surf-lower",
-      "type": "accelZone",
-      "position": [537.416, 68.5, 77.5],
-      "rotation": [0, -150, 0],
-      "size": [9.6, 10, 4.8],
-      "speed": 30
-    },
-    {
-      "id": "surf-lower-boost-se3",
-      "group": "surf-lower",
-      "type": "accelZone",
-      "position": [551.272, 68.5, 101.5],
-      "rotation": [0, -150, 0],
-      "size": [9.6, 10, 4.8],
-      "speed": 30
-    },
-    {
-      "id": "surf-lower-boost-n1",
-      "group": "surf-lower",
-      "type": "accelZone",
-      "position": [527.712, 68.5, 142.3],
-      "rotation": [0, 90, 0],
-      "size": [9.6, 10, 4.8],
-      "speed": 30
-    },
-    {
-      "id": "surf-lower-boost-n2",
-      "group": "surf-lower",
-      "type": "accelZone",
-      "position": [500, 68.5, 142.3],
-      "rotation": [0, 90, 0],
-      "size": [9.6, 10, 4.8],
-      "speed": 30
-    },
-    {
-      "id": "surf-lower-boost-n3",
-      "group": "surf-lower",
-      "type": "accelZone",
-      "position": [472.288, 68.5, 142.3],
-      "rotation": [0, 90, 0],
-      "size": [9.6, 10, 4.8],
-      "speed": 30
-    },
-    {
-      "id": "surf-lower-boost-sw1",
-      "group": "surf-lower",
-      "type": "accelZone",
-      "position": [448.728, 68.5, 101.5],
-      "rotation": [0, -30, 0],
-      "size": [9.6, 10, 4.8],
-      "speed": 30
-    },
-    {
-      "id": "surf-lower-boost-sw2",
-      "group": "surf-lower",
-      "type": "accelZone",
-      "position": [462.584, 68.5, 77.5],
-      "rotation": [0, -30, 0],
-      "size": [9.6, 10, 4.8],
-      "speed": 30
-    },
-    {
-      "id": "surf-lower-boost-sw3",
-      "group": "surf-lower",
-      "type": "accelZone",
-      "position": [476.448, 68.5, 53.5],
-      "rotation": [0, -30, 0],
-      "size": [9.6, 10, 4.8],
-      "speed": 30
     },
     {
       "id": "surf-upper",
@@ -976,88 +896,8 @@
         { "p": [-31.872, 0, 7.2], "in": [-4.312, 0, 7.464] }
       ],
       "closed": true,
+      "shader": "stream",
       "color": "#a060ff"
-    },
-    {
-      "id": "surf-upper-boost-se1",
-      "group": "surf-upper",
-      "type": "accelZone",
-      "position": [513.392, 104.5, 74.3],
-      "rotation": [0, -150, 0],
-      "size": [9.6, 10, 4.8],
-      "speed": 34
-    },
-    {
-      "id": "surf-upper-boost-se2",
-      "group": "surf-upper",
-      "type": "accelZone",
-      "position": [520.784, 104.5, 87.1],
-      "rotation": [0, -150, 0],
-      "size": [9.6, 10, 4.8],
-      "speed": 34
-    },
-    {
-      "id": "surf-upper-boost-se3",
-      "group": "surf-upper",
-      "type": "accelZone",
-      "position": [528.176, 104.5, 99.9],
-      "rotation": [0, -150, 0],
-      "size": [9.6, 10, 4.8],
-      "speed": 34
-    },
-    {
-      "id": "surf-upper-boost-n1",
-      "group": "surf-upper",
-      "type": "accelZone",
-      "position": [514.784, 104.5, 123.1],
-      "rotation": [0, 90, 0],
-      "size": [9.6, 10, 4.8],
-      "speed": 34
-    },
-    {
-      "id": "surf-upper-boost-n2",
-      "group": "surf-upper",
-      "type": "accelZone",
-      "position": [500, 104.5, 123.1],
-      "rotation": [0, 90, 0],
-      "size": [9.6, 10, 4.8],
-      "speed": 34
-    },
-    {
-      "id": "surf-upper-boost-n3",
-      "group": "surf-upper",
-      "type": "accelZone",
-      "position": [485.216, 104.5, 123.1],
-      "rotation": [0, 90, 0],
-      "size": [9.6, 10, 4.8],
-      "speed": 34
-    },
-    {
-      "id": "surf-upper-boost-sw1",
-      "group": "surf-upper",
-      "type": "accelZone",
-      "position": [471.824, 104.5, 99.9],
-      "rotation": [0, -30, 0],
-      "size": [9.6, 10, 4.8],
-      "speed": 34
-    },
-    {
-      "id": "surf-upper-boost-sw2",
-      "group": "surf-upper",
-      "type": "accelZone",
-      "position": [479.216, 104.5, 87.1],
-      "rotation": [0, -30, 0],
-      "size": [9.6, 10, 4.8],
-      "speed": 34
-    },
-    {
-      "id": "surf-upper-boost-sw3",
-      "group": "surf-upper",
-      "type": "accelZone",
-      "position": [486.608, 104.5, 74.3],
-      "rotation": [0, -30, 0],
-      "size": [9.6, 10, 4.8],
-      "speed": 34
     },
     {
       "id": "pad-lower-se",
@@ -1098,23 +938,6 @@
       "position": [526.328, 72, 114.3],
       "target": [526.44, 104.33, 100.9],
       "apex": 3
-    },
-    {
-      "id": "spawn",
-      "type": "spawn",
-      "position": [479.225, 0, 32.167],
-      "rotation": [0, 180, 0]
-    },
-    {
-      "id": "return-talk",
-      "name": "Companion: back from arena 1",
-      "type": "dialogueTrigger",
-      "position": [482, 2, 28.62],
-      "knot": "hub_after_arena_1",
-      "requires": [
-        "arena-1"
-      ],
-      "size": [4.8, 4, 4.8]
     },
     {
       "id": "hub-canyon",
@@ -1413,15 +1236,6 @@
       "activation": 300,
       "clearFlag": "hub-spider-nw-s",
       "wallNormal": [0, 0, 1]
-    },
-    {
-      "id": "story-checkpoint-hub",
-      "name": "Story checkpoint: Hub story",
-      "type": "checkpoint",
-      "position": [479.225, 1.25, 32.167],
-      "spawn": "spawn",
-      "size": [3.2, 4, 3.2],
-      "story": "dialogue:hub_after_arena_1 flag:hub-cleared station"
     },
     {
       "id": "wake-portal-high",
@@ -2339,6 +2153,78 @@
       "to": 8,
       "speed": 42,
       "color": "#eaae75"
+    },
+    {
+      "id": "jump-pad",
+      "type": "jumpPad",
+      "position": [500, 0, 127.25],
+      "radius": 2,
+      "target": [500.14, 35.87, 152.79]
+    },
+    {
+      "id": "surf-ramp-4",
+      "type": "surfRamp",
+      "position": [452, 17.25, 36.75],
+      "rotation": [0, 160, 0],
+      "points": [
+        { "p": [-33.941, 31.25, -6.27], "in": [-6.355, 8.583, 22.742], "out": [6.355, -8.583, -22.742] },
+        { "p": [-1.223, 10.5, -91.074], "in": [-0.701, -2, 11.961], "out": [0.701, 2, -11.961] },
+        { "p": [-28.591, 11.75, -117.295], "in": [14.311, -1.333, -0.154], "out": [-14.311, 1.333, 0.154] },
+        { "p": [-134.881, 12, -70.893], "in": [9.908, -0.042, -7.863], "out": [-9.908, 0.042, 7.863] },
+        { "p": [-144.953, 12, -37.165], "in": [-7.629, -2.125, -12.92], "out": [7.629, 2.125, 12.92] },
+        { "p": [-75.245, 31.5, 7.434], "in": [-25.549, -13, -14.644], "out": [25.549, 13, 14.644] }
+      ],
+      "profile": "oneSided",
+      "halfWidth": 7,
+      "shader": "stream",
+      "color": "#a060ff"
+    },
+    {
+      "id": "ramp-boost-4",
+      "type": "rampBoost",
+      "position": [481.642, 35.714, 153.909],
+      "ramp": "surf-ramp-4",
+      "from": 184.76,
+      "to": 172.5,
+      "speed": 40,
+      "color": "#a060ff"
+    },
+    {
+      "id": "ramp-boost-5",
+      "type": "rampBoost",
+      "position": [516.308, 35.563, 151.274],
+      "ramp": "surf-ramp-4",
+      "from": 207.26,
+      "to": 219.75,
+      "speed": 40,
+      "color": "#a060ff"
+    },
+    {
+      "id": "ramp-boost-6",
+      "type": "rampBoost",
+      "position": [542.845, 79.713, 81.909],
+      "ramp": "surf-lower",
+      "from": 83.82,
+      "to": 95.5,
+      "color": "#20e0ff"
+    },
+    {
+      "id": "ramp-boost-7",
+      "type": "rampBoost",
+      "position": [454.99, 80.755, 85.658],
+      "ramp": "surf-lower",
+      "from": 311.5,
+      "to": 325.5,
+      "color": "#20e0ff"
+    },
+    {
+      "id": "ramp-boost-8",
+      "type": "rampBoost",
+      "position": [501.199, 84.393, 144.8],
+      "ramp": "surf-lower",
+      "from": 198.75,
+      "to": 211.33,
+      "color": "#20e0ff"
     }
   ]
 }
