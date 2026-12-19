@@ -21,6 +21,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
 import {
   PROP_CATEGORY,
+  hologramDepthCopy,
   setGlow,
   setTint,
   sharedDynamicEdgeMaterial,
@@ -424,7 +425,11 @@ export class FallingCubes {
       const material = style === 'panels' ? sharedPanelCubeSurfaceInstanced() : sharedHoloCubeSurfaceInstanced();
       const mesh = new THREE.InstancedMesh(geometry, material, capacity);
       if (style === 'panels') setTint(mesh, color);
-      else setGlow(mesh, color, 1.6);
+      else {
+        setGlow(mesh, color, 1.6);
+        mesh.renderOrder = 1; // after glass/stream surf ramps; hidden only by opaque geometry (opaqueVisibility)
+        mesh.add(hologramDepthCopy());
+      }
       mesh.name = `falling-cubes:${style}:${color.toString(16)}`;
       mesh.count = capacity;
       mesh.frustumCulled = false;

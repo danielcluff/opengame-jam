@@ -12,7 +12,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
-import { PROP_CATEGORY, PROP_SURFACE, setGlow, setTint, sharedEdgeMaterial, sharedHoloCubeSurface, sharedNeonSurface, sharedPanelCubeSurface, type World } from '@game/engine';
+import { PROP_CATEGORY, PROP_SURFACE, hologramDepthCopy, setGlow, setTint, sharedEdgeMaterial, sharedHoloCubeSurface, sharedNeonSurface, sharedPanelCubeSurface, type World } from '@game/engine';
 import type { CombatTarget, Combat, TargetProvider } from './combat/combat';
 import type { Player } from './pmove';
 import { DEBRIS_CATEGORY } from './enemies/enemies';
@@ -315,6 +315,10 @@ export class PropSystem {
           const mesh = (p.style === 'hologram'
             ? setGlow(new THREE.Mesh(geo, mat), p.color, 1.6)
             : setTint(new THREE.Mesh(geo, mat), p.color)) as THREE.Mesh;
+          if (p.style === 'hologram') {
+            mesh.renderOrder = 1; // after glass/stream surf ramps; hidden only by opaque geometry (opaqueVisibility)
+            mesh.add(hologramDepthCopy());
+          }
           mesh.add(setTint(new THREE.LineSegments(edges, edgeMat), p.color));
           mesh.position.copy(at);
           this.scene.add(mesh);

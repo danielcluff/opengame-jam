@@ -19,7 +19,7 @@
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
 import {
-  setGlow, setTint, sharedHoloCubeSurface, sharedPanelCubeSurface, type World, type ZoneRuntime,
+  hologramDepthCopy, setGlow, setTint, sharedHoloCubeSurface, sharedPanelCubeSurface, type World, type ZoneRuntime,
 } from '@game/engine';
 import type { Flags } from './flags';
 import {
@@ -236,7 +236,11 @@ class CubeBatches {
     if (!b) {
       let mesh: THREE.InstancedMesh;
       if (style === 'panels') mesh = setTint(new THREE.InstancedMesh(UNIT_CUBE, sharedPanelCubeSurface(), this.capacity), color) as THREE.InstancedMesh;
-      else mesh = setGlow(new THREE.InstancedMesh(UNIT_CUBE, sharedHoloCubeSurface(), this.capacity), color, 1.6) as THREE.InstancedMesh;
+      else {
+        mesh = setGlow(new THREE.InstancedMesh(UNIT_CUBE, sharedHoloCubeSurface(), this.capacity), color, 1.6) as THREE.InstancedMesh;
+        mesh.renderOrder = 1; // after glass/stream surf ramps; hidden only by opaque geometry (opaqueVisibility)
+        mesh.add(hologramDepthCopy());
+      }
       mesh.name = `arena-junk-cubes:${style}:${color.toString(16)}`;
       mesh.count = 0;
       mesh.visible = false;

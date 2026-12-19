@@ -2032,6 +2032,8 @@ export class ZoneRuntime {
           if (edges && edges.userData.tint instanceof THREE.Color) edges.userData.tint.multiplyScalar(1.8);
         } else if (def.style === 'hologram') {
           mesh = setGlow(new THREE.Mesh(geo, sharedHoloCubeSurface()), color, 1.6) as THREE.Mesh;
+          mesh.renderOrder = 1; // after glass/stream surf ramps; hidden only by opaque geometry (opaqueVisibility)
+          mesh.add(hologramDepthCopy());
           if (this.occludeFog) this.addOccluderDepth(mesh);
         } else {
           // Object-space grid: the pattern moves with the crate instead of sliding over it

@@ -178,6 +178,23 @@ const hologramFlicker73 = oscTime(7.3);
 const corruptPulseClock = oscTime(26);
 
 /**
+ * One opaque-scene depth grab shared by every additive hologram material that draws after glass/stream surf ramps
+ * (sharedHologramSurface, the hologram cube surfaces, jump-pad arrows). A `hologramDepthCopy()` mesh at renderOrder
+ * -10 triggers the single framebuffer-to-texture copy per render target per render, before any transparent object
+ * (glass, streams) draws or writes depth. Because these materials sample this same node, three's once-per-render
+ * guard skips their own later copies, so their depth check sees only opaque geometry, never the glass/streams (which
+ * replace pixels with a pre-drawn copy of the frame and write depth; the depth buffer would otherwise hide anything
+ * behind them).
+ */
+const preGlassDepth = viewportDepthTexture(screenUV);
+
+/** 1 where this fragment is in front of opaque geometry (from the shared pre-transparent depth copy), else 0. */
+export function opaqueVisibility(): N {
+  const sceneZ: N = perspectiveDepthToViewZ(preGlassDepth.x, cameraNear, cameraFar);
+  return step(sceneZ.sub(0.02), positionView.z);
+}
+
+/**
  * Level geometry material. `tint` is the entity's color. Skate surfaces need a `flow` vertex attribute
  * (distance along the surface in meters; see boxFlow / buildSurfRamp).
  */
@@ -322,13 +339,14 @@ function makeHoloCubeMaterial(fade: N): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial();
   m.transparent = true;
   m.blending = THREE.AdditiveBlending;
+  // Drawn after glass/stream surf ramps (callers set renderOrder = 1) and hidden only by opaque geometry, from the
+  // shared pre-transparent depth copy. The depth buffer already has the glass/streams in it and they replace pixels
+  // with a pre-drawn copy of the frame, so depth testing would make a cube behind a ramp vanish where the surface
+  // covers it and pop in at its edge. Additive, so drawing over the glass reads the same.
+  m.depthTest = false;
   m.depthWrite = false;
   m.side = THREE.DoubleSide;
   m.toneMapped = false;
-  // Cubes rest on floors/platforms: bias the coplanar bottom face forward so it doesn't z-fight and flicker.
-  m.polygonOffset = true;
-  m.polygonOffsetFactor = -2;
-  m.polygonOffsetUnits = -2;
   const c = objectTint();
   const f = uv();
   const e = min(min(f.x, float(1).sub(f.x)), min(f.y, float(1).sub(f.y)));
@@ -336,7 +354,10 @@ function makeHoloCubeMaterial(fade: N): THREE.MeshBasicNodeMaterial {
   const scan = sin(positionLocal.y.mul(24.0).add(positionLocal.x.mul(3.0)).sub(holoCubeScanClock)).mul(0.5).add(0.5);
   const sweep = sin(positionLocal.y.mul(4.0).sub(holoCubeSweepClock)).mul(0.5).add(0.5);
   const rim = fresnel(2).mul(0.65);
-  m.colorNode = c.mul(border.mul(1.15).add(rim).add(scan.mul(0.14)).add(sweep.mul(0.05)).add(0.045)).mul(fade);
+  m.colorNode = c
+    .mul(border.mul(1.15).add(rim).add(scan.mul(0.14)).add(sweep.mul(0.05)).add(0.045))
+    .mul(fade)
+    .mul(opaqueVisibility());
   m.userData.shared = true;
   return m;
 }
@@ -347,7 +368,8 @@ let sharedHoloCubeInstanced: THREE.MeshBasicNodeMaterial | null = null;
 /**
  * Garbage-overflow cube style "hologram": additive, see-through scanlined glass with bright face borders and a
  * fresnel rim. Drawn double-sided so faces overlap translucently; color × brightness via `setGlow`. The instanced
- * variant reads per-instance fade from `aCubeFade`.
+ * variant reads per-instance fade from `aCubeFade`. Meshes using it draw after glass/stream surf ramps: set
+ * `renderOrder = 1` and add a `hologramDepthCopy()` child so the pre-transparent opaque depth copy is available.
  */
 export function sharedHoloCubeSurface() {
   return (sharedHoloCube ??= makeHoloCubeMaterial(cubeFade()));
@@ -423,8 +445,8 @@ export function sharedHologramSurface() {
     // Glass ramps replace the pixels under them with a copy of the frame drawn so far, so additive panes go after
     // them (renderOrder 1, runtime.ts) and can't use the depth buffer, which has the glass in it: a pane behind a
     // ramp would vanish, one in front of it would hide the glass behind it (depth write). Instead it is hidden
-    // only by opaque geometry, from the viewport depth copy, which hologramDepthCopy() makes before any glass.
-    // A pane behind glass is then added over it unrefracted; additive, so it reads the same
+    // only by opaque geometry, from the shared pre-transparent depth copy, which hologramDepthCopy() makes before
+    // any glass. A pane behind glass is then added over it unrefracted; additive, so it reads the same
     m.depthTest = false;
     m.depthWrite = false;
     m.blending = THREE.AdditiveBlending;
@@ -445,9 +467,7 @@ export function sharedHologramSurface() {
     const border: N = float(1).sub(smoothstep(0.0, 0.035, e)).mul(hologramLook.border);
     const glass: N = float(0.015).add(float(1).sub(f.y).mul(0.03)); // faint tint, deeper at the bottom
     const v: N = scene.mul(scan).add(band.mul(0.35)).add(glass).mul(flick).mul(hologramLook.brightness).add(border);
-    const sceneZ: N = perspectiveDepthToViewZ(viewportDepthTexture(screenUV).x, cameraNear, cameraFar);
-    const shown: N = step(sceneZ.sub(0.02), positionView.z); // in front of the opaque scene (view z is negative)
-    m.colorNode = tint.mul(v).mul(shown);
+    m.colorNode = tint.mul(v).mul(opaqueVisibility());
     m.userData.shared = true;
     sharedHolo = m;
   }
@@ -457,9 +477,10 @@ export function sharedHologramSurface() {
 let depthCopy: { geometry: THREE.BufferGeometry; material: THREE.MeshBasicNodeMaterial } | null = null;
 
 /**
- * Draws nothing (one zero-area triangle) but samples the viewport depth texture before anything transparent
- * (renderOrder -10), so three copies the depth buffer there, once per render, with only opaque geometry in it.
- * Hologram panes rely on that copy (sharedHologramSurface); add one to each pane.
+ * Draws nothing (one zero-area triangle) but samples the shared pre-transparent depth node before anything
+ * transparent (renderOrder -10), so three copies the depth buffer there, once per render target per render, with
+ * only opaque geometry in it. Additive hologram materials (hologram panes, hologram cubes, jump-pad arrows) rely
+ * on that copy; add one to each hologram mesh (or group).
  */
 export function hologramDepthCopy() {
   if (!depthCopy) {
@@ -469,7 +490,7 @@ export function hologramDepthCopy() {
     material.transparent = true;
     material.depthTest = material.depthWrite = false;
     material.colorWrite = false;
-    material.colorNode = vec3(viewportDepthTexture(screenUV).x);
+    material.colorNode = vec3(preGlassDepth.x);
     material.userData.shared = true;
     depthCopy = { geometry, material };
   }

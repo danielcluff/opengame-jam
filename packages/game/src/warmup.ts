@@ -199,7 +199,9 @@ export function buildWarmup(s: WarmupSystems): () => void {
   add(setTint(new THREE.Mesh(box, sharedPanelCubeSurface()), 0x8c00ff));
   add(setTint(new THREE.Mesh(box, sharedPanelCubeSurface(true)), 0x8c00ff));
   add(setTint(new THREE.LineSegments(new THREE.EdgesGeometry(box), sharedEdgeMaterial(true)), 0x8c00ff));
-  add(setGlow(new THREE.Mesh(box, sharedHoloCubeSurface()), 0x8c00ff, 1.4));
+  const holoCube = add(setGlow(new THREE.Mesh(box, sharedHoloCubeSurface()), 0x8c00ff, 1.4)) as THREE.Mesh;
+  holoCube.renderOrder = 1;
+  holoCube.add(hologramDepthCopy());
   // Falling-cube rain: instanced cube variants reading aCubeFade, and the packed edge-line buffer (aColor/aFade)
   const instCube = geo(new THREE.BoxGeometry(1, 1, 1));
   instCube.setAttribute('aCubeFade', new THREE.InstancedBufferAttribute(new Float32Array([1]), 1));
@@ -211,6 +213,8 @@ export function buildWarmup(s: WarmupSystems): () => void {
   instHolo.setMatrixAt(0, new THREE.Matrix4());
   instHolo.instanceMatrix.needsUpdate = true;
   add(setGlow(instHolo, 0x8c00ff, 1.4));
+  instHolo.renderOrder = 1;
+  instHolo.add(hologramDepthCopy());
   const rainEdgeGeo = geo(new THREE.BufferGeometry());
   rainEdgeGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0]), 3));
   rainEdgeGeo.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array([1, 1, 1, 1, 1, 1]), 3));

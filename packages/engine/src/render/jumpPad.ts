@@ -6,27 +6,20 @@ import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   abs,
-  cameraFar,
-  cameraNear,
   cameraPosition,
   dot,
   float,
   fract,
   normalWorld,
-  perspectiveDepthToViewZ,
   positionLocal,
-  positionView,
   positionWorld,
   pow,
-  screenUV,
   sin,
   smoothstep,
-  step,
   uniform,
-  viewportDepthTexture,
 } from 'three/tsl';
 import { cycleTime, oscTime } from './clock';
-import { edgeLines, hologramDepthCopy, objectTint, setGlow, setTint, sharedGlowSurface, sharedNeonSurface } from './materials';
+import { edgeLines, hologramDepthCopy, objectTint, opaqueVisibility, setGlow, setTint, sharedGlowSurface, sharedNeonSurface } from './materials';
 import { safeNormalize } from './safe';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -88,9 +81,8 @@ export function sharedJumpPadArrowSurface() {
   const rimHot: N = pow(float(1).sub(facing), 4.5);
   const band: N = smoothstep(0.8, 1.0, fract(positionLocal.y.mul(2.3).sub(bandClock).add(phase)));
   const flicker: N = float(0.95).add(sin(flicker31.add(phase.mul(5))).mul(0.035)).add(sin(flicker73.add(phase.mul(2))).mul(0.015));
-  // Hidden only by opaque geometry: viewport depth copy is taken before transparent geometry (hologramDepthCopy).
-  const sceneZ: N = perspectiveDepthToViewZ(viewportDepthTexture(screenUV).x, cameraNear, cameraFar);
-  const shown: N = step(sceneZ.sub(0.02), positionView.z);
+  // Hidden only by opaque geometry: the shared depth copy is taken before transparent geometry (hologramDepthCopy).
+  const shown: N = opaqueVisibility();
   const bright: N = float(0.42).add(band.mul(0.42)).add(rim.mul(1.7)).add(rimHot.mul(0.9)).mul(flicker);
   m.colorNode = tint.mul(bright).mul(shown);
   m.opacityNode = float(0.56).add(band.mul(0.18)).add(rim.mul(0.42)).add(rimHot.mul(0.24)).mul(flicker).mul(shown).clamp(0, 1);
