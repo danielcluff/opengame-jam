@@ -71,14 +71,22 @@ export const arenaJunkTuning = {
   floorGap: 0.18,
   floorRadius: 140,
   /**
-   * Cutaway at the cube gap straight ahead toward the cannon (`landing-spawn` yaw 130° faces polar 140°):
-   * the floor stops at cutFloorRadius over this world-XZ polar sector (0° = +X, 90° = +Z), ending under the
-   * cap-cube edge. A walk or run off it carries onto catwalk 3's ring (128–140 m) instead of past the outer edge.
+   * Cutaway at the recess in the cubes toward the cannon and the deck's first mover pad (open catwalk from about
+   * polar 140° to 147°, 0° = +X, 90° = +Z): the floor stops at cutFloorRadius over this sector, so you drop into
+   * the recess onto catwalk 3's ring (128–140 m) instead of walking out over it into the void.
    */
   cutFloorRadius: 125.5,
-  cutFromDeg: 139.2,
-  cutToDeg: 141.8,
+  cutFromDeg: 139,
+  cutToDeg: 148,
   floorThickness: 0.6,
+  /**
+   * Plug at catwalk 3's top in the recess: the cubes leave a hole down to the void between them and the ring's
+   * inner edge (128 m). An invisible slab from plugFrom to plugTo m (inside the cubes to over the ring) covers it.
+   */
+  plugFromRadius: 116,
+  plugToRadius: 130,
+  plugFromDeg: 136,
+  plugToDeg: 151,
   /** Invisible bridge from the heap top to the Disintegrator deck (m wide). */
   walkWidth: 12,
 };
@@ -465,6 +473,24 @@ export class ArenaJunk {
         ];
         const ringShape = this.addFloorPrism(body, quad, floorY, t.floorThickness);
         if (ringShape >= 0) shapes.push(ringShape);
+      }
+    }
+    // Plug the hole between the heap and catwalk 3 in the recess (at the ring's top, inside the cubes elsewhere)
+    const ring = zone.entities.get('catwalk-3')?.def;
+    if (ring?.type === 'cylinder') {
+      const top = ring.position[1] + ring.height / 2;
+      const steps = 4;
+      for (let i = 0; i < steps; i++) {
+        const a0 = ((t.plugFromDeg + ((t.plugToDeg - t.plugFromDeg) * i) / steps) * Math.PI) / 180;
+        const a1 = ((t.plugFromDeg + ((t.plugToDeg - t.plugFromDeg) * (i + 1)) / steps) * Math.PI) / 180;
+        const quad: [number, number][] = [
+          [cx + Math.cos(a0) * t.plugFromRadius, cz + Math.sin(a0) * t.plugFromRadius],
+          [cx + Math.cos(a0) * t.plugToRadius, cz + Math.sin(a0) * t.plugToRadius],
+          [cx + Math.cos(a1) * t.plugToRadius, cz + Math.sin(a1) * t.plugToRadius],
+          [cx + Math.cos(a1) * t.plugFromRadius, cz + Math.sin(a1) * t.plugFromRadius],
+        ];
+        const plug = this.addFloorPrism(body, quad, top, t.floorThickness);
+        if (plug >= 0) shapes.push(plug);
       }
     }
     let bridge: WalkFloor['bridge'] = null;
