@@ -8,7 +8,8 @@
 //   synth-sun                                          Neon Coastline (loop)
 //   garbage-collection-hall (tunnel)                   silent
 //   garbage-collection / arena                         Afterimage (loop; vibe for the whole area into the boss fight)
-//   arena after the Disintegrator switch fires        Broken Circuit (loop; overrides Afterimage from the laser start)
+//   arena on the central Disintegrator deck            silent (Afterimage fades out; stays off through the charge)
+//   arena once the Disintegrator beam fires            Broken Circuit (loop; overrides Afterimage from beam start)
 //   arena after the boss dies                          silent (the override ends the music)
 // All track files live in art/audio/music/loops/ with leading/trailing silence trimmed (FFmpeg).
 // Browser autoplay rules refuse audio before a gesture, so the first pointer/key retries playback.
@@ -137,7 +138,7 @@ export class GameMusic {
   private oneShot: GameMusicTrack | null = null;
   /** Waiting for the wake-chamber portal to finish moving us into the hub before starting the arrival one-shot. */
   private pendingHubArrival = false;
-  /** Boss-fight override: Broken Circuit from the laser switch until the boss dies, then silence. */
+  /** Boss-fight override: silence on the arena deck / during the charge, Broken Circuit from beam start, then silence after the boss dies. */
   private bossFight: BossMusicOverride | null = null;
   private wakeArmoryReached = false;
   /** Game session is live and not frozen by a menu/pause/host pause. */
@@ -159,7 +160,8 @@ export class GameMusic {
   /**
    * Zone / player position changed: switch to the track this area wants (same track keeps playing).
    * `bossFight` overrides the area track for the arena boss fight: 'broken-circuit' loops Broken Circuit from the
-   * Disintegrator switch (laser start), 'silent' turns the music off once the boss dies.
+   * Disintegrator beam start, 'silent' fades the area track out on the deck / during the charge and turns the music
+   * off once the boss dies.
    */
   update(zoneId: string | null | undefined, x: number, y: number, z: number, bossFight: BossMusicOverride | null = null) {
     this.zoneId = zoneId ?? null;

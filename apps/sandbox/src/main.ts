@@ -81,6 +81,13 @@ async function main() {
   let finalEndingPending = false;
   /** Final arena boss died this session: the boss-fight music stays off (until a new session / reset). */
   let bossMusicEnded = false;
+  /**
+   * Player has reached the arena's central Disintegrator deck (the octagonal pad with the fire console) this session.
+   * The arena's Afterimage loop fades out there and stays silent through the charge until the beam fires (Broken
+   * Circuit starts); it stays latched if they step off the deck before firing, so the music doesn't restart mid
+   * approach. Session-only (not saved); leaving the arena zone still plays that zone's own track.
+   */
+  let disintegratorDeckReached = false;
 
   /** Show the ending once: freezes play and returns the splash with its menu / editor choices. */
   function presentFinalEnding() {
@@ -838,6 +845,8 @@ async function main() {
     else if (padsKill) die('you fell', 'killPlane', padsKill === 'killPlane');
     physics.step(TICK, 4);
     peakSpeed = Math.max(peakSpeed, player.horizontalSpeed);
+    // Stepping onto the central Disintegrator deck (while its fire console hasn't been used) fades the arena music out.
+    if (!disintegratorDeckReached && onDisintegratorDeck()) disintegratorDeckReached = true;
     maybeFinishFinalOutcome();
     syncGameMusic();
   }
@@ -1402,7 +1411,10 @@ async function main() {
   // The charge-up, beam loop, impact prelude and explosion hits are wired; arc crackle is still a placeholder.
   let arcSoundT = 0;
   let stopDisintegratorBeam: (() => void) | undefined;
-  modelProps.onCharge = () => combat.sfx.playDisintegratorCharge();
+  modelProps.onCharge = () => {
+    combat.sfx.playDisintegratorCharge();
+    syncGameMusic(); // hold the arena music silent through the charge (override sees beamTime < 0)
+  };
   modelProps.onArc = (at) => {
     if (simulationSeconds - arcSoundT < 0.12) return;
     arcSoundT = simulationSeconds;
@@ -1413,6 +1425,7 @@ async function main() {
     stopDisintegratorBeam = combat.sfx.playDisintegratorBeam();
     combat.sfx.playExplosionPrelude();
     particles.spawn('explosion', { position: muzzle, scale: 4 });
+    syncGameMusic(); // the beam has fired (beamTime >= 0): Broken Circuit starts this frame
   };
   // After the shot: the deck pads and the cannon tumble into the void while the player is kicked into the arena
   // (landing marker `disintegrator-landing`). Placeholder sounds; `disintegrator-collapsed` hides the deck for good.
@@ -1703,6 +1716,7 @@ async function main() {
     menuMusic?.setActive(false);
     gameMusic?.reset();
     bossMusicEnded = false;
+    disintegratorDeckReached = false;
     menu?.hide();
     setScreenshotMode(0); // every session starts with the normal HUD and character visible
     playing = true;
@@ -1776,6 +1790,7 @@ async function main() {
     gameMusic?.setActive(false);
     gameMusic?.reset();
     bossMusicEnded = false;
+    disintegratorDeckReached = false;
     playing = false;
     waypoints?.hide();
     keys.clear();
@@ -1821,14 +1836,34 @@ async function main() {
   const gameMusic = editorRoute ? null : new GameMusic();
   gameMusic?.setVolume(settings.volume);
   /**
-   * Boss-fight music override for the final arena: the Disintegrator switch (`disintegrator-fired`) switches the
-   * normal Afterimage loop to Broken Circuit (the laser starting), and the music stays off once the boss dies.
+   * Standing on the arena's central Disintegrator deck: any solid member of its editor group `deck-pad-1` (the
+   * octagonal `deck-tile-1` prism and the fire console pedestal). Landing there sets `player.groundShape`, so this
+   * catches jumping onto it, walking on it and spawning/respawning on it alike.
+   */
+  function onDisintegratorDeck() {
+    if (world.current?.id !== FINAL_ARENA || player.groundShape < 0) return false;
+    const key = world.entityOfShape(player.groundShape);
+    return key !== undefined && world.get(key)?.def.group === 'deck-pad-1';
+  }
+  /**
+   * Music override for the final arena (overrides the area's Afterimage loop):
+   *  - stepping onto the central Disintegrator deck fades Afterimage out ('silent') and holds silence through the
+   *    shot's charge until the beam actually fires (modelProps.beamTime: negative = charging, >= 0 = beam started);
+   *  - the beam firing switches to Broken Circuit; a reloaded shot fallback (shot absent but `disintegrator-fired`
+   *    saved) also counts as fired, matching the old behavior for reloads mid-sequence;
+   *  - after the boss dies the music stays off; a completed-save load leaves the arena's normal track alone.
    */
   function bossMusicOverride(): 'broken-circuit' | 'silent' | null {
-    if (world.current?.id !== FINAL_ARENA || !flags.has(DISINTEGRATOR_FIRED_FLAG)) return null;
-    if (bossMusicEnded) return 'silent';
-    if (progress.isComplete(FINAL_ARENA)) return null; // loaded completed save: leave the arena's normal track alone
-    return 'broken-circuit';
+    if (world.current?.id !== FINAL_ARENA) return null;
+    if (flags.has(DISINTEGRATOR_FIRED_FLAG)) {
+      if (bossMusicEnded) return 'silent';
+      if (progress.isComplete(FINAL_ARENA)) return null; // loaded completed save: leave the arena's normal track alone
+      const beamTime = modelProps.beamTime;
+      if (beamTime !== null && beamTime < 0) return 'silent'; // charging: stay faded out until the beam fires
+      return 'broken-circuit';
+    }
+    if (disintegratorDeckReached && !bossMusicEnded && !progress.isComplete(FINAL_ARENA)) return 'silent';
+    return null;
   }
   /** Game music follows the current zone and hub sub-area (see GameMusic / musicTrackForArea). */
   function syncGameMusic() {
