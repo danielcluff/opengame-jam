@@ -66,9 +66,11 @@ export function buildBowl(def: Bowl) {
   const glass = setTint(new THREE.Mesh(geometry, sharedGlassSurface({ texture: 'clear' })), colorNumber(def.color));
   group.add(glass);
   const rimStart = last * SEGMENTS * 3;
+  // WebGPU has no LineLoop: close the ring by repeating its first point.
+  const rimPoints = vertices.slice(rimStart, rimStart + SEGMENTS * 3);
   const rim = new THREE.BufferGeometry().setAttribute('position',
-    new THREE.Float32BufferAttribute(vertices.slice(rimStart, rimStart + SEGMENTS * 3), 3));
-  group.add(new THREE.LineLoop(rim, edgeMaterial));
+    new THREE.Float32BufferAttribute([...rimPoints, ...rimPoints.slice(0, 3)], 3));
+  group.add(new THREE.Line(rim, edgeMaterial));
 
   const level = def.liquidLevel;
   if (level !== undefined) {
