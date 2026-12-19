@@ -191,8 +191,8 @@ export class ArenaGrinders {
     this.group.visible = true;
     this.group.position.set(0, 0, 0);
 
-    // Dark pit floor just below the rollers, so the machine reads as a trough under the whole arena.
-    const floorGeo = cylinderX(pitRadius + 8, 2.4, 48);
+    // Dark horizontal pit floor just below the rollers, so the machine reads as a trough under the whole arena.
+    const floorGeo = new THREE.CylinderGeometry(pitRadius + 8, pitRadius + 8, 2.4, 48);
     const floor = setTint(new THREE.Mesh(floorGeo, sharedNeonSurface({ plain: true })), t.floorColor) as THREE.Mesh;
     floor.position.set(this.center.x, centerY - outerR - 2.2, this.center.z);
     floor.name = 'grinder-pit-floor';
