@@ -1893,9 +1893,9 @@ async function main() {
     else if (!traveling && !sessionLoading) world.update(player.position);
     syncGameMusic();
     gameMusic?.setActive(playing && !musicPaused && !document.hidden);
-    // Zone models stream only in play (or with no menu: ?zone=, the editor). Before the first play() the startup
-    // download is just the menu, the player and the companion.
-    if (playing || playground || !menu || editor?.active) zoneAssets.tick();
+    // Zone models stream only in play (or when there is no menu at startup: /gc-arena, /gc, ?zone=, the editor).
+    // Before the first play() the startup download is just the menu, the player and the companion.
+    if (playing || playground || !menuOn || editor?.active) zoneAssets.tick();
     if (editor?.active) {
       applyAmbient(zone());
       applySky(zone());
