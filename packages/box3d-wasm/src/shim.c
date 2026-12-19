@@ -518,12 +518,41 @@ typedef struct MoverContext
 	int count;
 } MoverContext;
 
+// Capsule vs triangle mesh returns a plane for every triangle within the capsule radius, each from its own
+// closest point. On a curved mesh (a swept ramp, terrain, a prism side) neighbouring triangles at slightly
+// different angles each report a contact; the ones whose closest point is a shared edge also report tilted
+// normals (up to ~37 degrees even on a flat floor when the ground probe lowers the capsule 8 cm into it).
+// Feeding all of them to the plane solver over-constrains the move: the capsule gets pushed sideways off the
+// surface and clipped into kicks at every triangle seam. Keep the deepest plane, and only planes that differ
+// from it by a real corner (more than ~45 degrees away, e.g. floor + wall). Shallower near-coplanar triangle
+// planes add nothing but jitter.
 static bool MoverPlaneFcn( b3ShapeId shapeId, const b3PlaneResult* results, int count, void* context )
 {
 	MoverContext* m = (MoverContext*)context;
 	int sh = ShapeHandleOf( shapeId );
+	int primary = -1;
+	if ( b3Shape_GetType( shapeId ) == b3_meshShape )
+	{
+		float deepest = -FLT_MAX;
+		for ( int i = 0; i < count; ++i )
+		{
+			if ( results[i].plane.offset > deepest )
+			{
+				deepest = results[i].plane.offset;
+				primary = i;
+			}
+		}
+	}
+	const b3Vec3 primaryNormal = primary >= 0 ? results[primary].plane.normal : (b3Vec3){ 0, 1, 0 };
 	for ( int i = 0; i < count && m->count < MAX_MOVER_PLANES; ++i )
 	{
+		if ( primary >= 0 && i != primary )
+		{
+			const b3Vec3 n = results[i].plane.normal;
+			const float dot = n.x * primaryNormal.x + n.y * primaryNormal.y + n.z * primaryNormal.z;
+			if ( dot > 0.7071068f ) // cos(45°): same smooth patch as the deepest contact
+				continue;
+		}
 		m->planes[m->count] = (b3CollisionPlane){
 			.plane = results[i].plane,
 			.pushLimit = FLT_MAX,

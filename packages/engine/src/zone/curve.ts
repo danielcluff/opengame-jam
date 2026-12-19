@@ -356,17 +356,47 @@ export function buildSurfRamp(p: SurfRampParams) {
     return s.pos.clone().addScaledVector(s.right, x * k).addScaledVector(s.up, y * k);
   };
 
-  // --- collision: K vertices per ring, quads between rings, fan caps ---
+  // --- collision: C vertices per ring, quads between rings, fan caps ---
+  // Long profile edges (a 17 m ramp face) crossed with short ring steps (about 1 m) make long skinny
+  // quads that twist on a 3D-curving path: the two triangles of a quad lean apart along its diagonal
+  // by more than a degree at every metre (and much more on tight bends), so the capsule rolls over a
+  // corrugated surface of creases. The crease angle scales with the profile step, not the ring step,
+  // so split long profile edges into short strips for the collider (the smooth-shaded render mesh
+  // needs no extra faces). Skip it on already-huge streams (backdrop / sky feeds) to keep mesh builds cheap.
+  const MAX_COLLISION_STRIP = 4; // m across the profile
+  const COLLISION_TRI_BUDGET = 60_000;
+  const edgeLen = prof.map((a, k) => {
+    const b = prof[(k + 1) % K];
+    return Math.hypot(b[0] - a[0], b[1] - a[1]);
+  });
+  const desired = edgeLen.map((len) => Math.max(1, Math.ceil(len / MAX_COLLISION_STRIP)));
+  const wantExtra = desired.reduce((sum, n) => sum + n - 1, 0);
+  const maxC = Math.floor((COLLISION_TRI_BUDGET - (loop ? 0 : 2 * K)) / (joins * 2));
+  const extraBudget = Math.max(0, Math.min(wantExtra, maxC - K));
+  const scaleC = wantExtra > 0 ? Math.min(1, extraBudget / wantExtra) : 0;
+  const cprof: [number, number][] = [];
+  const cornerOf: number[] = [];
+  for (let k = 0; k < K; k++) {
+    const a = prof[k],
+      b = prof[(k + 1) % K];
+    const n = 1 + Math.floor((desired[k] - 1) * scaleC);
+    cornerOf[k] = cprof.length;
+    for (let j = 0; j < n; j++) {
+      const t = j / n;
+      cprof.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    }
+  }
+  const C = cprof.length;
   const cv: number[] = [];
   const ci: number[] = [];
-  for (const s of samples) for (const q of prof) cv.push(...ring(s, q).toArray());
+  for (const s of samples) for (const q of cprof) cv.push(...ring(s, q).toArray());
   for (let r = 0; r < joins; r++) {
     const r2 = (r + 1) % S;
-    for (let k = 0; k < K; k++) {
-      const a = r * K + k,
-        b = r * K + ((k + 1) % K);
-      const a2 = r2 * K + k,
-        b2 = r2 * K + ((k + 1) % K);
+    for (let k = 0; k < C; k++) {
+      const a = r * C + k,
+        b = r * C + ((k + 1) % C);
+      const a2 = r2 * C + k,
+        b2 = r2 * C + ((k + 1) % C);
       ci.push(a, b, b2, a, b2, a2);
     }
   }
@@ -375,8 +405,11 @@ export function buildSurfRamp(p: SurfRampParams) {
   const capTris = THREE.ShapeUtils.triangulateShape(prof.map(([x, y]) => new THREE.Vector2(x, y)), []);
   const cross2 = (a: number, b: number, c: number) =>
     (prof[b][0] - prof[a][0]) * (prof[c][1] - prof[a][1]) - (prof[b][1] - prof[a][1]) * (prof[c][0] - prof[a][0]);
-  const forward = capTris.map(([a, b, c]) => (cross2(a, b, c) < 0 ? [a, b, c] : [a, c, b]));
-  const last = (samples.length - 1) * K;
+  const forward = capTris.map(([a, b, c]) => {
+    const t = cross2(a, b, c) < 0 ? [a, b, c] : [a, c, b];
+    return t.map((i) => cornerOf[i]);
+  });
+  const last = (samples.length - 1) * C;
   if (!loop) {
     for (const [a, b, c] of forward) {
       ci.push(a, c, b); // start cap faces backwards
