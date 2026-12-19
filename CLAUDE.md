@@ -142,7 +142,10 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   past 0 blows it apart at once (`overkillFor(maxHp)`, tiers in `fractureTuning.overkill`: ≤ 25 hp always, ≤ 100 → 25,
   ≤ 200 → 50, ≤ 500 → 80, tougher never); otherwise a corpse body drops (tall walkers topple) and bursts after
   `corpseDelay` (1) s, and flyers crash instead (`fractureTuning.crash`: fly on, sink under eased fading lift, burst on
-  impact). GC bowl: `bowlFractureProvider` (ZoneAssets) fractures a `bowlShell` with
+  impact). Corpses take an `onRender(holder)` hook for attached death FX: mechanical enemies (`drone`, `crimson`,
+  `spider`, `walker`) spawn `content/effects/mechanical-death-sparks.fx.json` (a few warm sparks + occasional cyan
+  electrical arc from the `buffer-overflow-arcs` atlas, depth-test off) while the body is still intact, following
+  the corpse holder and released in `dispose` before the break-up explosion. GC bowl: `bowlFractureProvider` (ZoneAssets) fractures a `bowlShell` with
   `shatterOn` into 120 shards when its zone loads; the flag throws them out and pulls them into the abyss
   (`bowlShatterTuning`). `__sandbox.fracture.state()`.
 - Speed effects (`packages/game/src/speedfx.ts` + engine `render/speedFx.ts`): ten sense-of-speed effects, each on its
@@ -319,8 +322,16 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `shardImpactT`). A shot-down suicide crawler (`crawler` kind)
   detonates where it is (`crawlerBlast`: player damage/knockback + explosion sfx/VFX), never just vanishing.
   Enemy drops: `enemy` / `enemySpawn` entities take `drop` (pickup item) and `dropWeapon` (weapon id for `weapon` /
-  `ammo`); a set `drop` is guaranteed on a player kill and replaces the kind's random `drops` table in `enemyTuning`
-  (crawler `healthSmall` 20%, drone `armorShard` 30% / `ammo` 35%, seahorse `armorShard` 25%). Drops are temporary
+  `ammo`); a set `drop` is guaranteed on a player kill in addition to the shared roll (`enemyDropTuning`): every kill
+  drops one role — health 30% (`healthSmall` +5 / 20% `health` +25), armor 10% (`armorShard` +5 / 20% `armor` +25),
+  ammo 60% — with an 80/20 common/rare quality roll (specific-drop enemies therefore drop two items) and a 0.1% per-kill chance of mega health / heavy armor
+  instead. Dropped health/armor pickups are scaled up over the old 0.8× drop scale (`DROP_SCALE` in combat.ts: small 1.0, medium 1.12, mega 1.28) and rest clear of the floor. There is one generic `ammo` pickup: on collect it picks an owned
+  non-full finite-ammo weapon weighted toward the lowest ammo percentage below half max (even above half) and adds
+  5% (common) or 20% (rare) of that weapon's max; it stays in the world if every weapon is full. It shows the charge
+  canister model (`combat/ammo-model.ts`, `AmmoModel`, from `art/props/ammo-drop/ammo-canister-game.glb`; optimized
+  `art/optimized/props/ammo-canister-game.glb`, cel material + ink outlines): loaded once with `assets.keep`, warmed
+  during the loading screen, then cloned for every placed pickup and drop (sharing geometry/materials/outlines);
+  `ammoModelTuning.height` is 0.62 m on a placed pickup (~0.5 m on a 0.8× drop). Drops are temporary
   thrown pickups (`Combat.spawnDrop`: fall, bounce, settle; despawn after 20 s).
   Purple blood (`combat/blood.ts`, `combat.blood`, `bloodTuning`): two instanced layers — flying purple globs
   (hit splashes `splash`, death sprays `death`, overkill `rain: true` fountain of blood and guts) and procedural

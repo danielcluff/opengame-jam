@@ -178,6 +178,16 @@ for (const kind of ALL_KINDS.filter(supportsEnemySkin)) {
 export const enemyDetectRange: Partial<Record<EnemyKind, number>> = { drone: 50, crimson: 50, spider: 45, walker: 40 };
 const defaultAggro = (kind: EnemyKind) => enemyDetectRange[kind] ?? 25;
 
+/** Every player kill drops one role (health 30%, armor 10%, ammo 60%), then rolls common 80% / rare 20%. */
+export const enemyDropTuning = {
+  roles: { health: 0.3, armor: 0.1, ammo: 0.6 },
+  rareChance: 0.2,
+  /** Per-kill chance (0.1%) for the drop to be mega health or mega armor instead (health:armor weighted 3:1). */
+  megaChance: 0.001,
+  /** Single ammo pickup refills this fraction of the chosen weapon's max: common 5%, rare 20%. */
+  ammoFraction: { common: 0.05, rare: 0.2 },
+};
+
 /**
  * Flyer attack pacing: once a flyer can see the player it tries to attack almost right away, but flyers that notice
  * together or sit near each other spread their first shots out and wait for nearby flyers' bursts to finish.
@@ -202,17 +212,19 @@ export const enemyTuning = {
     radius: 0.45,
     speed: 7,
     accel: 30,
-    /** Explodes when this close to the player's center. */
-    explodeRange: 1.4,
+    /** Starts its shimmy wind-up when this close to the player's center (m). */
+    explodeRange: 3,
     explodeRadius: 2.5,
     explodeDamage: 15,
     knockback: 6,
     /** Walking speed while patrolling (unaware). */
     patrolSpeed: 3,
-    /** The crawler flashes and dives forward over this interval, then explodes. */
-    fuse: 0.35,
-    /** Loot rolled on a player kill (first match wins). */
-    drops: [{ item: 'healthSmall', chance: 0.2 }] as Drop[],
+    /** Shimmy wind-up before leaping (s): the target point is locked when this starts. */
+    windup: 0.25,
+    /** Ballistic dive to the locked target: flight time (s), gravity (m/s²), and max air failsafe (s). */
+    diveTime: 0.55,
+    diveGravity: 25,
+    diveMaxTime: 3,
     color: 0xff3355,
   },
   drone: {
@@ -264,10 +276,6 @@ export const enemyTuning = {
     projectileRadius: 0.25,
     /** Glows this long before each shot. */
     charge: 0.4,
-    drops: [
-      { item: 'armorShard', chance: 0.3 },
-      { item: 'ammo', chance: 0.35 },
-    ] as Drop[],
     color: 0x33ccff,
   },
   /** Emberclaw add: a slow flying shooter that settles 20 m from the player and snipes with single bolts. */
@@ -307,12 +315,21 @@ export const enemyTuning = {
     pelletLife: 1.3,
     /** Origin below the body center, as a fraction of the body radius. */
     stomachDrop: 0.35,
+    /** Hold-point clearance from level/boss colliders (m) and half-width (m) kept clear at the target for the cone. */
+    clearRadius: 1.4,
+    coneClear: 1.4,
+    /** Seconds between hold-point re-checks (the boss moves and can block the line). */
+    spotCheck: 0.25,
+    /** Speed / acceleration multipliers while it has no clear shot and rushes to a firing spot. */
+    pursueBoost: 1.8,
+    pursueAccel: 1.5,
+    /** Hold points sampled around the player when it needs a new one. */
+    spotSamples: 28,
     relocate: [1.5, 3] as [number, number],
     relocateSpeed: 1.5,
     projectileDamage: 10,
     projectileRadius: 0.25,
     charge: 0.45,
-    drops: [{ item: 'armorShard', chance: 0.25 }] as Drop[],
     color: ORGANIC_FLESH_COLOR,
   },
   gravity: 25,
@@ -355,6 +372,15 @@ const GROUND_TUNING = {
 const groundTune = (k: EnemyKind) => GROUND_TUNING[k as keyof typeof GROUND_TUNING] ?? GROUND_TUNING.crawler;
 /** Flier tuning: the sentinel drones share `enemyTuning.drone`; the seahorse has its own range/fire profile. */
 const droneTune = (k: EnemyKind) => (k === 'seahorse' ? enemyTuning.seahorse : enemyTuning.drone);
+
+/** Mechanical Sentinel kinds: their break-up plays the Packet Burst explosion effect. */
+const MECHANICAL_KINDS: ReadonlySet<EnemyKind> = new Set(['drone', 'crimson', 'spider', 'walker']);
+const isMechanical = (kind: EnemyKind) => MECHANICAL_KINDS.has(kind);
+/** Blast radius (m) of the reused Packet Burst explosion on mechanical enemy break-up, and the overkill needed to explode on kill. */
+const MECHANICAL_EXPLOSION_RADIUS = 2.4;
+const MECHANICAL_OVERKILL = 25;
+/** Electrical sparks and arcs that crawl over a mechanical corpse until its body explodes. */
+const MECHANICAL_DEATH_FX = 'mechanical-death-sparks';
 const authored: Partial<Record<EnemyKind, EnemyProfile>> = {};
 const radiusOf = (k: EnemyKind) => authored[k]?.radius ?? (flies(k) ? droneTune(k).radius : groundTune(k).radius);
 /** Hitboxes for `kind` in its body-local frame, scaled by the authored model scale (ground shapes offset by -radius). */
@@ -406,20 +432,16 @@ function enemyModels(def: Entity): EnemyKind[] {
   return [];
 }
 
-/** Local travel baked into Dive. Move the hit sphere with the jump, then subtract this from the visual. */
-function diveOffset(fuse: number) {
-  const phase = 1 - fuse / enemyTuning.crawler.fuse;
-  const t = THREE.MathUtils.clamp((phase - 0.25) / 0.75, 0, 1);
-  return new THREE.Vector3(0, 0.32 * 4 * t * (1 - t), -0.49 * THREE.MathUtils.smoothstep(phase, 0.23, 1))
+/** Local travel baked into the Dive clip at 0..1 phase; subtract it from the holder so the visual tracks the hit sphere. */
+function diveOffset(phase: number) {
+  const p = THREE.MathUtils.clamp(phase, 0, 1);
+  const t = THREE.MathUtils.clamp((p - 0.25) / 0.75, 0, 1);
+  return new THREE.Vector3(0, 0.32 * 4 * t * (1 - t), -0.49 * THREE.MathUtils.smoothstep(p, 0.23, 1))
     .multiplyScalar(MODELS.crawler.scale! * (authored.crawler?.scale ?? 1));
 }
 
 type SpawnDef = Extract<Entity, { type: 'enemySpawn' | 'enemy' }>;
 type PickupItem = Extract<Entity, { type: 'pickup' }>['item'];
-interface Drop {
-  item: PickupItem;
-  chance: number;
-}
 
 export type Patrol =
   | { kind: 'path'; points: THREE.Vector3[]; waits: number[]; loop: boolean }
@@ -454,6 +476,8 @@ export interface SpawnOptions {
   held?: boolean;
   /** Use `at` as the position (feet for ground kinds, body for fliers) instead of finding the ground / hover height. */
   exact?: boolean;
+  /** Initial hold point for fliers (defaults to the spawn position), e.g. the firing spot a seahorse flies to. */
+  anchor?: THREE.Vector3;
   /** Facing (radians, -Z forward at 0). */
   yaw?: number;
   /** Spider only: mount on a wall with this outward normal. `at` is the contact point ON the surface. */
@@ -519,6 +543,11 @@ interface Enemy {
   heat: number;
   /** Seconds it has not seen the player (aware drone). */
   blind: number;
+  /** Seahorse: seconds until the next hold-point validity check. */
+  spotT?: number;
+  /** Seahorse: obstacle-avoid slide timer and chosen side while steering around the boss. */
+  avoidT?: number;
+  avoidSide?: 1 | -1;
   yaw: number;
   /** Surface normal of a wall-crawling spider (world up for everyone else). */
   up: THREE.Vector3;
@@ -532,8 +561,12 @@ interface Enemy {
   grounded: boolean;
   /** Ground distance accumulated toward the Walker's next heavy step. */
   stepDistance?: number;
-  /** Crawler: seconds left on the fuse once armed (-1 = not armed). */
-  fuse: number;
+  /** Crawler: attack phase — 'windup' shimmy dance, 'dive' airborne leap, null = not attacking. */
+  crawlerPhase: 'windup' | 'dive' | null;
+  /** Crawler: seconds left in the wind-up, then seconds elapsed since the dive launched. */
+  attackT: number;
+  /** Crawler: locked target point for the dive, captured when the shimmy starts. */
+  diveTarget: THREE.Vector3 | null;
   stopFuseSound?: () => void;
   /** Drone: seconds left charging the next burst (-1 = not charging). */
   charging: number;
@@ -1165,12 +1198,12 @@ export class EnemySystem {
       const e: Enemy = {
         id, kind, skinColor: opts.skinColor, drop: opts.drop, dropWeapon: opts.dropWeapon, friendly: opts.friendly ?? false, hp: authored[kind]?.hp ?? t.hp, armor: authored[kind]?.armor ?? 0, pos: p, vel: new THREE.Vector3(), body, shapes, hitShapes, frozen: opts.frozen ?? opts.held ?? false, held: opts.held ?? false, broken: false, script: null, spawner,
         fireT, hover: this.between(droneTune(kind).hover),
-        range: this.between(droneTune(kind).range), flash: 0, corrupt: 0, grounded: false, fuse: -1, charging: -1, shots: 0, shotT: 0, relocate: null, aim: null, wallCornerFreeAt: 0,
+        range: this.between(droneTune(kind).range), flash: 0, corrupt: 0, grounded: false, crawlerPhase: null, attackT: 0, diveTarget: null, charging: -1, shots: 0, shotT: 0, relocate: null, aim: null, wallCornerFreeAt: 0,
         aware, aggro: opts.aggro ?? defaultAggro(kind), senseT: this.rng() * enemyTuning.senseInterval,
         home: p.clone(), patrol: opts.patrol ?? null,
         offset: new THREE.Vector3((this.rng() * 2 - 1) * spread, flies(kind) ? (this.rng() * 2 - 1) * 1 : 0, (this.rng() * 2 - 1) * spread),
         pi: -1, pdir: 1, goal: null, goalT: 0, wait: this.rng() * 1.5,
-        anchor: p.clone(), dodge: new THREE.Vector3(), heat: 0, blind: 0,
+        anchor: (opts.anchor ?? p).clone(), dodge: new THREE.Vector3(), heat: 0, blind: 0,
         yaw, up: wallN ? wallN.clone() : new THREE.Vector3(0, 1, 0), wall: !!wallN, face: new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)),
         roll: 0, phase: this.rng() * Math.PI * 2,
       };
@@ -1226,28 +1259,30 @@ export class EnemySystem {
       else this.combat.vfx.burst(e.pos, 1.6, ORGANIC_FLESH_COLOR, 0.25);
       this.combat.sfx.playCreatureDown(center);
       this.combat.blood.death(center, overkillBlast ? 1.3 : 1.0, { rain: overkillBlast });
-    } else {
-      this.combat.vfx.burst(e.pos, flies(e.kind) ? 1.6 : 1.2, tuningOf(e.kind).color, 0.25);
     }
+    // Mechanical enemies get no death burst here: the Packet Burst explosion plays when their body actually
+    // breaks apart (the immediate overkill shatter, or the corpse/crash bursting after it lands).
     this.breakUp(e, overkill, style);
     if (byPlayer) {
       this.stats.killed++;
       if (e.drop) {
-        // Authored specific drop: guaranteed, and replaces the kind's random drop roll.
+        // Authored specific drop: guaranteed, in addition to the regular role/quality roll below.
         this.combat.spawnDrop(e.pos.clone(), e.drop, e.dropWeapon);
         this.stats.drops++;
-      } else {
-        const roll = this.rng();
-        let acc = 0;
-        for (const d of tuningOf(e.kind).drops) {
-          acc += d.chance;
-          if (roll < acc) {
-            this.combat.spawnDrop(e.pos.clone(), d.item);
-            this.stats.drops++;
-            break;
-          }
-        }
       }
+      const d = enemyDropTuning;
+      if (this.rng() < d.megaChance) {
+        // Ultra-rare surprise: mega health or mega armor (heavy armor), weighted by the health/armor role split.
+        const megaHealth = this.rng() < d.roles.health / (d.roles.health + d.roles.armor);
+        this.combat.spawnDrop(e.pos.clone(), megaHealth ? 'megaHealth' : 'heavyArmor');
+      } else {
+        const roleRoll = this.rng();
+        const rare = this.rng() < d.rareChance;
+        if (roleRoll < d.roles.health) this.combat.spawnDrop(e.pos.clone(), rare ? 'health' : 'healthSmall');
+        else if (roleRoll < d.roles.health + d.roles.armor) this.combat.spawnDrop(e.pos.clone(), rare ? 'armor' : 'armorShard');
+        else this.combat.spawnDrop(e.pos.clone(), 'ammo', undefined, 20, rare ? d.ammoFraction.rare : d.ammoFraction.common);
+      }
+      this.stats.drops++;
     }
     this.remove(e.id);
   }
@@ -1343,10 +1378,17 @@ export class EnemySystem {
    * body drops (a corpse, fracture.ts) and bursts a couple of seconds later. Called before remove(): a corpse
    * takes over a rigged enemy's model.
    */
+  /** Mechanical break-up: reuse the Packet Burst blast visual and its impact sound at the shatter point. */
+  private mechanicalExplosion(point: THREE.Vector3) {
+    this.combat.packetBurstExplosion(point, MECHANICAL_EXPLOSION_RADIUS);
+    this.combat.sfx.playProjectile('packet', 'Impact', point);
+  }
+
   private breakUp(e: Enemy, overkill: number, style: DeathStyleId = 'cube-collapse') {
     const fx = this.fracture;
     if (!fx) return;
     const kind = e.kind;
+    const mechanical = isMechanical(kind);
     const organic = isOrganic(kind);
     const color = tuningOf(kind).color;
     const look = this.deathLook(style, color);
@@ -1387,9 +1429,11 @@ export class EnemySystem {
     const onPieceLand = organic
       ? (at: THREE.Vector3) => this.combat.sfx.playOrganicFall(at)
       : (at: THREE.Vector3) => this.combat.sfx.playMechanicalFall(at);
-    if (overkill >= overkillFor(this.profile(kind).hp)) {
+    const overkillNeeded = mechanical ? MECHANICAL_OVERKILL : overkillFor(this.profile(kind).hp);
+    if (overkill >= overkillNeeded) {
       const set = this.fractureSet(kind, fractureTuning.overkillPieces);
       this.combat.sfx.playEnemyDebris(origin);
+      if (mechanical) this.mechanicalExplosion(this.bodyCenter(e));
       if (set) {
         fx.shatter(set, space.matrixWorld, material, look.core, {
           origin, speed: look.speed, velocity: e.vel.clone().multiplyScalar(0.5),
@@ -1413,14 +1457,26 @@ export class EnemySystem {
       ? (Math.hypot(e.vel.x, e.vel.z) > 1 ? e.vel.clone().setY(0) : new THREE.Vector3(-Math.sin(e.yaw), 0, -Math.cos(e.yaw)))
       : undefined;
     let debrisAdopted = false;
+    // Mechanical bodies short-circuit as they fall: a few sparks and an occasional electrical arc over the hull.
+    let deathSparks: ParticleEffect | null = null;
+    const sparkScale = Math.min(1.5, Math.max(0.85, (radiusOf(kind) * (this.profile(kind).scale ?? 1)) / 0.6));
+    if (mechanical && this.combat.particles) {
+      deathSparks = this.combat.particles.spawn(MECHANICAL_DEATH_FX, {
+        position: center, rotation: new THREE.Quaternion(), scale: sparkScale, autoRelease: false,
+      });
+    }
     fx.corpse({
       visual, center, half, quat: new THREE.Quaternion(), spin, crash,
       velocity: e.vel.clone().multiplyScalar(0.6).add(new THREE.Vector3(0, 1.5, 0)),
+      onRender: deathSparks ? (holder) => deathSparks!.setTransform(holder.position, holder.quaternion, sparkScale) : undefined,
       burst: () => {
         const set = this.fractureSet(kind, fractureTuning.corpsePieces);
         const at = new THREE.Vector3().setFromMatrixPosition(space.matrixWorld);
-        this.combat.vfx.burst(at, flies(kind) ? 1.4 : 1, color, 0.2);
-        if (kind !== 'crawler' && kind !== 'seahorse') this.combat.sfx.play('explode', at);
+        if (mechanical) this.mechanicalExplosion(at);
+        else {
+          this.combat.vfx.burst(at, flies(kind) ? 1.4 : 1, color, 0.2);
+          if (kind !== 'crawler' && kind !== 'seahorse') this.combat.sfx.play('explode', at);
+        }
         this.combat.sfx.playEnemyDebris(at);
         if (set) {
           debrisAdopted = true;
@@ -1432,6 +1488,8 @@ export class EnemySystem {
         } else releaseOverride();
       },
       dispose: () => {
+        deathSparks?.release();
+        deathSparks = null;
         if (!rig) return;
         rig.mixer.stopAllAction();
         if (!debrisAdopted) releaseOverride();
@@ -1955,24 +2013,68 @@ export class EnemySystem {
       this.gunner(e, gun, target, dt);
       return;
     }
-    if (e.fuse >= 0) {
-      // Commit to the launch heading so the player can dodge the dive.
-      const previous = diveOffset(e.fuse);
-      e.fuse -= dt;
-      e.pos.add(diveOffset(e.fuse).sub(previous).applyAxisAngle(WORLD_UP, e.yaw));
-      if (e.fuse <= 0) this.explode(e);
+    if (e.crawlerPhase) {
+      this.crawlerAttack(e, dt);
       return;
     }
     if (to.length() < t.explodeRange) {
-      e.fuse = t.fuse;
+      // Stop, lock the player's current location, shimmy for a beat, then dive at the locked point.
+      e.crawlerPhase = 'windup';
+      e.attackT = t.windup;
+      e.diveTarget = target.clone();
       e.vel.set(0, 0, 0);
-      if (Math.hypot(to.x, to.z) > 1e-4) e.yaw = Math.atan2(-to.x, -to.z);
+      const flat = Math.hypot(to.x, to.z);
+      if (flat > 1e-4) e.yaw = Math.atan2(-to.x, -to.z);
       e.stopFuseSound = this.combat.sfx.playCrawlerWarning(e.pos);
       return;
     }
 
     // Seek the player on the ground plane
     this.crawlerMove(e, new THREE.Vector3(to.x, 0, to.z).normalize().multiplyScalar(speedOf(e.kind)), dt);
+  }
+
+  /** Crawler attack: shimmy wind-up (target locked at its start), then a ballistic dive that bursts on any impact. */
+  private crawlerAttack(e: Enemy, dt: number) {
+    const t = enemyTuning.crawler;
+    if (e.crawlerPhase === 'windup') {
+      e.attackT -= dt;
+      e.vel.set(0, 0, 0);
+      if (e.attackT > 0) return;
+      const target = e.diveTarget ?? new THREE.Vector3(this.player.position.x, this.player.position.y + 0.9, this.player.position.z);
+      const flight = Math.max(0.05, t.diveTime);
+      const dx = target.x - e.pos.x, dy = target.y - e.pos.y, dz = target.z - e.pos.z;
+      const g = t.diveGravity;
+      // Launch velocity to pass through the locked target after `flight` seconds under gravity.
+      e.vel.set(dx / flight, dy / flight + 0.5 * g * flight, dz / flight);
+      e.crawlerPhase = 'dive';
+      e.attackT = 0;
+      e.grounded = false;
+      const flat = Math.hypot(dx, dz);
+      if (flat > 1e-4) e.yaw = Math.atan2(-dx, -dz);
+      return;
+    }
+    const prev = e.pos.clone();
+    e.attackT += dt;
+    e.vel.y -= t.diveGravity * dt;
+    const next = prev.clone().addScaledVector(e.vel, dt);
+    const step = next.clone().sub(prev);
+    // Hit level geometry (floor, wall, ceiling/prop) anywhere along this tick's dive step.
+    const levelHit = this.physics.raycast(prev, step, NO_ENEMIES);
+    let impact: THREE.Vector3 | null = levelHit ? new THREE.Vector3(levelHit.point.x, levelHit.point.y, levelHit.point.z) : null;
+    // Hit the player's upright cylinder anywhere along the step; take whichever impact comes first.
+    const p = this.player.position, cap = this.player.capsule;
+    const onCrawler = new THREE.Vector3(), onPlayer = new THREE.Vector3();
+    closestSegmentSegment(prev, next, new THREE.Vector3(p.x, p.y, p.z), new THREE.Vector3(p.x, p.y + cap.c2.y + cap.radius, p.z), onCrawler, onPlayer);
+    if (playerCylinderDistance(onCrawler, p, cap) <= radiusOf(e.kind) + 0.08) {
+      if (!impact || prev.distanceToSquared(onCrawler) < prev.distanceToSquared(impact)) impact = onCrawler.clone();
+    }
+    if (impact) {
+      e.pos.copy(impact);
+      this.explode(e);
+      return;
+    }
+    e.pos.copy(next);
+    if (e.attackT > t.diveMaxTime) this.explode(e);
   }
 
   /**
@@ -2861,7 +2963,24 @@ export class EnemySystem {
     rig.root.scale.setScalar(floating || e.kind === 'crawler' ? 1 : scale);
     rig.holder.scale.setScalar(size);
     rig.holder.position.set(0, floating ? -template.center.y * size : -radiusOf(e.kind) - template.minY * size, 0);
-    if (e.fuse >= 0) rig.holder.position.sub(diveOffset(e.fuse));
+    rig.holder.rotation.set(0, template.yaw, 0);
+    if (e.kind === 'crawler') {
+      const t = enemyTuning.crawler;
+      if (e.crawlerPhase === 'windup') {
+        // Anticipation shimmy: quick side-to-side wiggle and little rocking bounce before the leap.
+        const k = 1 - THREE.MathUtils.clamp(e.attackT / Math.max(0.001, t.windup), 0, 1);
+        const env = Math.sin(k * Math.PI);
+        const osc = Math.sin(k * Math.PI * 4);
+        rig.holder.position.x += osc * 0.22 * env;
+        rig.holder.position.y += Math.abs(osc) * 0.04 * env;
+        rig.holder.rotation.y += osc * 0.16 * env;
+        rig.holder.rotation.z = osc * 0.16 * env;
+        rig.holder.rotation.x = Math.abs(osc) * 0.06 * env;
+      } else if (e.crawlerPhase === 'dive') {
+        const phase = THREE.MathUtils.clamp(e.attackT / Math.max(0.001, t.diveTime), 0, 1);
+        rig.holder.position.sub(diveOffset(phase));
+      }
+    }
 
     const speed = e.wall ? e.vel.length() : Math.hypot(e.vel.x, e.vel.z);
     const attack = rig.fire;
@@ -2877,10 +2996,10 @@ export class EnemySystem {
         attack.time = phase * duration / 2;
         attack.weight = THREE.MathUtils.smoothstep(phase, 0, 0.3) * (1 - THREE.MathUtils.smoothstep(phase, 1.6, 2));
       } else if (e.kind === 'crawler') {
-        const phase = e.fuse < 0 ? 0 : 1 - e.fuse / enemyTuning.crawler.fuse;
+        const phase = e.crawlerPhase === 'dive' ? THREE.MathUtils.clamp(e.attackT / Math.max(0.001, enemyTuning.crawler.diveTime), 0, 1) : 0;
         attack.paused = true;
         attack.time = phase * duration;
-        attack.weight = THREE.MathUtils.smoothstep(phase, 0, 0.16);
+        attack.weight = e.crawlerPhase === 'dive' ? THREE.MathUtils.smoothstep(phase, 0, 0.16) : 0;
       } else {
         attack.paused = !firing;
         attack.weight = firing ? 1 : 0;
@@ -2923,9 +3042,9 @@ export class EnemySystem {
       let scale = 1;
       let blink = false;
       let firing = false;
-      if (e.fuse >= 0) {
-        const k = 1 - e.fuse / enemyTuning.crawler.fuse;
-        scale = 1 + k * 0.6;
+      if (e.kind === 'crawler' && e.crawlerPhase === 'windup') {
+        const k = 1 - Math.max(0, e.attackT) / enemyTuning.crawler.windup;
+        scale = 1 + k * 0.3;
         blink = Math.floor(this.time * 20) % 2 === 0;
         firing = true;
       } else if (e.charging >= 0 && (!gun || e.charging <= gun.charge)) {

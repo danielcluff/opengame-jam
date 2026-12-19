@@ -277,6 +277,7 @@ interface Corpse {
   delay: number;
   burst: () => void;
   dispose: () => void;
+  onRender?: (holder: THREE.Object3D) => void;
 }
 
 export interface CorpseOptions {
@@ -299,6 +300,8 @@ export interface CorpseOptions {
   burst: () => void;
   /** Free what the visual owns. */
   dispose?: () => void;
+  /** Per rendered frame while alive, after the holder follows its body (e.g. attach/follow death FX). */
+  onRender?: (holder: THREE.Object3D) => void;
 }
 
 /** What pieces collide with: the level and each other, not characters. (A function: enemies.ts imports this module.) */
@@ -412,7 +415,7 @@ export class FractureSystem {
     this.scene.add(holder);
     holder.updateMatrixWorld(true);
     holder.attach(o.visual); // keeps its world pose
-    this.corpses.push({ body, crash, holder, visual: o.visual, age: 0, delay: crash ? fractureTuning.crash.maxTime : o.delay ?? fractureTuning.corpseDelay, burst: o.burst, dispose: o.dispose ?? (() => {}) });
+    this.corpses.push({ body, crash, holder, visual: o.visual, age: 0, delay: crash ? fractureTuning.crash.maxTime : o.delay ?? fractureTuning.corpseDelay, burst: o.burst, dispose: o.dispose ?? (() => {}), onRender: o.onRender });
     this.stats.corpsesDropped++;
     this.readerDirty = true;
   }
@@ -471,6 +474,7 @@ export class FractureSystem {
     for (const c of this.corpses) {
       c.holder.position.set(xf[k], xf[k + 1], xf[k + 2]);
       c.holder.quaternion.set(xf[k + 3], xf[k + 4], xf[k + 5], xf[k + 6]);
+      c.onRender?.(c.holder);
       k += 7;
     }
     for (const p of this.pieces) {

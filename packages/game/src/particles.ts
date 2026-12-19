@@ -106,6 +106,9 @@ export function createParticles(renderer: THREE.WebGPURenderer): ParticleWorld {
         const opacity = ctx.material.opacityNode as THREE.Node<'float'> | null;
         if (opacity) ctx.material.opacityNode = opacity.mul(surfFootBoost);
       }
+      // Mechanical death arcs are an electric flash across the corpse hull: draw them over it instead of
+      // clipping the billboard where it passes through the body.
+      if (ctx.renderer === 'sprite' && ctx.emitter.doc.id === 'mech-death-arcs') ctx.material.depthTest = false;
     },
     loadTexture: (ref) => {
       const made = proceduralTextures[ref];

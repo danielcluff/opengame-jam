@@ -140,11 +140,16 @@ interface Drop {
   grounded: boolean;
   item: PickupDef['item'];
   weapon?: WeaponId;
+  /** Ammo drops: refill fraction of the chosen weapon's max (common 5% / rare 20%). */
+  ammoFraction?: number;
   expires: number;
   object: THREE.Group;
   /** Falling this far below the spawn point means it dropped out of the world. */
   minY: number;
+  /** Height (m) of the drop's center above the floor when resting (scaled so larger pickups don't sink). */
+  rest: number;
 }
+type PickupCollect = Pick<PickupDef, 'item' | 'weapon'> & { ammoFraction?: number };
 
 /** Particle effects (content/effects) the Memory Leak stream uses. */
 export const LEAK_STREAM = 'memory-leak-stream';
@@ -164,6 +169,18 @@ const DROP_BOUNCE = 0.32;
 const DROP_BOUNCE_MIN = 2.2;
 const DROP_POP: [number, number] = [2.0, 3.2];
 const DROP_KICK: [number, number] = [0.4, 1.1];
+/**
+ * Visual scale of dropped health/armor pickups (the old uniform drop scale was 0.8): small drops +25%, medium
+ * drops +40% and mega drops +60% over old, so better drops stand out. Other item types keep 0.8.
+ */
+const DROP_SCALE: Partial<Record<PickupDef['item'], number>> = {
+  healthSmall: 1.0, armorShard: 1.0,
+  health: 1.12, armor: 1.12,
+  megaHealth: 1.28, heavyArmor: 1.28,
+};
+const DROP_BASE_SCALE = 0.8;
+/** Default refill fraction for an ammo pickup with no rolled quality (placed pickups): 5% of the weapon's max. */
+const AMMO_PICKUP_FRACTION = 0.05;
 
 const UP = new THREE.Vector3(0, 1, 0);
 /** Packet cubes emit their trail this many cube-sizes behind their centre, so the glow starts behind the cube. */
@@ -201,6 +218,8 @@ export class Combat {
   onPickupFlag?: (flag: string) => void;
   /** Real gun model for weapon pickups and drops (HeldGun.preview); null leaves the placeholder capsule. */
   weaponModel?: (weapon: WeaponId) => { object: THREE.Object3D; length: number } | null;
+  /** Clone of the generic ammo canister (AmmoModel), or null while it loads (the placeholder cube stays). */
+  ammoModel?: () => THREE.Object3D | null;
   readonly vfx: Vfx;
   /** Kill Process rail: the beam, its fizzle and burn marks (combat/rail.ts). */
   readonly rail: RailFx;
@@ -793,6 +812,22 @@ export class Combat {
       velocity.y += 0.8 + rand() * 1.8;
       const pos = point.clone().addScaledVector(side, (rand() - 0.5) * 0.25).addScaledVector(up, (rand() - 0.5) * 0.25);
       this.vfx.shard(pos, velocity, 0.035 + rand() * 0.06, palette[i % palette.length]);
+    }
+  }
+
+  /**
+   * Reusable Packet Burst explosion visual (the layered blast plus its `packet-burst-blast` particle effect)
+   * at a point, with no damage or physics: used when mechanical enemies break apart. `radius` is the blast size
+   * in metres; the particle effect scales with it like the weapon's own impact.
+   */
+  packetBurstExplosion(point: THREE.Vector3, radius = 2.4) {
+    const w = WEAPONS.packetBurst as ProjectileDef;
+    this.vfx.blast(point, radius, w.color, UP);
+    if (this.particles) {
+      this.particles.spawn(w.impact ?? 'packet-burst-blast', {
+        position: point,
+        scale: radius / Math.max(w.splashRadius, 0.01),
+      });
     }
   }
 
@@ -1395,18 +1430,18 @@ export class Combat {
   /**
    * Enemy loot: a temporary pickup thrown from `at` (the enemy's center), falls to the ground under gravity,
    * bounces and settles; collectible once landed, despawns after `lifetime` s.
-   * 'ammo' with no weapon picks one you own that isn't full (or falls back to small health).
+   * A generic `ammo` drop stays a single ammo pickup: the weapon it refills is chosen when it is collected.
    */
-  spawnDrop(at: THREE.Vector3, item: PickupDef['item'], weapon?: WeaponId, lifetime = 20) {
-    if (item === 'ammo' && !weapon) {
-      const wanting = WEAPON_ORDER.filter((id) => this.owned.has(id) && WEAPONS[id].ammo && (this.ammo[id] ?? 0) < WEAPONS[id].ammo!.max);
-      if (wanting.length) weapon = wanting[Math.floor(this.rng() * wanting.length)];
-      else item = 'healthSmall';
-    }
+  spawnDrop(at: THREE.Vector3, item: PickupDef['item'], weapon?: WeaponId, lifetime = 20, ammoFraction?: number) {
     const object = pickupVisual(item);
-    object.scale.setScalar(0.8);
+    object.scale.setScalar(DROP_SCALE[item] ?? DROP_BASE_SCALE);
     const itemNode = object.getObjectByName('item');
     if (itemNode) itemNode.position.y = 0; // the drop's origin is the item's center
+    if (item === 'weapon' && weapon) this.attachWeaponModel(object, weapon, false);
+    if (item === 'ammo') this.attachAmmoModel(object);
+    // Keep the drop's center high enough that larger pickups rest on the floor instead of sinking into it.
+    const bounds = new THREE.Box3().setFromObject(object);
+    const rest = Math.max(DROP_REST_HEIGHT, (bounds.max.y - bounds.min.y) / 2 + 0.06);
     const pos = at.clone();
     const angle = this.rng() * Math.PI * 2;
     const kick = DROP_KICK[0] + this.rng() * (DROP_KICK[1] - DROP_KICK[0]);
@@ -1416,9 +1451,8 @@ export class Combat {
       Math.sin(angle) * kick,
     );
     object.position.copy(pos);
-    if (item === 'weapon' && weapon) this.attachWeaponModel(object, weapon, false);
     this.vfx.scene.add(object);
-    this.drops.push({ pos, vel, grounded: false, item, weapon, expires: this.time + lifetime, object, minY: pos.y - 100 });
+    this.drops.push({ pos, vel, grounded: false, item, weapon, ammoFraction, expires: this.time + lifetime, object, minY: pos.y - 100, rest });
   }
 
   /** Enemy loot ballistics in the fixed tick: gravity, wall stop, floor bounce and settling at rest height. */
@@ -1438,10 +1472,10 @@ export class Combat {
       }
       d.vel.y -= DROP_GRAVITY * dt;
       const fall = d.vel.y * dt;
-      const reach = DROP_REST_HEIGHT + Math.max(0, -fall) + 0.2;
+      const reach = d.rest + Math.max(0, -fall) + 0.2;
       const hit = this.physics.raycast(d.pos, { x: 0, y: -reach, z: 0 }, this.groundMask);
       if (hit) {
-        const restY = hit.point.y + DROP_REST_HEIGHT;
+        const restY = hit.point.y + d.rest;
         if (d.pos.y + fall <= restY) {
           d.pos.y = restY;
           if (-d.vel.y > DROP_BOUNCE_MIN) {
@@ -1492,8 +1526,23 @@ export class Combat {
     return true;
   }
 
-  /** Attach real gun models to weapon pickups in loaded zones and to weapon drops (editor + gameplay). */
+  /** Swap an ammo pickup's placeholder cube for the canister model. Idempotent; false until it's loaded. */
+  private attachAmmoModel(object: THREE.Object3D): boolean {
+    if (object.userData.ammoModel) return true;
+    const item = object.getObjectByName('item');
+    const model = item && this.ammoModel?.();
+    if (!item || !model) return false;
+    for (const child of item.children) child.visible = false; // placeholder cube
+    model.name = 'ammoModel';
+    item.add(model);
+    object.userData.ammoModel = true;
+    return true;
+  }
+
+  /** Attach real gun and ammo-canister models to pickups in loaded zones, drops and the editor (idempotent). */
   syncPickupModels() {
+    for (const { def, object } of this.world.entities()) if (def.type === 'pickup' && def.item === 'ammo') this.attachAmmoModel(object);
+    for (const d of this.drops) if (d.item === 'ammo') this.attachAmmoModel(d.object);
     for (const { def, object } of this.world.entities()) {
       if (def.type !== 'pickup' || def.item !== 'weapon' || !def.weapon || DISABLED_WEAPONS.has(def.weapon)) continue;
       this.attachWeaponModel(object, def.weapon, def.upright);
@@ -1520,7 +1569,7 @@ export class Combat {
       }
       if (!d.grounded) continue; // let it land before it can be picked up
       if (this.surfaceDistance(d.pos, feet, this.player.capsule) > 0.7) continue;
-      if (!this.collectPickup({ item: d.item, weapon: d.weapon })) continue;
+      if (!this.collectPickup({ item: d.item, weapon: d.weapon, ammoFraction: d.ammoFraction })) continue;
       this.removeDrop(i);
     }
     const setFlags: string[] = [];
@@ -1540,7 +1589,7 @@ export class Combat {
     for (const flag of setFlags) this.onPickupFlag?.(flag);
   }
 
-  private collectPickup(def: Pick<PickupDef, 'item' | 'weapon'>): boolean {
+  private collectPickup(def: PickupCollect): boolean {
     const newWeapon = def.item === 'weapon' && def.weapon !== undefined && !this.owned.has(def.weapon);
     const message = this.applyPickup(def);
     if (!message) return false;
@@ -1552,14 +1601,42 @@ export class Combat {
     return true;
   }
 
-  private applyPickup(def: Pick<PickupDef, 'item' | 'weapon'>): string | null {
+  /**
+   * Pick which owned finite-ammo weapon gets a single ammo pickup. Every non-full weapon has a base weight; weapons
+   * below half their max get extra weight proportional to how far below half they are, so the emptiest percentage
+   * is favored until it reaches half capacity, after which the roll is even among the half-full-or-better guns.
+   */
+  private pickAmmoWeapon(): WeaponId | null {
+    const choices: { id: WeaponId; weight: number }[] = [];
+    let total = 0;
+    for (const id of WEAPON_ORDER) {
+      if (DISABLED_WEAPONS.has(id) || !this.owned.has(id)) continue;
+      const a = WEAPONS[id].ammo;
+      if (!a) continue;
+      const have = this.ammo[id] ?? 0;
+      if (have >= a.max) continue;
+      const missingToHalf = Math.max(0, 0.5 - have / a.max) / 0.5; // 0 at >= 50%, 1 at empty
+      const weight = 1 + 4 * missingToHalf;
+      choices.push({ id, weight });
+      total += weight;
+    }
+    if (!choices.length) return null;
+    let roll = this.rng() * total;
+    for (const c of choices) {
+      roll -= c.weight;
+      if (roll <= 0) return c.id;
+    }
+    return choices[choices.length - 1]!.id;
+  }
+
+  private applyPickup(def: PickupCollect): string | null {
     const h = this.health;
     switch (def.item) {
       case 'health': return h.heal(25, HEALTH_RULES.standardMax) ? '+25 health' : null;
       case 'healthSmall': return h.heal(5, HEALTH_RULES.max) ? '+5 health' : null;
       case 'megaHealth': return h.heal(100, HEALTH_RULES.max) ? 'Mega health' : null;
       case 'armorShard': return h.addArmor(5) ? '+5 armor' : null;
-      case 'armor': return h.addArmor(50) ? '+50 armor' : null;
+      case 'armor': return h.addArmor(25) ? '+25 armor' : null;
       case 'heavyArmor': return h.addArmor(100) ? '+100 armor' : null;
       case 'weapon': {
         if (!def.weapon || DISABLED_WEAPONS.has(def.weapon)) return null;
@@ -1571,8 +1648,20 @@ export class Combat {
         return w.name;
       }
       case 'ammo': {
-        if (!def.weapon || DISABLED_WEAPONS.has(def.weapon) || !WEAPONS[def.weapon].ammo) return null;
-        return this.addAmmo(def.weapon, WEAPONS[def.weapon].ammo!.pickup) ? `${WEAPONS[def.weapon].name} ammo` : null;
+        const fraction = def.ammoFraction ?? AMMO_PICKUP_FRACTION;
+        let id: WeaponId | null = null;
+        if (def.weapon && this.owned.has(def.weapon) && !DISABLED_WEAPONS.has(def.weapon)) {
+          const a = WEAPONS[def.weapon].ammo;
+          if (a && (this.ammo[def.weapon] ?? 0) < a.max) id = def.weapon;
+        }
+        id ??= this.pickAmmoWeapon();
+        if (!id) return null;
+        const a = WEAPONS[id].ammo!;
+        const amount = Math.max(1, Math.round(a.max * fraction));
+        const before = this.ammo[id] ?? 0;
+        if (!this.addAmmo(id, amount)) return null;
+        const added = (this.ammo[id] ?? 0) - before;
+        return `${WEAPONS[id].name} ammo +${added}`;
       }
     }
   }

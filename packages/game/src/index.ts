@@ -19,6 +19,7 @@ export * from './combat/health';
 export * from './combat/weapons';
 export * from './combat/combat';
 export * from './combat/held-gun';
+export * from './combat/ammo-model';
 export * from './combat/sfx';
 export * from './enemies/enemies';
 export * from './bosses/bosses';

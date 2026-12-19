@@ -111,6 +111,13 @@
       "src": "art/weapons/disintegrator-platform-game.glb",
       "out": "art/optimized/weapons/disintegrator-platform-game.glb",
       "note": "giant emplacement scaled ~40x in zones: full-size UASTC like the boss"
+    },
+    {
+      "src": "art/props/ammo-drop/ammo-canister-game.glb",
+      "out": "art/optimized/props/ammo-canister-game.glb",
+      "textures": "etc1s",
+      "normals": "etc1s",
+      "note": "generic ammo pickup (charge canister), small on screen"
     }
   ]
 }
