@@ -21,9 +21,11 @@
 //               as it creeps and turns.
 //
 // Attacks: the boss never fires projectiles. It creeps toward the player and picks between:
-//   beam   charge 0.9 s (thin aiming line from the eye to the ground at the player's feet), then the beam
-//          fires and its aimed point climbs from the ground up to the player's locked chest point, lingering
-//          there briefly; standing in the beam ticks damage.
+//   beam   charge 0.9 s with light-gathering motes at the eye (no ground warning line), then the beam fires. If
+//          the player is on the ground it starts right in front of the crab's feet and sweeps outward across the
+//          floor to the arena edge; if the player is airborne it locks onto their position at fire time (no
+//          tracking, so moving dodges it). The beam ends at geometry contact when it hits, otherwise runs far past
+//          the visible arena; standing in the beam ticks damage.
 //   swipe  when the player is within reach: telegraphed wind-up (alternating pincers), then a swipe across the
 //          front on that claw's side — damage + knockback if the player is still in it.
 // While the player stands on the crab it does neither: instead it spawns crawlers on the shell near them and an
@@ -35,6 +37,7 @@ import { CreatureBoss, type BossPart } from './creature';
 import { isCharacterOutline, type Entity } from '@game/engine';
 import { NO_ENEMIES, closestSegmentSegment } from '../enemies/enemies';
 import type { GLTF } from '../assets';
+import type { ParticleEffect } from 'elate-particles/three';
 
 type BossDef = Extract<Entity, { type: 'boss' }>;
 
@@ -61,9 +64,13 @@ export const emberclawTuning = {
     swipeChance: 0.55,
   },
   beam: {
-    charge: 0.9, // thin aiming line from the eye to the ground at the player's feet
-    sweep: 0.8, // aimed point climbs from the ground up to the player's locked chest point
-    hold: 0.9, // then lingers on that locked point
+    charge: 0.9, // eye-gather particle charge (no aiming warning line)
+    sweep: 1.0, // grounded: ground contact travels from startDistance out to the arena edge
+    hold: 0.9, // then lingers at the edge (airborne: beam stays on its fire-time locked point)
+    /** Grounded sweep starts this far in front of the crab's feet (m). */
+    startDistance: 14,
+    /** If the beam doesn't hit geometry, draw it this far (m): past the arena and visible space. */
+    maxLength: 5000,
     radius: 0.75, // damage radius around the beam line (m)
     tick: 0.25, // seconds between damage ticks while the player is in the beam
     damage: 10, // per tick
@@ -184,9 +191,16 @@ export class EmberclawBoss extends CreatureBoss {
   private attackClock = 0;
   private swipeSide: 1 | -1 = 1;
   private swipeHit = false;
-  private beamGround = new THREE.Vector3();
-  private beamChest = new THREE.Vector3();
-  /** World-space end of the beam this tick (ground point while charging, swept/clipped point while firing). */
+  private beamMode: 'ground' | 'air' = 'ground';
+  private beamDir = new THREE.Vector3(1, 0, 0);
+  private beamStartDist = 0;
+  private beamEdgeDist = 0;
+  private beamFloorY = 0;
+  /** Airborne beam: player position locked at fire time (never tracks after the shot starts). */
+  private beamAim = new THREE.Vector3();
+  /** Light-gathering particle effect at the eye during the charge (follows the eye, released at fire). */
+  private eyeChargeFx?: ParticleEffect;
+  /** World-space end of the beam this tick (contact point, or far past the arena when it hits nothing). */
   private beamTip = new THREE.Vector3();
   private beamTickT = 0;
   private stopBeamSound?: () => void;
@@ -598,15 +612,36 @@ export class EmberclawBoss extends CreatureBoss {
     else this.startBeam();
   }
 
-  private endAttack() {
+  /** Where the charge motes gather: just in front of the boss's eye. */
+  private eyeChargePoint() {
+    const eye = this.partWorld(this.eye);
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.root.quaternion);
+    return eye.addScaledVector(fwd, 1.5);
+  }
+
+  /** Stop spawning charge motes; the live ones fade out on their own. */
+  private stopEyeCharge() {
+    if (!this.eyeChargeFx) return;
+    this.eyeChargeFx.stop();
+    this.eyeChargeFx.autoRelease = true;
+    this.eyeChargeFx = undefined;
+  }
+
+  /** Stop the beam loops and hide the beam meshes. */
+  private clearBeam() {
+    this.stopEyeCharge();
     this.stopBeamSound?.();
     this.stopBeamSound = undefined;
     this.stopMeltSound?.();
     this.stopMeltSound = undefined;
+    this.beamGroup.visible = false;
+  }
+
+  private endAttack() {
+    this.clearBeam();
     this.attackMode = 'idle';
     this.attackStage = 'charge';
     this.attackClock = 0;
-    this.beamGroup.visible = false;
     const [min, max] = emberclawTuning.attacks.delay;
     this.attackT = min + Math.random() * (max - min);
   }
@@ -616,15 +651,97 @@ export class EmberclawBoss extends CreatureBoss {
     this.attackStage = 'charge';
     this.attackClock = 0;
     this.beamTickT = 0;
-    // Lock the ground point at the player's feet now; the beam will climb from there to the chest point.
-    const p = this.sys.player.position;
-    this.beamGround.set(p.x, p.y - 0.15, p.z);
-    this.beamChest.set(p.x, p.y + 1.1, p.z);
-    this.beamTip.copy(this.beamGround);
+    this.beamGroup.visible = false; // no aiming warning line: the eye-gather particles telegraph the shot
+    const at = this.eyeChargePoint();
+    const fx = this.sys.combat.particles?.spawn('ember-eye-charge', { position: at, autoRelease: false });
+    if (fx && !fx.rejected) {
+      fx.setTransform(at);
+      this.eyeChargeFx = fx;
+    }
     const eye = this.partWorld(this.eye);
     this.sys.combat.sfx.play('zap', eye);
     this.fightStats.beams++;
-    this.beamGroup.visible = true;
+  }
+
+  /** Distance from the boss along (dx,dz) to the end of the floor at floorY (the arena edge). */
+  private findArenaEdgeDist(dx: number, dz: number, floorY: number, startDist: number) {
+    const mask = (notBossMask() & NO_ENEMIES) >>> 0;
+    let last = startDist;
+    for (let d = startDist; d <= 240; d += 2) {
+      const x = this.pos.x + dx * d, z = this.pos.z + dz * d;
+      const hit = this.sys.physics.raycast({ x, y: floorY + 5, z }, { x: 0, y: -12, z: 0 }, mask);
+      if (!hit || Math.abs(hit.point.y - floorY) > 2.4) break;
+      last = d;
+    }
+    return Math.max(startDist + 10, last);
+  }
+
+  /** Start the fired beam: ground sweep out to the arena edge for a grounded player, locked aim if airborne. */
+  private beginBeamFire() {
+    const b = emberclawTuning.beam;
+    this.attackStage = 'fire';
+    this.attackClock = 0;
+    this.beamTickT = 0;
+    this.stopEyeCharge();
+    const player = this.sys.player;
+    const p = player.position;
+    const mask = (notBossMask() & NO_ENEMIES) >>> 0;
+    const groundHit = this.sys.physics.raycast({ x: this.pos.x, y: this.pos.y + 12, z: this.pos.z }, { x: 0, y: -40, z: 0 }, mask);
+    const floorY = groundHit ? groundHit.point.y : p.y;
+    const grounded = player.state !== 'air' && Math.abs(p.y - floorY) <= 3.5;
+    this.beamMode = grounded ? 'ground' : 'air';
+    this.beamFloorY = floorY;
+    if (grounded) {
+      let dx = p.x - this.pos.x, dz = p.z - this.pos.z;
+      const len = Math.hypot(dx, dz);
+      if (len > 0.5) {
+        dx /= len;
+        dz /= len;
+      } else {
+        dx = -Math.sin(this.root.rotation.y);
+        dz = -Math.cos(this.root.rotation.y);
+      }
+      this.beamDir.set(dx, 0, dz);
+      this.beamStartDist = b.startDistance;
+      this.beamEdgeDist = this.findArenaEdgeDist(dx, dz, floorY, b.startDistance);
+    } else {
+      // Lock the airborne target at fire time; it does not track, so moving dodges the beam.
+      this.beamAim.set(p.x, p.y + 0.9, p.z);
+    }
+    this.updateBeamFireAim();
+    const eye = this.partWorld(this.eye);
+    this.stopBeamSound = this.sys.combat.sfx.playEmberBeam(eye);
+    this.stopMeltSound = this.sys.combat.sfx.playEmberMelt(this.beamTip.clone());
+  }
+
+  /**
+   * Aim this tick's fired beam: ground mode sweeps the floor contact from in front of the crab's feet out to the
+   * arena edge; air mode stays on the player's fire-time locked point (no tracking). The beam always runs to its
+   * geometry contact when it hits, otherwise out to maxLength so it never ends visibly in mid-air.
+   */
+  private updateBeamFireAim() {
+    const b = emberclawTuning.beam;
+    const eye = this.partWorld(this.eye);
+    let ax: number, ay: number, az: number;
+    if (this.beamMode === 'air') {
+      ax = this.beamAim.x;
+      ay = this.beamAim.y;
+      az = this.beamAim.z;
+    } else {
+      const k = Math.min(1, this.attackClock / b.sweep);
+      const e = k * k * (3 - 2 * k);
+      const dist = THREE.MathUtils.lerp(this.beamStartDist, this.beamEdgeDist, e);
+      ax = this.pos.x + this.beamDir.x * dist;
+      ay = this.beamFloorY;
+      az = this.pos.z + this.beamDir.z * dist;
+    }
+    const dir = new THREE.Vector3(ax - eye.x, ay - eye.y, az - eye.z);
+    if (dir.lengthSq() < 1e-6) dir.set(0, -1, 0);
+    else dir.normalize();
+    const maxLen = b.maxLength;
+    const hit = this.sys.physics.raycast(eye, dir.clone().multiplyScalar(maxLen), notBossMask());
+    if (hit) this.beamTip.copy(eye).addScaledVector(dir, hit.fraction * maxLen);
+    else this.beamTip.copy(eye).addScaledVector(dir, maxLen);
   }
 
   private startSwipe() {
@@ -644,26 +761,11 @@ export class EmberclawBoss extends CreatureBoss {
       const b = t.beam;
       const eye = this.partWorld(this.eye);
       if (this.attackStage === 'charge') {
-        this.beamTip.copy(this.beamGround);
-        if (this.attackClock >= b.charge) {
-          this.attackStage = 'fire';
-          this.attackClock = 0;
-          this.beamTickT = 0;
-          this.stopBeamSound = this.sys.combat.sfx.playEmberBeam(eye);
-          this.stopMeltSound = this.sys.combat.sfx.playEmberMelt(this.beamTip.clone());
-        }
+        this.eyeChargeFx?.setTransform(this.eyeChargePoint());
+        if (this.attackClock >= b.charge) this.beginBeamFire();
         return;
       }
-      // Fire: the aimed point sweeps from the ground point up to the chest point, then lingers there.
-      const k = Math.min(1, this.attackClock / b.sweep);
-      const ease = k * k * (3 - 2 * k);
-      const aimPoint = k < 1 ? new THREE.Vector3().lerpVectors(this.beamGround, this.beamChest, ease) : this.beamChest;
-      // Clip the beam at arena geometry (never at the crab's own shapes).
-      const dir = aimPoint.clone().sub(eye);
-      const len = dir.length();
-      const hit = len > 1e-3 ? this.sys.physics.raycast(eye, dir, notBossMask()) : null;
-      if (hit) this.beamTip.copy(eye).addScaledVector(dir, hit.fraction);
-      else this.beamTip.copy(aimPoint);
+      this.updateBeamFireAim();
       // Damage ticks: the player's capsule against the beam segment from the eye to its tip.
       this.beamTickT -= dt;
       const p = this.sys.player.position;
@@ -733,9 +835,9 @@ export class EmberclawBoss extends CreatureBoss {
     this.sys.combat.vfx.burst(at, 1.5, 0xffb060, 0.3);
   }
 
-  /** Point the beam meshes from the eye to this tick's beam tip (thin aiming line while charging, thick beam firing). */
+  /** Point the beam meshes from the eye to this tick's beam tip (only while firing; the charge uses eye particles). */
   private updateBeam() {
-    if (this.attackMode !== 'beam') {
+    if (this.attackMode !== 'beam' || this.attackStage !== 'fire') {
       this.beamGroup.visible = false;
       return;
     }
@@ -745,21 +847,17 @@ export class EmberclawBoss extends CreatureBoss {
     const dir = tip.clone().sub(eye).divideScalar(len);
     const mid = eye.clone().addScaledVector(dir, len * 0.5);
     const q = new THREE.Quaternion().setFromUnitVectors(UP_Y, dir);
-    const charging = this.attackStage === 'charge';
-    const r = charging ? 0.12 : emberclawTuning.beam.radius * 0.8;
-    const pulse = 0.5 + 0.5 * Math.sin(this.time * 34);
+    const r = emberclawTuning.beam.radius * 0.8;
     const outer = this.beamOuter, core = this.beamCore;
     outer.visible = true;
     outer.position.copy(mid);
     outer.quaternion.copy(q);
     outer.scale.set(r, len, r);
-    (outer.material as THREE.MeshBasicMaterial).opacity = charging ? 0.25 + 0.25 * pulse : 0.85;
-    core.visible = !charging;
-    if (!charging) {
-      core.position.copy(mid);
-      core.quaternion.copy(q);
-      core.scale.set(r * 0.45, len, r * 0.45);
-    }
+    (outer.material as THREE.MeshBasicMaterial).opacity = 0.85;
+    core.visible = true;
+    core.position.copy(mid);
+    core.quaternion.copy(q);
+    core.scale.set(r * 0.45, len, r * 0.45);
     this.beamGroup.visible = true;
   }
 
@@ -970,10 +1068,7 @@ export class EmberclawBoss extends CreatureBoss {
 
   override dispose() {
     if (this.disposed) return;
-    this.stopBeamSound?.();
-    this.stopBeamSound = undefined;
-    this.stopMeltSound?.();
-    this.stopMeltSound = undefined;
+    this.clearBeam();
     this.beamGroup.removeFromParent();
     this.beamGeom?.dispose();
     (this.beamOuter?.material as THREE.Material | undefined)?.dispose();
