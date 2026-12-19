@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, rampRevealLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, FINAL_ARENA, showEnding, ProgressGates, teleport, ConversationStage, WEAPON_START, WEAPON_ORDER, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, HUB_CLEAR_FLAG, HUB_ARRIVED_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_BREACH_FLAG, HUB_GUIDE_FLAG, HUB_GATES, HUB_ROOFTOPS, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, DISINTEGRATOR_FIRED_FLAG, platformFireTuning, ArenaJunk, ARENA_JUNK_ZONE, ARENA_BOWL_BROKEN_FLAG, ModelProps, HUB_GC_BREACHED_FLAG, FallingCubes, fallingCubesTuning, HEALTH_RULES, SurfVocals, RampReveal, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
+import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, FINAL_ARENA, showEnding, ProgressGates, teleport, ConversationStage, WEAPON_START, WEAPON_ORDER, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, HUB_CLEAR_FLAG, HUB_ARRIVED_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_BREACH_FLAG, HUB_GUIDE_FLAG, HUB_GATES, HUB_ROOFTOPS, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, DISINTEGRATOR_FIRED_FLAG, platformFireTuning, ArenaJunk, ARENA_JUNK_ZONE, ARENA_BOWL_BROKEN_FLAG, ArenaGrinders, arenaGrinderTuning, ModelProps, HUB_GC_BREACHED_FLAG, FallingCubes, fallingCubesTuning, HEALTH_RULES, SurfVocals, RampReveal, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
 import { hair, idleTuning, IDLE_ROUTINE_DURATION, loadHair, setHairHealth } from '@game/game';
 import type { Editor, EditorHost } from '@game/editor';
@@ -625,6 +625,7 @@ async function main() {
   function tick(input: Input, live = false) {
     junk.sync();
     arenaJunk.sync();
+    arenaGrinders.sync();
     const curZone = world.current?.id ?? null;
     if (live && !playground && curZone !== lastHintZone) {
       lastHintZone = curZone;
@@ -754,6 +755,7 @@ async function main() {
     cutscene?.update(lastFrameDt); // opening cutscene timeline / fade (before the avatar is posed)
     junk.update(lastFrameDt); // flying pile cubes
     arenaJunk.update(lastFrameDt); // flying clog debris + bobbing arena floaters
+    arenaGrinders.update(lastFrameDt); // counter-rotating grinder bed under the arena
     world.syncDynamics(simulationSeconds);
     props.render();
     fallingCubes.render();
@@ -1249,6 +1251,9 @@ async function main() {
   // Garbage Collection arena: a bowl-clogging heap of the same purple cubes atop the fishbowl (cleared by weapon
   // damage) with smaller cubes bobbing on the bowl's liquid. Breaking it shatters the bowl (collector-bowl-broken).
   const arenaJunk = new ArenaJunk(physics, world, flags, combat, { onClogCleared: () => clearArenaClog() });
+  // Garbage Collection arena grinder bed: giant counter-rotating toothed rollers filling the pit under catwalk 1
+  // (always spinning beneath the fishbowl, hidden by the arena until the bowl breaks / the catwalk drops).
+  const arenaGrinders = new ArenaGrinders(world, scene);
   // Ambient data-overflow rain in the open Garbage Collection zones: loose purple junk cubes fall around the
   // character as physics debris (never colliding with characters; spawn columns keep a clear cone ahead/above).
   const fallingCubes = new FallingCubes(physics, world, player, scene, flags, () => rig.yaw);
@@ -1571,6 +1576,7 @@ async function main() {
       objectives.reset();
       junk.reset();
       arenaJunk.reset();
+      arenaGrinders.reset();
       fallingCubes.reset();
       if (wantCutscene && cutscene?.start(readWakeLayout(world))) {
         keys.clear();
@@ -2380,6 +2386,8 @@ async function main() {
       objectives,
       junk,
       arenaJunk,
+      arenaGrinders,
+      arenaGrinderTuning,
       fallingCubes,
       fallingCubesTuning,
       modelProps,

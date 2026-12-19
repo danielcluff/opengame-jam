@@ -129,6 +129,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
   flowBox.setAttribute('flow', new THREE.BufferAttribute(new Float32Array(flowBox.getAttribute('position').count), 1));
   const world = add(new THREE.Mesh(box, sharedNeonSurface()));
   world.add(edgeLines(box, 0xffffff));
+  add(new THREE.Mesh(box, sharedNeonSurface({ local: true, grid: [8, 32] }))); // arena grinder drums
   add(new THREE.Line(geo(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)])), new THREE.LineBasicMaterial({ color: 0xffffff }))); // plain lines (pad chevrons, boss)
   add(new THREE.Mesh(flowBox, sharedNeonSurface({ skate: true })));
   add(new THREE.Mesh(box, sharedNeonSurface(PROP_SURFACE)));
