@@ -589,12 +589,15 @@ function celShade(albedo: N, specAmount: N): N {
   const ndh: N = dot(n, half);
   const specAA: N = max(fwidth(ndh).mul(0.75), toonLook.specSoft);
   const spec: N = smoothstep(toonLook.specEdge.sub(specAA), toonLook.specEdge.add(specAA), ndh).mul(lit);
+  // The specular step is additive (not multiplied by albedo). On near-black cloth that makes a flat warm patch
+  // read as a brown stain rather than a glint, so fade the step out on dark albedo; brighter surfaces keep it.
+  const specMask: N = smoothstep(0.06, 0.3, max(max(albedo.r, albedo.g), albedo.b));
   // Rim: one crisp band along grazing normals.
   const rimF: N = float(1).sub(max(dot(n, view), 0));
   const rimAA: N = max(fwidth(rimF).mul(0.75), 0.008);
   const rim: N = smoothstep(toonLook.rimEdge.sub(rimAA), toonLook.rimEdge.add(rimAA), rimF);
   return albedo.mul(bands)
-    .add(toonLook.specColor.mul(spec).mul(specAmount))
+    .add(toonLook.specColor.mul(spec).mul(specAmount).mul(specMask))
     .add(toonLook.rimColor.mul(rim).mul(toonLook.rimStrength).mul(lit.mul(0.5).add(0.5)));
 }
 
