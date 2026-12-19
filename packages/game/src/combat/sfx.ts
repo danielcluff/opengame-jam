@@ -115,6 +115,7 @@ const samples = {
   grantGcCheckpoint: new URL('../../../../art/audio/voice/grant-gc-01/05-gc_checkpoint.mp3', import.meta.url).href,
   grantGcStreamRide: new URL('../../../../art/audio/voice/grant-gc-01/06-gc_stream_ride.mp3', import.meta.url).href,
   grantGcWeaponPlatform: new URL('../../../../art/audio/voice/grant-gc-02/01-gc_weapon_platform.mp3', import.meta.url).href,
+  grantGcFloatingPlatforms: new URL('../../../../art/audio/voice/grant-gc-03/01-gc_floating_platforms.mp3', import.meta.url).href,
   grantBarkGateOne: new URL('../../../../art/audio/voice/grant-hub-01/02-bark_gate_one.mp3', import.meta.url).href,
   grantBarkGateTwo: new URL('../../../../art/audio/voice/grant-hub-01/03-bark_gate_two.mp3', import.meta.url).href,
   grantBarkGatesCleared: new URL('../../../../art/audio/voice/grant-hub-01/04-bark_gates_cleared.mp3', import.meta.url).href,
@@ -137,6 +138,7 @@ const samples = {
   grantBarkJumpEasy: new URL('../../../../art/audio/voice/grant-barks-01/17-jump_easy.mp3', import.meta.url).href,
   grantBarkBossGc: new URL('../../../../art/audio/voice/grant-barks-01/18-boss_gc.mp3', import.meta.url).href,
   grantBarkCreatureAwake: new URL('../../../../art/audio/voice/grant-barks-01/19-creature_awake.mp3', import.meta.url).href,
+  grantBarkEmberclawWake: new URL('../../../../art/audio/voice/grant-emberclaw-01/01-emberclaw_wake.mp3', import.meta.url).href,
   grantBarkRespawnFirst: new URL('../../../../art/audio/voice/grant-barks-01/20-respawn_first.mp3', import.meta.url).href,
   grantBarkRespawnRebuild: new URL('../../../../art/audio/voice/grant-barks-01/21-respawn_rebuild.mp3', import.meta.url).href,
   grantBarkRespawnHabit: new URL('../../../../art/audio/voice/grant-barks-01/22-respawn_habit.mp3', import.meta.url).href,
@@ -221,6 +223,7 @@ const voiceLineSamples: Record<string, Sample> = {
   gc_path_reveal: 'grantGcPathReveal',
   gc_stream_ride: 'grantGcStreamRide',
   gc_weapon_platform: 'grantGcWeaponPlatform',
+  gc_floating_platforms: 'grantGcFloatingPlatforms',
 };
 /** Grant's enemy callouts: the ten random `bark_aggro` variants, keyed by their exact Ink text. */
 const aggroLineSamples: Record<string, Sample> = {
@@ -282,6 +285,7 @@ const barkLineSamples: Record<string, Sample> = {
   "Easy now.": 'grantBarkJumpEasy',
   "That's the Garbage Collector. Strip its plates, then hit the core.": 'grantBarkBossGc',
   "It's awake. Keep moving.": 'grantBarkCreatureAwake',
+  "Oh my, he doesn't look friendly.": 'grantBarkEmberclawWake',
   "I can bring you back, but you might lose yourself in the process, so be careful.": 'grantBarkRespawnFirst',
   "Rebuilding you.": 'grantBarkRespawnRebuild',
   "Try not to make a habit of it.": 'grantBarkRespawnHabit',

@@ -62,6 +62,9 @@ export class Dialogue {
   onPrompt?: (id: string, force?: boolean) => void;
   /** Set while a bark runs: prompt() calls from it should re-show finished prompts (death replays). */
   private forcePrompt = false;
+  /** While `time < priorityUntil`, only priorityBark() may play (no other bark talks over a scripted reveal). */
+  private priorityUntil = -Infinity;
+  private priorityPlay = false;
   /** The last barkKnot() call ran its knot (even if it had no line, e.g. a knot that only calls prompt()). */
   barkRan = false;
   /** Name shown for the player's own lines (the text after a choice's [label]). */
@@ -122,6 +125,8 @@ export class Dialogue {
   resetState() {
     this.end();
     this.story.ResetState();
+    this.priorityUntil = -Infinity;
+    this.priorityPlay = false;
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -216,6 +221,7 @@ export class Dialogue {
   barkKnot(knot: string, key = knot, force = false, forcePrompt = false, cooldown = dialogueTuning.barkCooldown): DialogueLine | null {
     this.barkRan = false;
     if (!this.has(knot)) return null;
+    if (!this.priorityPlay && this.time < this.priorityUntil) return null; // a priority bark owns the subtitle/voice
     if (!force) {
       if (this.active) return null;
       if (this.time - this.lastBark < dialogueTuning.barkGap) return null;
@@ -242,6 +248,22 @@ export class Dialogue {
     this.stats.barks++;
     this.view.bark(line);
     this.onBark?.(line, knot);
+    return line;
+  }
+
+  /**
+   * Play a knot as a priority bark: forced (ignores cooldowns and interrupts whatever is showing), and every
+   * other bark is ignored for `seconds` so nothing talks over it.
+   */
+  priorityBark(knot: string, seconds = 5): DialogueLine | null {
+    this.priorityPlay = true;
+    let line: DialogueLine | null = null;
+    try {
+      line = this.barkKnot(knot, knot, true);
+    } finally {
+      this.priorityPlay = false;
+    }
+    if (line) this.priorityUntil = this.time + seconds;
     return line;
   }
 

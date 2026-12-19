@@ -1652,6 +1652,17 @@
       "ramp": "surf-ramp-copy-copy2-copy2",
       "to": 83.75,
       "color": "#212121"
+    },
+    {
+      "id": "gc-floating-platforms-talk",
+      "name": "Companion: floating platforms, how original",
+      "type": "dialogueTrigger",
+      "position": [-4700, 101.75, 84],
+      "when": "!collector-bowl-broken",
+      "knot": "gc_floating_platforms",
+      "mode": "bark",
+      "force": true,
+      "size": [26, 6, 22]
     }
   ]
 }

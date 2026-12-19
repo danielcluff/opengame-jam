@@ -140,7 +140,8 @@ export class BarkEvents {
     for (const b of this.bosses.bosses.values()) {
       const was = this.bossPhases.get(b.id);
       if (was === 'dormant' && b.phase !== 'dormant') {
-        d.bark(b.def.boss === 'garbageCollector' ? 'boss_wake' : 'creature_wake');
+        if (b.def.boss === 'emberclawLeviathan') d.priorityBark('bark_emberclaw_wake', 5);
+        else d.bark(b.def.boss === 'garbageCollector' ? 'boss_wake' : 'creature_wake');
       }
       this.bossPhases.set(b.id, b.phase);
     }

@@ -175,6 +175,11 @@ Companion: Stay steady, and when we get to the drop, aim for the center!
 Companion: Head over to the giant weapon platform and clear out this mess.
 -> DONE
 
+// Garbage Collection arena catwalk edge: bark on reaching the edge overlooking the floating-platform jumping puzzle.
+=== gc_floating_platforms ===
+Companion: Floating platforms, how original!
+-> DONE
+
 // ---- Hub: back from arena 1 (dialogueTrigger return-talk, requires arena-1) ----
 === hub_after_arena_1 ===
 Companion: You're back. The first vault is open, and they noticed.

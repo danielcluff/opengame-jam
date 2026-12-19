@@ -1,5 +1,5 @@
 // Barks: one short companion line for a game event. The game plays `bark_<event>` with cooldowns.
-// Events: kill, low_health, aggro, surf, jump, boss_wake, respawn, enter_<zone id with - as _>.
+// Events: kill, low_health, aggro, surf, jump, boss_wake, creature_wake, emberclaw_wake, respawn, enter_<zone id with - as _>.
 // Use {~a|b|c} shuffles or {&a|b} cycles so repeats vary. A first-time-only line checks the knot's own
 // visit count (see bark_respawn: {bark_respawn == 1: ...} / {bark_respawn > 1: ...}).
 // PLACEHOLDER WRITING.
@@ -30,6 +30,11 @@ Companion: That's the Garbage Collector. Strip its plates, then hit the core.
 
 === bark_creature_wake ===
 Companion: It's awake. Keep moving.
+-> DONE
+
+// Emberclaw Leviathan reveal during the Disintegrator deck collapse: forced priority bark, locks out other barks for 5 s.
+=== bark_emberclaw_wake ===
+Companion: Oh my, he doesn't look friendly.
 -> DONE
 
 === bark_respawn ===

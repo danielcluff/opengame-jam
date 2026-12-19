@@ -68,7 +68,8 @@ footer a{color:var(--muted)}
 </header>
 <main>
 <div class="tabs" role="tablist" aria-label="Voice audio pages">
-  <button type="button" class="tab" role="tab" id="tab-gcgc" aria-controls="panel-gcgc" aria-selected="true">Grant · GC lines · 7 lines</button>
+  <button type="button" class="tab" role="tab" id="tab-gcem" aria-controls="panel-gcem" aria-selected="true">Grant · Emberclaw reveal · 1 line</button>
+  <button type="button" class="tab" role="tab" id="tab-gcgc" aria-controls="panel-gcgc" aria-selected="false">Grant · GC lines · 8 lines</button>
   <button type="button" class="tab" role="tab" id="tab-vs" aria-controls="panel-vs" aria-selected="false">Chloe · void death scream · 4 takes</button>
   <button type="button" class="tab" role="tab" id="tab-sw" aria-controls="panel-sw" aria-selected="false">Chloe · surf woos · 1 cue</button>
   <button type="button" class="tab" role="tab" id="tab-s2" aria-controls="panel-s2" aria-selected="false">Chloe · surf short takes · 2 cues</button>
@@ -108,19 +109,45 @@ footer a{color:var(--muted)}
 
 </div>
 
-<section class="script" id="gcgc-intro">
+<section class="script" id="gcem-intro">
+  <div>
+    <p class="eyebrow">Grant · male companion · Emberclaw reveal</p>
+    <p class="line">Disintegrator deck collapse → launched into the arena → boss wakes</p>
+    <p class="direction">Startled and uneasy reaction to the Emberclaw Leviathan, played as a forced priority bark that locks out other companion barks for 5 s. Plain script text with audio tag [alarmed, uneasy] · trimmed and matched to one loudness.</p>
+  </div>
+  <div class="script-actions">
+    <button type="button" class="play-all primary" data-panel="panel-gcem" data-idle="Play line" aria-pressed="false">Play line</button>
+    <p class="script-note">1 line · Grant · eleven_v4 · 50 credits.</p>
+  </div>
+</section>
+<div class="grid" id="panel-gcem" role="tabpanel" aria-labelledby="tab-gcem">
+  <article id="gcem-01">
+    <div class="card-head">
+      <span class="number">01</span>
+      <div>
+        <h2>“Oh my, he doesn&#x27;t look friendly.”</h2>
+        <p class="meta">bark_emberclaw_wake · [alarmed, uneasy] · 2.53 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant Emberclaw reveal · emberclaw_wake · priority bark when the boss wakes as the player is launched into the arena</p>
+    <button type="button" class="play" data-label="Grant Emberclaw reveal · “Oh my, he doesn&#x27;t look friendly.”" data-src="../../art/audio/voice/grant-emberclaw-01/01-emberclaw_wake.wav" aria-pressed="false" aria-label="Play Grant Emberclaw reveal">Play line 01</button>
+    <p class="links"><a href="../../art/audio/voice/grant-emberclaw-01/01-emberclaw_wake.wav" download>WAV</a><a href="../../art/audio/voice/grant-emberclaw-01/original/01-emberclaw_wake.mp3" download>Original MP3</a></p>
+  </article>
+</div>
+
+<section class="script" id="gcgc-intro" hidden>
   <div>
     <p class="eyebrow">Grant · male companion · Garbage Collection</p>
     <p class="line">Arrival, checkpoint and stream lines</p>
-    <p class="direction">Garbage Collection companion lines: gc_arrival conversation cutscene on entering the zone (3 lines), gc_path_reveal bark when the first route ramp is created, gc_checkpoint bark at the save point after the longest segment, gc_stream_ride bark on the giant stream, and gc_weapon_platform bark on landing on the arena plateau above the fishbowl.</p>
+    <p class="direction">Garbage Collection companion lines: gc_arrival conversation cutscene on entering the zone (3 lines), gc_path_reveal bark when the first route ramp is created, gc_checkpoint bark at the save point after the longest segment, gc_stream_ride bark on the giant stream, gc_weapon_platform bark on landing on the arena plateau above the fishbowl, and gc_floating_platforms bark at the edge of the top catwalk above the floating-platform jumping puzzle.</p>
     <p class="direction">Plain script text with audio tag [matter-of-fact, faintly smug] · trimmed and matched to one loudness.</p>
   </div>
   <div class="script-actions">
-    <button type="button" class="play-all primary" data-panel="panel-gcgc" data-idle="Play all 7 in order" aria-pressed="false">Play all 7 in order</button>
-    <p class="script-note">7 lines · Grant · eleven_v4 · 322 credits.</p>
+    <button type="button" class="play-all primary" data-panel="panel-gcgc" data-idle="Play all 8 in order" aria-pressed="false">Play all 8 in order</button>
+    <p class="script-note">8 lines · Grant · eleven_v4 · 381 credits.</p>
   </div>
 </section>
-<div class="grid" id="panel-gcgc" role="tabpanel" aria-labelledby="tab-gcgc">
+<div class="grid" id="panel-gcgc" role="tabpanel" aria-labelledby="tab-gcgc" hidden>
   <article id="gcgc-01">
     <div class="card-head">
       <span class="number">01</span>
@@ -204,6 +231,18 @@ footer a{color:var(--muted)}
     <p class="cue">Grant GC line · gc_weapon_platform · bark on landing on the arena plateau above the fishbowl (landing-talk)</p>
     <button type="button" class="play" data-label="Grant GC line 07 · “Head over to the giant weapon platform and clear out this mess.”" data-src="../../art/audio/voice/grant-gc-02/01-gc_weapon_platform.wav" aria-pressed="false" aria-label="Play Grant GC line 07">Play line 07</button>
     <p class="links"><a href="../../art/audio/voice/grant-gc-02/01-gc_weapon_platform.wav" download>WAV</a><a href="../../art/audio/voice/grant-gc-02/original/01-gc_weapon_platform.mp3" download>Original MP3</a></p>
+  </article>
+  <article id="gcgc-08">
+    <div class="card-head">
+      <span class="number">08</span>
+      <div>
+        <h2>“Floating platforms, how original!”</h2>
+        <p class="meta">gc_floating_platforms · [sarcastic, dry, deadpan] · 3.02 s</p>
+      </div>
+    </div>
+    <p class="cue">Grant GC line · gc_floating_platforms · bark on reaching the edge of the top catwalk above the floating-platform jumping puzzle (gc-floating-platforms-talk)</p>
+    <button type="button" class="play" data-label="Grant GC line 08 · “Floating platforms, how original!”" data-src="../../art/audio/voice/grant-gc-03/01-gc_floating_platforms.wav" aria-pressed="false" aria-label="Play Grant GC line 08">Play line 08</button>
+    <p class="links"><a href="../../art/audio/voice/grant-gc-03/01-gc_floating_platforms.wav" download>WAV</a><a href="../../art/audio/voice/grant-gc-03/original/01-gc_floating_platforms.mp3" download>Original MP3</a></p>
   </article>
 </div>
 
@@ -511,7 +550,7 @@ footer a{color:var(--muted)}
   <div>
     <p class="eyebrow">Grant · male companion · event barks</p>
     <p class="line">Playful, boastful, overconfident — kill, low health, surf, jump, boss wake, respawn</p>
-    <p class="direction">All spoken companion barks in content/story/barks.ink excluding bark_aggro (already in grant-aggro-01): bark_kill (6), bark_low_health (3), bark_surf (4), bark_jump (4), bark_boss_wake (1), bark_creature_wake (1), bark_respawn (5, including the first-respawn-only line) and the two placeholder zone barks (4).</p>
+    <p class="direction">All spoken companion barks in content/story/barks.ink excluding bark_aggro (already in grant-aggro-01) and the later bark_emberclaw_wake (in grant-emberclaw-01): bark_kill (6), bark_low_health (3), bark_surf (4), bark_jump (4), bark_boss_wake (1), bark_creature_wake (1), bark_respawn (5, including the first-respawn-only line) and the two placeholder zone barks (4).</p>
     <p class="direction">Natural-language audio tags vary per line · trimmed and matched to one loudness.</p>
   </div>
   <div class="script-actions">
@@ -2252,6 +2291,8 @@ footer a{color:var(--muted)}
   <a href="../../art/audio/voice/chloe-void-scream-01/manifest.json">Chloe void scream settings</a>
   <a href="../../art/audio/voice/grant-gc-01/manifest.json">Grant GC line settings</a>
   <a href="../../art/audio/voice/grant-gc-02/manifest.json">Grant GC landing line settings</a>
+  <a href="../../art/audio/voice/grant-gc-03/manifest.json">Grant floating platforms line settings</a>
+  <a href="../../art/audio/voice/grant-emberclaw-01/manifest.json">Grant Emberclaw reveal settings</a>
   <a href="../../art/audio/voice/chloe-01/manifest.json">Chloe line settings</a>
   <a href="../../art/audio/voice/player-01/manifest.json">Voice pick settings</a>
   <span>ElevenLabs · eleven_v4 · 0 cues · 10 lines · 10 voice candidates</span>
@@ -2352,6 +2393,7 @@ function selectTab(tab) {
     t.setAttribute('aria-selected', String(on));
     document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
   }
+  document.getElementById('gcem-intro').hidden = tab.id !== 'tab-gcem';
   document.getElementById('gcgc-intro').hidden = tab.id !== 'tab-gcgc';
   document.getElementById('vs-intro').hidden = tab.id !== 'tab-vs';
   document.getElementById('sw-intro').hidden = tab.id !== 'tab-sw';

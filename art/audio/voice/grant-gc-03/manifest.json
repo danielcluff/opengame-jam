@@ -1,0 +1,55 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model_id": "eleven_v4",
+  "batch": "grant-gc-03",
+  "generated_at": "2026-12-19T07:18:24+00:00",
+  "run_credits": 59.0,
+  "voice": {
+    "name": "Grant",
+    "voice_id": "JT6JlLsNCIFkPtexGwcM",
+    "character": "Male companion",
+    "direction": "Heavily sarcastic, dry and deadpan — completely unimpressed by the floating-platform jumping puzzle. Audio tag: [sarcastic, dry, deadpan]."
+  },
+  "scope": "Garbage Collection arena catwalk edge line: gc_floating_platforms bark on reaching the edge of the top catwalk where the floating-platform jumping puzzle begins.",
+  "processing": {
+    "loudness_target_lufs": -21.0,
+    "true_peak_cap_dbtp": -1.5,
+    "trim_threshold_db": -45,
+    "fade_in_s": 0.005,
+    "fade_out_s": 0.02,
+    "note": "Single take, trimmed to speech with short fades, mono 44.1 kHz 16-bit, matched to one integrated loudness; shipped in game as LAME VBR -q:a 2 MP3 alongside the WAV. Transcript verified with Eleven Scribe."
+  },
+  "lines": [
+    {
+      "index": "01",
+      "cue": "gc_floating_platforms",
+      "knot": "gc_floating_platforms",
+      "trigger": "bark when the player reaches the edge of the catwalk above the arena and sees the floating-platform jumping puzzle (gc-floating-platforms-talk)",
+      "tag": "sarcastic, dry, deadpan",
+      "text": "Floating platforms, how original!",
+      "prompt": "[sarcastic, dry, deadpan] Floating platforms, how original!",
+      "wav": "01-gc_floating_platforms.wav",
+      "original": "original/01-gc_floating_platforms.mp3",
+      "wav_sha256": "5efc10ba05135e8fbec272f92e7392d40ec94ca42823f21b75eb7e0441ba9fe8",
+      "source_sha256": "742232a1a64c6302d439f1b537312d0b3ead07ee627b303db0b8f31f02484896",
+      "generation_id": "iFOfrnvSImifcbKx70pu",
+      "flow_id": "QIlVitImTw5TR55EnnFO",
+      "node_id": "3sUEkIPiHkCsFYAMFW1S",
+      "generation_price_credits": 59.0,
+      "measurements": {
+        "duration_s": 3.02,
+        "channels": 1,
+        "integrated_lufs": -21.0,
+        "true_peak_dbtp": -1.5
+      },
+      "edit": {
+        "trim_start_s": 0.0,
+        "trim_end_s": 3.02,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 7.3,
+        "trim_threshold_db": -45
+      }
+    }
+  ]
+}
