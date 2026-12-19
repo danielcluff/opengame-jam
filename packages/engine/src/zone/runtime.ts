@@ -20,7 +20,7 @@ import { RAIL_GLOW, sharedGlassSurface } from '../render/glass';
 import { sharedStreamSurface } from '../render/stream';
 import { buildStreamCubes } from '../render/streamCubes';
 import { setFogVolume, sharedFogVolumeMaterial } from '../render/fogVolume';
-import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedBeamShellSurface, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, hologramDepthCopy, sharedHoloCubeSurface, sharedNeonSurface, sharedPanelCubeSurface, toonMaterial } from '../render/materials';
+import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedBeamShellSurface, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, hologramDepthCopy, sharedHoloCubeSurface, sharedNeonSurface, sharedPanelCubeSurface, sharedOccluderDepthMaterial, toonMaterial } from '../render/materials';
 import { buildJumpPadVisual } from '../render/jumpPad';
 import { buildTeleporterVisual } from '../render/teleport';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
@@ -446,6 +446,8 @@ export class ZoneRuntime {
   private patrolLinks?: THREE.LineSegments;
   /** Ids drawn in patrolLinks (a change to one of them redraws it). */
   private patrolIds = new Set<string>();
+  /** True while the zone has an occlude-only fog volume (hologram cubes get a depth-only occluder proxy). */
+  private occludeFog = false;
 
   constructor(
     scene: THREE.Scene,
@@ -459,6 +461,7 @@ export class ZoneRuntime {
     this.shown = opts.shown;
     this.root.name = `zone:${zone.id}`;
     scene.add(this.root);
+    this.occludeFog = entities.some((e) => e.type === 'fogVolume' && !!e.occludeOnly);
     if (opts.deferred) this.pending = [...entities];
     else for (const e of entities) this.spawn(e);
   }
@@ -683,6 +686,7 @@ export class ZoneRuntime {
     this.root.add(inst.object);
     if (def.type === 'dynamicBox') this.rebuildReader();
     if (def.type === 'surfRamp') this.rebuildBoosts(def.id);
+    if (def.type === 'fogVolume') this.syncOccluders();
     this.emit({ kind: 'spawn', id: def.id, initial });
     return inst;
   }
@@ -694,6 +698,7 @@ export class ZoneRuntime {
     this.entities.delete(id);
     if (inst.def.type === 'dynamicBox') this.rebuildReader();
     if (inst.def.type === 'surfRamp') this.rebuildBoosts(id);
+    if (inst.def.type === 'fogVolume') this.syncOccluders();
     this.emit({ kind: 'remove', id });
   }
 
@@ -1038,7 +1043,46 @@ export class ZoneRuntime {
     this.root.add(inst.object);
     if (def.type === 'dynamicBox' || old.def.type === 'dynamicBox') this.rebuildReader();
     if (def.type === 'surfRamp') this.rebuildBoosts(id);
+    if (def.type === 'fogVolume' || old.def.type === 'fogVolume') this.syncOccluders();
     this.waterDirty = true; // a water entity shown again (flags) needs its fill, and new geometry changes where water goes
+  }
+
+  /** True if any built/pending entity is an occlude-only fog volume. */
+  private hasOccludeFog() {
+    for (const inst of this.entities.values()) {
+      const d = inst.def;
+      if (d.type === 'fogVolume' && d.occludeOnly) return true;
+    }
+    for (const d of this.pending) if (d.type === 'fogVolume' && d.occludeOnly) return true;
+    return false;
+  }
+
+  /** Hologram dynamicBox cubes write no depth; add/remove depth-only proxies when the zone's occlude-only fog changes. */
+  private syncOccluders() {
+    const want = this.hasOccludeFog();
+    if (want === this.occludeFog) return;
+    this.occludeFog = want;
+    for (const inst of this.entities.values()) {
+      if (inst.def.type !== 'dynamicBox' || inst.def.style !== 'hologram') continue;
+      const existing = inst.object.getObjectByName('occluder-depth');
+      if (want && !existing) this.addOccluderDepth(inst.object as THREE.Mesh);
+      else if (!want && existing) inst.object.remove(existing);
+    }
+  }
+
+  /**
+   * Invisible depth-only child for transparent cubes: occlude-only fog volumes read the viewport depth copy at
+   * renderOrder 3, and this proxy stamps the cube's depth at renderOrder 2 without changing the cube's color look.
+   */
+  private addOccluderDepth(mesh: THREE.Mesh) {
+    const proxy = new THREE.Mesh(mesh.geometry, sharedOccluderDepthMaterial());
+    proxy.name = 'occluder-depth';
+    proxy.renderOrder = 2;
+    proxy.frustumCulled = mesh.frustumCulled;
+    proxy.raycast = () => {};
+    proxy.userData.occluderDepth = true;
+    mesh.add(proxy);
+    return proxy;
   }
 
   /** Rebuild the ramp boosts attached to ramp `rampId` (it was built, changed, shown, hidden or removed). */
@@ -1786,6 +1830,7 @@ export class ZoneRuntime {
           if (edges && edges.userData.tint instanceof THREE.Color) edges.userData.tint.multiplyScalar(1.8);
         } else if (def.style === 'hologram') {
           mesh = setGlow(new THREE.Mesh(geo, sharedHoloCubeSurface()), color, 1.6) as THREE.Mesh;
+          if (this.occludeFog) this.addOccluderDepth(mesh);
         } else {
           // Object-space grid: the pattern moves with the crate instead of sliding over it
           mesh = this.withEdges(new THREE.Mesh(geo, sharedNeonSurface(PROP_SURFACE)), color);

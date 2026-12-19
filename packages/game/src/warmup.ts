@@ -31,6 +31,7 @@ import {
   buildStreamCubes,
   sharedHoloCubeSurface,
   sharedPanelCubeSurface,
+  sharedOccluderDepthMaterial,
   sharedEdgeMaterial,
   sharedGlowSurface,
   sharedFractureCore,
@@ -193,6 +194,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
   add(setTint(new THREE.Mesh(box, sharedPanelCubeSurface(true)), 0x8c00ff));
   add(setTint(new THREE.LineSegments(new THREE.EdgesGeometry(box), sharedEdgeMaterial(true)), 0x8c00ff));
   add(setGlow(new THREE.Mesh(box, sharedHoloCubeSurface()), 0x8c00ff, 1.4));
+  add(new THREE.Mesh(box, sharedOccluderDepthMaterial())); // depth-only occluder proxy for occlude-only fog
   add(setGlow(new THREE.Mesh(box, sharedGlowSurface()), 0xffffff, 2));
   add(new THREE.Mesh(box, hazeSurface())); // terrain lake: the closed ravine below it
   add(setSun(new THREE.Mesh(box, sunMaterial()), { top: 0xffffff, bottom: 0xffffff, glow: 1, stripes: 4 })); // zone `sun` discs

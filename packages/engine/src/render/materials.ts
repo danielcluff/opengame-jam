@@ -340,6 +340,32 @@ export function sharedHoloCubeSurface() {
   return sharedHoloCube;
 }
 
+let occluderDepth: THREE.MeshBasicNodeMaterial | null = null;
+
+/**
+ * Invisible depth-only proxy material for transparent objects that occlude-only fog volumes should veil (hologram
+ * cubes: sharedHoloCubeSurface writes no depth, so depth-masked fog would skip them). Drawn in the transparent list
+ * at renderOrder 2 — after normal transparents, before occlude-only fog (renderOrder 3) copies viewport depth — with
+ * color writes off so it only stamps the object's depth into the buffer the fog reads. The object itself keeps its
+ * normal look outside the fog.
+ */
+export function sharedOccluderDepthMaterial() {
+  if (!occluderDepth) {
+    const m = new THREE.MeshBasicNodeMaterial();
+    m.transparent = true; // transparent list: sorted by renderOrder 2, after streams/cubes
+    m.colorWrite = false;
+    m.depthWrite = true;
+    m.depthTest = true;
+    m.blending = THREE.NoBlending;
+    m.side = THREE.FrontSide;
+    m.fog = false;
+    m.toneMapped = false;
+    m.userData.shared = true;
+    occluderDepth = m;
+  }
+  return occluderDepth;
+}
+
 /** Tuning for hologram windows (live: edit the uniforms' `.value`). */
 export const hologramLook = {
   /** Overall brightness of the pattern behind the glass. */
