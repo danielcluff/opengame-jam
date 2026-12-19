@@ -8,6 +8,31 @@ import type { Player } from '../pmove';
 import type { Dialogue } from './dialogue';
 
 const tmp = new THREE.Vector3();
+const tmpPrev = new THREE.Vector3();
+
+/** Does the segment a→b intersect an axis-aligned box of half extents hx/hy/hz centered at the origin? */
+function segmentHitsBox(a: THREE.Vector3, b: THREE.Vector3, hx: number, hy: number, hz: number) {
+  let t0 = 0;
+  let t1 = 1;
+  for (const [start, delta, half] of [
+    [a.x, b.x - a.x, hx],
+    [a.y, b.y - a.y, hy],
+    [a.z, b.z - a.z, hz],
+  ]) {
+    if (Math.abs(delta) < 1e-9) {
+      if (Math.abs(start) > half) return false;
+      continue;
+    }
+    let lo = (-half - start) / delta;
+    let hi = (half - start) / delta;
+    if (lo > hi) [lo, hi] = [hi, lo];
+    t0 = Math.max(t0, lo);
+    t1 = Math.min(t1, hi);
+    if (t0 > t1) return false;
+  }
+  return true;
+}
+
 /** After a room hint first plays, a death replays its line about one in three times (otherwise the respawn bark). */
 const HINT_REPLAY_CHANCE = 1 / 3;
 
@@ -30,7 +55,9 @@ export class DialogueTriggers {
 
   tick() {
     const p = this.player.position;
+    const prev = this.player.prevPosition;
     const c = this.player.capsule;
+    const lift = (c.c1.y + c.c2.y) / 2;
     const now = new Set<string>();
     for (const { key, def } of this.world.entities()) {
       // A conversation started this tick pauses the simulation: other triggers in the same box (e.g. the
@@ -38,11 +65,14 @@ export class DialogueTriggers {
       if (this.dialogue.active) break;
       if (def.type !== 'dialogueTrigger') continue;
       const hint = def.mode === 'bark' && def.knot.startsWith('hint_');
-      // Capsule center in trigger space, against the box grown by the capsule's half height
-      tmp.set(p.x - def.position[0], p.y + (c.c1.y + c.c2.y) / 2 - def.position[1], p.z - def.position[2]).applyQuaternion(eulerQuat(def.rotation).invert());
+      // Capsule center in trigger space, swept from the previous tick's position to this one so a fast
+      // flight (portals, surf/jump launches) can't tunnel through a small arrival trigger between ticks.
+      const qInv = eulerQuat(def.rotation).invert();
+      tmpPrev.set(prev.x - def.position[0], prev.y + lift - def.position[1], prev.z - def.position[2]).applyQuaternion(qInv);
+      tmp.set(p.x - def.position[0], p.y + lift - def.position[1], p.z - def.position[2]).applyQuaternion(qInv);
       const [w, h, l] = def.size;
       const r = c.radius;
-      if (Math.abs(tmp.x) > w / 2 + r || Math.abs(tmp.y) > h / 2 + 0.9 || Math.abs(tmp.z) > l / 2 + r) continue;
+      if (!segmentHitsBox(tmpPrev, tmp, w / 2 + r, h / 2 + 0.9, l / 2 + r)) continue;
       now.add(key);
       if (this.inside.has(key)) continue;
       // Room hints fire once per playthrough on entry; repeated lines come only from death replays (replayHint).

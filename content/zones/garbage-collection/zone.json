@@ -557,9 +557,9 @@
       "id": "gc-arrival-talk",
       "name": "Companion: Garbage Collection arrival",
       "type": "dialogueTrigger",
-      "position": [-5268.679, 36.728, 1163.504],
+      "position": [-5269, 36.728, 1163.504],
       "knot": "gc_arrival",
-      "size": [2, 8, 2]
+      "size": [12, 12, 16]
     },
     {
       "id": "gc-checkpoint-talk",
