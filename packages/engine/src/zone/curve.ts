@@ -334,13 +334,39 @@ export function profilePoints(p: SurfRampParams): [number, number][] {
   ];
 }
 
+/** Options for buildSurfRamp: skip the parts a caller throws away. */
+export interface SurfRampBuildOptions {
+  /** Build the collision mesh (default true). Off for ramps without a collider (`solid: false`). */
+  collision?: boolean;
+  /** Build the glowing edge rails (default true; only glass ramps draw them). */
+  rails?: boolean;
+}
+
+/**
+ * Ring spacing for huge star streams. A star 100 m across doesn't need a ring every metre: its faces are tens of
+ * metres wide, so space rings by the narrowest cross-section (/12), at most 4 m, and close enough that the twist
+ * turns at most 2° between rings. Other profiles keep their `resolution`.
+ */
+export function rampResolution(p: Pick<SurfRampParams, 'profile' | 'halfWidth' | 'halfWidthEnd' | 'resolution' | 'twist'>) {
+  if (p.profile !== 'star') return p.resolution;
+  const end = p.halfWidthEnd && p.halfWidthEnd > 0 ? p.halfWidthEnd : p.halfWidth;
+  let spacing = Math.min(4, Math.min(p.halfWidth, end) / 12);
+  const twist = Math.abs(p.twist ?? 0);
+  if (twist > 0) spacing = Math.min(spacing, 2 / twist);
+  return Math.min(p.resolution, 1 / Math.max(spacing, 1e-3));
+}
+
 /**
  * Build the render geometry (hard edges between profile faces, smooth along the curve) and the
  * collision mesh (welded, CCW outward) in the entity's local space.
+ *
+ * Hot on zone streaming (the GC streams are kilometres long): everything is written straight into typed arrays,
+ * no per-vertex allocation.
  */
-export function buildSurfRamp(p: SurfRampParams) {
+export function buildSurfRamp(p: SurfRampParams, opts: SurfRampBuildOptions = {}) {
+  const wantCollision = opts.collision ?? true;
   const loop = segmentCount(p.points, p.closed) === p.points.length;
-  const samples = sampleCurve(p.points, p.resolution, p.closed, p);
+  const samples = sampleCurve(p.points, rampResolution(p), p.closed, p);
   const S = samples.length;
   /** Ring pairs to join: consecutive, plus last → first for loops. */
   const joins = loop ? S : S - 1;
@@ -351,9 +377,14 @@ export function buildSurfRamp(p: SurfRampParams) {
   for (let r = 1; r < S; r++) along.push(along[r - 1] + samples[r].pos.distanceTo(samples[r - 1].pos));
   const scale = along.map((d) => widthScale(p, d, along[S - 1]));
   for (let r = 0; r < S; r++) samples[r].scale = scale[r];
-  const ring = (s: CurveSample, [x, y]: [number, number]) => {
+  /** Write the point (x, y) of the cross-section at sample `s` into `out` at `o`. */
+  const ring = (s: CurveSample, x: number, y: number, out: Float32Array, o: number) => {
     const k = s.scale ?? 1;
-    return s.pos.clone().addScaledVector(s.right, x * k).addScaledVector(s.up, y * k);
+    const px = x * k,
+      py = y * k;
+    out[o] = s.pos.x + s.right.x * px + s.up.x * py;
+    out[o + 1] = s.pos.y + s.right.y * px + s.up.y * py;
+    out[o + 2] = s.pos.z + s.right.z * px + s.up.z * py;
   };
 
   // --- collision: C vertices per ring, quads between rings, fan caps ---
@@ -365,55 +396,69 @@ export function buildSurfRamp(p: SurfRampParams) {
   // needs no extra faces). Skip it on already-huge streams (backdrop / sky feeds) to keep mesh builds cheap.
   const MAX_COLLISION_STRIP = 4; // m across the profile
   const COLLISION_TRI_BUDGET = 60_000;
-  const edgeLen = prof.map((a, k) => {
-    const b = prof[(k + 1) % K];
-    return Math.hypot(b[0] - a[0], b[1] - a[1]);
-  });
-  const desired = edgeLen.map((len) => Math.max(1, Math.ceil(len / MAX_COLLISION_STRIP)));
-  const wantExtra = desired.reduce((sum, n) => sum + n - 1, 0);
-  const maxC = Math.floor((COLLISION_TRI_BUDGET - (loop ? 0 : 2 * K)) / (joins * 2));
-  const extraBudget = Math.max(0, Math.min(wantExtra, maxC - K));
-  const scaleC = wantExtra > 0 ? Math.min(1, extraBudget / wantExtra) : 0;
-  const cprof: [number, number][] = [];
   const cornerOf: number[] = [];
-  for (let k = 0; k < K; k++) {
-    const a = prof[k],
-      b = prof[(k + 1) % K];
-    const n = 1 + Math.floor((desired[k] - 1) * scaleC);
-    cornerOf[k] = cprof.length;
-    for (let j = 0; j < n; j++) {
-      const t = j / n;
-      cprof.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+  let cv = new Float32Array(0);
+  let ci = new Int32Array(0);
+  if (wantCollision) {
+    const edgeLen = prof.map((a, k) => {
+      const b = prof[(k + 1) % K];
+      return Math.hypot(b[0] - a[0], b[1] - a[1]);
+    });
+    const desired = edgeLen.map((len) => Math.max(1, Math.ceil(len / MAX_COLLISION_STRIP)));
+    const wantExtra = desired.reduce((sum, n) => sum + n - 1, 0);
+    const maxC = Math.floor((COLLISION_TRI_BUDGET - (loop ? 0 : 2 * K)) / (joins * 2));
+    const extraBudget = Math.max(0, Math.min(wantExtra, maxC - K));
+    const scaleC = wantExtra > 0 ? Math.min(1, extraBudget / wantExtra) : 0;
+    const cprof: [number, number][] = [];
+    for (let k = 0; k < K; k++) {
+      const a = prof[k],
+        b = prof[(k + 1) % K];
+      const n = 1 + Math.floor((desired[k] - 1) * scaleC);
+      cornerOf[k] = cprof.length;
+      for (let j = 0; j < n; j++) {
+        const t = j / n;
+        cprof.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+      }
     }
-  }
-  const C = cprof.length;
-  const cv: number[] = [];
-  const ci: number[] = [];
-  for (const s of samples) for (const q of cprof) cv.push(...ring(s, q).toArray());
-  for (let r = 0; r < joins; r++) {
-    const r2 = (r + 1) % S;
-    for (let k = 0; k < C; k++) {
-      const a = r * C + k,
-        b = r * C + ((k + 1) % C);
-      const a2 = r2 * C + k,
-        b2 = r2 * C + ((k + 1) % C);
-      ci.push(a, b, b2, a, b2, a2);
+    const C = cprof.length;
+    cv = new Float32Array(S * C * 3);
+    let o = 0;
+    for (const s of samples) for (const q of cprof) {
+      ring(s, q[0], q[1], cv, o);
+      o += 3;
     }
-  }
-  // Caps: triangulate the profile and wind each cap outward.
-  // For our clockwise profiles a triangle with negative 2D cross product faces +T (forward).
-  const capTris = THREE.ShapeUtils.triangulateShape(prof.map(([x, y]) => new THREE.Vector2(x, y)), []);
-  const cross2 = (a: number, b: number, c: number) =>
-    (prof[b][0] - prof[a][0]) * (prof[c][1] - prof[a][1]) - (prof[b][1] - prof[a][1]) * (prof[c][0] - prof[a][0]);
-  const forward = capTris.map(([a, b, c]) => {
-    const t = cross2(a, b, c) < 0 ? [a, b, c] : [a, c, b];
-    return t.map((i) => cornerOf[i]);
-  });
-  const last = (samples.length - 1) * C;
-  if (!loop) {
-    for (const [a, b, c] of forward) {
-      ci.push(a, c, b); // start cap faces backwards
-      ci.push(last + a, last + b, last + c); // end cap faces forwards
+    // Caps: triangulate the profile and wind each cap outward.
+    // For our clockwise profiles a triangle with negative 2D cross product faces +T (forward).
+    const capTris = loop ? [] : THREE.ShapeUtils.triangulateShape(prof.map(([x, y]) => new THREE.Vector2(x, y)), []);
+    ci = new Int32Array(joins * C * 6 + capTris.length * 6);
+    let n = 0;
+    for (let r = 0; r < joins; r++) {
+      const r2 = (r + 1) % S;
+      for (let k = 0; k < C; k++) {
+        const a = r * C + k,
+          b = r * C + ((k + 1) % C);
+        const a2 = r2 * C + k,
+          b2 = r2 * C + ((k + 1) % C);
+        ci[n++] = a;
+        ci[n++] = b;
+        ci[n++] = b2;
+        ci[n++] = a;
+        ci[n++] = b2;
+        ci[n++] = a2;
+      }
+    }
+    const cross2 = (a: number, b: number, c: number) =>
+      (prof[b][0] - prof[a][0]) * (prof[c][1] - prof[a][1]) - (prof[b][1] - prof[a][1]) * (prof[c][0] - prof[a][0]);
+    const last = (samples.length - 1) * C;
+    for (const [a0, b0, c0] of capTris) {
+      const t = cross2(a0, b0, c0) < 0 ? [a0, b0, c0] : [a0, c0, b0];
+      const [a, b, c] = t.map((i) => cornerOf[i]);
+      ci[n++] = a; // start cap faces backwards
+      ci[n++] = c;
+      ci[n++] = b;
+      ci[n++] = last + a; // end cap faces forwards
+      ci[n++] = last + b;
+      ci[n++] = last + c;
     }
   }
 
@@ -449,15 +494,24 @@ export function buildSurfRamp(p: SurfRampParams) {
   const flowOf = (d: number) => (p.reverseFlow ? total - d : d);
   const tipOf = (d: number) => Math.max(0, total - d); // meters to the curve end (stream tip fade)
   const renderRings = loop ? S + 1 : S; // loops: ring S repeats ring 0
-  const rv: number[] = [];
-  const rf: number[] = [];
-  const rt: number[] = [];
-  const ru: number[] = []; // uv in meters: (along the curve, around the profile)
-  const re: number[] = []; // meters to the face's two edges (the profile corners bounding it); neon edge glow
-  const ri: number[] = [];
+  let vertCount = loop ? 0 : 2 * K * 3; // caps: 3 vertices per boundary edge, both ends
+  let indexCount = loop ? 0 : 2 * K * 3;
+  for (const run of runs) {
+    vertCount += run.length * renderRings;
+    indexCount += (renderRings - 1) * (run.length - 1) * 6;
+  }
+  const rv = new Float32Array(vertCount * 3);
+  const rf = new Float32Array(vertCount);
+  const rt = new Float32Array(vertCount);
+  const ru = new Float32Array(vertCount * 2); // uv in meters: (along the curve, around the profile)
+  const re = new Float32Array(vertCount * 2); // meters to the face's two edges (the profile corners bounding it); neon edge glow
+  const IndexArray = vertCount > 65535 ? Uint32Array : Uint16Array;
+  const ri = new IndexArray(indexCount);
+  let nv = 0;
+  let ni = 0;
   const seamPairs: [number, number][] = []; // (ring 0 vertex, ring S vertex) for loops
   for (const run of runs) {
-    const base = rv.length / 3;
+    const base = nv;
     const m = run.length;
     const around = [0];
     for (let j = 1; j < m; j++) {
@@ -469,13 +523,18 @@ export function buildSurfRamp(p: SurfRampParams) {
       const smp = samples[r % S];
       const d = r === S ? total : along[r];
       const f = flowOf(d);
+      const td = tipOf(d);
       const k = smp.scale ?? 1;
       for (let j = 0; j < m; j++) {
-        rv.push(...ring(smp, prof[run[j]]).toArray());
-        rf.push(f);
-        rt.push(tipOf(d));
-        ru.push(d, around[j] * k);
-        re.push(around[j] * k, (around[m - 1] - around[j]) * k);
+        const q = prof[run[j]];
+        ring(smp, q[0], q[1], rv, nv * 3);
+        rf[nv] = f;
+        rt[nv] = td;
+        ru[nv * 2] = d;
+        ru[nv * 2 + 1] = around[j] * k;
+        re[nv * 2] = around[j] * k;
+        re[nv * 2 + 1] = (around[m - 1] - around[j]) * k;
+        nv++;
       }
     }
     if (loop) for (let j = 0; j < m; j++) seamPairs.push([base + j, base + S * m + j]);
@@ -485,7 +544,12 @@ export function buildSurfRamp(p: SurfRampParams) {
           b = a + 1,
           a2 = a + m,
           b2 = a2 + 1;
-        ri.push(a, b, b2, a, b2, a2);
+        ri[ni++] = a;
+        ri[ni++] = b;
+        ri[ni++] = b2;
+        ri[ni++] = a;
+        ri[ni++] = b2;
+        ri[ni++] = a2;
       }
     }
   }
@@ -509,27 +573,37 @@ export function buildSurfRamp(p: SurfRampParams) {
       const b = prof[(e + 1) % K];
       const edgeLen = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       const boundary = Math.abs((b[0] - a[0]) * (capCentroid[1] - a[1]) - (b[1] - a[1]) * (capCentroid[0] - a[0])) / edgeLen * k;
-      const base = rv.length / 3;
+      const base = nv;
       for (const [q, edge] of [[a, 0], [b, 0], [capCentroid, boundary]] as const) {
-        rv.push(...ring(smp, q as [number, number]).toArray());
-        rf.push(f);
-        rt.push(td);
-        ru.push(q[0] * k, q[1] * k); // caps: the profile plane
-        re.push(edge, edge);
+        ring(smp, q[0], q[1], rv, nv * 3);
+        rf[nv] = f;
+        rt[nv] = td;
+        ru[nv * 2] = q[0] * k; // caps: the profile plane
+        ru[nv * 2 + 1] = q[1] * k;
+        re[nv * 2] = edge;
+        re[nv * 2 + 1] = edge;
+        nv++;
       }
       const cross = (b[0] - a[0]) * (capCentroid[1] - a[1]) - (b[1] - a[1]) * (capCentroid[0] - a[0]);
       const order = cross < 0 ? [0, 1, 2] : [0, 2, 1];
-      if (back) ri.push(base + order[0], base + order[2], base + order[1]);
-      else ri.push(base + order[0], base + order[1], base + order[2]);
+      if (back) {
+        ri[ni++] = base + order[0];
+        ri[ni++] = base + order[2];
+        ri[ni++] = base + order[1];
+      } else {
+        ri[ni++] = base + order[0];
+        ri[ni++] = base + order[1];
+        ri[ni++] = base + order[2];
+      }
     }
   }
   const render = new THREE.BufferGeometry();
-  render.setAttribute('position', new THREE.Float32BufferAttribute(rv, 3));
-  render.setAttribute('flow', new THREE.Float32BufferAttribute(rf, 1));
-  render.setAttribute('tip', new THREE.Float32BufferAttribute(rt, 1));
-  render.setAttribute('uv', new THREE.Float32BufferAttribute(ru, 2));
-  render.setAttribute('edge', new THREE.Float32BufferAttribute(re, 2));
-  render.setIndex(ri);
+  render.setAttribute('position', new THREE.BufferAttribute(rv, 3));
+  render.setAttribute('flow', new THREE.BufferAttribute(rf, 1));
+  render.setAttribute('tip', new THREE.BufferAttribute(rt, 1));
+  render.setAttribute('uv', new THREE.BufferAttribute(ru, 2));
+  render.setAttribute('edge', new THREE.BufferAttribute(re, 2));
+  render.setIndex(new THREE.BufferAttribute(ri, 1));
   render.computeVertexNormals();
   // The duplicate seam ring has its own vertices: share normals across the seam so it stays smooth
   const nrm = render.getAttribute('normal') as THREE.BufferAttribute;
@@ -539,7 +613,8 @@ export function buildSurfRamp(p: SurfRampParams) {
     nrm.setXYZ(b, n.x, n.y, n.z);
   }
 
-  return { render, rails: railGeometry(samples, prof, sharp, loop), vertices: new Float32Array(cv), indices: new Int32Array(ci), samples };
+  const rails = opts.rails ?? true ? railGeometry(samples, prof, sharp, loop) : new THREE.BufferGeometry();
+  return { render, rails, vertices: cv, indices: ci, samples };
 }
 
 /** Half the thickness of the glowing edge rails (m). */

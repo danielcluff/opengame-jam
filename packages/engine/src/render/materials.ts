@@ -139,10 +139,23 @@ export const neonLook = {
 let edgeWidthPx = 2;
 let sharedFatEdges: THREE.Line2NodeMaterial | null = null;
 
+/**
+ * Fat-line materials get a fixed program cache key. three's Line2NodeMaterial.setup() assigns new `vertexNode` /
+ * `colorNode` nodes on every build, which changes the material's node hash (customProgramCacheKey), so the next
+ * object drawn with the same shared material misses the node cache and builds the whole shader again: one build
+ * per edge-line object (~3 ms each, hundreds per zone, all on the frame a zone first shows). Every object using one
+ * of these materials gets the same shader (only the per-object tint uniform differs), so one key per material is
+ * exact (one key per material instance, so its own uniforms are the ones bound). Geometry, clipping and render target stay in the render object's own key.
+ */
+function stableLineProgram(m: THREE.Line2NodeMaterial, key: string) {
+  m.customProgramCacheKey = () => key;
+  return m;
+}
+
 /** The one material for level geometry edges (fat lines `neonLook.edgeWidth` px wide, color per object via setTint). */
 export function sharedFatEdgeMaterial() {
   if (!sharedFatEdges) {
-    sharedFatEdges = new THREE.Line2NodeMaterial({ linewidth: edgeWidthPx });
+    sharedFatEdges = stableLineProgram(new THREE.Line2NodeMaterial({ linewidth: edgeWidthPx }), 'fat-edges');
     sharedFatEdges.lineColorNode = objectTint();
     sharedFatEdges.userData.shared = true;
   }
@@ -556,7 +569,7 @@ export function fatLineMaterial(widthPx: number) {
   const w = Math.max(0.25, Math.round(widthPx * 4) / 4);
   let m = fatLineMats.get(w);
   if (!m) {
-    m = new THREE.Line2NodeMaterial({ linewidth: w });
+    m = stableLineProgram(new THREE.Line2NodeMaterial({ linewidth: w }), `fat-lines:${w}`);
     m.lineColorNode = objectTint();
     m.userData.shared = true;
     fatLineMats.set(w, m);

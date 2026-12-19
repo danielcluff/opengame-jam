@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, backdropTuning, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, rampRevealLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, setHealthPickupVariant, HEALTH_PICKUP_VARIANT_IDS, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, FINAL_ARENA, showEnding, ProgressGates, teleport, ConversationStage, WEAPON_START, WEAPON_ORDER, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, HUB_CLEAR_FLAG, HUB_ARRIVED_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_BREACH_FLAG, HUB_GUIDE_FLAG, HUB_GATES, HUB_ROOFTOPS, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, DISINTEGRATOR_FIRED_FLAG, platformFireTuning, ArenaJunk, ARENA_JUNK_ZONE, ARENA_BOWL_BROKEN_FLAG, ARENA_FLOOR_BROKEN_FLAG, ArenaGrinders, arenaGrinderTuning, ModelProps, DeckCollapse, DECK_COLLAPSED_FLAG, HUB_GC_BREACHED_FLAG, FallingCubes, fallingCubesTuning, HEALTH_RULES, SurfVocals, RampReveal, activeKeybinds, keyTokenFromCode, isTokenBound, bindingHeldBy, defaultKeybinds, KEYBIND_ACTIONS, type KeybindAction, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
+import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, ZoneWarmer, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, FINAL_ARENA, showEnding, ProgressGates, teleport, ConversationStage, WEAPON_START, WEAPON_ORDER, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, HUB_CLEAR_FLAG, HUB_ARRIVED_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_BREACH_FLAG, HUB_GUIDE_FLAG, HUB_GATES, HUB_ROOFTOPS, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, DISINTEGRATOR_FIRED_FLAG, platformFireTuning, ArenaJunk, ARENA_JUNK_ZONE, ARENA_BOWL_BROKEN_FLAG, ARENA_FLOOR_BROKEN_FLAG, ArenaGrinders, arenaGrinderTuning, ModelProps, DeckCollapse, DECK_COLLAPSED_FLAG, HUB_GC_BREACHED_FLAG, FallingCubes, fallingCubesTuning, HEALTH_RULES, SurfVocals, RampReveal, activeKeybinds, keyTokenFromCode, isTokenBound, bindingHeldBy, defaultKeybinds, KEYBIND_ACTIONS, type KeybindAction, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
 import { hair, idleTuning, IDLE_ROUTINE_DURATION, loadHair, setHairHealth } from '@game/game';
 import type { Editor, EditorHost } from '@game/editor';
@@ -1906,6 +1906,8 @@ async function main() {
   // rest when their zones load. New ones compile their shaders in the background before they show.
   setModelWarmer(makeWarmer({ renderer, scene, camera: () => camera, targets: () => [post.sceneTarget, backdropTarget] }));
   const zoneAssets = new ZoneAssets(world, assets, [enemies.assetProvider, bosses.assetProvider, heldGun.assetProvider, bowlFractureProvider, modelProps.assetProvider]);
+  // Streamed zones compile their shaders in the background while they build, before they're seen (assets.ts)
+  const zoneWarmer = new ZoneWarmer({ world, renderer, scene, camera: () => camera, sceneTarget: () => post.sceneTarget, backdropTarget: () => backdropTarget });
   loadingStep('loading models');
   await Promise.all([
     avatar.load(),
@@ -2045,7 +2047,10 @@ async function main() {
     gameMusic?.setActive(playing && !musicPaused && !document.hidden);
     // Zone models stream only in play (or when there is no menu at startup: /gc-arena, /gc, ?zone=, the editor).
     // Before the first play() the startup download is just the menu, the player and the companion.
-    if (playing || playground || !menuOn || editor?.active) zoneAssets.tick();
+    if (playing || playground || !menuOn || editor?.active) {
+      zoneAssets.tick();
+      if (!editor?.active) zoneWarmer.tick();
+    }
     if (editor?.active) {
       applyAmbient(zone());
       applySky(zone());
@@ -2707,6 +2712,7 @@ async function main() {
       doors,
       movers,
       assets,
+      zoneWarmer,
       playground: {
         open: () => enterPlayground(),
         exit: () => exitPlayground(),

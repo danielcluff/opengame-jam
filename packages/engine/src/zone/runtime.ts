@@ -1460,7 +1460,7 @@ export class ZoneRuntime {
       }
       case 'surfRamp': {
         const color = colorNumber(def.color);
-        const g = buildSurfRamp({ ...def, reverseFlow: def.flow === 'reverse' });
+        const g = buildSurfRamp({ ...def, reverseFlow: def.flow === 'reverse' }, { collision: def.solid, rails: def.shader === 'glass' });
         const skate = def.surface === 'skate';
         let mesh: THREE.Mesh;
         if (def.shader === 'glass') {

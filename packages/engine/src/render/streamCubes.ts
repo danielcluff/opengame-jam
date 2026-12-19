@@ -152,8 +152,15 @@ export function buildStreamCubes(samples: StreamCubeSample[], outline: [number, 
   const sc = new THREE.Vector3();
   for (let n = 0; n < count; n++) {
     const s = rand() * length;
-    let i = 1;
-    while (i < arc.length - 1 && arc[i] < s) i++;
+    // First sample at or past s (binary search: streams have thousands of samples)
+    let lo = 1,
+      hi = arc.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (arc[mid] < s) lo = mid + 1;
+      else hi = mid;
+    }
+    const i = lo;
     const a = samples[i - 1],
       b = samples[i];
     const t = (s - arc[i - 1]) / Math.max(1e-6, arc[i] - arc[i - 1]);

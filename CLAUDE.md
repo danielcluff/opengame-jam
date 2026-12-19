@@ -124,6 +124,16 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `gltfLoader()`. MCP: assets_state. Downloads go through a one-day device cache (`model-cache.ts`, Cache Storage,
   production builds only, keyed by the content-hashed file name so an unchanged model survives reloads and new
   deploys; `__sandbox.assets.cacheState()`).
+- Zone streaming hitches (profiled Dec 19): `ZoneWarmer` (assets.ts, ticked with `zoneAssets`) compiles each
+  zone once it has built, by `compileAsync(scene)` with that zone's root made visible (the scene must be the compile
+  root: it is the portal clipping group, so per-object compiles build the wrong variant); node builds yield and
+  pipelines are async, so a zone's first visible frame doesn't compile. Fat-line materials (`fatLineMaterial`,
+  `sharedFatEdgeMaterial`) get a fixed `customProgramCacheKey`: three's Line2NodeMaterial reassigns its nodes in
+  setup, which otherwise re-keyed the shared material after every build (one shader build per edge-line object).
+  `buildSurfRamp` skips collision for `solid: false` and rails unless glass, and star streams space rings by width
+  (`rampResolution`: narrowest half width / 12, ≤ 4 m, ≤ 2° twist per ring). One entity builds in one step, so keep
+  single entity builds small (the synth-sun terrain, ~50 ms, is the biggest left). InstancedMeshes still build one
+  shader each (three keys them by uuid).
 - Particles (`packages/game/src/particles.ts`): elate-particles (own library, listed under "Own libraries" in THIRD_PARTY_NOTICES.md; git submodule `vendor/elate-particles`,
   a workspace package; its docs: `vendor/elate-particles/README.md`, `docs/DESIGN.md`). One `ParticleWorld`
   (`createParticles`, added to the scene, `update(dt, camera)` in `render()` after everything moved, dt 0 while paused).

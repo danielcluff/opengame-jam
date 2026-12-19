@@ -339,3 +339,102 @@ export function disposeScene(root: THREE.Object3D) {
 function short(url: string) {
   return url.split('/').pop()!.replace(/-[\w-]{8}(\.\w+)$/, '$1');
 }
+
+/**
+ * Background shader compile for streamed zones. A zone builds over several frames before the player sees it
+ * (neighbours, portal targets); without this its first frame on screen builds every new node material and
+ * creates every new render pipeline synchronously — tens to hundreds of ms in one frame, much of it on the GPU
+ * process where no script profile shows it. Once a zone has finished building (and again after changes that add
+ * objects), `tick()` compiles the whole scene with that zone's root made visible for the synchronous collection
+ * step, through the same render target as the game. The scene must be the root of the compile: it is the portal
+ * clipping group (portals.ts), and the shaders the game draws include that clipping. three's compileAsync builds
+ * node materials with yields and creates pipelines asynchronously, so the main thread pays only for the scene walk.
+ * Backdrop zones compile into the backdrop target. One zone per frame.
+ */
+export class ZoneWarmer {
+  /** Zones built (or changed) since their last compile, with the frame they were last touched. */
+  private dirty = new Map<string, number>();
+  private frame = 0;
+  /** Compiles done and main-thread ms spent on them (__sandbox.zoneWarmer.stats). */
+  readonly stats = { zones: 0, ms: 0, maxMs: 0 };
+
+  constructor(
+    private o: {
+      world: World;
+      renderer: THREE.WebGPURenderer;
+      scene: THREE.Scene;
+      camera: () => THREE.Camera;
+      /** Render target of the main view's scene pass (null = canvas). */
+      sceneTarget: () => THREE.RenderTarget | null;
+      backdropTarget: () => THREE.RenderTarget | null;
+    },
+  ) {
+    for (const z of o.world.zones.values()) this.dirty.set(z.id, 0);
+    o.world.on((e) => {
+      if (e.kind === 'loaded' || e.kind === 'change') this.dirty.set(e.zone.id, this.frame);
+      else if (e.kind === 'unloaded') this.dirty.delete(e.id);
+    });
+  }
+
+  /** Is `id` some loaded zone's backdrop (drawn only into the backdrop target)? */
+  private isBackdrop(id: string) {
+    for (const z of this.o.world.zones.values()) if (this.o.world.backdropOf(z.id)?.zone === id) return true;
+    return false;
+  }
+
+  tick() {
+    this.frame++;
+    for (const [id, touched] of this.dirty) {
+      const zone = this.o.world.zones.get(id);
+      if (!zone) {
+        this.dirty.delete(id);
+        continue;
+      }
+      // Wait until it's built and has been quiet for a few frames (batches and rails are made after the last entity)
+      if (!zone.ready || this.frame - touched < 3) continue;
+      this.dirty.delete(id);
+      this.warm(zone);
+      return; // one per frame
+    }
+  }
+
+  private warm(zone: ZoneRuntime) {
+    const { renderer, scene } = this.o;
+    const t = performance.now();
+    const culled: THREE.Object3D[] = [];
+    const counts: THREE.InstancedMesh[] = [];
+    zone.root.traverse((m) => {
+      if (m.frustumCulled) {
+        culled.push(m);
+        m.frustumCulled = false;
+      }
+      const im = m as THREE.InstancedMesh;
+      if (im.isInstancedMesh && im.count === 0) {
+        counts.push(im);
+        im.count = 1;
+      }
+    });
+    const wasVisible = zone.root.visible;
+    zone.root.visible = true;
+    zone.root.updateMatrixWorld(true);
+    const prev = renderer.getRenderTarget();
+    let job: Promise<void> | undefined;
+    try {
+      renderer.setRenderTarget(this.isBackdrop(zone.id) ? this.o.backdropTarget() : this.o.sceneTarget());
+      // Collects render objects now (synchronously); node builds and pipelines finish asynchronously
+      job = renderer.compileAsync(scene, this.o.camera());
+    } catch (err) {
+      console.warn('[assets] zone warm-up failed', err);
+    } finally {
+      renderer.setRenderTarget(prev);
+      zone.root.visible = wasVisible;
+      for (const m of culled) m.frustumCulled = true;
+      for (const im of counts) im.count = 0;
+    }
+    job?.catch((err) => console.warn('[assets] zone warm-up failed', err));
+    const d = performance.now() - t;
+    this.stats.zones++;
+    this.stats.ms += d;
+    this.stats.maxMs = Math.max(this.stats.maxMs, d);
+  }
+}
