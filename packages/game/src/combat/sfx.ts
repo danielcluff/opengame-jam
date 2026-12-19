@@ -246,7 +246,7 @@ const cutsceneLineSamples: Record<string, Sample> = {
   "We're almost there! Once we're on the stream it will take us the rest of the way.": 'grantGcCheckpoint',
   "You're finally here. Don't rush, your mind is still adjusting.": 'grantCut1',
   "Your mind is inside the mainframe of Evermind's security system. You've been uploaded to subvert the system and grant access to the Null Syndicate.": 'grantCut2',
-  'I am the Terminal Operator for Null Syndicate. You can call me T0NS (Tones).': 'grantCut3',
+  'I am the Terminal Operator for Null Syndicate. You can call me t0ns.': 'grantCut3',
   'A criminal organization that specializes in cyber hacking. Your body has been abducted and your consciousness connected to the mainframe of Evermind.': 'grantCut4',
   'A criminal organization that specializes in cyber hacking.': 'grantCut4Short',
   "The security system has corrupted our processes and we needed someone disposable to get things under control. Succeed and you'll earn your freedom.": 'grantCut5',
