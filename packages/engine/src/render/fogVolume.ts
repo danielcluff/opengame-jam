@@ -13,9 +13,10 @@
 // second tap (the slow churn); built once on the CPU, never per frame. The warp and rotated tap keep the tiling from
 // lining up into a visible repeating pattern.
 //
-// One shared material (one pipeline): every per-entity value is a uniform read from `userData.fogVolume` and the
-// color × glow from `userData.tint` (setFogVolume). Steps are a live uniform (fogVolumeLook.steps); a per-pixel
-// screen-space offset of the start (interleaved gradient noise) turns step banding into fine grain.
+// One shared material per occludeOnly variant (at most two pipelines): every per-entity value is a uniform read from
+// `userData.fogVolume` and the color × glow from `userData.tint` (setFogVolume). Steps are a live uniform
+// (fogVolumeLook.steps); a per-pixel screen-space offset of the start (interleaved gradient noise) turns step
+// banding into fine grain.
 
 import * as THREE from 'three/webgpu';
 import {
@@ -76,6 +77,7 @@ export interface FogVolumeParams {
   noiseScale: number;
   drift: number;
   gradient: number;
+  occludeOnly: number;
 }
 
 /** Global look (live: edit the uniforms' `.value`). */
@@ -164,7 +166,7 @@ function fogNoiseTexture() {
 }
 
 const WHITE = new THREE.Color(1, 1, 1);
-const DEFAULTS: FogVolumeParams = { halfSize: new THREE.Vector3(5, 2, 5), shape: 0, rounding: 1, softness: 2, density: 0.25, noise: 1.5, noiseScale: 8, drift: 0.4, gradient: 6 };
+const DEFAULTS: FogVolumeParams = { halfSize: new THREE.Vector3(5, 2, 5), shape: 0, rounding: 1, softness: 2, density: 0.25, noise: 1.5, noiseScale: 8, drift: 0.4, gradient: 6, occludeOnly: 0 };
 
 function param<K extends keyof FogVolumeParams>(key: K): N {
   const init = DEFAULTS[key];
@@ -174,11 +176,16 @@ function param<K extends keyof FogVolumeParams>(key: K): N {
 
 const flowClock = loopTime(3600);
 
-let shared: THREE.MeshBasicNodeMaterial | null = null;
+const sharedMats = new Map<boolean, THREE.MeshBasicNodeMaterial>();
 
-/** The one fog volume material. Per mesh: setFogVolume(mesh, def). Geometry: a box of the entity's size. */
-export function sharedFogVolumeMaterial() {
-  if (shared) return shared;
+/**
+ * Fog volume material (one per occludeOnly mode: the mode also controls when its viewport depth copy is taken, so
+ * normal and occlude-only volumes need separate materials). Per mesh: setFogVolume(mesh, def). Geometry: a box of
+ * the entity's size.
+ */
+export function sharedFogVolumeMaterial(occludeOnly = false) {
+  const cached = sharedMats.get(occludeOnly);
+  if (cached) return cached;
   const m = new THREE.MeshBasicNodeMaterial();
   m.transparent = true;
   m.side = THREE.BackSide;
@@ -197,6 +204,7 @@ export function sharedFogVolumeMaterial() {
   const tint: N = objectTint();
   const deepTint: N = (uniform(new THREE.Color(1, 1, 1)) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => (object?.userData.fogDeep as THREE.Color | undefined) ?? WHITE);
   const gradient: N = param('gradient');
+  const occlude: N = param('occludeOnly');
   const noise = fogNoiseTexture();
 
   /** Signed distance (m, < 0 inside) to the shape, local frame. */
@@ -287,15 +295,18 @@ export function sharedFogVolumeMaterial() {
     // Fades out with the zone's own distance fog where the fog actually sits along the ray
     const effDepth: N = absorbT.div(max(absorb, 1e-5)).mul(max(viewDir.z.negate(), 1e-4));
     const keep: N = float(1).sub(fogFactorAtDepth(effDepth));
-    const alpha: N = float(1).sub(trans).mul(keep);
-    return vec4(light.mul(keep).div(max(alpha, 1e-4)), clamp(alpha, 0, 1));
+    const densityAlpha: N = float(1).sub(trans).mul(keep);
+    // occludeOnly: never paint over empty sky/background (the cleared far depth); only veil geometry in the scene
+    const geometryMask: N = step(cameraFar.mul(-0.999), sceneZ);
+    const alpha: N = densityAlpha.mul(mix(float(1), geometryMask, occlude));
+    return vec4(light.mul(keep).div(max(densityAlpha, 1e-4)), clamp(alpha, 0, 1));
   });
 
   const out: N = march();
   m.colorNode = out.xyz;
   m.opacityNode = out.w;
   m.userData.shared = true;
-  shared = m;
+  sharedMats.set(occludeOnly, m);
   return m;
 }
 
@@ -311,6 +322,7 @@ export function setFogVolume(mesh: THREE.Object3D, def: Extract<Entity, { type: 
     noiseScale: def.noiseScale,
     drift: def.drift,
     gradient: def.gradient,
+    occludeOnly: def.occludeOnly ? 1 : 0,
   } satisfies FogVolumeParams;
   mesh.userData.tint = new THREE.Color(colorNumber(def.color)).multiplyScalar(def.glow);
   mesh.userData.fogDeep = new THREE.Color(colorNumber(def.deepColor ?? def.color)).multiplyScalar(def.glow);

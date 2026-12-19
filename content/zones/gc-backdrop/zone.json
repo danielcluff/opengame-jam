@@ -154,6 +154,7 @@
       "profile": "star",
       "halfWidth": 83.333,
       "halfWidthEnd": 41.667,
+      "tipFade": 41.667,
       "surface": "skate",
       "twist": 0.3,
       "twistOffset": 275.672,
@@ -274,7 +275,8 @@
       "density": 0.012,
       "noise": 90,
       "noiseScale": 420,
-      "drift": 0.01
+      "drift": 0.01,
+      "occludeOnly": true
     },
     {
       "id": "press-west-stream-in",
@@ -320,6 +322,7 @@
       "profile": "star",
       "halfWidth": 83.333,
       "halfWidthEnd": 41.667,
+      "tipFade": 41.667,
       "surface": "skate",
       "twist": 0.3,
       "twistOffset": 49.094,
@@ -442,7 +445,8 @@
       "density": 0.012,
       "noise": 90,
       "noiseScale": 420,
-      "drift": 0.01
+      "drift": 0.01,
+      "occludeOnly": true
     },
     {
       "id": "press-north-stream-in",
@@ -488,6 +492,7 @@
       "profile": "star",
       "halfWidth": 83.333,
       "halfWidthEnd": 41.667,
+      "tipFade": 41.667,
       "surface": "skate",
       "twist": 0.3,
       "twistOffset": 184.179,
@@ -606,7 +611,8 @@
       "density": 0.012,
       "noise": 90,
       "noiseScale": 420,
-      "drift": 0.01
+      "drift": 0.01,
+      "occludeOnly": true
     },
     {
       "id": "press-south-stream-in",
@@ -745,7 +751,8 @@
       "density": 0.012,
       "noise": 90,
       "noiseScale": 420,
-      "drift": 0.01
+      "drift": 0.01,
+      "occludeOnly": true
     }
   ]
 }

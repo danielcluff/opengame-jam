@@ -377,6 +377,8 @@ export const SurfRampEntity = v.object({
   tips: v.optional(v.pipe(v.number(), v.integer(), v.minValue(3), v.maxValue(12)), 5),
   /** star only: how far each face bows in toward the curve, as a fraction of the way from a straight edge to the curve (0 = straight; default 0.2 = gentle). */
   pinch: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(0.9)), 0.2),
+  /** Fade the last this many meters of the ramp to transparent (0 = no fade): a flowing stream tip melts out into the bowl instead of ending in a hard cap. */
+  tipFade: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
   /** skate = frictionless (slides keep speed, like skate floors). */
   surface: v.optional(v.picklist(['default', 'skate']), 'default'),
   /** Skate surfaces: light pulses travel from the first point to the last (forward) or back (reverse). */
@@ -847,6 +849,12 @@ export const FogVolumeEntity = v.object({
   noiseScale: v.optional(v.pipe(v.number(), v.gtValue(0)), 8),
   /** Drift speed of the noise (m/s): the slow churn. 0 = still. */
   drift: v.optional(v.pipe(v.number(), v.minValue(0)), 0.4),
+  /**
+   * Only veil geometry inside/behind the volume (streams, cubes, props) and never draw over the sky/background or
+   * other skybox layers. Drawn after streams so it reads their depth. Use for dark clouds that conceal objects
+   * without showing as a black blob against the sky.
+   */
+  occludeOnly: v.optional(v.boolean(), false),
 });
 
 /**

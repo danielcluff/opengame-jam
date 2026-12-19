@@ -447,9 +447,11 @@ export function buildSurfRamp(p: SurfRampParams) {
     total = fit;
   }
   const flowOf = (d: number) => (p.reverseFlow ? total - d : d);
+  const tipOf = (d: number) => Math.max(0, total - d); // meters to the curve end (stream tip fade)
   const renderRings = loop ? S + 1 : S; // loops: ring S repeats ring 0
   const rv: number[] = [];
   const rf: number[] = [];
+  const rt: number[] = [];
   const ru: number[] = []; // uv in meters: (along the curve, around the profile)
   const re: number[] = []; // meters to the face's two edges (the profile corners bounding it); neon edge glow
   const ri: number[] = [];
@@ -471,6 +473,7 @@ export function buildSurfRamp(p: SurfRampParams) {
       for (let j = 0; j < m; j++) {
         rv.push(...ring(smp, prof[run[j]]).toArray());
         rf.push(f);
+        rt.push(tipOf(d));
         ru.push(d, around[j] * k);
         re.push(around[j] * k, (around[m - 1] - around[j]) * k);
       }
@@ -486,26 +489,44 @@ export function buildSurfRamp(p: SurfRampParams) {
       }
     }
   }
+  // Caps: a fan from the profile centroid, each boundary edge owning its own triangle so its rim line can be drawn
+  // like the stream's ridge lines (the `edge` attribute is the perpendicular distance to that boundary edge, metres).
+  const capCentroid: [number, number] = [0, 0];
+  for (const [x, y] of prof) {
+    capCentroid[0] += x / K;
+    capCentroid[1] += y / K;
+  }
   for (const [ringIndex, back] of loop ? [] : [
     [0, true],
     [samples.length - 1, false],
   ] as const) {
-    const base = rv.length / 3;
-    for (const q of prof) {
-      rv.push(...ring(samples[ringIndex], q).toArray());
-      rf.push(flowOf(along[ringIndex]));
-      const k = samples[ringIndex].scale ?? 1;
-      ru.push(q[0] * k, q[1] * k); // caps: the profile plane
-      re.push(1000, 1000); // no edge glow on caps
-    }
-    for (const [a, b, c] of forward) {
-      if (back) ri.push(base + a, base + c, base + b);
-      else ri.push(base + a, base + b, base + c);
+    const smp = samples[ringIndex];
+    const k = smp.scale ?? 1;
+    const f = flowOf(along[ringIndex]);
+    const td = tipOf(along[ringIndex]);
+    for (let e = 0; e < K; e++) {
+      const a = prof[e];
+      const b = prof[(e + 1) % K];
+      const edgeLen = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const boundary = Math.abs((b[0] - a[0]) * (capCentroid[1] - a[1]) - (b[1] - a[1]) * (capCentroid[0] - a[0])) / edgeLen * k;
+      const base = rv.length / 3;
+      for (const [q, edge] of [[a, 0], [b, 0], [capCentroid, boundary]] as const) {
+        rv.push(...ring(smp, q as [number, number]).toArray());
+        rf.push(f);
+        rt.push(td);
+        ru.push(q[0] * k, q[1] * k); // caps: the profile plane
+        re.push(edge, edge);
+      }
+      const cross = (b[0] - a[0]) * (capCentroid[1] - a[1]) - (b[1] - a[1]) * (capCentroid[0] - a[0]);
+      const order = cross < 0 ? [0, 1, 2] : [0, 2, 1];
+      if (back) ri.push(base + order[0], base + order[2], base + order[1]);
+      else ri.push(base + order[0], base + order[1], base + order[2]);
     }
   }
   const render = new THREE.BufferGeometry();
   render.setAttribute('position', new THREE.Float32BufferAttribute(rv, 3));
   render.setAttribute('flow', new THREE.Float32BufferAttribute(rf, 1));
+  render.setAttribute('tip', new THREE.Float32BufferAttribute(rt, 1));
   render.setAttribute('uv', new THREE.Float32BufferAttribute(ru, 2));
   render.setAttribute('edge', new THREE.Float32BufferAttribute(re, 2));
   render.setIndex(ri);

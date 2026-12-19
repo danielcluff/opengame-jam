@@ -43,6 +43,8 @@ const LABELS: Record<string, string> = {
   skinColor: 'Skin color',
   halfWidth: 'half width',
   halfWidthEnd: 'end half width',
+  tipFade: 'tip fade (m)',
+  occludeOnly: 'occlude geometry only (not sky)',
   apex: 'apex height',
   speed: 'speed (m/s)',
   angle: 'side angle (°)',

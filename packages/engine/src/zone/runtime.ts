@@ -1237,8 +1237,9 @@ export class ZoneRuntime {
           g.rails.dispose();
           mesh = new THREE.Mesh(g.render, sharedStreamSurface({ skate }));
           mesh.userData.glassDrift = def.drift;
+          mesh.userData.glassTip = def.tipFade;
           setTint(mesh, color);
-          const cubes = buildStreamCubes(g.samples, profilePoints({ ...def, reverseFlow: false }), def.cubes, `${this.id}/${def.id}`, color);
+          const cubes = buildStreamCubes(g.samples, profilePoints({ ...def, reverseFlow: false }), def.cubes, `${this.id}/${def.id}`, color, def.tipFade);
           if (cubes) mesh.add(cubes);
         } else {
           g.rails.dispose();
@@ -1637,13 +1638,13 @@ export class ZoneRuntime {
         // by its volume (it would swallow clicks on what's inside it): the editor-only outline selects it.
         const box = new THREE.BoxGeometry(...def.size);
         const group = new THREE.Group();
-        const fog = setFogVolume(new THREE.Mesh(box, sharedFogVolumeMaterial()), def) as THREE.Mesh;
+        const fog = setFogVolume(new THREE.Mesh(box, sharedFogVolumeMaterial(def.occludeOnly)), def) as THREE.Mesh;
         fog.raycast = () => {};
         fog.frustumCulled = true;
-        // Before glass ramps, always: both are transparent, so by distance alone they swapped order as the camera
-        // moved. Drawn after the glass, the fog read a depth copy without it and painted over it; drawn before, the
-        // glass refracts the fog behind it like the rest of the scene
-        fog.renderOrder = -2;
+        // Normal fog draws before glass ramps, always: both are transparent, so by distance alone they swapped order
+        // as the camera moved. Occlude-only fog (dark clouds inside a skybox) draws after streams (renderOrder 0) so
+        // it sees their depth and veils them, while its own depth mask keeps it off the sky/background.
+        fog.renderOrder = def.occludeOnly ? 3 : -2;
         group.add(fog);
         const color = colorNumber(def.color);
         const outline = new THREE.LineSegments(new THREE.EdgesGeometry(box), cachedMat(`fogLine:${color}`, () => new THREE.LineBasicMaterial({ color, toneMapped: false })));

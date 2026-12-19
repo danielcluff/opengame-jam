@@ -5,7 +5,7 @@
 // (renderOrder -1) so the translucent body tints them and they read as inside it. No colliders.
 
 import * as THREE from 'three/webgpu';
-import { abs, attribute, float, fract, min, mix, positionLocal, sin, smoothstep, uniform, vec3 } from 'three/tsl';
+import { abs, attribute, clamp, float, fract, max, min, mix, positionLocal, sin, smoothstep, step, uniform, vec3 } from 'three/tsl';
 import { oscTime } from './clock';
 import { fresnel, objectTint } from './materials';
 import { revealSurface } from './reveal';
@@ -44,7 +44,8 @@ const scanClock = oscTime(2.2);
 
 /**
  * Shared cube material per style: color per mesh via setTint(), per-instance brightness/phase in the `cubeGlow`
- * attribute, meters along the ramp in `cubeArc` (cloak reveal).
+ * attribute, meters along the ramp in `cubeArc` (cloak reveal), meters to the stream end in `cubeTip` (also fading
+ * with `userData.glassTip`).
  */
 export function sharedStreamCubeMaterial(style: StreamCubeStyle = 'hologram') {
   const cached = cubeMats.get(style);
@@ -63,6 +64,9 @@ export function sharedStreamCubeMaterial(style: StreamCubeStyle = 'hologram') {
   const light: N = mix(tint, vec3(1, 0.9, 1), 0.35);
   const lit: N = glow.x.mul(twinkle).mul(streamCubeLook.brightness);
   const dark: N = mix(vec3(0.014, 0.016, 0.026), tint, 0.06);
+  const tipDist: N = attribute('cubeTip', 'float');
+  const tipFadeLen: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => object?.userData.glassTip ?? 0);
+  const tipMask: N = mix(float(1), clamp(tipDist.div(max(tipFadeLen, 0.0001)), 0, 1), step(0.0001, tipFadeLen));
   let col: N;
   let alpha: N;
   if (style === 'hologram') {
@@ -90,10 +94,10 @@ export function sharedStreamCubeMaterial(style: StreamCubeStyle = 'hologram') {
   // catch the shimmer as it passes over them.
   const cloak = revealSurface(attribute('cubeArc', 'float'), uv.x.add(uv.y), fresnel(2), light);
   if (style === 'hologram') {
-    m.colorNode = col.mul(cloak.mask).add(cloak.glow.mul(lit));
+    m.colorNode = col.mul(cloak.mask).add(cloak.glow.mul(lit)).mul(tipMask);
   } else {
-    m.colorNode = col.mul(cloak.mask).add(cloak.glow.mul(lit));
-    m.opacityNode = alpha.mul(cloak.mask).add(cloak.glowAlpha).clamp(0, 1);
+    m.colorNode = col.mul(cloak.mask).add(cloak.glow.mul(lit)).mul(tipMask);
+    m.opacityNode = alpha.mul(cloak.mask).add(cloak.glowAlpha).mul(tipMask).clamp(0, 1);
   }
   m.userData.shared = true;
   cubeMats.set(style, m);
@@ -127,7 +131,7 @@ function inside(poly: [number, number][], x: number, y: number) {
  * Cubes for a stream: `perTenMeters` cubes per 10 m of curve, inside `outline` (the profile in (right, up)) shrunk
  * by `streamCubeLook.inset`. Returns null for none.
  */
-export function buildStreamCubes(samples: StreamCubeSample[], outline: [number, number][], perTenMeters: number, seed: string, color: number) {
+export function buildStreamCubes(samples: StreamCubeSample[], outline: [number, number][], perTenMeters: number, seed: string, color: number, tipFade = 0) {
   if (perTenMeters <= 0 || samples.length < 2) return null;
   const arc = [0];
   for (let i = 1; i < samples.length; i++) arc.push(arc[i - 1] + samples[i].pos.distanceTo(samples[i - 1].pos));
@@ -140,7 +144,7 @@ export function buildStreamCubes(samples: StreamCubeSample[], outline: [number, 
   for (const [x, y] of shrunk) r = Math.max(r, Math.hypot(x, y));
   const rand = rng(seed);
 
-  type Item = { matrix: THREE.Matrix4; glow: [number, number]; arc: number };
+  type Item = { matrix: THREE.Matrix4; glow: [number, number]; arc: number; tip: number };
   const items: Item[][] = STREAM_CUBE_STYLES.map(() => []);
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
@@ -174,7 +178,7 @@ export function buildStreamCubes(samples: StreamCubeSample[], outline: [number, 
     q.setFromEuler(e.set(rand() * Math.PI * 2, rand() * Math.PI * 2, rand() * Math.PI * 2));
     const matrix = new THREE.Matrix4().compose(p, q, sc.setScalar(size * Math.min(1, k)));
     const style = Math.min(STREAM_CUBE_STYLES.length - 1, Math.floor(rand() * STREAM_CUBE_STYLES.length));
-    items[style].push({ matrix, glow: [0.6 + rand() * 0.6, rand() * Math.PI * 2], arc: s });
+    items[style].push({ matrix, glow: [0.6 + rand() * 0.6, rand() * Math.PI * 2], arc: s, tip: length - s });
   }
   const group = new THREE.Group();
   group.name = 'stream-cubes';
@@ -184,15 +188,19 @@ export function buildStreamCubes(samples: StreamCubeSample[], outline: [number, 
     const geo = new THREE.BoxGeometry(1, 1, 1);
     const glow = new Float32Array(list.length * 2);
     const arcs = new Float32Array(list.length);
+    const tips = new Float32Array(list.length);
     const mesh = new THREE.InstancedMesh(geo, sharedStreamCubeMaterial(style), list.length);
     list.forEach((it, j) => {
       mesh.setMatrixAt(j, it.matrix);
       glow[j * 2] = it.glow[0];
       glow[j * 2 + 1] = it.glow[1];
       arcs[j] = it.arc;
+      tips[j] = it.tip;
     });
     geo.setAttribute('cubeGlow', new THREE.InstancedBufferAttribute(glow, 2));
     geo.setAttribute('cubeArc', new THREE.InstancedBufferAttribute(arcs, 1));
+    geo.setAttribute('cubeTip', new THREE.InstancedBufferAttribute(tips, 1));
+    mesh.userData.glassTip = tipFade;
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
     mesh.renderOrder = -1; // before the stream body, so the body tints them

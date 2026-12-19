@@ -198,6 +198,9 @@ export function buildWarmup(s: WarmupSystems): () => void {
   add(setGlow(new THREE.Mesh(box, sharedHologramSurface()), 0xffffff, 1)).add(hologramDepthCopy());
   add(new THREE.Mesh(triGeo, sharedWaterMaterial()));
   add(setFogVolume(new THREE.Mesh(box, sharedFogVolumeMaterial()), fogDef)); // fog volumes
+  const fogDefOcclude = parseEntity({ id: 'wfo', type: 'fogVolume', position: [0, 0, 0], occludeOnly: true });
+  if (fogDefOcclude.type !== 'fogVolume') throw new Error('fogVolume');
+  add(setFogVolume(new THREE.Mesh(box, sharedFogVolumeMaterial(true)), fogDefOcclude)); // occlude-only fog variant
   // Jump pads: vertical and ramp bodies, plus the holographic arrow stack (shared arrow material)
   const padVertical = add(buildJumpPadVisual({ mode: 'vertical', radius: 1.5, color: 0xffffff, launch: new THREE.Vector3(0, 25, 0), rotation: new THREE.Quaternion(), editorView: false }));
   padVertical.position.x -= 2;

@@ -6,8 +6,9 @@
 // and the 3D skybox streams stay the same material at any range.
 //
 // Needs the surf-ramp geometry attributes `uv` (meters: along the curve, around the profile), `edge` (meters to the
-// face's two bounding corners) and `flow` (see buildSurfRamp); color per mesh via setTint() and flow speed via
-// `userData.glassDrift` (surfRamp `drift`).
+// face's two bounding corners), `flow` (distance along the curve) and `tip` (meters to its end; see buildSurfRamp);
+// color per mesh via setTint(), flow speed via `userData.glassDrift` (surfRamp `drift`) and the end fade length via
+// `userData.glassTip` (surfRamp `tipFade`).
 
 import * as THREE from 'three/webgpu';
 import {
@@ -21,6 +22,7 @@ import {
   min,
   mix,
   smoothstep,
+  step,
   texture as textureSample,
   uniform,
   vec2,
@@ -87,6 +89,15 @@ export function sharedStreamSurface(opts: { skate?: boolean } = {}) {
       ({ object }: { object?: THREE.Object3D }) => object?.userData.glassDrift ?? 1,
     );
     const t: N = driftClock.mul(drift).mul(streamLook.speed);
+    // Stream tips fade out over the last `tipFade` metres (`tip` attribute = metres to the curve end): a stream
+    // dumping into the bowl melts away instead of ending in a flat cut.
+    const tipFadeLen: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => object?.userData.glassTip ?? 0);
+    const tipDist: N = attribute('tip', 'float');
+    const tipMask: N = mix(
+      float(1),
+      clamp(tipDist.div(max(tipFadeLen, 0.0001)), 0, 1),
+      step(0.0001, tipFadeLen),
+    );
 
     // uv.x = meters along the curve, uv.y = meters around the profile. Stretch the noise along the curve for
     // long soft ribbons; the second layer scrolls faster and is warped by the first.
@@ -133,7 +144,7 @@ export function sharedStreamSurface(opts: { skate?: boolean } = {}) {
     // Flag-gated cloak reveal (surfRamp `revealFlag`): a shimmering Fresnel front sweeps along the curve.
     const cloak = revealSurface(along, uvq.y, fres, light);
     col = col.add(cloak.glow);
-    const alpha: N = clamp(baseAlpha.mul(cloak.mask).add(cloak.glowAlpha), 0.0, 1.0);
+    const alpha: N = clamp(baseAlpha.mul(cloak.mask).add(cloak.glowAlpha), 0.0, 1.0).mul(tipMask);
     m.colorNode = col;
     m.opacityNode = alpha;
     m.alphaTest = 0.002; // discard fully cloaked (alpha 0) pixels so depthWrite doesn't occlude behind them
