@@ -192,6 +192,10 @@ export const flyerAttackTuning = {
   nearbyRadius: 30,
 };
 
+/** Fleshy purple shared by the sea creatures' death derez, blood and fracture cut seams (crawler, seahorse). */
+const ORGANIC_FLESH_COLOR = 0xb23cff;
+const isOrganic = (kind: EnemyKind) => kind === 'crawler' || kind === 'seahorse';
+
 export const enemyTuning = {
   crawler: {
     hp: 25,
@@ -309,7 +313,7 @@ export const enemyTuning = {
     projectileRadius: 0.25,
     charge: 0.45,
     drops: [{ item: 'armorShard', chance: 0.25 }] as Drop[],
-    color: 0x66e0ff,
+    color: ORGANIC_FLESH_COLOR,
   },
   gravity: 25,
   /** Seconds between "can it see the player" checks while unaware. */
@@ -1207,20 +1211,23 @@ export class EnemySystem {
     const style = deathStyleForCause(cause);
     const center = this.bodyCenter(e);
     this.deathFx?.spawn({
-      position: center, radius: radiusOf(e.kind) * (flies(e.kind) ? 1.9 : 1), color: tuningOf(e.kind).color,
+      position: center, radius: radiusOf(e.kind) * (flies(e.kind) ? 1.9 : 1),
+      color: isOrganic(e.kind) ? ORGANIC_FLESH_COLOR : tuningOf(e.kind).color,
       style, velocity: e.vel,
     });
     if (e.kind === 'crawler') {
       // Suicide crawlers always explode where they die, even when shot down (purple blood in the blast too).
       this.crawlerBlast(e);
+    } else if (e.kind === 'seahorse') {
+      // An overkill hit (a rocket, etc.) bursts it with the same biological flash as a crawler; a plain kill just
+      // pops and lets the corpse crash. Either way an overkill blast rains blood and guts.
+      const overkillBlast = overkill >= overkillFor(this.profile(e.kind).hp);
+      if (overkillBlast) this.combat.particles?.spawn('crawler-blast', { position: e.pos, scale: 1.25 });
+      else this.combat.vfx.burst(e.pos, 1.6, ORGANIC_FLESH_COLOR, 0.25);
+      this.combat.sfx.playCreatureDown(center);
+      this.combat.blood.death(center, overkillBlast ? 1.3 : 1.0, { rain: overkillBlast });
     } else {
       this.combat.vfx.burst(e.pos, flies(e.kind) ? 1.6 : 1.2, tuningOf(e.kind).color, 0.25);
-      if (e.kind === 'seahorse') {
-        this.combat.sfx.playCreatureDown(center);
-        // An overkill blast rains blood and guts; a plain kill splashes the floor beneath it.
-        const rain = overkill >= overkillFor(this.profile(e.kind).hp);
-        this.combat.blood.death(center, rain ? 1.3 : 1.0, { rain });
-      }
     }
     this.breakUp(e, overkill, style);
     if (byPlayer) {
@@ -1340,8 +1347,11 @@ export class EnemySystem {
     const fx = this.fracture;
     if (!fx) return;
     const kind = e.kind;
+    const organic = isOrganic(kind);
     const color = tuningOf(kind).color;
     const look = this.deathLook(style, color);
+    // Organic enemies bleed fleshy purple from every cut seam, whatever weapon cracked them open.
+    if (organic) look.core = ORGANIC_FLESH_COLOR;
     const rig = this.rigs.get(e.id);
     // Pieces keep the enemy's own skin (a per-enemy override included), so a destroyed enemy doesn't swap color.
     const shared = rig
@@ -1374,7 +1384,6 @@ export class EnemySystem {
     visual.updateMatrixWorld(true);
     const away = e.pos.clone().sub(this.player.position).setY(0);
     const origin = e.pos.clone().addScaledVector(away.lengthSq() > 1e-6 ? away.normalize() : away, -0.8);
-    const organic = kind === 'crawler' || kind === 'seahorse';
     const onPieceLand = organic
       ? (at: THREE.Vector3) => this.combat.sfx.playOrganicFall(at)
       : (at: THREE.Vector3) => this.combat.sfx.playMechanicalFall(at);
