@@ -75,6 +75,8 @@ async function main() {
   let editorOpening = false;
   /** "Thanks for playing" popup is up (simulation frozen). */
   let endingShown = false;
+  /** Final arena boss died this session: the boss-fight music stays off (until a new session / reset). */
+  let bossMusicEnded = false;
   /** Opening cutscene (wake chamber): set up after the dialogue system exists; read by the tick/render loop. */
   let cutscene: WakeCutscene | null = null;
   /** Objective waypoint hints (Q): set up after the objective tracker exists; read by input/render. */
@@ -1535,7 +1537,12 @@ async function main() {
   const gates = new ProgressGates(world, progress);
   // An arena is completed when its boss goes down; completed arenas don't rebuild their boss
   const zoneOf = (key: string) => key.slice(0, key.indexOf('/'));
-  bosses.onDefeated = (key) => progress.complete(zoneOf(key));
+  bosses.onDefeated = (key) => {
+    const zone = zoneOf(key);
+    if (zone === FINAL_ARENA) bossMusicEnded = true; // the boss fight is over: silence its music at once
+    progress.complete(zone);
+    if (zone === FINAL_ARENA) syncGameMusic();
+  };
   bosses.skip = (key) => progress.isComplete(zoneOf(key));
   pads.canUse = (_key, def) => progress.met(def as { requires?: string[] });
   triggers.canFire = (def) => progress.met(def);
@@ -1603,6 +1610,7 @@ async function main() {
     combat.sfx.unlock();
     menuMusic?.setActive(false);
     gameMusic?.reset();
+    bossMusicEnded = false;
     menu?.hide();
     playing = true;
     void canvas.requestPointerLock()?.catch?.(() => undefined); // the menu click: capture the mouse now (refused: pause menu)
@@ -1675,6 +1683,7 @@ async function main() {
   function quitToMenu() {
     gameMusic?.setActive(false);
     gameMusic?.reset();
+    bossMusicEnded = false;
     playing = false;
     waypoints?.hide();
     keys.clear();
@@ -1720,17 +1729,20 @@ async function main() {
   menuMusic?.setVolume(settings.volume);
   const gameMusic = editorRoute ? null : new GameMusic();
   gameMusic?.setVolume(settings.volume);
-  /** A boss is awake and fighting in the current zone (Broken Circuit overrides the area track until it is defeated). */
-  function bossFightActive() {
-    for (const b of bosses.bosses.values()) {
-      if (b.phase !== 'dormant' && b.phase !== 'defeated') return true;
-    }
-    return false;
+  /**
+   * Boss-fight music override for the final arena: the Disintegrator switch (`disintegrator-fired`) switches the
+   * normal Afterimage loop to Broken Circuit (the laser starting), and the music stays off once the boss dies.
+   */
+  function bossMusicOverride(): 'broken-circuit' | 'silent' | null {
+    if (world.current?.id !== FINAL_ARENA || !flags.has(DISINTEGRATOR_FIRED_FLAG)) return null;
+    if (bossMusicEnded) return 'silent';
+    if (progress.isComplete(FINAL_ARENA)) return null; // loaded completed save: leave the arena's normal track alone
+    return 'broken-circuit';
   }
   /** Game music follows the current zone and hub sub-area (see GameMusic / musicTrackForArea). */
   function syncGameMusic() {
     if (!gameMusic || !playing || traveling) return;
-    gameMusic.update(world.current?.id ?? null, player.position.x, player.position.y, player.position.z, bossFightActive());
+    gameMusic.update(world.current?.id ?? null, player.position.x, player.position.y, player.position.z, bossMusicOverride());
   }
   const menu = menuOn || !editorRoute
     ? new MainMenu(
