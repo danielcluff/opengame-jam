@@ -1,5 +1,5 @@
 diff --git a/build/three.core.js b/build/three.core.js
-index ef68594..5ed31d8 100644
+index ef6859448e18389b1e478db64be78293d53058e4..5ed31d8d62b9efd972bb90e9c47ac678bd186b10 100644
 --- a/build/three.core.js
 +++ b/build/three.core.js
 @@ -28538,6 +28538,18 @@ class FramebufferTexture extends Texture {
@@ -22,7 +22,7 @@ index ef68594..5ed31d8 100644
  
  /**
 diff --git a/build/three.webgpu.js b/build/three.webgpu.js
-index da6128d..b714748 100644
+index da6128d25f3443904c6be038b761365b7c884168..7bfd5007a5b80fd71d03b13b179232e3acf5fd95 100644
 --- a/build/three.webgpu.js
 +++ b/build/three.webgpu.js
 @@ -22263,9 +22263,7 @@ class Line2NodeMaterial extends NodeMaterial {
@@ -36,7 +36,43 @@ index da6128d..b714748 100644
  
  			const alpha = nearEstimate.sub( start.z ).div( end.z.sub( start.z ) );
  
-@@ -55273,6 +55271,11 @@ class ClippingContext {
+@@ -30186,7 +30184,7 @@ class RenderObject {
+ 
+ 		}
+ 
+-		cacheKey += this.context.id + ',';
++		cacheKey += ( this.context.shaderCacheId !== undefined ? this.context.shaderCacheId : this.context.id ) + ','; // (patched) see RenderContexts.get
+ 
+ 		cacheKey += object.receiveShadow + ',';
+ 
+@@ -32145,9 +32143,9 @@ class Pipelines extends DataMap {
+ 	 *
+ 	 * @param {RenderObject} renderObject - The render object.
+ 	 */
+-	updateForRender( renderObject ) {
++	updateForRender( renderObject, promises = null ) {
+ 
+-		this.getForRender( renderObject );
++		this.getForRender( renderObject, promises ); // (patched) promises: see Renderer.pipelinePromises
+ 
+ 	}
+ 
+@@ -33527,6 +33525,14 @@ class RenderContexts {
+ 			renderState = new RenderContext();
+ 			renderState.mrt = mrt;
+ 
++			// (patched) Contexts that differ only by call depth draw with identical shaders: render objects key their
++			// node builds by this shared id instead of the context id, so a material drawn by the main scene pass
++			// (nested in the post pipeline) and by a portal view at depth 0 builds one shader, not two.
++			const shaderKey = attachmentState + '-' + mrtState;
++			if ( this._shaderCacheIds === undefined ) this._shaderCacheIds = {};
++			if ( this._shaderCacheIds[ shaderKey ] === undefined ) this._shaderCacheIds[ shaderKey ] = renderState.id;
++			renderState.shaderCacheId = this._shaderCacheIds[ shaderKey ];
++
+ 			this._renderContexts[ renderStateKey ] = renderState;
+ 
+ 		}
+@@ -55273,6 +55279,11 @@ class ClippingContext {
  
  		let update = false;
  
@@ -48,7 +84,7 @@ index da6128d..b714748 100644
  		if ( parentContext.version !== this.parentVersion ) {
  
  			this.intersectionPlanes = Array.from( parentContext.intersectionPlanes );
-@@ -55321,7 +55324,12 @@ class ClippingContext {
+@@ -55321,7 +55332,12 @@ class ClippingContext {
  
  			for ( let i = 0; i < l; i ++ ) {
  
@@ -62,8 +98,140 @@ index da6128d..b714748 100644
  
  			}
  
+@@ -58417,6 +58433,26 @@ class Renderer {
+ 		 */
+ 		this._compilationPromises = null;
+ 
++		/**
++		 * (patched) When set to an array, render() creates the render pipelines it is missing asynchronously
++		 * (`createRenderPipelineAsync`: the GPU process compiles them in parallel instead of one by one when they are
++		 * first drawn) and pushes their promises here; objects whose pipeline isn't ready yet are skipped. For warm-up
++		 * draws: set an array, render, set null, await the promises.
++		 *
++		 * @type {?Array<Promise>}
++		 * @default null
++		 */
++		this.pipelinePromises = null;
++
++		/**
++		 * (patched) false: compileAsync() builds the node materials only and leaves the render pipelines to the draws that
++		 * follow (with `pipelinePromises`), so a pipeline whose render object state changes in between isn't made twice.
++		 *
++		 * @type {boolean}
++		 * @default true
++		 */
++		this.compilePipelines = true;
++
+ 		/**
+ 		 * Whether the renderer should render transparent render objects or not.
+ 		 *
+@@ -58626,6 +58662,8 @@ class Renderer {
+ 	 */
+ 	async compileAsync( scene, camera, targetScene = null ) {
+ 
++		const compilePipelines = this.compilePipelines !== false; // (patched) read at the call
++
+ 		if ( this._isDeviceLost === true ) return;
+ 
+ 		if ( this._initialized === false ) await this.init();
+@@ -58757,38 +58795,62 @@ class Renderer {
+ 
+ 		// Process compilation work items sequentially to avoid freezing
+ 		// Yields between objects to keep animation smooth
++		// (patched) Pipelines are not awaited one by one: the GPU process compiles them in parallel while the next
++		// node materials build, and compileAsync waits for all of them at the end. A work item from a transparent
++		// double-sided material's back or front pass builds with that pass's side (stock three built both passes after
++		// the side was restored, so neither matched what render() draws); those build synchronously, the side set only
++		// for that synchronous stretch, so nothing else sees it changed.
++
++		const pipelinePromises = [];
+ 
+ 		for ( const item of compilationPromises ) {
+ 
+-			const renderObject = this._objects.get( item.object, item.material, item.scene, item.camera, item.lightsNode, item.renderContext, item.clippingContext, item.passId );
+-			renderObject.drawRange = item.object.geometry.drawRange;
+-			renderObject.group = item.group;
++			const material = item.material;
++			const materialSide = material.side;
++			const sideOverride = item.side !== materialSide;
+ 
+-			this._geometries.updateForRender( renderObject );
++			if ( sideOverride ) material.side = item.side;
+ 
+-			// Use async node building to yield to main thread
+-			await this._nodes.getForRenderAsync( renderObject );
++			try {
+ 
+-			this._nodes.updateBefore( renderObject );
+-			this._nodes.updateForRender( renderObject );
+-			this._bindings.updateForRender( renderObject );
++				const renderObject = this._objects.get( item.object, material, item.scene, item.camera, item.lightsNode, item.renderContext, item.clippingContext, item.passId );
++				renderObject.drawRange = item.object.geometry.drawRange;
++				renderObject.group = item.group;
+ 
+-			// Wait for pipeline creation
+-			const pipelinePromises = [];
+-			this._pipelines.getForRender( renderObject, pipelinePromises );
+-			if ( pipelinePromises.length > 0 ) {
++				this._geometries.updateForRender( renderObject );
+ 
+-				await Promise.all( pipelinePromises );
++				if ( sideOverride ) {
+ 
+-			}
++					this._nodes.getForRender( renderObject );
+ 
+-			this._nodes.updateAfter( renderObject );
++				} else {
++
++					// Use async node building to yield to main thread
++					await this._nodes.getForRenderAsync( renderObject );
++
++				}
++
++				this._nodes.updateBefore( renderObject );
++				this._nodes.updateForRender( renderObject );
++				this._bindings.updateForRender( renderObject );
++
++				if ( compilePipelines ) this._pipelines.getForRender( renderObject, pipelinePromises ); // (patched) see compilePipelines
++
++				this._nodes.updateAfter( renderObject );
++
++			} finally {
++
++				if ( sideOverride ) material.side = materialSide;
++
++			}
+ 
+ 			// Yield between objects to allow animation frames
+ 			await yieldToMain();
+ 
+ 		}
+ 
++		if ( pipelinePromises.length > 0 ) await Promise.all( pipelinePromises );
++
+ 	}
+ 
+ 	/**
+@@ -61312,7 +61374,7 @@ class Renderer {
+ 
+ 		}
+ 
+-		this._pipelines.updateForRender( renderObject );
++		this._pipelines.updateForRender( renderObject, this.pipelinePromises ); // (patched) see Renderer.pipelinePromises
+ 
+ 		//
+ 
+@@ -61355,6 +61417,7 @@ class Renderer {
+ 				group,
+ 				clippingContext,
+ 				passId,
++				side: material.side, // (patched) the pass's side: transparent double-sided materials compile a back and a front pass
+ 				renderContext: this._currentRenderContext
+ 			} );
+ 
 diff --git a/build/three.webgpu.nodes.js b/build/three.webgpu.nodes.js
-index 6834eb4..ca96447 100644
+index 6834eb44a42521d85dd0da42bc84c09f286c9d3b..b1f8a9c1effc07b46708d0228650b24dc5612ba0 100644
 --- a/build/three.webgpu.nodes.js
 +++ b/build/three.webgpu.nodes.js
 @@ -22263,9 +22263,7 @@ class Line2NodeMaterial extends NodeMaterial {
@@ -77,7 +245,43 @@ index 6834eb4..ca96447 100644
  
  			const alpha = nearEstimate.sub( start.z ).div( end.z.sub( start.z ) );
  
-@@ -55273,6 +55271,11 @@ class ClippingContext {
+@@ -30186,7 +30184,7 @@ class RenderObject {
+ 
+ 		}
+ 
+-		cacheKey += this.context.id + ',';
++		cacheKey += ( this.context.shaderCacheId !== undefined ? this.context.shaderCacheId : this.context.id ) + ','; // (patched) see RenderContexts.get
+ 
+ 		cacheKey += object.receiveShadow + ',';
+ 
+@@ -32145,9 +32143,9 @@ class Pipelines extends DataMap {
+ 	 *
+ 	 * @param {RenderObject} renderObject - The render object.
+ 	 */
+-	updateForRender( renderObject ) {
++	updateForRender( renderObject, promises = null ) {
+ 
+-		this.getForRender( renderObject );
++		this.getForRender( renderObject, promises ); // (patched) promises: see Renderer.pipelinePromises
+ 
+ 	}
+ 
+@@ -33527,6 +33525,14 @@ class RenderContexts {
+ 			renderState = new RenderContext();
+ 			renderState.mrt = mrt;
+ 
++			// (patched) Contexts that differ only by call depth draw with identical shaders: render objects key their
++			// node builds by this shared id instead of the context id, so a material drawn by the main scene pass
++			// (nested in the post pipeline) and by a portal view at depth 0 builds one shader, not two.
++			const shaderKey = attachmentState + '-' + mrtState;
++			if ( this._shaderCacheIds === undefined ) this._shaderCacheIds = {};
++			if ( this._shaderCacheIds[ shaderKey ] === undefined ) this._shaderCacheIds[ shaderKey ] = renderState.id;
++			renderState.shaderCacheId = this._shaderCacheIds[ shaderKey ];
++
+ 			this._renderContexts[ renderStateKey ] = renderState;
+ 
+ 		}
+@@ -55273,6 +55279,11 @@ class ClippingContext {
  
  		let update = false;
  
@@ -89,7 +293,7 @@ index 6834eb4..ca96447 100644
  		if ( parentContext.version !== this.parentVersion ) {
  
  			this.intersectionPlanes = Array.from( parentContext.intersectionPlanes );
-@@ -55321,7 +55324,12 @@ class ClippingContext {
+@@ -55321,7 +55332,12 @@ class ClippingContext {
  
  			for ( let i = 0; i < l; i ++ ) {
  
@@ -103,8 +307,140 @@ index 6834eb4..ca96447 100644
  
  			}
  
+@@ -58417,6 +58433,26 @@ class Renderer {
+ 		 */
+ 		this._compilationPromises = null;
+ 
++		/**
++		 * (patched) When set to an array, render() creates the render pipelines it is missing asynchronously
++		 * (`createRenderPipelineAsync`: the GPU process compiles them in parallel instead of one by one when they are
++		 * first drawn) and pushes their promises here; objects whose pipeline isn't ready yet are skipped. For warm-up
++		 * draws: set an array, render, set null, await the promises.
++		 *
++		 * @type {?Array<Promise>}
++		 * @default null
++		 */
++		this.pipelinePromises = null;
++
++		/**
++		 * (patched) false: compileAsync() builds the node materials only and leaves the render pipelines to the draws that
++		 * follow (with `pipelinePromises`), so a pipeline whose render object state changes in between isn't made twice.
++		 *
++		 * @type {boolean}
++		 * @default true
++		 */
++		this.compilePipelines = true;
++
+ 		/**
+ 		 * Whether the renderer should render transparent render objects or not.
+ 		 *
+@@ -58626,6 +58662,8 @@ class Renderer {
+ 	 */
+ 	async compileAsync( scene, camera, targetScene = null ) {
+ 
++		const compilePipelines = this.compilePipelines !== false; // (patched) read at the call
++
+ 		if ( this._isDeviceLost === true ) return;
+ 
+ 		if ( this._initialized === false ) await this.init();
+@@ -58757,38 +58795,62 @@ class Renderer {
+ 
+ 		// Process compilation work items sequentially to avoid freezing
+ 		// Yields between objects to keep animation smooth
++		// (patched) Pipelines are not awaited one by one: the GPU process compiles them in parallel while the next
++		// node materials build, and compileAsync waits for all of them at the end. A work item from a transparent
++		// double-sided material's back or front pass builds with that pass's side (stock three built both passes after
++		// the side was restored, so neither matched what render() draws); those build synchronously, the side set only
++		// for that synchronous stretch, so nothing else sees it changed.
++
++		const pipelinePromises = [];
+ 
+ 		for ( const item of compilationPromises ) {
+ 
+-			const renderObject = this._objects.get( item.object, item.material, item.scene, item.camera, item.lightsNode, item.renderContext, item.clippingContext, item.passId );
+-			renderObject.drawRange = item.object.geometry.drawRange;
+-			renderObject.group = item.group;
++			const material = item.material;
++			const materialSide = material.side;
++			const sideOverride = item.side !== materialSide;
+ 
+-			this._geometries.updateForRender( renderObject );
++			if ( sideOverride ) material.side = item.side;
+ 
+-			// Use async node building to yield to main thread
+-			await this._nodes.getForRenderAsync( renderObject );
++			try {
+ 
+-			this._nodes.updateBefore( renderObject );
+-			this._nodes.updateForRender( renderObject );
+-			this._bindings.updateForRender( renderObject );
++				const renderObject = this._objects.get( item.object, material, item.scene, item.camera, item.lightsNode, item.renderContext, item.clippingContext, item.passId );
++				renderObject.drawRange = item.object.geometry.drawRange;
++				renderObject.group = item.group;
+ 
+-			// Wait for pipeline creation
+-			const pipelinePromises = [];
+-			this._pipelines.getForRender( renderObject, pipelinePromises );
+-			if ( pipelinePromises.length > 0 ) {
++				this._geometries.updateForRender( renderObject );
+ 
+-				await Promise.all( pipelinePromises );
++				if ( sideOverride ) {
+ 
+-			}
++					this._nodes.getForRender( renderObject );
+ 
+-			this._nodes.updateAfter( renderObject );
++				} else {
++
++					// Use async node building to yield to main thread
++					await this._nodes.getForRenderAsync( renderObject );
++
++				}
++
++				this._nodes.updateBefore( renderObject );
++				this._nodes.updateForRender( renderObject );
++				this._bindings.updateForRender( renderObject );
++
++				if ( compilePipelines ) this._pipelines.getForRender( renderObject, pipelinePromises ); // (patched) see compilePipelines
++
++				this._nodes.updateAfter( renderObject );
++
++			} finally {
++
++				if ( sideOverride ) material.side = materialSide;
++
++			}
+ 
+ 			// Yield between objects to allow animation frames
+ 			await yieldToMain();
+ 
+ 		}
+ 
++		if ( pipelinePromises.length > 0 ) await Promise.all( pipelinePromises );
++
+ 	}
+ 
+ 	/**
+@@ -61312,7 +61374,7 @@ class Renderer {
+ 
+ 		}
+ 
+-		this._pipelines.updateForRender( renderObject );
++		this._pipelines.updateForRender( renderObject, this.pipelinePromises ); // (patched) see Renderer.pipelinePromises
+ 
+ 		//
+ 
+@@ -61355,6 +61417,7 @@ class Renderer {
+ 				group,
+ 				clippingContext,
+ 				passId,
++				side: material.side, // (patched) the pass's side: transparent double-sided materials compile a back and a front pass
+ 				renderContext: this._currentRenderContext
+ 			} );
+ 
 diff --git a/src/materials/nodes/Line2NodeMaterial.js b/src/materials/nodes/Line2NodeMaterial.js
-index e53129f..d6d89c7 100644
+index e53129fa3d1fa3ecca42e44793ecee0868122cc8..d6d89c7872b5ad7620c2279afdc90d6dfb6e3e47 100644
 --- a/src/materials/nodes/Line2NodeMaterial.js
 +++ b/src/materials/nodes/Line2NodeMaterial.js
 @@ -1,7 +1,7 @@
@@ -128,7 +464,7 @@ index e53129f..d6d89c7 100644
  			const alpha = nearEstimate.sub( start.z ).div( end.z.sub( start.z ) );
  
 diff --git a/src/renderers/common/ClippingContext.js b/src/renderers/common/ClippingContext.js
-index f556143..29828e7 100644
+index f556143fd5058353c4574af295ca7d20e5887814..29828e7d6d9890a2fd87c205f8fd652b12edcef4 100644
 --- a/src/renderers/common/ClippingContext.js
 +++ b/src/renderers/common/ClippingContext.js
 @@ -153,6 +153,11 @@ class ClippingContext {
@@ -157,8 +493,192 @@ index f556143..29828e7 100644
  
  			}
  
+diff --git a/src/renderers/common/Pipelines.js b/src/renderers/common/Pipelines.js
+index 9275f9f7ccd3e49382f5f76ea6242ddfb6bca972..a5ae983ac407ee9b46eae04e89b9257cd89c7969 100644
+--- a/src/renderers/common/Pipelines.js
++++ b/src/renderers/common/Pipelines.js
+@@ -328,9 +328,9 @@ class Pipelines extends DataMap {
+ 	 *
+ 	 * @param {RenderObject} renderObject - The render object.
+ 	 */
+-	updateForRender( renderObject ) {
++	updateForRender( renderObject, promises = null ) {
+ 
+-		this.getForRender( renderObject );
++		this.getForRender( renderObject, promises ); // (patched) promises: see Renderer.pipelinePromises
+ 
+ 	}
+ 
+diff --git a/src/renderers/common/RenderContexts.js b/src/renderers/common/RenderContexts.js
+index 64ecdeeeabcd2b28000fc503e826d1cbf8d3c118..1537c2fffeaab2cff77b1bcd2a56999fe902aab0 100644
+--- a/src/renderers/common/RenderContexts.js
++++ b/src/renderers/common/RenderContexts.js
+@@ -73,6 +73,14 @@ class RenderContexts {
+ 			renderState = new RenderContext();
+ 			renderState.mrt = mrt;
+ 
++			// (patched) Contexts that differ only by call depth draw with identical shaders: render objects key their
++			// node builds by this shared id instead of the context id, so a material drawn by the main scene pass
++			// (nested in the post pipeline) and by a portal view at depth 0 builds one shader, not two.
++			const shaderKey = attachmentState + '-' + mrtState;
++			if ( this._shaderCacheIds === undefined ) this._shaderCacheIds = {};
++			if ( this._shaderCacheIds[ shaderKey ] === undefined ) this._shaderCacheIds[ shaderKey ] = renderState.id;
++			renderState.shaderCacheId = this._shaderCacheIds[ shaderKey ];
++
+ 			this._renderContexts[ renderStateKey ] = renderState;
+ 
+ 		}
+diff --git a/src/renderers/common/RenderObject.js b/src/renderers/common/RenderObject.js
+index 14bf760075160551f34bda034a6e79d5ef40c17a..7509dea6de0cc1730b1959933e41c8437190cbbb 100644
+--- a/src/renderers/common/RenderObject.js
++++ b/src/renderers/common/RenderObject.js
+@@ -788,7 +788,7 @@ class RenderObject {
+ 
+ 		}
+ 
+-		cacheKey += this.context.id + ',';
++		cacheKey += ( this.context.shaderCacheId !== undefined ? this.context.shaderCacheId : this.context.id ) + ','; // (patched) see RenderContexts.get
+ 
+ 		cacheKey += object.receiveShadow + ',';
+ 
+diff --git a/src/renderers/common/Renderer.js b/src/renderers/common/Renderer.js
+index aee25e75e19df6654c2ea53037c52a0562cb241b..bf9f1cdf858d28b89f153400fecef812dd3bdfaa 100644
+--- a/src/renderers/common/Renderer.js
++++ b/src/renderers/common/Renderer.js
+@@ -650,6 +650,26 @@ class Renderer {
+ 		 */
+ 		this._compilationPromises = null;
+ 
++		/**
++		 * (patched) When set to an array, render() creates the render pipelines it is missing asynchronously
++		 * (`createRenderPipelineAsync`: the GPU process compiles them in parallel instead of one by one when they are
++		 * first drawn) and pushes their promises here; objects whose pipeline isn't ready yet are skipped. For warm-up
++		 * draws: set an array, render, set null, await the promises.
++		 *
++		 * @type {?Array<Promise>}
++		 * @default null
++		 */
++		this.pipelinePromises = null;
++
++		/**
++		 * (patched) false: compileAsync() builds the node materials only and leaves the render pipelines to the draws that
++		 * follow (with `pipelinePromises`), so a pipeline whose render object state changes in between isn't made twice.
++		 *
++		 * @type {boolean}
++		 * @default true
++		 */
++		this.compilePipelines = true;
++
+ 		/**
+ 		 * Whether the renderer should render transparent render objects or not.
+ 		 *
+@@ -859,6 +879,8 @@ class Renderer {
+ 	 */
+ 	async compileAsync( scene, camera, targetScene = null ) {
+ 
++		const compilePipelines = this.compilePipelines !== false; // (patched) read at the call
++
+ 		if ( this._isDeviceLost === true ) return;
+ 
+ 		if ( this._initialized === false ) await this.init();
+@@ -990,38 +1012,62 @@ class Renderer {
+ 
+ 		// Process compilation work items sequentially to avoid freezing
+ 		// Yields between objects to keep animation smooth
++		// (patched) Pipelines are not awaited one by one: the GPU process compiles them in parallel while the next
++		// node materials build, and compileAsync waits for all of them at the end. A work item from a transparent
++		// double-sided material's back or front pass builds with that pass's side (stock three built both passes after
++		// the side was restored, so neither matched what render() draws); those build synchronously, the side set only
++		// for that synchronous stretch, so nothing else sees it changed.
++
++		const pipelinePromises = [];
+ 
+ 		for ( const item of compilationPromises ) {
+ 
+-			const renderObject = this._objects.get( item.object, item.material, item.scene, item.camera, item.lightsNode, item.renderContext, item.clippingContext, item.passId );
+-			renderObject.drawRange = item.object.geometry.drawRange;
+-			renderObject.group = item.group;
++			const material = item.material;
++			const materialSide = material.side;
++			const sideOverride = item.side !== materialSide;
+ 
+-			this._geometries.updateForRender( renderObject );
++			if ( sideOverride ) material.side = item.side;
++
++			try {
+ 
+-			// Use async node building to yield to main thread
+-			await this._nodes.getForRenderAsync( renderObject );
++				const renderObject = this._objects.get( item.object, material, item.scene, item.camera, item.lightsNode, item.renderContext, item.clippingContext, item.passId );
++				renderObject.drawRange = item.object.geometry.drawRange;
++				renderObject.group = item.group;
+ 
+-			this._nodes.updateBefore( renderObject );
+-			this._nodes.updateForRender( renderObject );
+-			this._bindings.updateForRender( renderObject );
++				this._geometries.updateForRender( renderObject );
+ 
+-			// Wait for pipeline creation
+-			const pipelinePromises = [];
+-			this._pipelines.getForRender( renderObject, pipelinePromises );
+-			if ( pipelinePromises.length > 0 ) {
++				if ( sideOverride ) {
+ 
+-				await Promise.all( pipelinePromises );
++					this._nodes.getForRender( renderObject );
+ 
+-			}
++				} else {
++
++					// Use async node building to yield to main thread
++					await this._nodes.getForRenderAsync( renderObject );
++
++				}
++
++				this._nodes.updateBefore( renderObject );
++				this._nodes.updateForRender( renderObject );
++				this._bindings.updateForRender( renderObject );
++
++				if ( compilePipelines ) this._pipelines.getForRender( renderObject, pipelinePromises ); // (patched) see compilePipelines
++
++				this._nodes.updateAfter( renderObject );
+ 
+-			this._nodes.updateAfter( renderObject );
++			} finally {
++
++				if ( sideOverride ) material.side = materialSide;
++
++			}
+ 
+ 			// Yield between objects to allow animation frames
+ 			await yieldToMain();
+ 
+ 		}
+ 
++		if ( pipelinePromises.length > 0 ) await Promise.all( pipelinePromises );
++
+ 	}
+ 
+ 	/**
+@@ -3545,7 +3591,7 @@ class Renderer {
+ 
+ 		}
+ 
+-		this._pipelines.updateForRender( renderObject );
++		this._pipelines.updateForRender( renderObject, this.pipelinePromises ); // (patched) see Renderer.pipelinePromises
+ 
+ 		//
+ 
+@@ -3588,6 +3634,7 @@ class Renderer {
+ 				group,
+ 				clippingContext,
+ 				passId,
++				side: material.side, // (patched) the pass's side: transparent double-sided materials compile a back and a front pass
+ 				renderContext: this._currentRenderContext
+ 			} );
+ 
 diff --git a/src/textures/FramebufferTexture.js b/src/textures/FramebufferTexture.js
-index 3929792..fc20b23 100644
+index 392979208726ea1bba2784dccfe7c39862291abf..fc20b23fc1d2b99d032eeff819ffa8dd5a5514cc 100644
 --- a/src/textures/FramebufferTexture.js
 +++ b/src/textures/FramebufferTexture.js
 @@ -1,4 +1,5 @@

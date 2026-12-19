@@ -90,8 +90,15 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   (px, fat lines via `fatLineMaterial`), optional `lake` (glowing false floor at `lakeLevel` under the
   footprint, seen down the chasms; no collider; pair with the sky's low haze `lowTop`/`lowBottom`; below it the ravine is
   closed by its underside and a floor in `hazeSurface()`, the unlit low-haze color).
-- Shader warm-up (`packages/game/src/warmup.ts`): during the loading screen one of every visual is rendered through
-  the real post pipeline (whole scene, culling off), so nothing compiles mid-game. Rules that keep it working:
+- Shader warm-up (`packages/game/src/warmup.ts`, `warmGame` in main.ts): one of every visual plus the loaded level
+  (culling off) is compiled so nothing compiles mid-game. With the main menu it runs behind the menu (the menu
+  compiles first and shows at once; `og.ready` fires on its first frame), and `play()` awaits whatever is left
+  (`gameWarm`); without it (`?zone=`, /editor) it runs behind the loading screen. It never creates a render pipeline
+  synchronously (the old warm-up's ~800 serial compiles took minutes on Windows/D3D with a cold shader cache):
+  `compileAsync` with `renderer.compilePipelines = false` builds the node materials in slices, then `warmDraw`
+  (real `post.render` + backdrop-target draws with `renderer.pipelinePromises` set) creates every pipeline async,
+  in parallel, and awaits them. `loadTimes` (`__sandbox.stats()`) has modelsLoaded / warmCompiled / gameWarmed.
+  Rules that keep it working:
   material colors are uniforms (never `color()` constants); level/prop meshes share one material per variant and
   take their color from `setTint(mesh, hex)`; per-character hit flash is `mesh.userData.flash`; don't create a new
   material per entity (cache per color); never dispose materials/geometry of pooled or shared things (disposing the
@@ -720,7 +727,12 @@ on frame rate or a hidden tab. Prefer it to wall-clock checks.
 - Pin three.js to **r184** (required by the particle-fluids library). Write custom shaders in **TSL**, not GLSL.
   three is patched (`patches/three@0.184.0.patch`, pnpm `patchedDependencies`): fat lines trim at the real near plane
   (the stock estimate breaks with reversed depth); clipping groups share their plane vectors across passes and follow
-  the current camera (stock three left portal views with the main view's plane, so the portal clip did nothing). After changing it, restart `pnpm dev`.
+  the current camera (stock three left portal views with the main view's plane, so the portal clip did nothing);
+  render contexts that differ only by call depth share shaders (`shaderCacheId`: the scene pass draws at depth 2,
+  portal views at 0, and stock three compiled every material twice); `compileAsync` builds transparent double-sided
+  materials' back/front passes with the right side and doesn't await pipelines one by one; `renderer.pipelinePromises`
+  (array: render() makes missing pipelines async and skips objects until ready) and `renderer.compilePipelines`
+  (false: compileAsync builds node materials only). After changing it, restart `pnpm dev`.
 - Player movement is a kinematic custom controller (Quake pmove), never a Box3D rigid body.
 - All third-party code and assets must be licensed for browser distribution. Record them in `THIRD_PARTY_NOTICES.md`.
 - Performance is a judging criterion: ≥45 fps median at 1080p, <50 MB before first playable frame, first frame <30 s.

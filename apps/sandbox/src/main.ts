@@ -456,6 +456,8 @@ async function main() {
   }
   /** Loaded and warmed up: the pause menu can open. */
   let gameReady = false;
+  /** The game's shader warm-up (runs behind the main menu; play() waits for it). */
+  let gameWarm: Promise<void> = Promise.resolve();
   /** In a game started from the menu: the mouse must be captured, else the game pauses (pause menu). */
   let playing = false;
   /** Loading a game session from the menu (play()): don't draw or update the world until the player is placed. */
@@ -1721,6 +1723,8 @@ async function main() {
     setScreenshotMode(0); // every session starts with the normal HUD and character visible
     playing = true;
     void canvas.requestPointerLock()?.catch?.(() => undefined); // the menu click: capture the mouse now (refused: pause menu)
+    // Started before the game's shader warm-up behind the menu finished: finish it behind the session cover
+    await gameWarm;
     // The menu scene stays loaded (not drawn in game), its pipelines compiled, so quitting shows it at once
     progress.use(slot, newGame);
     const saved = progress.loaded;
@@ -1918,12 +1922,35 @@ async function main() {
   ]); // before the warm-up, so their materials compile behind the loading screen
   stations.prepareArmory(); // the armory preview scene (its gun models stream in as they load)
   loadingStep('compiling shaders');
+  loadTimes.modelsLoaded = performance.now();
   await new Promise((r) => setTimeout(r, 0)); // let the loading text paint
-  {
+  /**
+   * Draws with three's async pipeline creation (patched three: `pipelinePromises`) and waits for the pipelines: the GPU
+   * process compiles them in parallel instead of one by one inside the frame (slow with D3D's shader compiler on a cold
+   * shader cache). Objects whose pipeline isn't ready are skipped in that draw.
+   */
+  const warmDraw = async (draw: () => void) => {
+    const r = renderer as unknown as { pipelinePromises: Promise<unknown>[] | null };
+    const pending: Promise<unknown>[] = [];
+    r.pipelinePromises = pending;
+    try {
+      draw();
+    } finally {
+      r.pipelinePromises = null;
+    }
+    await Promise.all(pending);
+    return pending.length;
+  };
+  /**
+   * The game's shader warm-up: one of everything the game can draw (warmup.ts, particles, death effects, portal views)
+   * plus the whole loaded level, compiled behind the main menu (or the loading screen without it). `compileAsync`
+   * first builds the node materials in slices (the menu keeps running), then real draws with async pipelines make
+   * every render pipeline in parallel and wait for them. Nothing here creates a pipeline synchronously: the old
+   * warm-up's ~800 one-by-one pipeline compiles took minutes on Windows (D3D's shader compiler, cold shader cache).
+   */
+  const warmGame = async (background: boolean) => {
     rig.update(player.position, 0);
     camera.updateMatrixWorld();
-    const zeroSize = renderer.domElement.width === 0; // hidden tab: nothing renders at 0×0
-    if (zeroSize) renderer.setSize(640, 360, false);
     const cleanup = buildWarmup({ scene, camera, combat, enemies, bosses, props });
     const waypointsWarm = waypoints?.warmUp(camera);
     const warmAt = camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(12));
@@ -1944,28 +1971,64 @@ async function main() {
         o.frustumCulled = false;
       }
     });
-    post.render(camera);
-    // Portal views and backdrops render into half-float targets of their own: compile those pipelines too
-    renderer.setRenderTarget(backdropTarget);
-    renderer.render(scene, camera);
-    renderer.setRenderTarget(null);
+    scene.updateMatrixWorld();
+    const prevTarget = renderer.getRenderTarget();
+    renderer.setRenderTarget(post.sceneTarget);
+    // Node materials only: the real draws below make the pipelines (patched three: `compilePipelines`)
+    (renderer as unknown as { compilePipelines: boolean }).compilePipelines = false;
+    const job = renderer.compileAsync(scene, camera);
+    (renderer as unknown as { compilePipelines: boolean }).compilePipelines = true;
+    renderer.setRenderTarget(prevTarget);
+    await job.catch((err) => console.warn('[warmup] background compile failed', err));
+    loadTimes.warmCompiled = performance.now();
+    // Behind the menu, the real draws run on a frame of their own (the menu keeps drawing between them)
+    if (background) await new Promise((r) => requestAnimationFrame(r));
+    const zeroSize = renderer.domElement.width === 0; // hidden tab: nothing renders at 0×0
+    if (zeroSize) renderer.setSize(640, 360, false);
+    // The real draws, with async pipelines: whatever compileAsync didn't cover (post passes, the backdrop target,
+    // state only a real render sets up) compiles in parallel too. Twice: the second catches anything drawn only once
+    // something else was ready.
+    for (let pass = 0; pass < 2; pass++) {
+      await warmDraw(() => {
+        post.render(camera);
+        // Portal views and backdrops render into half-float targets of their own: compile those pipelines too
+        renderer.setRenderTarget(backdropTarget);
+        renderer.render(scene, camera);
+        renderer.setRenderTarget(null);
+      });
+    }
     cleanup();
     waypointsWarm?.();
     particlesCleanup();
     deathFx.warmUpEnd();
     enemyDeathFx.warmUpEnd();
     for (const m of portalWarm) m.removeFromParent();
-    post.render(camera);
     for (const o of culled) o.frustumCulled = true;
-    post.render(camera); // and the level as the player first sees it
-    if (menuScene) {
-      menuScene.update(0, innerWidth / Math.max(1, innerHeight));
-      menuScene.render(renderer);
-    }
-    stations.warmArmory(renderer); // compile the armory preview scene behind the loading screen
+    await warmDraw(() => {
+      post.render(camera); // the level as the player first sees it
+      stations.warmArmory(renderer); // and the armory preview scene
+    });
+    if (!background) post.render(camera);
+    if (zeroSize) renderer.setSize(innerWidth, innerHeight, false);
+    loadTimes.gameWarmed = performance.now();
+  };
+  // With the main menu: show it as soon as its own scene is compiled, and warm the game behind it (a new game or
+  // Continue waits for whatever is left, play()). Without it: warm the game behind the loading screen.
+  if (menuOn && menu && menuScene) {
+    const ms = menuScene;
+    ms.update(0, innerWidth / Math.max(1, innerHeight));
+    await warmDraw(() => ms.render(renderer));
+    // Starts once the menu is up (its first frames aren't held up behind the game's pipelines)
+    gameWarm = new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      .then(() => warmGame(true))
+      .catch((err) => console.error('[warmup] failed', err));
+  } else {
+    gameWarm = warmGame(false);
+    await gameWarm;
+  }
+  {
     const device = (renderer.backend as { device?: GPUDevice }).device;
     if (device) await device.queue.onSubmittedWorkDone();
-    if (zeroSize) renderer.setSize(innerWidth, innerHeight, false);
   }
   loadTimes.warmedUp = performance.now();
   document.getElementById('loading')!.classList.add('done');
