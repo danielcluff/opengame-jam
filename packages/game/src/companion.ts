@@ -130,7 +130,7 @@ export class Companion {
   mode: Mode = 'idle';
   /** Current fade (0 = solid). */
   fade = 0;
-  /** Extra pitch in the model's own frame (rad): the opening cutscene tilts it down toward the player on the bed. */
+  /** Extra pitch in the model's own frame (rad): optional cutscene pitch (0 = upright, straight ahead). */
   tilt = 0;
   private tiltNow = 0;
   private model = new THREE.Group();
