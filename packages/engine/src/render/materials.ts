@@ -51,6 +51,7 @@ import {
 import { cycleTime, oscTime } from './clock';
 import { hashCell2 } from './hash';
 import { safeNormalize } from './safe';
+import { SKATE_PULSE } from './skatePulse';
 
 /**
  * A color input as a uniform, not a constant: constants are compiled into the shader, so every distinct
@@ -178,7 +179,7 @@ export interface NeonSurfaceOptions {
 }
 
 /** Skate surface pulses: one every `spacing` meters, moving at `speed` m/s along the surface's flow. */
-export const SKATE_PULSE = { spacing: 14, speed: 8.4 };
+export { SKATE_PULSE };
 /** Wrapped 0..1 phase for the skate pulse (period spacing/speed, loops forever). */
 export const skatePulseClock = cycleTime(SKATE_PULSE.speed / SKATE_PULSE.spacing);
 /** Fixed oscillator/cycle clocks for the animated shared surfaces (wrapped in JS, no time drift). */

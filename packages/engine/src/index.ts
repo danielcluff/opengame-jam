@@ -4,6 +4,7 @@ export * from './zone/runtime';
 export * from './zone/bays';
 export * from './devbridge';
 export * from './zone/curve';
+export { geometryPrebuild } from './zone/prebuild';
 export * from './zone/rampBoost';
 export { bowlShellGeometry } from './zone/bowl';
 export * from './world';

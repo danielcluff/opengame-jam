@@ -37,6 +37,9 @@ import { DEBRIS_CATEGORY } from './enemies/enemies';
 import { JUNK_PURPLES, type JunkStyle } from './hub-junk';
 
 /** Zones where the data-overflow cube rain is active (open-sky Garbage Collection zones). */
+/** Slots per pooled style × colour mesh (the most cubes a build can put in one bucket). */
+const POOL_CAPACITY = 50;
+
 export const FALLING_CUBE_ZONES = ['garbage-collection', 'garbage-collector-arena'] as const;
 const ACTIVE_ZONES = new Set<string>(FALLING_CUBE_ZONES);
 /** Boss-defeated flag: once the Garbage Collection arena boss is down the cube rain shuts off for good. */
@@ -173,6 +176,12 @@ export class FallingCubes {
   private reader?: ReturnType<Physics['createTransformReader']>;
   private group = new THREE.Group();
   private buckets: CubeBucket[] = [];
+  /**
+   * One instanced mesh per style × colour, made once and kept for the game's life: every new InstancedMesh builds
+   * its own shaders (three keys them by object), so rebuilding them on each GC zone change hitched each arrival.
+   * Each holds POOL_CAPACITY slots; unused slots stay collapsed.
+   */
+  private pool = new Map<string, { mesh: THREE.InstancedMesh; geometry: THREE.BoxGeometry; fade: THREE.InstancedBufferAttribute }>();
   private edges?: THREE.LineSegments;
   private edgeGeo?: THREE.BufferGeometry;
   private edgePos?: THREE.BufferAttribute;
@@ -195,6 +204,50 @@ export class FallingCubes {
     this.group.name = 'falling-purple-cubes';
     this.group.visible = false;
     scene.add(this.group);
+    for (const style of ['panels', 'hologram'] as JunkStyle[]) for (const color of JUNK_PURPLES) this.poolMesh(style, color);
+  }
+
+  /** The pooled meshes, for the zone shader warm-up (ZoneWarmer) of the zones that show the rain. */
+  warmRoots(zone: string): THREE.Object3D[] {
+    return ACTIVE_ZONES.has(zone) ? [this.group] : [];
+  }
+
+  private poolMesh(style: JunkStyle, color: number) {
+    const key = `${style}:${color}`;
+    let e = this.pool.get(key);
+    if (e) return e;
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const fade = new THREE.InstancedBufferAttribute(new Float32Array(POOL_CAPACITY), 1);
+    fade.setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute('aCubeFade', fade);
+    const material = style === 'panels' ? sharedPanelCubeSurfaceInstanced() : sharedHoloCubeSurfaceInstanced();
+    const mesh = new THREE.InstancedMesh(geometry, material, POOL_CAPACITY);
+    if (style === 'panels') setTint(mesh, color);
+    else {
+      setGlow(mesh, color, 1.6);
+      mesh.renderOrder = 1; // after glass/stream surf ramps; hidden only by opaque geometry (opaqueVisibility)
+      mesh.add(hologramDepthCopy());
+    }
+    mesh.name = `falling-cubes:${style}:${color.toString(16)}`;
+    mesh.count = POOL_CAPACITY;
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.collapse(mesh, fade);
+    this.group.add(mesh);
+    e = { mesh, geometry, fade };
+    this.pool.set(key, e);
+    return e;
+  }
+
+  /** Every slot collapsed (hidden, valid w = 1) and faded out. */
+  private collapse(mesh: THREE.InstancedMesh, fade: THREE.InstancedBufferAttribute) {
+    const mats = mesh.instanceMatrix.array as Float32Array;
+    mats.fill(0);
+    for (let i = 0; i < POOL_CAPACITY; i++) mats[i * 16 + 15] = 1;
+    mesh.instanceMatrix.needsUpdate = true;
+    (fade.array as Float32Array).fill(0);
+    fade.needsUpdate = true;
   }
 
   /** Drop every body and cube (zone change / new game / reset). Rebuilds on the next active tick. */
@@ -418,27 +471,9 @@ export class FallingCubes {
       const sep = key.indexOf(':');
       const style = key.slice(0, sep) as JunkStyle;
       const color = Number(key.slice(sep + 1));
-      const geometry = new THREE.BoxGeometry(1, 1, 1);
-      const fade = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1);
-      fade.setUsage(THREE.DynamicDrawUsage);
-      geometry.setAttribute('aCubeFade', fade);
-      const material = style === 'panels' ? sharedPanelCubeSurfaceInstanced() : sharedHoloCubeSurfaceInstanced();
-      const mesh = new THREE.InstancedMesh(geometry, material, capacity);
-      if (style === 'panels') setTint(mesh, color);
-      else {
-        setGlow(mesh, color, 1.6);
-        mesh.renderOrder = 1; // after glass/stream surf ramps; hidden only by opaque geometry (opaqueVisibility)
-        mesh.add(hologramDepthCopy());
-      }
-      mesh.name = `falling-cubes:${style}:${color.toString(16)}`;
-      mesh.count = capacity;
-      mesh.frustumCulled = false;
-      const mats = mesh.instanceMatrix.array as Float32Array;
-      mats.fill(0);
-      for (let i = 0; i < capacity; i++) mats[i * 16 + 15] = 1; // collapsed (hidden) slots, valid w = 1
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      mesh.instanceMatrix.needsUpdate = true;
-      this.group.add(mesh);
+      const { mesh, geometry, fade } = this.poolMesh(style, color);
+      this.collapse(mesh, fade);
+      mesh.visible = true;
       const bucket: CubeBucket = {
         style, color, mesh, geometry, fade,
         edgeColor: style === 'panels' ? new THREE.Color(color).multiplyScalar(1.8) : null,
@@ -577,11 +612,7 @@ export class FallingCubes {
     this.reader?.dispose();
     this.reader = undefined;
     for (const c of this.cubes) if (c.body >= 0) this.physics.destroyBody(c.body);
-    for (const b of this.buckets) {
-      b.mesh.removeFromParent();
-      b.mesh.dispose(); // instance buffers only (geometry disposed below, material is shared)
-      b.geometry.dispose();
-    }
+    for (const b of this.buckets) b.mesh.visible = false; // pooled: kept for the next build
     this.buckets = [];
     if (this.edges) {
       this.edges.removeFromParent();

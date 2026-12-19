@@ -126,14 +126,23 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   deploys; `__sandbox.assets.cacheState()`).
 - Zone streaming hitches (profiled Dec 19): `ZoneWarmer` (assets.ts, ticked with `zoneAssets`) compiles each
   zone once it has built, by `compileAsync(scene)` with that zone's root made visible (the scene must be the compile
-  root: it is the portal clipping group, so per-object compiles build the wrong variant); node builds yield and
-  pipelines are async, so a zone's first visible frame doesn't compile. Fat-line materials (`fatLineMaterial`,
-  `sharedFatEdgeMaterial`) get a fixed `customProgramCacheKey`: three's Line2NodeMaterial reassigns its nodes in
-  setup, which otherwise re-keyed the shared material after every build (one shader build per edge-line object).
-  `buildSurfRamp` skips collision for `solid: false` and rails unless glass, and star streams space rings by width
-  (`rampResolution`: narrowest half width / 12, ≤ 4 m, ≤ 2° twist per ring). One entity builds in one step, so keep
-  single entity builds small (the synth-sun terrain, ~50 ms, is the biggest left). InstancedMeshes still build one
-  shader each (three keys them by uuid).
+  root: it is the portal clipping group, so per-object compiles build the wrong variant). three caches shaders per
+  render context = target attachments + MRT + renderer call depth (main scene pass runs at depth 1–2 inside the post
+  pipeline, portal views/backdrop at 0–1), and plain compileAsync only covers depth 0: `drawContexts(renderer)`
+  records every context real frames draw with (half-float portal/backdrop contexts are seeded at depths 0 and 1) and
+  `compile()` forces one, so the zone warmer and the model warmer (`makeWarmer`) compile for each. The zone warmer
+  starts a compile only when none started in the last 0.75 s (overlapping compiles pile their slices into one
+  frame). Objects outside zone roots that belong to a zone (falling cubes) are passed as `extraRoots`. Fat-line
+  materials (`fatLineMaterial`, `sharedFatEdgeMaterial`) get a fixed `customProgramCacheKey`: three's
+  Line2NodeMaterial reassigns its nodes in setup, which otherwise re-keyed the shared material after every build.
+  Surf ramp and terrain geometry of streamed zones is built off the main thread (`zone/prebuild.ts`,
+  `geometryPrebuild`, one worker; the zone build skips ahead past entities still in the worker; `finish()` and edits
+  build synchronously; `?prebuild=off`); keep `curve.ts`/`terrain.ts` free of shader imports (`render/skatePulse.ts`
+  holds the pulse constants). `buildSurfRamp` skips collision for `solid: false` and rails unless glass; star streams
+  space rings by width (`rampResolution`); collision rings skip samples on straight stretches (`collisionRings`:
+  ≤ 1° frame turn, ≤ 8 m apart; within a few cm of the full mesh) since Box3D mesh builds cost ~0.8 µs per
+  triangle. InstancedMeshes build one shader each (three keys them by uuid): keep pooled instanced effects alive
+  instead of recreating them (FallingCubes pools its meshes).
 - Particles (`packages/game/src/particles.ts`): elate-particles (own library, listed under "Own libraries" in THIRD_PARTY_NOTICES.md; git submodule `vendor/elate-particles`,
   a workspace package; its docs: `vendor/elate-particles/README.md`, `docs/DESIGN.md`). One `ParticleWorld`
   (`createParticles`, added to the scene, `update(dt, camera)` in `render()` after everything moved, dt 0 while paused).

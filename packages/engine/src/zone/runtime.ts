@@ -2,7 +2,8 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
-import { buildSurfRamp, profilePoints } from './curve';
+import { buildSurfRamp, profilePoints, type SurfRampBuildOptions } from './curve';
+import { geometryPrebuild } from './prebuild';
 import { buildRampBoost, sharedBoostSurface, type RampBoostVolume } from './rampBoost';
 import { buildTerrain } from './terrain';
 import { Crusher } from './crusher';
@@ -453,6 +454,18 @@ export interface ZoneRuntimeOptions {
   shown?: (def: Entity) => boolean;
 }
 
+/** Surf ramp geometry parameters and build options, the same for the worker and the main thread (prebuild.ts). */
+function rampBuild(def: Extract<Entity, { type: 'surfRamp' }>): [Parameters<typeof buildSurfRamp>[0], SurfRampBuildOptions] {
+  return [{ ...def, reverseFlow: def.flow === 'reverse' }, { collision: def.solid, rails: def.shader === 'glass' }];
+}
+
+/** True while the worker is still building this entity's geometry. */
+function prebuildPending(def: Entity) {
+  if (def.type === 'surfRamp') return geometryPrebuild.rampPending(...rampBuild(def));
+  if (def.type === 'terrain') return geometryPrebuild.terrainPending(def);
+  return false;
+}
+
 export class ZoneRuntime {
   readonly root = new THREE.Group();
   readonly entities = new Map<string, EntityInstance>();
@@ -505,8 +518,14 @@ export class ZoneRuntime {
     this.root.name = `zone:${zone.id}`;
     scene.add(this.root);
     this.occludeFog = entities.some((e) => e.type === 'fogVolume' && !!e.occludeOnly);
-    if (opts.deferred) this.pending = [...entities];
-    else for (const e of entities) this.spawn(e);
+    if (opts.deferred) {
+      this.pending = [...entities];
+      // Streamed: the worker builds the heavy geometry while the other entities build (prebuild.ts)
+      for (const def of this.pending) {
+        if (def.type === 'surfRamp') geometryPrebuild.requestRamp(...rampBuild(def));
+        else if (def.type === 'terrain') geometryPrebuild.requestTerrain(def);
+      }
+    } else for (const e of entities) this.spawn(e);
   }
 
   static fromJSON(scene: THREE.Scene, physics: Physics, data: unknown, gravity: number) {
@@ -602,9 +621,18 @@ export class ZoneRuntime {
 
   /** Build pending entities until performance.now() passes `deadline` (at least one per call). Returns ready. */
   buildStep(deadline: number) {
+    // Entities whose geometry is still in the worker wait at the back (once around the queue per call)
+    let skips = this.pending.length;
     do {
-      const def = this.pending.shift();
+      const def = this.pending[0];
       if (!def) break;
+      if (skips > 0 && prebuildPending(def)) {
+        this.pending.push(this.pending.shift()!);
+        skips--;
+        continue;
+      }
+      if (skips === 0 && prebuildPending(def)) break; // only waiting ones left: try again next frame
+      this.pending.shift();
       this.spawn(def, true);
     } while (performance.now() < deadline);
     return this.ready;
@@ -1460,7 +1488,8 @@ export class ZoneRuntime {
       }
       case 'surfRamp': {
         const color = colorNumber(def.color);
-        const g = buildSurfRamp({ ...def, reverseFlow: def.flow === 'reverse' }, { collision: def.solid, rails: def.shader === 'glass' });
+        const [params, buildOpts] = rampBuild(def);
+        const g = geometryPrebuild.takeRamp(params, buildOpts) ?? buildSurfRamp(params, buildOpts);
         const skate = def.surface === 'skate';
         let mesh: THREE.Mesh;
         if (def.shader === 'glass') {
@@ -1503,7 +1532,7 @@ export class ZoneRuntime {
       }
       case 'terrain': {
         const color = colorNumber(def.color);
-        const g = buildTerrain(def);
+        const g = geometryPrebuild.takeTerrain(def) ?? buildTerrain(def);
         const mesh = new THREE.Mesh(g.render, sharedNeonSurface({ plain: true, matte: true }));
         setTint(mesh, color);
         mesh.add(terrainLines(g.lines, def.lineWidth, color));

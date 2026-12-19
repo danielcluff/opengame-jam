@@ -257,6 +257,119 @@ export class ZoneAssets {
  * game's scene pass (and the backdrop/portal target format), then uploads its textures one per frame. Objects
  * that aren't in the scene are added just for the (synchronous) collection step, so nothing shows.
  */
+/** A render context the game draws the scene with: target, MRT and renderer call depth (three keys shaders by all three). */
+export interface DrawContext {
+  /** The first target seen drawing with it (any target with the same attachments shares the context). */
+  target: THREE.RenderTarget;
+  mrt: unknown;
+  depth: number;
+  /** Attachment state as three keys it (format, type, samples, buffers). */
+  attachments: string;
+}
+
+/** three's attachment-state key for a render target (RenderContexts.get). */
+export function attachmentsOf(t: THREE.RenderTarget) {
+  return `${t.textures.length}:${t.texture.format}:${t.texture.type}:${t.samples}:${t.depthBuffer}:${t.stencilBuffer}`;
+}
+
+/**
+ * Records the render contexts real frames draw with and compiles into any of them. three caches shaders per render
+ * context, keyed by target attachments, MRT and the renderer's call depth (how deeply the render call is nested: the
+ * main scene pass runs inside the post pipeline at depth 1–2, portal views at 0–1). `compileAsync` always looks its
+ * context up at depth 0, so on its own it only warms what's drawn at depth 0. `compile` forces the recorded context
+ * for compileAsync's (synchronous) lookup. Only targets with a depth texture count (scene pass, portal views,
+ * backdrop), not post-processing passes. Uses three's private RenderContexts.
+ */
+class DrawContexts {
+  readonly list: DrawContext[] = [];
+  private listeners: ((c: DrawContext) => void)[] = [];
+  private forcing: DrawContext | null = null;
+
+  constructor(private renderer: THREE.WebGPURenderer) {}
+
+  private seen = new Set<string>();
+
+  /** Hook three's context lookup (once the renderer is initialized). False if it isn't yet. */
+  hook() {
+    const contexts = (this.renderer as unknown as { _renderContexts?: { get(rt: unknown, mrt?: unknown, depth?: number): unknown } })._renderContexts;
+    if (!contexts) return false;
+    const get = contexts.get.bind(contexts);
+    contexts.get = (rt: unknown, mrt: unknown = null, depth = 0) => {
+      const f = this.forcing;
+      if (f) return get(f.target, f.mrt, f.depth);
+      const t = rt as THREE.RenderTarget | null;
+      if (t?.depthTexture) this.add(t, mrt, depth);
+      return get(rt, mrt, depth);
+    };
+    return true;
+  }
+
+  /** Record a context before any frame draws with it (portal views are first drawn when a portal comes into view). */
+  seed(t: THREE.RenderTarget, depth: number, mrt: unknown = null) {
+    this.add(t, mrt, depth);
+  }
+
+  private add(t: THREE.RenderTarget, mrt: unknown, depth: number) {
+    // three's own context key: attachment state, MRT, depth (targets of the same format share a context)
+    const attachments = attachmentsOf(t);
+    const key = `${attachments}:${mrt ? (mrt as { id?: number }).id : 'default'}:${depth}`;
+    if (this.seen.has(key)) return;
+    this.seen.add(key);
+    const ctx = { target: t, mrt, depth, attachments };
+    this.list.push(ctx);
+    for (const l of this.listeners) l(ctx);
+  }
+
+  onNew(fn: (c: DrawContext) => void) {
+    this.listeners.push(fn);
+  }
+
+  /** Compiles still running, and when the last one started (`busy`). */
+  private pending = 0;
+  private lastStart = -Infinity;
+
+  /**
+   * A compile is running and started less than `ms` ago. Each compile yields between node builds, but a yield
+   * resumes before the next frame, so several in flight pile their slices into one frame (100–180 ms frames while
+   * zones warmed in the background); the zone warmer waits for this. Bounded, since a compile may wait a long time
+   * on pipelines (or never finish).
+   */
+  busy(ms = 750) {
+    return this.pending > 0 && performance.now() - this.lastStart < ms;
+  }
+
+  /** compileAsync for exactly this context. The scene walk happens now; node builds and pipelines finish async. */
+  compile(scene: THREE.Scene, camera: THREE.Camera, ctx: DrawContext) {
+    const r = this.renderer;
+    const prev = r.getRenderTarget();
+    r.setRenderTarget(ctx.target);
+    this.forcing = ctx;
+    let job: Promise<void>;
+    try {
+      job = r.compileAsync(scene, camera);
+    } finally {
+      this.forcing = null;
+      r.setRenderTarget(prev);
+    }
+    this.pending++;
+    this.lastStart = performance.now();
+    const done = () => void this.pending--;
+    job.then(done, done);
+    return job;
+  }
+}
+
+const drawContextsOf = new WeakMap<THREE.WebGPURenderer, DrawContexts>();
+/** The renderer's shared context recorder (hooked on first use after init). */
+export function drawContexts(renderer: THREE.WebGPURenderer) {
+  let d = drawContextsOf.get(renderer);
+  if (!d) {
+    d = new DrawContexts(renderer);
+    drawContextsOf.set(renderer, d);
+  }
+  return d;
+}
+
 export function makeWarmer(o: {
   renderer: THREE.WebGPURenderer;
   scene: THREE.Scene;
@@ -267,36 +380,46 @@ export function makeWarmer(o: {
   let queue = Promise.resolve();
   const warm = async (object: THREE.Object3D) => {
     const { renderer, scene } = o;
-    const camera = o.camera();
-    const culled: THREE.Object3D[] = [];
-    const counts: [THREE.InstancedMesh, number][] = [];
-    object.traverse((m) => {
-      if (m.frustumCulled) {
-        culled.push(m);
-        m.frustumCulled = false;
-      }
-      const im = m as THREE.InstancedMesh;
-      if (im.isInstancedMesh && im.count === 0) {
-        counts.push([im, 0]);
-        im.count = 1;
-      }
-    });
-    const added = !object.parent;
-    if (added) scene.add(object);
-    object.updateMatrixWorld(true);
-    const prevTarget = renderer.getRenderTarget();
+    const dc = drawContexts(renderer);
+    // Every context the game draws the scene with (main pass, portal views, backdrop); before the first frames
+    // are recorded, the given targets at depth 0.
+    const runs: (() => Promise<void>)[] = dc.list.length
+      ? dc.list.map((c) => () => dc.compile(scene, o.camera(), c))
+      : o.targets().map((t) => () => {
+          const prev = renderer.getRenderTarget();
+          renderer.setRenderTarget(t);
+          try {
+            return renderer.compileAsync(scene, o.camera());
+          } finally {
+            renderer.setRenderTarget(prev);
+          }
+        });
     const jobs: Promise<void>[] = [];
-    try {
-      for (const t of o.targets()) {
-        renderer.setRenderTarget(t);
+    for (const run of runs) {
+      const culled: THREE.Object3D[] = [];
+      const counts: [THREE.InstancedMesh, number][] = [];
+      object.traverse((m) => {
+        if (m.frustumCulled) {
+          culled.push(m);
+          m.frustumCulled = false;
+        }
+        const im = m as THREE.InstancedMesh;
+        if (im.isInstancedMesh && im.count === 0) {
+          counts.push([im, 0]);
+          im.count = 1;
+        }
+      });
+      const added = !object.parent;
+      if (added) scene.add(object);
+      object.updateMatrixWorld(true);
+      try {
         // Collects the pipelines synchronously, then builds them asynchronously
-        jobs.push(renderer.compileAsync(scene, camera));
+        jobs.push(run());
+      } finally {
+        if (added) object.removeFromParent();
+        for (const m of culled) m.frustumCulled = true;
+        for (const [im, c] of counts) im.count = c;
       }
-    } finally {
-      renderer.setRenderTarget(prevTarget);
-      if (added) object.removeFromParent();
-      for (const m of culled) m.frustumCulled = true;
-      for (const [im, c] of counts) im.count = c;
     }
     await Promise.all(jobs);
     for (const tex of texturesOf(object)) {
@@ -350,13 +473,19 @@ function short(url: string) {
  * clipping group (portals.ts), and the shaders the game draws include that clipping. three's compileAsync builds
  * node materials with yields and creates pipelines asynchronously, so the main thread pays only for the scene walk.
  * Backdrop zones compile into the backdrop target. One zone per frame.
+ *
+ * Each zone is compiled once per draw context the game uses (`drawContexts`: main pass, portal views, backdrop;
+ * plain compileAsync only covers depth-0 contexts, i.e. portal views), one context per frame.
  */
 export class ZoneWarmer {
   /** Zones built (or changed) since their last compile, with the frame they were last touched. */
   private dirty = new Map<string, number>();
   private frame = 0;
   /** Compiles done and main-thread ms spent on them (__sandbox.zoneWarmer.stats). */
-  readonly stats = { zones: 0, ms: 0, maxMs: 0 };
+  readonly stats = { zones: 0, compiles: 0, ms: 0, maxMs: 0, contexts: 0 };
+  /** Zone compiles still to run, one context each (one per frame). */
+  private queue: { zone: string; ctx: DrawContext }[] = [];
+  private hooked = false;
 
   constructor(
     private o: {
@@ -367,6 +496,8 @@ export class ZoneWarmer {
       /** Render target of the main view's scene pass (null = canvas). */
       sceneTarget: () => THREE.RenderTarget | null;
       backdropTarget: () => THREE.RenderTarget | null;
+      /** Objects outside zone roots that are shown only in this zone (pooled effects): compiled with it. */
+      extraRoots?: (zone: string) => THREE.Object3D[];
     },
   ) {
     for (const z of o.world.zones.values()) this.dirty.set(z.id, 0);
@@ -382,8 +513,33 @@ export class ZoneWarmer {
     return false;
   }
 
+  /** Start recording draw contexts; a context first seen after a zone compiled gets that zone compiled for it too. */
+  private hook() {
+    const dc = drawContexts(this.o.renderer);
+    if (!dc.hook()) return;
+    this.hooked = true;
+    dc.onNew((ctx) => {
+      this.stats.contexts = dc.list.length;
+      for (const z of this.o.world.zones.values()) if (z.ready && !this.dirty.has(z.id)) this.queue.push({ zone: z.id, ctx });
+    });
+    // Portal views and the backdrop draw into half-float targets (same attachments, so one context per depth): at
+    // depth 0, and 1 when nested in another view. They may first be drawn on the frame a zone shows up.
+    const b = this.o.backdropTarget();
+    if (b) for (const depth of [0, 1]) dc.seed(b, depth);
+  }
+
   tick() {
     this.frame++;
+    if (!this.hooked) this.hook();
+    if (drawContexts(this.o.renderer).busy()) return;
+    // Contexts first seen after a zone compiled
+    while (this.queue.length) {
+      const job = this.queue.shift()!;
+      const zone = this.o.world.zones.get(job.zone);
+      if (!zone || !this.wants(zone.id, job.ctx)) continue;
+      this.warm(zone, [job.ctx]);
+      return;
+    }
     for (const [id, touched] of this.dirty) {
       const zone = this.o.world.zones.get(id);
       if (!zone) {
@@ -393,12 +549,27 @@ export class ZoneWarmer {
       // Wait until it's built and has been quiet for a few frames (batches and rails are made after the last entity)
       if (!zone.ready || this.frame - touched < 3) continue;
       this.dirty.delete(id);
-      this.warm(zone);
+      const ctxs = drawContexts(this.o.renderer).list.filter((c) => this.wants(id, c));
+      if (!ctxs.length) {
+        // Nothing drawn yet: compile for the scene target as before (depth 0)
+        const target = this.isBackdrop(id) ? this.o.backdropTarget() : this.o.sceneTarget();
+        if (target) this.warm(zone, [{ target, mrt: null, depth: 0, attachments: attachmentsOf(target) }]);
+        return;
+      }
+      this.warm(zone, ctxs.slice(0, 1));
+      for (const ctx of ctxs.slice(1)) this.queue.push({ zone: id, ctx });
       return; // one per frame
     }
   }
 
-  private warm(zone: ZoneRuntime) {
+  /** Backdrop zones draw only into the backdrop target's contexts; other zones into every context. */
+  private wants(zone: string, ctx: DrawContext) {
+    if (!this.isBackdrop(zone)) return true;
+    const b = this.o.backdropTarget();
+    return !!b && ctx.attachments === attachmentsOf(b);
+  }
+
+  private warm(zone: ZoneRuntime, ctxs: DrawContext[]) {
     const { renderer, scene } = this.o;
     const t = performance.now();
     const culled: THREE.Object3D[] = [];
@@ -417,21 +588,36 @@ export class ZoneWarmer {
     const wasVisible = zone.root.visible;
     zone.root.visible = true;
     zone.root.updateMatrixWorld(true);
+    const hidden: THREE.Object3D[] = [];
+    for (const root of this.o.extraRoots?.(zone.id) ?? [])
+      root.traverse((m) => {
+        if (!m.visible) {
+          hidden.push(m);
+          m.visible = true;
+        }
+        if (m.frustumCulled) {
+          culled.push(m);
+          m.frustumCulled = false;
+        }
+      });
     const prev = renderer.getRenderTarget();
-    let job: Promise<void> | undefined;
+    const jobs: Promise<void>[] = [];
     try {
-      renderer.setRenderTarget(this.isBackdrop(zone.id) ? this.o.backdropTarget() : this.o.sceneTarget());
-      // Collects render objects now (synchronously); node builds and pipelines finish asynchronously
-      job = renderer.compileAsync(scene, this.o.camera());
+      for (const ctx of ctxs) {
+        // Collects render objects now (synchronously); node builds and pipelines finish asynchronously
+        jobs.push(drawContexts(renderer).compile(scene, this.o.camera(), ctx));
+        this.stats.compiles++;
+      }
     } catch (err) {
       console.warn('[assets] zone warm-up failed', err);
     } finally {
       renderer.setRenderTarget(prev);
       zone.root.visible = wasVisible;
+      for (const m of hidden) m.visible = false;
       for (const m of culled) m.frustumCulled = true;
       for (const im of counts) im.count = 0;
     }
-    job?.catch((err) => console.warn('[assets] zone warm-up failed', err));
+    for (const job of jobs) job.catch((err) => console.warn('[assets] zone warm-up failed', err));
     const d = performance.now() - t;
     this.stats.zones++;
     this.stats.ms += d;

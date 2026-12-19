@@ -18,7 +18,7 @@
 // around the seam (shared vertices, so normals are smooth there) and there are no end caps.
 
 import * as THREE from 'three/webgpu';
-import { SKATE_PULSE } from '../render/materials';
+import { SKATE_PULSE } from '../render/skatePulse';
 
 export interface CurvePointDef {
   p: [number, number, number];
@@ -334,6 +334,47 @@ export function profilePoints(p: SurfRampParams): [number, number][] {
   ];
 }
 
+/** Collision rings may skip samples while the frame turns less than this (radians) since the last kept ring. */
+const COLLISION_RING_TURN = THREE.MathUtils.degToRad(1);
+/** ... and at most this far apart (m). */
+const COLLISION_RING_MAX = 8;
+
+/**
+ * The samples the collider is built from: every one where the curve bends, banks, twists or tapers, but only one
+ * per COLLISION_RING_MAX m along straight, steady stretches. A ring is kept just before the frame (tangent or
+ * right axis) has turned COLLISION_RING_TURN from the last kept one, so the flat quads between kept rings stay
+ * within about a centimetre or two of the curved surface (sagitta ≈ length × angle / 8). Physics mesh builds cost
+ * ~0.8 µs per triangle on the main thread, and most ramps are straight for long runs. The ends are always kept.
+ */
+function collisionRings(samples: CurveSample[], halfWidth: number): CurveSample[] {
+  const S = samples.length;
+  if (S <= 2) return samples;
+  const cos = Math.cos(COLLISION_RING_TURN);
+  // Taper: the width may drift by at most 2 cm between kept rings
+  const scaleTol = 0.02 / Math.max(halfWidth, 0.01);
+  const out = [samples[0]];
+  let k = samples[0];
+  let kd = 0;
+  let d = 0;
+  const bad = (s: CurveSample, dist: number) =>
+    dist - kd > COLLISION_RING_MAX ||
+    k.tangent.dot(s.tangent) < cos ||
+    k.right.dot(s.right) < cos ||
+    Math.abs((s.scale ?? 1) - (k.scale ?? 1)) > scaleTol;
+  for (let i = 1; i < S - 1; i++) {
+    d += samples[i].pos.distanceTo(samples[i - 1].pos);
+    const dn = d + samples[i + 1].pos.distanceTo(samples[i].pos);
+    // Keep this one if going on to the next would break a limit
+    if (bad(samples[i + 1], dn)) {
+      out.push(samples[i]);
+      k = samples[i];
+      kd = d;
+    }
+  }
+  out.push(samples[S - 1]);
+  return out;
+}
+
 /** Options for buildSurfRamp: skip the parts a caller throws away. */
 export interface SurfRampBuildOptions {
   /** Build the collision mesh (default true). Off for ramps without a collider (`solid: false`). */
@@ -421,19 +462,22 @@ export function buildSurfRamp(p: SurfRampParams, opts: SurfRampBuildOptions = {}
       }
     }
     const C = cprof.length;
-    cv = new Float32Array(S * C * 3);
+    const rings = collisionRings(samples, p.halfWidth);
+    const R = rings.length;
+    const cJoins = loop ? R : R - 1;
+    cv = new Float32Array(R * C * 3);
     let o = 0;
-    for (const s of samples) for (const q of cprof) {
+    for (const s of rings) for (const q of cprof) {
       ring(s, q[0], q[1], cv, o);
       o += 3;
     }
     // Caps: triangulate the profile and wind each cap outward.
     // For our clockwise profiles a triangle with negative 2D cross product faces +T (forward).
     const capTris = loop ? [] : THREE.ShapeUtils.triangulateShape(prof.map(([x, y]) => new THREE.Vector2(x, y)), []);
-    ci = new Int32Array(joins * C * 6 + capTris.length * 6);
+    ci = new Int32Array(cJoins * C * 6 + capTris.length * 6);
     let n = 0;
-    for (let r = 0; r < joins; r++) {
-      const r2 = (r + 1) % S;
+    for (let r = 0; r < cJoins; r++) {
+      const r2 = (r + 1) % R;
       for (let k = 0; k < C; k++) {
         const a = r * C + k,
           b = r * C + ((k + 1) % C);
@@ -449,7 +493,7 @@ export function buildSurfRamp(p: SurfRampParams, opts: SurfRampBuildOptions = {}
     }
     const cross2 = (a: number, b: number, c: number) =>
       (prof[b][0] - prof[a][0]) * (prof[c][1] - prof[a][1]) - (prof[b][1] - prof[a][1]) * (prof[c][0] - prof[a][0]);
-    const last = (samples.length - 1) * C;
+    const last = (R - 1) * C;
     for (const [a0, b0, c0] of capTris) {
       const t = cross2(a0, b0, c0) < 0 ? [a0, b0, c0] : [a0, c0, b0];
       const [a, b, c] = t.map((i) => cornerOf[i]);
