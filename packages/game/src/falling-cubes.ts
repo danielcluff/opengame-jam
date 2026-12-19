@@ -26,12 +26,15 @@ import {
   type ZoneRuntime,
 } from '@game/engine';
 import type { Player } from './pmove';
+import type { Flags } from './flags';
 import { DEBRIS_CATEGORY } from './enemies/enemies';
 import { JUNK_PURPLES } from './hub-junk';
 
 /** Zones where the data-overflow cube rain is active (open-sky Garbage Collection zones). */
 export const FALLING_CUBE_ZONES = ['garbage-collection', 'garbage-collector-arena'] as const;
 const ACTIVE_ZONES = new Set<string>(FALLING_CUBE_ZONES);
+/** Boss-defeated flag: once the Garbage Collection arena boss is down the cube rain shuts off for good. */
+export const FALLING_CUBE_END_FLAG = 'garbage-collector-arena:done';
 
 export const fallingCubesTuning = {
   /** Pool size: number of purple cubes in the air / resting at once. */
@@ -140,6 +143,7 @@ export class FallingCubes {
     private world: World,
     private player: Player,
     scene: THREE.Scene,
+    private flags: Flags,
     /** Camera/character heading (yaw, radians): the forward axis of the clear cone. */
     private yaw: () => number,
   ) {
@@ -156,7 +160,7 @@ export class FallingCubes {
   state() {
     return {
       zone: this.zone?.id ?? null,
-      active: !!this.zone && ACTIVE_ZONES.has(this.zone.id),
+      active: !this.flags.has(FALLING_CUBE_END_FLAG) && !!this.zone && ACTIVE_ZONES.has(this.zone.id),
       ...this.stats,
       tuning: fallingCubesTuning,
     };
@@ -168,10 +172,12 @@ export class FallingCubes {
     if (cur !== this.zone) {
       this.clear();
       this.zone = cur;
-      if (cur && ACTIVE_ZONES.has(cur.id)) this.build();
+      if (cur && ACTIVE_ZONES.has(cur.id) && !this.flags.has(FALLING_CUBE_END_FLAG)) this.build();
     }
-    const active = !!this.zone && ACTIVE_ZONES.has(this.zone.id);
+    const active = !this.flags.has(FALLING_CUBE_END_FLAG) && !!this.zone && ACTIVE_ZONES.has(this.zone.id);
     if (!active) {
+      // Boss defeated (or left the GC zones): drop the cubes/bodies so the effect goes away completely.
+      if (this.cubes.length) this.clear();
       if (this.group.visible) this.group.visible = false;
       return;
     }

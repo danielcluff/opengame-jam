@@ -1192,7 +1192,7 @@ async function main() {
   const junk = new HubJunk(physics, world, flags, combat, { onGcPileShot: () => breachGcPile() });
   // Ambient data-overflow rain in the open Garbage Collection zones: loose purple junk cubes fall around the
   // character as physics debris (never colliding with characters; spawn columns keep a clear cone ahead/above).
-  const fallingCubes = new FallingCubes(physics, world, player, scene, () => rig.yaw);
+  const fallingCubes = new FallingCubes(physics, world, player, scene, flags, () => rig.yaw);
   // Streamed glTF set pieces (`model` entities, e.g. the giant Disintegrator platform)
   const modelProps = new ModelProps(world);
   // Objective waypoint hints (Q): active waypoints in the current zone, shown by WaypointSystem (3D overlay
