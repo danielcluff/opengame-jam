@@ -1032,6 +1032,14 @@ export class EnemySystem {
     this.telegraph.end();
   }
 
+  /** Kill specific living enemies (e.g. an Emberclaw's remaining adds once it is defeated). No drops, no player damage. */
+  killAdds(ids: Iterable<string>) {
+    for (const id of [...ids]) {
+      const e = this.enemies.get(id);
+      if (e) this.kill(e, false, 0, undefined, false);
+    }
+  }
+
   /** Remove every enemy and bolt, and reset spawners (player death, zone reload, editor). */
   reset() {
     for (const id of [...this.enemies.keys()]) this.remove(id);
@@ -1239,7 +1247,7 @@ export class EnemySystem {
     if (e.spawner) this.spawners.get(e.spawner)?.alive.delete(id);
   }
 
-  private kill(e: Enemy, byPlayer: boolean, overkill = 0, cause?: DeathCause) {
+  private kill(e: Enemy, byPlayer: boolean, overkill = 0, cause?: DeathCause, harmPlayer = true) {
     // Weapon-driven death style: Cube Collapse by default, or the killing weapon's derez burst around the hull.
     const style = deathStyleForCause(cause);
     const center = this.bodyCenter(e);
@@ -1250,7 +1258,7 @@ export class EnemySystem {
     });
     if (e.kind === 'crawler') {
       // Suicide crawlers always explode where they die, even when shot down (purple blood in the blast too).
-      this.crawlerBlast(e);
+      this.crawlerBlast(e, false, harmPlayer);
     } else if (e.kind === 'seahorse') {
       // An overkill hit (a rocket, etc.) bursts it with the same biological flash as a crawler; a plain kill just
       // pops and lets the corpse crash. Either way an overkill blast rains blood and guts.
@@ -2351,13 +2359,13 @@ export class EnemySystem {
   }
 
   /** A suicide crawler's detonation: hurts and flings a nearby player, biological blast, purple blood and floor splats. */
-  private crawlerBlast(e: Enemy, completedFuse = false) {
+  private crawlerBlast(e: Enemy, completedFuse = false, harmPlayer = true) {
     e.stopFuseSound?.();
     e.stopFuseSound = undefined;
     const t = enemyTuning.crawler;
     const p = this.player.position;
     const d = playerCylinderDistance(e.pos, p, this.player.capsule);
-    if (d < t.explodeRadius) {
+    if (harmPlayer && d < t.explodeRadius) {
       const k = 1 - d / t.explodeRadius;
       const dir = new THREE.Vector3(p.x - e.pos.x, 0.5, p.z - e.pos.z).normalize();
       this.player.velocity.x += dir.x * t.knockback * k;

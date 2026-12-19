@@ -19,6 +19,7 @@ import { colorNumber, type Entity } from './schema';
 type N = any;
 
 export type TerminalDef = Extract<Entity, { type: 'terminal' }>;
+export type SwitchDef = Extract<Entity, { type: 'switch' }>;
 export type ServiceBayDef = Extract<Entity, { type: 'serviceBay' }>;
 export type WeaponDisplayDef = Extract<Entity, { type: 'weaponDisplay' }>;
 
@@ -362,6 +363,108 @@ export function buildTerminalVisual(def: TerminalDef): THREE.Group {
   scan.renderOrder = 2;
   scan.applyMatrix4(head.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.03, -0.2125)));
   group.add(scan);
+
+  b.build(group);
+  return group;
+}
+
+/** Firing pedestal switch (`style: 'pedestal'`): a floor-standing octagonal control pedestal. Local origin is the
+ *  floor and local -Z is the control face (the player stands there and looks past it toward local +Z). */
+export function buildPedestalSwitchVisual(def: SwitchDef): THREE.Group {
+  const group = new THREE.Group();
+  const accent = colorNumber(def.color);
+  const b = new BayBuilder();
+  const oct = Math.PI / 8;
+  const DARK_GAP = 0x05090d;
+
+  // --- floor base: stepped octagonal plinth with a glowing band round the seam -----------------------------
+  b.cyl(1.18, 1.18, 0.14, STEEL_DARK, 0, 0.07, 0, { ry: oct }, 8);
+  b.cyl(1.205, 1.205, 0.032, accent, 0, 0.072, 0, { ry: oct, glow: 1.5 }, 8);
+  b.cyl(1.02, 1.1, 0.12, STEEL, 0, 0.2, 0, { ry: oct }, 8);
+  b.cyl(0.84, 0.98, 0.08, PANEL_MID, 0, 0.3, 0, { ry: oct }, 8);
+  // four chunky clamp blocks seated on the second tier
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + i * Math.PI / 2;
+    b.box(0.32, 0.14, 0.28, STEEL_DARK, Math.sin(a) * 0.86, 0.27, Math.cos(a) * 0.86, { ry: a });
+    b.box(0.2, 0.055, 0.08, STEEL_LIGHT, Math.sin(a) * 1.02, 0.2, Math.cos(a) * 1.02, { ry: a });
+  }
+
+  // --- tapered column with armor panels and glowing inlays ------------------------------------------------
+  b.cyl(0.72, 0.78, 0.07, STEEL, 0, 0.37, 0, { ry: oct }, 8);
+  b.cyl(0.52, 0.66, 0.62, STEEL_DARK, 0, 0.64, 0, { ry: oct }, 8);
+  b.cyl(0.6, 0.66, 0.06, STEEL_LIGHT, 0, 0.93, 0, { ry: oct }, 8);
+
+  // front + back armor plates: steel frame, dark inset, vertical amber light slit
+  for (const sz of [-1, 1]) {
+    const z = sz * 0.58;
+    b.box(0.54, 0.46, 0.07, STEEL, 0, 0.64, z);
+    b.box(0.38, 0.32, 0.04, PANEL_DARK, 0, 0.64, z + sz * 0.04);
+    b.box(0.075, 0.3, 0.03, accent, 0, 0.64, z + sz * 0.065, { glow: 1.6 });
+    if (sz > 0) {
+      // rear vent slots above the light slit
+      for (let k = 0; k < 3; k++) b.box(0.22, 0.025, 0.022, DARK_GAP, 0, 0.79 + k * 0.035, z + sz * 0.075);
+    }
+  }
+  // side armor plates with narrow cyan/amber status strips
+  for (const sx of [-1, 1]) {
+    b.box(0.07, 0.44, 0.36, STEEL, sx * 0.58, 0.64, 0);
+    b.box(0.035, 0.3, 0.08, sx < 0 ? CYAN : accent, sx * 0.625, 0.64, 0, { glow: 1.3 });
+  }
+
+  // --- shoulders, angled support struts and rear capacitor stacks -----------------------------------------
+  b.box(0.8, 0.14, 0.56, STEEL_DARK, 0, 0.99, 0.04);
+  for (const sx of [-1, 1]) {
+    b.box(0.2, 0.38, 0.42, STEEL, sx * 0.64, 1.02, 0.04);
+    b.box(0.075, 0.5, 0.09, STEEL_LIGHT, sx * 0.74, 0.73, 0.16, { rx: 0.38, rz: sx * -0.08 });
+    b.box(0.16, 0.46, 0.2, STEEL_DARK, sx * 0.48, 0.88, 0.31);
+    b.box(0.14, 0.05, 0.17, accent, sx * 0.48, 1.09, 0.31, { glow: 1.3 });
+    b.box(0.1, 0.04, 0.28, STEEL_LIGHT, sx * 0.73, 0.5, 0.31, { rx: 0.38 });
+  }
+
+  // --- tilted console head: screen with a targeting reticle, and a big round fire button ------------------
+  const head = new THREE.Matrix4().makeTranslation(0, 1.22, -0.1).multiply(new THREE.Matrix4().makeRotationX(0.6));
+  b.box(1.42, 0.78, 0.28, STEEL_DARK, 0, 0, 0.04, { parent: head });
+  for (const sx of [-1, 1]) {
+    b.box(0.15, 0.74, 0.24, STEEL, sx * 0.65, 0, -0.05, { parent: head });
+    b.box(0.06, 0.24, 0.13, STEEL_LIGHT, sx * 0.735, -0.12, -0.08, { parent: head });
+    b.box(0.07, 0.14, 0.05, STEEL_LIGHT, sx * 0.74, 0.12, -0.16, { parent: head });
+  }
+  b.box(1.24, 0.7, 0.06, STEEL, 0, 0, -0.12, { parent: head });
+  b.box(1.3, 0.1, 0.16, STEEL, 0, 0.36, -0.16, { parent: head });
+  // dark glass display + glowing border
+  b.box(1.04, 0.28, 0.028, 0x03080b, 0, 0.16, -0.16, { parent: head });
+  b.box(1.1, 0.032, 0.026, accent, 0, 0.32, -0.178, { parent: head, glow: 1.6 });
+  b.box(1.1, 0.032, 0.026, accent, 0, 0.0, -0.178, { parent: head, glow: 1.6 });
+  for (const sx of [-1, 1]) b.box(0.032, 0.34, 0.026, accent, sx * 0.534, 0.16, -0.178, { parent: head, glow: 1.6 });
+  // targeting reticle on the glass (crosshair + centre dot + corner brackets)
+  const rz = -0.181;
+  b.box(0.22, 0.018, 0.015, accent, -0.19, 0.16, rz, { parent: head, glow: 1.25 });
+  b.box(0.22, 0.018, 0.015, accent, 0.19, 0.16, rz, { parent: head, glow: 1.25 });
+  b.box(0.018, 0.085, 0.015, accent, 0, 0.245, rz, { parent: head, glow: 1.25 });
+  b.box(0.018, 0.085, 0.015, accent, 0, 0.075, rz, { parent: head, glow: 1.25 });
+  b.box(0.045, 0.045, 0.015, accent, 0, 0.16, rz, { parent: head, glow: 1.35 });
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    b.box(0.12, 0.016, 0.015, accent, sx * 0.42, 0.16 + sy * 0.105, rz, { parent: head, glow: 1.0 });
+    b.box(0.016, 0.09, 0.015, accent, sx * 0.47, 0.16 + sy * 0.062, rz, { parent: head, glow: 1.0 });
+  }
+  // lower control panel: status bars flanking the button socket
+  b.box(1.04, 0.24, 0.03, PANEL_DARK, 0, -0.18, -0.16, { parent: head });
+  for (const sx of [-1, 1]) {
+    b.box(0.2, 0.034, 0.025, sx < 0 ? CYAN : accent, sx * 0.34, -0.12, -0.183, { parent: head, glow: 1.25 });
+    b.box(0.16, 0.022, 0.02, STEEL_LIGHT, sx * 0.37, -0.22, -0.18, { parent: head });
+  }
+  // button socket + glowing collar (the button itself is a separate mesh named 'button' so the game tints it)
+  b.cyl(0.15, 0.16, 0.07, STEEL_DARK, 0, -0.17, -0.17, { parent: head, rx: Math.PI / 2 }, 24);
+  b.cyl(0.128, 0.138, 0.03, STEEL, 0, -0.17, -0.195, { parent: head, rx: Math.PI / 2 }, 24);
+  b.cyl(0.108, 0.108, 0.022, accent, 0, -0.17, -0.2, { parent: head, rx: Math.PI / 2, glow: 1.6 }, 24);
+  // small emitter hood on top of the head
+  b.box(0.26, 0.08, 0.2, STEEL_LIGHT, 0, 0.42, 0.06, { parent: head });
+
+  const buttonGeo = new THREE.CylinderGeometry(0.078, 0.078, 0.045, 24).rotateX(Math.PI / 2);
+  buttonGeo.applyMatrix4(head.clone().multiply(new THREE.Matrix4().makeTranslation(0, -0.17, -0.215)));
+  const button = setGlow(new THREE.Mesh(buttonGeo, sharedGlowSurface()), colorNumber(def.closedColor ?? 0xff0a06), 3) as THREE.Mesh;
+  button.name = 'button';
+  group.add(button);
 
   b.build(group);
   return group;

@@ -28,7 +28,7 @@ import { buildAmmoPickup, buildArmorPickup, type ArmorPickupKind } from '../rend
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
 import { MODEL_PROP_COLLIDERS, MODEL_PROP_SIZE, colorNumber, parseEntity, parseZone, parseZoneBackdrop, parseZoneSky, type Entity, type Zone, type ZoneSky } from './schema';
 import { hollowGeometry, hollowInner, hollowSlabs } from './hollow';
-import { buildServiceBayVisual, buildTerminalVisual, buildWeaponMountVisual } from './bays';
+import { buildPedestalSwitchVisual, buildServiceBayVisual, buildTerminalVisual, buildWeaponMountVisual } from './bays';
 import { trimEdges, unionSolid, type UnionDef } from './union';
 
 export interface EntityInstance {
@@ -1744,6 +1744,13 @@ export class ZoneRuntime {
         return inst;
       }
       case 'switch': {
+        if (def.style === 'pedestal') {
+          // Floor-standing firing pedestal: solid base/column/head block, lit fire button on its front (-Z).
+          const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
+          const shape = this.physics.addBox(body, { x: 0.95, y: 0.78, z: 0.95 }, { friction: 0.6 }, { p: { x: 0, y: 0.78, z: 0 }, q: { x: 0, y: 0, z: 0, w: 1 } });
+          if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: 'default' });
+          return { def, object: place(buildPedestalSwitchVisual(def)), body, shapes: shape >= 0 ? [shape] : [] };
+        }
         // Wall plate with a lit button on its front (local -Z); the game tints the button by the door's state
         const color = colorNumber(def.color);
         const group = new THREE.Group();

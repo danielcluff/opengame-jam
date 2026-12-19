@@ -20,6 +20,7 @@ import {
   edgeLines,
   outlineMesh,
   pickupVisual,
+  buildPedestalSwitchVisual,
   buildServiceBayVisual,
   buildTerminalVisual,
   buildWeaponMountVisual,
@@ -108,9 +109,11 @@ export function buildWarmup(s: WarmupSystems): () => void {
   const warmTerminal = parseEntity({ id: 'w-terminal', type: 'terminal', service: 'armory', position: [0, 0, 0] });
   const warmBay = parseEntity({ id: 'w-bay', type: 'serviceBay', service: 'armory', position: [0, 0, 0] });
   const warmDisplay = parseEntity({ id: 'w-display', type: 'weaponDisplay', weapon: 'memoryLeak', position: [0, 0, 0] });
+  const warmPedestal = parseEntity({ id: 'w-pedestal', type: 'switch', style: 'pedestal', position: [0, 0, 0] });
   if (warmTerminal.type === 'terminal') add(buildTerminalVisual(warmTerminal));
   if (warmBay.type === 'serviceBay') add(buildServiceBayVisual(warmBay));
   if (warmDisplay.type === 'weaponDisplay') add(buildWeaponMountVisual(warmDisplay));
+  if (warmPedestal.type === 'switch') add(buildPedestalSwitchVisual(warmPedestal));
 
   // Enemies (instanced meshes are only drawn with at least one instance) and the boss
   // (rigged ground kinds draw through their own skinned pipeline). Models stream with zones and compile themselves

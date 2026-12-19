@@ -420,6 +420,8 @@ export class EmberclawBoss extends CreatureBoss {
   private topSeahorseT = 2.5;
   /** Counters for tests and tuning (BossSystem.state() → stats). */
   fightStats = { beams: 0, beamHits: 0, swipes: 0, swipeHits: 0, smashes: 0, smashHits: 0, rampLaunches: 0, crawlers: 0, seahorses: 0, topCrawlers: 0, topSeahorses: 0 };
+  /** Live add ids spawned by the fight (killed together once the boss is ground up below the arena). */
+  private addIds = new Set<string>();
 
   constructor(id: string, def: BossDef, sys: BossSystem) {
     super(id, def, 'emberclawLeviathan', sys);
@@ -1360,10 +1362,18 @@ export class EmberclawBoss extends CreatureBoss {
     blood.eruption(new THREE.Vector3(cx, -29, cz - 17), { radius: 9, drops: 60, guts: 16, up: 32, spread: 9 });
   }
 
+  /** Kill every remaining add spawned by this fight (no drops or player damage: the fight is over). */
+  killAddsNow() {
+    if (!this.addIds.size) return;
+    this.sys.enemies.killAdds(this.addIds);
+    this.addIds.clear();
+  }
+
   private finishDeath() {
     this.deathDone = false;
     this.dying = false;
     this.phase = 'defeated';
+    this.killAddsNow();
     this.dispose();
     this.sys.onDefeated?.(this.id);
   }
@@ -1588,7 +1598,7 @@ export class EmberclawBoss extends CreatureBoss {
   private spawnCrawlers(count: number) {
     if (count <= 0) return;
     const at = new THREE.Vector3(this.pos.x, this.pos.y, this.pos.z);
-    this.sys.enemies.spawn('crawler', at, count, emberclawTuning.adds.spawnRing.crawlers * this.profile.scale);
+    for (const id of this.sys.enemies.spawn('crawler', at, count, emberclawTuning.adds.spawnRing.crawlers * this.profile.scale)) this.addIds.add(id);
     this.fightStats.crawlers += count;
   }
 
@@ -1678,16 +1688,16 @@ export class EmberclawBoss extends CreatureBoss {
       const dest = findSpot(cand);
       if (dest) {
         dests.push(dest);
-        this.sys.enemies.spawn('seahorse', cand, 1, 0, null, { exact: true, anchor: dest });
+        for (const id of this.sys.enemies.spawn('seahorse', cand, 1, 0, null, { exact: true, anchor: dest })) this.addIds.add(id);
       } else {
-        this.sys.enemies.spawn('seahorse', cand, 1, 0, null, { exact: true });
+        for (const id of this.sys.enemies.spawn('seahorse', cand, 1, 0, null, { exact: true })) this.addIds.add(id);
       }
       placed.push(cand);
     }
     if (placed.length < count) {
       // Fallback: still a ring at the boss itself (not around the player); the AI finds its way out.
       const at = new THREE.Vector3(this.pos.x, this.pos.y, this.pos.z);
-      this.sys.enemies.spawn('seahorse', at, count - placed.length, emberclawTuning.adds.spawnRing.seahorses * this.profile.scale);
+      for (const id of this.sys.enemies.spawn('seahorse', at, count - placed.length, emberclawTuning.adds.spawnRing.seahorses * this.profile.scale)) this.addIds.add(id);
     }
     this.fightStats.seahorses += count;
   }
@@ -1720,7 +1730,7 @@ export class EmberclawBoss extends CreatureBoss {
         const hit = this.sys.physics.raycast({ x, y: feet.y + 20, z }, { x: 0, y: -28, z: 0 }, NO_ENEMIES);
         if (!hit || !this.isShellShape(hit.shape)) continue;
         if (Math.abs(hit.point.y - feet.y) > 5) continue; // stay on the player's plate, not another one far below
-        this.sys.enemies.spawn('crawler', new THREE.Vector3(x, hit.point.y, z), 1, 0, null, { exact: true });
+        for (const id of this.sys.enemies.spawn('crawler', new THREE.Vector3(x, hit.point.y, z), 1, 0, null, { exact: true })) this.addIds.add(id);
         this.fightStats.topCrawlers++;
         break;
       }

@@ -489,6 +489,11 @@ export class BossSystem {
     return () => gc.dispose();
   }
 
+  /** Kill every living add spawned by an Emberclaw fight (the final collapse ended before the boss's own cleanup). */
+  killEmberclawAdds() {
+    for (const b of this.bosses.values()) if (b instanceof EmberclawBoss) b.killAddsNow();
+  }
+
   /** Rebuild every boss from the zone (fresh fight). Player death, zone reload, editor. */
   reset() {
     for (const b of this.bosses.values()) b.dispose();

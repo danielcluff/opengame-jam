@@ -75,8 +75,40 @@ async function main() {
   let editorOpening = false;
   /** "Thanks for playing" popup is up (simulation frozen). */
   let endingShown = false;
+  /** The Emberclaw's final collapse is running: wait for the player to land or die before rolling the ending. */
+  let finalSlamActive = false;
+  /** The final arena completes when the boss finishes in the grinder; the ending waits for the player's outcome. */
+  let finalEndingPending = false;
   /** Final arena boss died this session: the boss-fight music stays off (until a new session / reset). */
   let bossMusicEnded = false;
+
+  /** Show the ending once: freezes play and returns the splash with its menu / editor choices. */
+  function presentFinalEnding() {
+    if (playground || editor?.active || endingShown || menu?.open) return;
+    finalEndingPending = false;
+    finalSlamActive = false;
+    endingShown = true;
+    keys.clear();
+    firing = aiming = false;
+    combat.sfx.stopVoiceLine();
+    if (document.pointerLockElement) document.exitPointerLock();
+    showEnding({
+      onMenu: () => {
+        endingShown = false;
+        quitToMenu();
+      },
+      onEditor: () => {
+        endingShown = false;
+        void enterPlayground();
+      },
+    });
+  }
+
+  /** After the final arena completes: once the launched player lands safely (or is already on a surface), end the game. */
+  function maybeFinishFinalOutcome() {
+    if (!finalEndingPending || endingShown || dying) return;
+    if (player.state !== 'air') presentFinalEnding();
+  }
   /** Opening cutscene (wake chamber): set up after the dialogue system exists; read by the tick/render loop. */
   let cutscene: WakeCutscene | null = null;
   /** Objective waypoint hints (Q): set up after the objective tracker exists; read by input/render. */
@@ -287,9 +319,20 @@ async function main() {
   /** The death sequence finished: respawn with a fresh loadout. */
   const finishDeath = () => {
     if (!dying) return;
+    const finalCollapse = finalSlamActive;
     dying = false;
     deathFalling = false;
     deathDirector?.finish(); // restore the avatar; leftover debris keeps falling and fades out after respawn
+    if (finalCollapse) {
+      // Died after the Emberclaw's last slam (e.g. fell through the broken floor into the grinder): the game is over.
+      // If the player died while the boss was still falling, finish the arena bookkeeping and clear its adds now.
+      if (!progress.isComplete(FINAL_ARENA)) {
+        bosses.killEmberclawAdds();
+        progress.complete(FINAL_ARENA);
+      }
+      presentFinalEnding();
+      return;
+    }
     respawn();
     combat.sfx.playRespawn();
     combat.respawn();
@@ -744,6 +787,7 @@ async function main() {
     else if (padsKill) die('you fell', 'killPlane', padsKill === 'killPlane');
     physics.step(TICK, 4);
     peakSpeed = Math.max(peakSpeed, player.horizontalSpeed);
+    maybeFinishFinalOutcome();
     syncGameMusic();
   }
 
@@ -1135,7 +1179,10 @@ async function main() {
     }
   };
   // Emberclaw's final dying slam shatters the arena's glass floor (`bowl-base`) like the fishbowl.
-  bosses.onFinalSlamGlass = () => flags.set(ARENA_FLOOR_BROKEN_FLAG, true);
+  bosses.onFinalSlamGlass = () => {
+    flags.set(ARENA_FLOOR_BROKEN_FLAG, true);
+    if (world.current?.id === FINAL_ARENA) finalSlamActive = true;
+  };
   flags.onFlagSet = (flag) => saveStory(`flag:${flag}`);
   flags.load(progress.loaded);
   if (gcPlaytest) {
@@ -1498,25 +1545,10 @@ async function main() {
     flags.arenaCompleted(zone); // <zone>:done and the zone's completeFlags
     saveStory(`arena:${zone}`); // autosave at the arena's story checkpoint
     if (zone === FINAL_ARENA) {
-      // End of the game for now: let the boss's final smash finish, then thank the player and point at the editor.
-      window.setTimeout(() => {
-        if (!playing || playground || editor?.active || endingShown || menu?.open) return;
-        endingShown = true;
-        keys.clear();
-        firing = aiming = false;
-        combat.sfx.stopVoiceLine();
-        if (document.pointerLockElement) document.exitPointerLock();
-        showEnding({
-          onMenu: () => {
-            endingShown = false;
-            quitToMenu();
-          },
-          onEditor: () => {
-            endingShown = false;
-            void enterPlayground();
-          },
-        });
-      }, 900);
+      // End of the game for now: the boss is gone and its adds are cleared; wait until the player launched by
+      // its final slam either lands safely or dies in the grinder, then thank them.
+      finalEndingPending = true;
+      maybeFinishFinalOutcome();
     }
   };
   /** New game without a chosen difficulty: ask (Normal / Hard). With ?save=off it stays normal, no prompt. */
@@ -1598,6 +1630,8 @@ async function main() {
   /** Play a save slot: everything resets to that save (or to a new game in it), then you continue at its saved checkpoint. */
   async function play(slot: number, newDifficulty?: Difficulty) {
     waypoints?.hide();
+    finalSlamActive = false;
+    finalEndingPending = false;
     const newGame = newDifficulty !== undefined;
     // Cover the menu/old view and hold drawing (and world streaming around the stale player position) until the
     // saved zone and checkpoint respawn have placed the character. The render loop lifts the cover after the first

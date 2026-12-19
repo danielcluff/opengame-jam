@@ -946,12 +946,15 @@ export const DoorEntity = v.object({
 });
 
 /**
- * Wall switch: a small panel with a lit button on its front (local -Z). The player presses E nearby (facing it) to
- * toggle `target`, a door id in the same zone.
+ * Switch: a wall panel (default) or a floor-standing firing pedestal (`style: 'pedestal'`), each with a lit button
+ * on its front (local -Z). The player presses E nearby (facing it) to toggle `target` (a door id in the same zone)
+ * or set `flag`. Wall style position = panel center; pedestal style position = floor center of its base.
  */
 export const SwitchEntity = v.object({
   ...base,
   type: v.literal('switch'),
+  /** wall = small panel with a lit button; pedestal = floor-standing console with a round fire button. */
+  style: v.optional(v.picklist(['wall', 'pedestal']), 'wall'),
   target: v.optional(v.string(), ''),
   /** Set this flag once on interaction instead of toggling a door. */
   flag: v.optional(v.pipe(v.string(), v.regex(FLAG_PATTERN))),

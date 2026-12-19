@@ -31,9 +31,9 @@
       "id": "temporary-boss-killplane",
       "name": "Temporary Boss Kill Plane",
       "type": "killPlane",
-      "position": [-4586.75, 0.182, 17.75],
-      "size": [360, 480],
-      "when": "collector-fight !garbage-collector-arena:done"
+      "position": [-4620.625, 0.182, 49.25],
+      "when": "collector-fight !garbage-collector-arena:done",
+      "size": [778.75, 963.5]
     },
     {
       "id": "catwalk-2",
@@ -195,14 +195,11 @@
       "group": "bowl",
       "type": "cylinder",
       "position": [-4600, 0.5, 0],
-      "when": "collector-bowl-broken !collector-floor-broken",
+      "when": "collector-bowl-broken",
       "radius": 90,
       "segments": 96,
       "color": "#a68ef8",
-      "glass": true,
-      "shatterOn": {
-        "flag": "collector-floor-broken"
-      }
+      "glass": true
     },
     {
       "id": "catwalk-1",
@@ -1331,35 +1328,15 @@
       "scale": 80
     },
     {
-      "id": "disintegrator-console",
-      "name": "Disintegrator firing console",
-      "group": "deck-pad-1",
-      "type": "box",
-      "position": [-4761.94, 146.6, 136.603],
-      "rotation": [0, 5, 0],
-      "size": [1.4, 1.2, 0.8],
-      "color": 7501184
-    },
-    {
-      "id": "disintegrator-console-strip",
-      "group": "deck-pad-1",
-      "type": "box",
-      "position": [-4761.978, 146.35, 136.174],
-      "rotation": [0, 5, 0],
-      "size": [1.1, 0.1, 0.06],
-      "color": 16753210,
-      "glow": 3,
-      "solid": false
-    },
-    {
       "id": "disintegrator-fire-switch",
       "name": "Fire Disintegrator",
       "group": "deck-pad-1",
       "type": "switch",
-      "position": [-4761.978, 146.95, 136.155],
-      "rotation": [0, 5, 0],
+      "position": [-4756.018, 146, 129.813],
+      "rotation": [0, 125, 0],
+      "style": "pedestal",
       "flag": "disintegrator-fired",
-      "color": 7501184,
+      "color": "#ffa23a",
       "closedColor": 16753210,
       "openColor": 3814976
     },
@@ -1402,7 +1379,7 @@
       "id": "wp-weapons",
       "group": "waypoints",
       "type": "waypoint",
-      "position": [-4761.94, 152, 136.6],
+      "position": [-4756.018, 151.4, 129.813],
       "when": "!collector-bowl-broken !disintegrator-fired",
       "label": "Giant weapon platform",
       "color": "#ffb45c"
@@ -1796,24 +1773,6 @@
       "position": [-4824.52, 88, 146.361],
       "rotation": [0, 35, 0],
       "size": [250.75, 345]
-    },
-    {
-      "id": "jump-pad-8",
-      "type": "jumpPad",
-      "position": [-4708.25, 99.835, 83],
-      "target": [-4763.27, 146, 131.76],
-      "apex": 6
-    },
-    {
-      "id": "gc-floating-platforms-talk",
-      "name": "Companion: floating platforms, how original",
-      "type": "dialogueTrigger",
-      "position": [-4700, 101.75, 84],
-      "when": "!collector-bowl-broken",
-      "knot": "gc_floating_platforms",
-      "mode": "bark",
-      "force": true,
-      "size": [26, 6, 22]
     }
   ]
 }
