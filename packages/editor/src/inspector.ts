@@ -25,6 +25,8 @@ export interface InspectorCallbacks {
   attachToRamp?(id: string): void;
   /** Show mover `id`'s targets at trip progress t (0 = start .. 1 = end); 0 puts them back. */
   previewMover?(id: string, t: number): void;
+  /** Shipped geometry editor: hide story/dev-only fields (flags, hub facade options, ...). */
+  restricted?: boolean;
 }
 
 export interface PortalOption {
@@ -52,6 +54,14 @@ const UNUSED: Record<string, string[]> = {
   mover: ['rotation'], // its path is in world axes
   rampBoost: ['position', 'rotation'], // it lives on its ramp: from/to and the viewport handles place it
   teleporter: ['size'], // internal pad scale, not exposed in the editor
+};
+
+/** Fields hidden in the shipped geometry editor (no flags/story/hub-specific options). */
+const RESTRICTED_HIDE: Record<string, string[]> = {
+  '*': ['when'],
+  box: ['fence', 'facade', 'glasslessRows', 'hologram', 'hologramTopOnly'],
+  jumpPad: ['muteBark'],
+  surfRamp: ['revealFlag', 'revealTime'],
 };
 
 /** Per entity type overrides (same key, different meaning). */
@@ -116,6 +126,7 @@ export function renderInspector(el: HTMLElement, def: EntityT | null, cb: Inspec
 
   for (const [key, prop] of Object.entries(schema.properties ?? {})) {
     if (key === 'type' || (key === 'skinColor' && def.type === 'enemy' && !supportsEnemySkin(def.enemy))) continue;
+    if (cb.restricted && (RESTRICTED_HIDE['*']?.includes(key) || RESTRICTED_HIDE[def.type]?.includes(key))) continue;
     if (key === 'texture' && def.type === 'surfRamp' && def.shader !== 'glass') continue; // glass only
     if (key === 'drift' && def.type === 'surfRamp' && def.shader !== 'glass' && def.shader !== 'stream') continue; // glass/stream flow
     if (key === 'neonTexture' && def.type === 'surfRamp' && def.shader !== 'neon') continue; // neon only

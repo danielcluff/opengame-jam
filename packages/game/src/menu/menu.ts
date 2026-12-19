@@ -28,6 +28,8 @@ export interface MenuCallbacks {
   settingsChanged(s: Settings): void;
   /** Display name of a zone id (for save summaries). */
   zoneName?(id: string): string | undefined;
+  /** Shipped Level Editor (shown once the final arena is beaten). */
+  openEditor?(): void;
   /** Pause screen: back to the game. */
   /** Pause screen: back to the game (`byKey`: Esc, which can't capture the mouse: the game shows "Click to resume"). */
   resume?(byKey?: boolean): void;
@@ -173,6 +175,9 @@ export class MainMenu {
     const load = item('Load game', '', () => this.go('load'));
     load.disabled = !saves.some(Boolean);
     body.append(load);
+    if (this.cb.openEditor && Progress.editorUnlocked()) {
+      body.append(item('Level editor', 'Unlocked · build and play your own levels', () => this.cb.openEditor?.()));
+    }
     body.append(item('Options', '', () => this.go('options')));
   }
 

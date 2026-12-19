@@ -26,6 +26,15 @@
       body.stowed #crosshair,
       body.editing #combat-hud,
       body.editing #hud, body.editing #help, body.editing #crosshair { display: none; }
+      /* Shipped Level Editor (playground mode): no story UI, just the game and a way back to the editor */
+      body.playground #objective-tracker, body.playground #tutorial, body.playground #boss-bar,
+      body.playground #interact-prompt, body.playground #station-prompt, body.playground #difficulty,
+      body.playground .dlg-bark, body.playground #cutscene-fade, body.playground #waypoints { display: none !important; }
+      #playground-hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: none;
+        padding: 8px 16px; color: #d8f6ff; background: rgba(3, 9, 16, 0.78); border: 1px solid #2b6f88;
+        font: 600 11px/1.2 ui-monospace, Menlo, monospace; letter-spacing: 0.22em; text-transform: uppercase;
+        text-shadow: 0 0 10px rgba(80, 230, 255, 0.55); pointer-events: none; z-index: 9; }
+      body.playground-test #playground-hint { display: block; }
       /* Dev overlay (stats, controls line): only on the /editor route (body.dev-overlay, main.ts) */
       body:not(.dev-overlay) #hud:not(.error), body:not(.dev-overlay) #help { display: none; }
       /* Unarmed (start of the game, until the first weapon pickup): no vitals or weapon readout */
@@ -55,6 +64,7 @@
     <div id="loading"><div>Loading<small id="loading-step">starting</small></div></div>
     <div id="crosshair"></div>
     <div id="difficulty"><div>Choose difficulty<div class="choices"><button data-difficulty="normal">Normal</button><button data-difficulty="hard">Hard</button></div><small>Hard makes both the enemies and the platforming harder. Saved with your progress.</small></div></div>
+    <div id="playground-hint">Esc or ` — back to the editor</div>
     <div id="help">click to capture mouse · WASD move · space jump (hold to bhop) · alt/option walk · shift crouch (slide when running) · LMB fire · 1-6 / wheel weapons · G stow · Q waypoint hint · RMB spawn box · R reset · H hitboxes · ` editor · strafe into the steep ramps to surf</div>
     <script type="module" src="./src/main.ts"></script>
   </body>

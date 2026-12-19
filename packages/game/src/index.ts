@@ -35,6 +35,7 @@ export * from './doorways';
 export * from './assets';
 export * from './settings';
 export * from './menu/menu';
+export * from './ending';
 export * from './menu/music';
 export * from './menu/scene';
 export * from './game-music';

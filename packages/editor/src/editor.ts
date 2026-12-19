@@ -8,7 +8,7 @@
 
 import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
-import { conditionMet, MoverPath, moverEase, moverTargetIds, BossKind, bossNames, DEFAULT_SKY, SKY_COLOR_KEYS, eulerQuat, parseEntity, RampPath, resolveSky, setSkyViewScale, type ZoneSky, parseZone, type Entity, type EntityInstance, type EntityType, type World, type Zone, type ZoneChange, type ZoneRuntime } from '@game/engine';
+import { conditionMet, MoverPath, moverEase, moverTargetIds, BossKind, bossNames, DEFAULT_SKY, SKY_COLOR_KEYS, eulerQuat, parseEntity, RampPath, resolveSky, serializeZone, setSkyViewScale, type ZoneSky, parseZone, type Entity, type EntityInstance, type EntityType, type World, type Zone, type ZoneChange, type ZoneRuntime } from '@game/engine';
 import { deleteDraft, fetchZoneFile, readDrafts, writeDraft } from './drafts';
 import { CurveTool } from './curve-tool';
 import { createEnemyDrawer, createBossDrawer, type EnemyEditorHost, type BossEditorHost } from './enemy-drawer';
@@ -50,6 +50,14 @@ export interface EditorHost {
   onOpenChange?(open: boolean): void;
   /** Replace a zone's data live (loaded or not), as when its file is rewritten. Defaults to world.reload(). */
   reloadZone?(data: Zone): void;
+  /** Shipped Level Editor mode: only geometry palette, one local level, save/open files (no dev server). */
+  restricted?: boolean;
+  /** Restricted editor: replace the edited level with `data` (open file / new level / restored draft). */
+  loadLevel?(data: Zone): void;
+  /** Restricted editor: the bundled starter level ("New level"). */
+  starterLevel?(): Promise<Zone>;
+  /** Restricted editor: leave the editor back to the main menu. */
+  exit?(): void;
 }
 
 type Vec3 = [number, number, number];
@@ -94,9 +102,16 @@ const PALETTE: { type: EntityType; label: string }[] = [
   { type: 'mover', label: 'Mover' },
   { type: 'model', label: 'Model (set piece)' },
 ];
+/** Entity types the shipped Level Editor offers (plus one protected spawn point in the level). */
+const RESTRICTED_PALETTE: EntityType[] = ['box', 'cylinder', 'prism', 'surfRamp', 'terrain', 'rampBoost', 'jumpPad', 'killPlane'];
+const RESTRICTED_TYPES = new Set<string>([...RESTRICTED_PALETTE, 'spawn']);
+const LOCAL_DRAFT_KEY = 'ogj-playground-draft-v1';
+
 const HELP =
   'RMB drag look (or \\ toggles look) · WASD fly, Space up, Shift down (wheel = speed) · LMB select (⌘/Ctrl/Shift-click adds; Shift-click a range in the list) · drag arrows/squares to move, arcs to rotate, white face cubes to resize (Alt = both sides; Ctrl = no snap) · F focus · ' +
   'N draw curve points · End snap to ground · H ghost (outline only, click-through; Alt-H shows all) · Del delete · ⌘D duplicate (Alt-drag gizmo = drop a copy) · ⌘G group / ⇧⌘G ungroup · ⌘Z / ⇧⌘Z undo/redo · ⌘S save · P play here · ` close';
+const RESTRICTED_HELP =
+  'RMB drag look (or \\ toggles look) · WASD fly, Space up, Shift down (wheel = speed) · LMB select (⌘/Ctrl/Shift-click adds) · drag arrows/squares to move, arcs to rotate, white face cubes to resize · F focus · N draw curve points · End snap to ground · Del delete · ⌘D duplicate · ⌘G group · ⌘Z / ⇧⌘Z undo/redo · ⌘S save file · P play here · Menu leaves to the main menu';
 
 const VIEW_DISTANCE_SCALE = 4;
 const DEFAULT_LOAD_RANGE = 250;
@@ -202,15 +217,29 @@ export class Editor {
     filter: HTMLInputElement;
     inspector: HTMLDivElement;
     toast: HTMLDivElement;
+    status: HTMLDivElement;
     buttons: Record<string, HTMLButtonElement>;
     save: HTMLButtonElement;
     zoneSelect: HTMLSelectElement;
     range: HTMLInputElement;
+    rangeLabel: HTMLElement;
+    previewSelect: HTMLSelectElement;
+    paletteButtons: Map<EntityType, HTMLButtonElement>;
+    restrictedOnly: HTMLElement[];
+    devOnly: HTMLElement[];
+    fileInput: HTMLInputElement;
   };
+  /** Shipped Level Editor mode: geometry palette, single local level, no dev server saves/drafts/catalog. */
+  restricted = false;
+  /** Restricted mode: the local browser autosave draft was checked this session. */
+  private localDraftChecked = false;
+  private localDraftWarned = false;
+  private editorSavedAt = 0;
   /** True if the editor was open before a page reload; the host should call open(). */
   readonly restoreOpen: boolean;
 
   constructor(private host: EditorHost) {
+    this.restricted = !!host.restricted;
     const canvas = host.renderer.domElement;
     this.history = new History(() => host.zone());
     this.history.onChange = () => this.updateToolbar();
@@ -308,10 +337,13 @@ export class Editor {
     this.restoreOpen = this.restoreSession();
     this.ui.range.value = String(this.loadRange);
     this.attachZone(host.zone());
-    for (const z of this.allZones()) this.fetchBase(z.id);
-    host.world?.on((e) => e.kind === 'loaded' && this.fetchBase(e.zone.id));
+    if (!this.restricted) {
+      for (const z of this.allZones()) this.fetchBase(z.id);
+      host.world?.on((e) => e.kind === 'loaded' && !this.restricted && this.fetchBase(e.zone.id));
+      void this.restoreDrafts();
+    }
     addEventListener('pagehide', () => this.writeDrafts());
-    void this.restoreDrafts();
+    this.applyRestrictedUi();
 
     canvas.addEventListener('pointerdown', this.onPointerDown);
     addEventListener('pointermove', this.onPointerMove);
@@ -347,7 +379,7 @@ export class Editor {
     this.history.clear();
     if (reloaded) {
       this.dirtyZones.delete(zone.id);
-      this.fetchBase(zone.id, true); // its file may have been rewritten
+      if (!this.restricted) this.fetchBase(zone.id, true); // its file may have been rewritten
     }
     if (this.selected && !zone.entities.has(this.selected)) this.selected = null;
     if (this.selectedGroup && this.selectedGroup !== ZONE_SEL && !groupMembers(zone, this.selectedGroup).length) this.selectedGroup = null;
@@ -362,21 +394,36 @@ export class Editor {
     else this.open();
   }
 
+  /** Switch between the full dev editor and the shipped single-level geometry editor. */
+  setRestricted(on: boolean) {
+    if (this.restricted === on) return;
+    this.restricted = on;
+    if (on) this.localDraftChecked = false;
+    this.applyRestrictedUi();
+    if (this.active) {
+      this.rangeRing.visible = !this.restricted;
+      if (!this.restricted) void this.refreshCatalog();
+      this.queueRefresh();
+    }
+  }
+
   open() {
     if (this.active) return;
     this.active = true;
     this.applyPreview();
-    void this.refreshCatalog();
+    if (!this.restricted) void this.refreshCatalog();
     if (!this.hasView) this.copyGameView();
+    if (this.restricted) this.restoreLocalDraft();
     for (const z of this.allZones()) {
       z.resetDynamics();
       z.editorView = true;
       this.slopes.apply(z);
     }
     setSkyViewScale(VIEW_DISTANCE_SCALE);
+    this.applyRestrictedUi();
     this.ui.root.style.display = '';
     this.boundaries.root.visible = true;
-    this.rangeRing.visible = true;
+    this.rangeRing.visible = !this.restricted;
     this.placeInspector();
     this.gizmo.enabled = true;
     this.reattach();
@@ -790,6 +837,11 @@ export class Editor {
         const o = zone.entities.get(m.id)?.object;
         if (o) o.position.copy(m.pos), o.quaternion.copy(m.quat);
       }
+      if (this.restricted && drag.members.some((m) => m.def.type === 'spawn')) {
+        this.toast("The spawn point can't be copied", true);
+        this.reattach();
+        return;
+      }
       const group = this.selectedGroup ? uniqueGroupName(zone, this.selectedGroup) : null;
       const reserved = new Set<string>();
       try {
@@ -1131,6 +1183,10 @@ export class Editor {
   duplicate() {
     const zone = this.host.zone();
     if (this.zoneSelected) return this.toast('Select entities or a group to duplicate (not the whole zone)', true);
+    if (this.restricted) {
+      const sel = this.selectedGroup ? groupMembers(zone, this.selectedGroup) : this.multi.length ? this.proxyMembers() : this.selected ? [zone.entities.get(this.selected)].filter((m): m is EntityInstance => !!m) : [];
+      if (sel.some((m) => m.def.type === 'spawn')) return this.toast("The spawn point stays single: leave it out to duplicate the rest", true);
+    }
     if (this.selectedGroup) {
       const members = groupMembers(zone, this.selectedGroup);
       const size = groupBounds(members).getSize(new THREE.Vector3());
@@ -1183,14 +1239,18 @@ export class Editor {
   deleteSelected() {
     if (this.zoneSelected) return this.toast("The whole zone can't be deleted from the editor", true);
     if (this.selectedGroup) {
-      const members = groupMembers(this.host.zone(), this.selectedGroup);
+      const all = groupMembers(this.host.zone(), this.selectedGroup);
+      const members = all.filter((m) => !(this.restricted && m.def.type === 'spawn'));
+      if (!members.length) return this.toast("The spawn point can't be deleted (move it instead)", true);
       this.history.apply(members.map((m) => ({ kind: 'set' as const, id: m.def.id, before: m.def, after: null })));
       this.toast(`Deleted group ${this.selectedGroup} (${members.length})`);
       this.selectGroup(null);
       return;
     }
     if (this.multi.length) {
-      const members = this.proxyMembers();
+      const all = this.proxyMembers();
+      const members = all.filter((m) => !(this.restricted && m.def.type === 'spawn'));
+      if (!members.length) return this.toast("The spawn point can't be deleted (move it instead)", true);
       this.history.apply(members.map((m) => ({ kind: 'set' as const, id: m.def.id, before: m.def, after: null })));
       this.toast(`Deleted ${members.length} entities`);
       this.select(null);
@@ -1198,6 +1258,7 @@ export class Editor {
     }
     const def = this.selected && this.host.zone().entities.get(this.selected)?.def;
     if (!def) return;
+    if (this.restricted && def.type === 'spawn') return this.toast("The spawn point can't be deleted (move it instead)", true);
     const partner = def.type === 'portal' ? this.portalPartner(this.host.zone().id, def) : null;
     const remove: Change = { kind: 'set', id: def.id, before: def, after: null };
     if (partner) this.setPortalTargets([{ zone: partner.zone, id: partner.id, target: '' }], [remove]); // no dangling link
@@ -1317,10 +1378,147 @@ export class Editor {
     if (this.saving) return;
     this.saving = true;
     try {
-      await this.saveChanges();
+      if (this.restricted) this.saveLocalFile();
+      else await this.saveChanges();
     } finally {
       this.saving = false;
       this.updateToolbar();
+    }
+  }
+
+  /** Restricted editor: download the edited level as a JSON file to the player's computer. */
+  private saveLocalFile() {
+    const zone = this.host.zone().toJSON();
+    const text = serializeZone(zone);
+    const filename = `${zone.id}.json`;
+    try {
+      const blob = new Blob([text], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.style.display = 'none';
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      this.writeLocalDraft(true); // keep this browser's copy in step (reopening resumes here)
+      this.dirtyZones.delete(zone.id);
+      this.editorSavedAt = Date.now();
+      this.toast(`Saved ${filename} to your downloads`);
+    } catch (e) {
+      this.toast(`Save file failed: ${e instanceof Error ? e.message : e}`, true);
+    }
+  }
+
+  /** Restricted editor: validate a level file (geometry-only types, a spawn point) and strip dev/hidden flags. */
+  private validateRestrictedZone(input: unknown): Zone {
+    const zone = parseZone(input);
+    const unsupported = [...new Set(zone.entities.filter((e) => !RESTRICTED_TYPES.has(e.type)).map((e) => e.type))];
+    if (unsupported.length)
+      throw new Error(`This editor only builds geometry levels (box, cylinder, prism, surfRamp, terrain, rampBoost, jumpPad, killPlane). Unsupported: ${unsupported.join(', ')}`);
+    if (!zone.entities.some((e) => e.type === 'spawn')) throw new Error('The level needs a spawn point so Play here has somewhere to start.');
+    const strip = (def: Entity, keys: string[]) => {
+      const rec = { ...(def as Record<string, unknown>) };
+      for (const k of keys) delete rec[k];
+      return parseEntity(rec);
+    };
+    const entities = zone.entities.map((def) => {
+      let out = strip(def, ['when']);
+      if (out.type === 'box') out = strip(out, ['fence', 'facade', 'glasslessRows', 'hologram', 'hologramTopOnly']);
+      else if (out.type === 'surfRamp') out = strip(out, ['revealFlag', 'revealTime']);
+      else if (out.type === 'jumpPad') out = strip(out, ['muteBark']);
+      return out;
+    });
+    return parseZone({ ...zone, neighbours: [], skyFrom: undefined, backdrop: undefined, completeFlags: undefined, entities });
+  }
+
+  /** Restricted editor: open a saved level file from the player's computer. */
+  private openLocalFile() {
+    const input = this.ui.fileInput;
+    input.value = '';
+    input.click();
+  }
+
+  private async readLocalFile(file: File) {
+    if (this.dirtyZones.size && !confirm('Open this file and replace the current level? Unsaved changes are discarded.')) return;
+    try {
+      if (!this.host.loadLevel) throw new Error('Opening files is not available here');
+      let raw: unknown;
+      try {
+        raw = JSON.parse(await file.text());
+      } catch {
+        throw new Error('That file is not valid JSON.');
+      }
+      const zone = this.validateRestrictedZone(raw);
+      this.host.loadLevel(zone);
+      this.clearLocalDraft();
+      this.select(null);
+      this.updateToolbar();
+      this.toast(`Opened ${file.name} · ${zone.entities.length} entities`);
+    } catch (e) {
+      this.toast(String(e instanceof Error ? e.message : e), true);
+    }
+  }
+
+  /** Restricted editor: back to the bundled starter level, dropping the current edits and browser draft. */
+  private async newLocalLevel() {
+    if (this.dirtyZones.size && !confirm('Start a new level? Unsaved changes are discarded.')) return;
+    try {
+      if (!this.host.starterLevel || !this.host.loadLevel) throw new Error('Starting a new level is not available here');
+      const zone = this.validateRestrictedZone(await this.host.starterLevel());
+      this.host.loadLevel(zone);
+      this.clearLocalDraft();
+      this.select(null);
+      this.updateToolbar();
+      this.toast('Started a new level');
+    } catch (e) {
+      this.toast(String(e instanceof Error ? e.message : e), true);
+    }
+  }
+
+  /** Restricted editor: exit to the main menu (unsaved edits stay in the browser draft). */
+  private exitRestricted() {
+    if (this.dirtyZones.size && !confirm('Leave the editor for the main menu? Unsaved changes stay in this browser as a draft until you save a file.')) return;
+    this.writeDrafts();
+    this.host.exit?.();
+  }
+
+  private restoreLocalDraft() {
+    if (this.localDraftChecked) return;
+    this.localDraftChecked = true;
+    try {
+      const raw = localStorage.getItem(LOCAL_DRAFT_KEY);
+      if (!raw) return;
+      const draft = JSON.parse(raw) as { savedAt?: number; zone?: unknown };
+      if (!draft?.zone) throw new Error('empty draft');
+      const zone = this.validateRestrictedZone(draft.zone);
+      if (!this.host.loadLevel) return;
+      this.host.loadLevel(zone);
+      this.toast('Restored your last level from this browser. Use Save file to keep a copy on your computer.');
+    } catch (e) {
+      console.warn('[editor] dropping invalid local draft', e);
+      this.clearLocalDraft();
+    }
+  }
+
+  private clearLocalDraft() {
+    try {
+      localStorage.removeItem(LOCAL_DRAFT_KEY);
+    } catch {
+      /* storage blocked */
+    }
+  }
+
+  private writeLocalDraft(force = false) {
+    if (!force && !this.dirtyZones.size) return;
+    try {
+      localStorage.setItem(LOCAL_DRAFT_KEY, JSON.stringify({ savedAt: Date.now(), zone: this.host.zone().toJSON() }));
+    } catch {
+      if (!this.localDraftWarned) {
+        this.localDraftWarned = true;
+        this.toast("Couldn't back up unsaved edits to this browser (storage full or blocked): use Save file soon", true);
+      }
     }
   }
 
@@ -1393,6 +1591,10 @@ export class Editor {
   /** Write a draft of every zone with unsaved edits (whose base is known; the rest follow once it is). */
   private writeDrafts() {
     clearTimeout(this.draftTimer);
+    if (this.restricted) {
+      this.writeLocalDraft();
+      return;
+    }
     const loaded = new Map(this.allZones().map((z) => [z.id, z]));
     for (const id of this.dirtyZones) {
       if (!this.bases.has(id)) {
@@ -1460,6 +1662,7 @@ export class Editor {
 
   /** Throw away unsaved zone edits: reload those zones from their files. */
   async revert() {
+    if (this.restricted) return void (await this.newLocalLevel());
     const ids = [...this.dirtyZones];
     if (!ids.length) return this.toast('No unsaved zone edits');
     if (!confirm(`Discard unsaved edits to ${ids.join(', ')}? This can't be undone.`)) return;
@@ -1519,6 +1722,7 @@ export class Editor {
 
   /** Fetch the list of zone files (dev endpoint) so zones that aren't loaded show and can be picked. */
   async refreshCatalog() {
+    if (this.restricted) return;
     const world = this.host.world;
     if (!world) return;
     try {
@@ -1546,12 +1750,26 @@ export class Editor {
   }
 
   playHere() {
+    if (this.restricted) {
+      // Shipped editor: always test from the level's spawn point (safe ground, not wherever the fly camera hovers).
+      const s = this.host.zone().spawnPoint();
+      this.close();
+      this.host.play({ x: s.position.x, y: s.position.y, z: s.position.z }, s.yaw);
+      return;
+    }
     const cam = this.camera.position;
     const hit = this.host.physics.raycast(cam, { x: 0, y: -500, z: 0 });
     const pos = hit ? { x: hit.point.x, y: hit.point.y + 0.05, z: hit.point.z } : { x: cam.x, y: cam.y, z: cam.z };
     if (this.preview !== 'all') this.host.setDifficulty?.(this.preview);
     this.close();
     this.host.play(pos, this.yaw);
+  }
+
+  /** Camera framing the edited zone from its spawn (or its bounds). Restricted editor start view. */
+  frameZone() {
+    const spawn = [...this.host.zone().entities.values()].find((e) => e.def.type === 'spawn');
+    if (spawn) this.viewFrom(spawn.def.position, spawn.def.rotation[1]);
+    else this.frameBox(this.host.zone().bounds());
   }
 
   focusSelected() {
@@ -1583,6 +1801,11 @@ export class Editor {
       // Alt-drag: the original goes back, a copy lands where it was dropped
       obj.position.fromArray(def.position);
       obj.quaternion.setFromEuler(new THREE.Euler(...def.rotation.map((a) => THREE.MathUtils.degToRad(a)) as Vec3, 'YXZ'));
+      if (this.restricted && def.type === 'spawn') {
+        this.toast("The spawn point can't be copied", true);
+        this.reattach();
+        return;
+      }
       const copyId = zone.uniqueId(def.id);
       try {
         this.history.apply([{ kind: 'set', id: copyId, before: null, after: parseEntity({ ...structuredClone(def), ...patch, id: copyId }) }]);
@@ -1946,7 +2169,8 @@ export class Editor {
       range.blur();
       this.persist();
     };
-    bar.append(Object.assign(document.createElement('span'), { className: 'ed-muted', textContent: 'load', title: range.title }), range);
+    const rangeLabel = Object.assign(document.createElement('span'), { className: 'ed-muted', textContent: 'load', title: range.title });
+    bar.append(rangeLabel, range);
     add('slopes', 'Slopes', SLOPE_LEGEND, () => {
       this.slopes.enabled = !this.slopes.enabled;
       for (const z of this.allZones()) this.slopes.apply(z);
@@ -1981,16 +2205,26 @@ export class Editor {
       this.persist();
     };
     bar.append(previewSelect);
+    const fileInput = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json', style: 'display:none' });
+    root.append(fileInput);
+    fileInput.onchange = () => {
+      const f = fileInput.files?.[0];
+      if (f) void this.readLocalFile(f);
+    };
+    const open = add('open', 'Open file', 'Open a level file from your computer (JSON saved by this editor)', () => this.openLocalFile());
+    const fresh = add('new', 'New level', 'Start over from the bundled starter level', () => void this.newLocalLevel());
+    open.style.display = 'none';
+    fresh.style.display = 'none';
     const save = add('save', 'Save', 'Save the zone being edited (and enemy defaults) (⌘S). Unsaved zone edits are also kept in localStorage until saved', () => void this.save());
-    add('revert', 'Revert', 'Discard unsaved zone edits: reload them from their files', () => void this.revert());
+    const revert = add('revert', 'Revert', 'Discard unsaved zone edits: reload them from their files', () => void this.revert());
     add('duplicate', 'Duplicate', 'Copy the selection next to it and select the copy (⌘D). Alt/Option-drag the gizmo to drop a copy where you let go', () => this.duplicate());
     add('ground', 'Snap ↓', 'Snap to ground: drop the selection onto the surface below (End)', () => this.snapToGround());
     add('play', 'Play here', 'Play from the camera position (P)', () => this.playHere());
-    add('reload', 'Reload ↻', 'Reload the page to pick up code/content updates. Auto-reload is off on /editor so other processes saving files do not interrupt you (add ?live=1 to the URL for live reload)', () => {
+    const reload = add('reload', 'Reload ↻', 'Reload the page to pick up code/content updates. Auto-reload is off on /editor so other processes saving files do not interrupt you (add ?live=1 to the URL for live reload)', () => {
       this.writeDrafts(); // flush unsaved zone backups before leaving the page
       location.reload();
     });
-    add('close', 'Close', 'Close editor (`)', () => this.close());
+    const close = add('close', 'Close', 'Close editor (`)', () => (this.restricted && this.host.exit ? this.exitRestricted() : this.close()));
 
     // Left sidebar drawers
     const left = panel('ed-left');
@@ -2007,10 +2241,12 @@ export class Editor {
     const addDrawer = drawer('Add', true);
     const palette = document.createElement('div');
     palette.className = 'ed-palette';
+    const paletteButtons = new Map<EntityType, HTMLButtonElement>();
     for (const p of PALETTE) {
       const b = button(p.label, `Add ${p.type} where the camera is looking`);
       b.onclick = () => this.spawn(p.type);
       palette.append(b);
+      paletteButtons.set(p.type, b);
     }
     addDrawer.append(palette);
     const bossDrawer = drawer('Bosses', false);
@@ -2046,8 +2282,10 @@ export class Editor {
       this.dropRows(what, { at: 'end' });
     };
     outliner.append(list);
+    let enemyDrawerEl: HTMLDetailsElement | null = null;
     if (this.host.enemies) {
-      this.enemyDrawer = createEnemyDrawer(drawer('Enemies', false), this.host.enemies, defaultsChanged);
+      enemyDrawerEl = drawer('Enemies', false);
+      this.enemyDrawer = createEnemyDrawer(enemyDrawerEl, this.host.enemies, defaultsChanged);
     }
 
     // right: inspector
@@ -2063,7 +2301,24 @@ export class Editor {
     root.append(toast);
 
     document.body.append(root);
-    this.ui = { root, list, filter, inspector, toast, buttons, save, zoneSelect, range };
+    this.ui = {
+      root,
+      list,
+      filter,
+      inspector,
+      toast,
+      status,
+      buttons,
+      save,
+      zoneSelect,
+      range,
+      rangeLabel,
+      previewSelect,
+      paletteButtons,
+      restrictedOnly: [open, fresh],
+      devOnly: [rangeLabel, range, previewSelect, reload, revert, bossDrawer, ...(enemyDrawerEl ? [enemyDrawerEl] : [])],
+      fileInput,
+    };
     range.value = String(this.loadRange);
 
     // Keep the inspector below the toolbar. At high zoom the toolbar gets wider (and can wrap), and a
@@ -2078,6 +2333,20 @@ export class Editor {
     };
     new ResizeObserver(() => this.placeInspector()).observe(bar);
     addEventListener('resize', () => this.placeInspector());
+  }
+
+  /** Show/hide the dev-only controls and palette entries for the shipped restricted editor. */
+  private applyRestrictedUi() {
+    if (!this.ui) return;
+    const r = this.restricted;
+    for (const [type, b] of this.ui.paletteButtons) b.style.display = !r || RESTRICTED_PALETTE.includes(type) ? '' : 'none';
+    for (const el of this.ui.restrictedOnly) el.style.display = r ? '' : 'none';
+    for (const el of this.ui.devOnly) el.style.display = r ? 'none' : '';
+    this.ui.status.textContent = r ? RESTRICTED_HELP : HELP;
+    this.ui.status.title = r ? RESTRICTED_HELP : HELP;
+    this.ui.root.classList.toggle('ed-restricted', r);
+    if (r) this.ui.zoneSelect.style.display = 'none';
+    this.updateToolbar();
   }
 
   /** Outliner eye: ghost / show these entities (edited zone). */
@@ -2289,6 +2558,7 @@ export class Editor {
         document.body.classList.add('ed-picking');
         this.toast(`Click in the viewport to set ${key} (Esc cancels)`);
       },
+      restricted: this.restricted,
     });
     if (def) {
       const ops = document.createElement('div');
@@ -2297,6 +2567,12 @@ export class Editor {
       dup.onclick = () => this.duplicate();
       const del = button('Delete', 'Delete it (Del)');
       del.onclick = () => this.deleteSelected();
+      if (this.restricted && def.type === 'spawn') {
+        dup.disabled = true;
+        del.disabled = true;
+        dup.title = 'The spawn point stays single (move it instead)';
+        del.title = "The spawn point can't be deleted (move it instead)";
+      }
       ops.append(dup, del);
       el.firstElementChild?.after(ops);
     }
@@ -2582,8 +2858,22 @@ export class Editor {
     b.undo.disabled = !this.history.canUndo;
     b.redo.disabled = !this.history.canRedo;
     const unsaved = this.dirty || this.savedEnemyRevision !== this.enemyRevision;
-    this.ui.save.textContent = unsaved ? 'Save •' : 'Save';
+    this.ui.save.textContent = this.restricted ? (unsaved ? 'Save file •' : 'Save file') : unsaved ? 'Save •' : 'Save';
+    this.ui.save.title = this.restricted
+      ? 'Download this level as a JSON file to your computer (⌘S). Nothing is uploaded or shared'
+      : 'Save the zone being edited (and enemy defaults) (⌘S). Unsaved zone edits are also kept in localStorage until saved';
     this.ui.save.classList.toggle('ed-dirty', unsaved);
+    if (this.ui.buttons.close) {
+      this.ui.buttons.close.textContent = this.restricted ? 'Menu' : 'Close';
+      this.ui.buttons.close.title = this.restricted ? 'Leave the editor for the main menu' : 'Close editor (`)';
+    }
+    if (this.ui.buttons.play) {
+      this.ui.buttons.play.textContent = this.restricted ? 'Play' : 'Play here';
+      this.ui.buttons.play.title = this.restricted ? 'Play your level from its spawn point (P). Esc or ` returns to the editor' : 'Play from the camera position (P)';
+    }
+    if (this.ui.buttons.ground) {
+      this.ui.buttons.ground.title = 'Snap to ground: drop the selection onto the surface below (End)';
+    }
     b.revert.disabled = this.dirtyZones.size === 0;
     const sel = this.ui.zoneSelect;
     const ids = this.zoneIds();
@@ -2596,7 +2886,7 @@ export class Editor {
       sel.replaceChildren(...ids.map((id) => Object.assign(document.createElement('option'), { value: id, textContent: `zone: ${tag(id)}` })));
       sel.value = edit;
     }
-    sel.style.display = ids.length > 1 ? '' : 'none';
+    sel.style.display = !this.restricted && ids.length > 1 ? '' : 'none';
   }
 
   private toastTimer = 0;

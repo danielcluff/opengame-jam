@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "id": "playground",
+  "name": "Synth Canyon Playground",
+  "neighbours": [],
+  "ambient": {
+    "sky": "#ff6aa8",
+    "ground": "#1a0016"
+  },
+  "sky": {
+    "zenith": "#12061f",
+    "horizon": "#b02a68",
+    "ground": "#2a0a1e",
+    "horizonGlow": 0.6,
+    "zenithHeight": 0.45,
+    "sunTop": "#ff8a5c",
+    "sunBottom": "#ff2d7a",
+    "sunYaw": 0,
+    "sunElevation": 9,
+    "sunSize": 0,
+    "sunBrightness": 0.95,
+    "sunGlow": 0,
+    "fogNear": 120,
+    "fogFar": 1000,
+    "fogStrength": 1,
+    "lowColor": "#ff4f8a",
+    "lowTop": -1,
+    "lowBottom": -25,
+    "lowStrength": 0.9
+  },
+  "entities": [
+    {
+      "id": "canyon",
+      "name": "Synth Canyon terrain",
+      "type": "terrain",
+      "position": [20000, 0, 20000],
+      "scale": 1.5,
+      "length": 1500,
+      "cell": 10,
+      "seed": 2,
+      "crossWidth": 40,
+      "crossWander": 15,
+      "crossErosion": 10,
+      "chasmFloor": false,
+      "lineWidth": 3,
+      "lake": true,
+      "lakeLevel": -10,
+      "lakeGlow": 1.4,
+      "deadly": true
+    },
+    {
+      "id": "kill-plane",
+      "name": "Kill plane",
+      "type": "killPlane",
+      "position": [20000, -85, 20000],
+      "size": [420, 2500]
+    },
+    {
+      "id": "spawn",
+      "type": "spawn",
+      "position": [20000, 71.05, 19998]
+    },
+    {
+      "id": "start-platform",
+      "name": "Start platform",
+      "type": "box",
+      "position": [20000, 70, 20000],
+      "size": [26, 2, 26],
+      "color": "#4060ff"
+    },
+    {
+      "id": "surf-ramp",
+      "name": "Starter surf ramp",
+      "type": "surfRamp",
+      "position": [20000, 51.7, 19987],
+      "points": [
+        { "p": [0, 0, 0] },
+        { "p": [0, -12, -110] }
+      ],
+      "halfWidth": 15,
+      "angle": 52,
+      "drift": 0.25,
+      "color": "#ff2d7a"
+    },
+    {
+      "id": "ramp-boost",
+      "name": "Starter boost",
+      "type": "rampBoost",
+      "position": [20000, 62, 19955],
+      "ramp": "surf-ramp",
+      "from": 12,
+      "to": 52,
+      "color": "#00ff88"
+    },
+    {
+      "id": "landing-platform",
+      "name": "Landing platform",
+      "type": "box",
+      "position": [20000, 38.5, 19860],
+      "size": [46, 2, 34],
+      "color": "#4060ff"
+    },
+    {
+      "id": "jump-pad",
+      "name": "Return jump pad",
+      "type": "jumpPad",
+      "position": [20000, 39.55, 19852],
+      "radius": 2.5,
+      "target": [20000, 71.05, 19998],
+      "apex": 22,
+      "color": "#00ffcc"
+    }
+  ]
+}

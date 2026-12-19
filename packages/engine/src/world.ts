@@ -116,6 +116,23 @@ export class World implements ZoneSet {
     return z;
   }
 
+  /**
+   * Replace the whole world with one zone (the shipped editor's own level): unload everything, forget every
+   * cached/catalog zone, then build and enter `data`. Nothing else can stream back in around it.
+   */
+  isolate(data: Zone) {
+    ++this.generation;
+    for (const zid of [...this.slots.keys()]) this.unload(zid);
+    this.cache.clear();
+    this.lastBounds.clear();
+    this.failed.clear();
+    this.fetching.clear();
+    this.checkpoint = null;
+    const z = this.add(data, false);
+    this.enter(z);
+    return z;
+  }
+
   /** Load a zone if it isn't loaded or loading. Resolves when it's added (it may still be building). */
   load(id: string): Promise<ZoneRuntime | null> {
     const loaded = this.zones.get(id);

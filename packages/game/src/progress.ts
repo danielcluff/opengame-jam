@@ -55,6 +55,14 @@ export interface SaveData {
 /** Number of save slots (1..SLOTS). */
 export const SLOTS = 3;
 
+/** The arena whose boss ends the game for now; beating it unlocks the shipped Level Editor. */
+export const FINAL_ARENA = 'garbage-collector-arena';
+/**
+ * Earned once, kept across new games / save resets: the Level Editor stays unlocked on this device after the
+ * first win. Older saves that already completed the final arena also count (Progress.editorUnlocked).
+ */
+export const EDITOR_UNLOCK_KEY = 'ogj-editor-unlocked-v1';
+
 type Requirement = { requires?: string[]; requiresCount?: number };
 
 const LEGACY_KEY = 'ogj-save-v1'; // the single save before slots: becomes slot 1
@@ -99,6 +107,16 @@ export class Progress {
     return Array.from({ length: SLOTS }, (_, i) => read(keyOf(i + 1)));
   }
 
+  /** Has the player beaten the final arena on this device (any slot, or the permanent unlock key)? */
+  static editorUnlocked() {
+    try {
+      if (localStorage.getItem(EDITOR_UNLOCK_KEY) === '1') return true;
+    } catch {
+      /* storage blocked */
+    }
+    return Progress.slots().some((s) => !!s?.completed.includes(FINAL_ARENA));
+  }
+
   /** The slot played last (1 if none). */
   static lastSlot() {
     let n = 1;
@@ -127,6 +145,7 @@ export class Progress {
   complete(zone: string) {
     if (this.completed.has(zone)) return false;
     this.completed.add(zone);
+    if (zone === FINAL_ARENA && this.persist) store(EDITOR_UNLOCK_KEY, '1');
     this.onComplete?.(zone);
     return true;
   }
