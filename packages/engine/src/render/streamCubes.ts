@@ -26,10 +26,10 @@ export interface StreamCubeSample {
 /** Tuning for stream cubes (live: edit values). */
 export const streamCubeLook = {
   /** Sizes (m): most cubes between min and max, a few `big` ones up to bigMax. */
-  min: 0.35,
-  max: 1.4,
+  min: 1.4,
+  max: 2.8,
   bigChance: 0.12,
-  bigMax: 3.2,
+  bigMax: 6.4,
   /** Fraction of the profile's radius the cubes stay inside. */
   inset: 0.82,
 };
