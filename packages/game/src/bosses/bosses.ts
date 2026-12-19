@@ -24,6 +24,17 @@ export const BOSS_CATEGORY = 0x8;
 
 type BossDef = Extract<Entity, { type: 'boss' }>;
 
+/** An Emberclaw arena slam flings the player onto a lower arena ramp; the game uses this to aim the camera. */
+export interface BossRampLaunch {
+  rampKey: string;
+  rampId: string;
+  from: THREE.Vector3;
+  target: THREE.Vector3;
+  velocity: THREE.Vector3;
+  aimYaw: number;
+  center: THREE.Vector3;
+}
+
 /** Overall size of the Garbage Collector (4 = four times the original prototype). */
 const SCALE = 4;
 
@@ -397,6 +408,10 @@ export class BossSystem {
   stats = { armHits: 0, crawlersSpawned: 0 };
   /** A boss was defeated (world key). Progress completes its arena. */
   onDefeated?: (key: string) => void;
+  /** An Emberclaw arena slam launched the player onto a ramp (aim the view at `aimYaw`). */
+  onRampLaunch?: (launch: BossRampLaunch) => void;
+  /** The Emberclaw's final dying slam hit the arena glass floor (shatter `bowl-base` like the bowl). */
+  onFinalSlamGlass?: (at: THREE.Vector3) => void;
   /** Bosses not to build (their arena is already completed). */
   skip?: (key: string) => boolean;
   private debris: Debris[] = [];
