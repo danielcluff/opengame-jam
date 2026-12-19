@@ -924,6 +924,14 @@
       "type": "checkpointSpawn",
       "position": [-5192.5, 55.47, 1163.25],
       "rotation": [0, -90, 0]
+    },
+    {
+      "id": "gc-arrival-talk",
+      "name": "Companion: Garbage Collection arrival",
+      "type": "dialogueTrigger",
+      "position": [-5268.679, 36.728, 1163.504],
+      "knot": "gc_arrival",
+      "size": [2, 8, 2]
     }
   ]
 }
