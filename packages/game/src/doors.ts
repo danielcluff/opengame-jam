@@ -91,9 +91,10 @@ export class DoorSystem {
     for (const { key, def, object } of this.world.entities()) {
       if (def.type !== 'door') continue;
       const s = this.state(key, def);
-      // Flag-gated doors open by themselves once their flag is set, and stay open.
+      // Flag-gated doors open by themselves once their flag is set and shut again when it clears (e.g. a new
+      // game or reset): the flag owns the door, so a stale open state can never survive it.
       const flagOpen = !!(def.openFlag && this.flags?.has(def.openFlag));
-      if (flagOpen) s.target = 1;
+      if (def.openFlag) s.target = flagOpen ? 1 : 0;
       // Like a lift door: closing onto the player opens it again
       if (s.target < s.t && inDoorway(player, def)) s.target = 1;
       const step = dt / def.duration;

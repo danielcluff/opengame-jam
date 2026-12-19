@@ -23,6 +23,8 @@ import { setFogVolume, sharedFogVolumeMaterial } from '../render/fogVolume';
 import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedBeamShellSurface, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, hologramDepthCopy, sharedHoloCubeSurface, sharedNeonSurface, sharedPanelCubeSurface, sharedOccluderDepthMaterial, toonMaterial } from '../render/materials';
 import { buildJumpPadVisual } from '../render/jumpPad';
 import { buildTeleporterVisual } from '../render/teleport';
+import { buildHealthPickup } from '../render/healthPickup';
+import { buildAmmoPickup, buildArmorPickup, type ArmorPickupKind } from '../render/pickupFamily';
 import { fillWater, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
 import { MODEL_PROP_COLLIDERS, MODEL_PROP_SIZE, colorNumber, parseEntity, parseZone, parseZoneBackdrop, parseZoneSky, type Entity, type Zone, type ZoneSky } from './schema';
 import { hollowGeometry, hollowInner, hollowSlabs } from './hollow';
@@ -336,19 +338,35 @@ export function pickupVisual(itemKind: string) {
     health: 0xffcc33, healthSmall: 0x66ff66, megaHealth: 0x3388ff, armorShard: 0x88ff88,
     armor: 0xffee44, heavyArmor: 0xff4444, weapon: 0xff66ff, ammo: 0x66ffff,
   };
-  const color = colors[itemKind] ?? 0xffffff;
-  const mat = cachedMat(`pickup:${color}`, () => new THREE.MeshBasicMaterial({ color, toneMapped: false }));
   const group = new THREE.Group();
   const item = new THREE.Group();
   item.name = 'item';
   item.position.y = 0.8;
   if (itemKind.startsWith('health') || itemKind === 'megaHealth') {
-    const s = itemKind === 'healthSmall' ? 0.5 : itemKind === 'megaHealth' ? 1.2 : 0.8;
-    item.add(new THREE.Mesh(new THREE.BoxGeometry(0.25 * s, 0.8 * s, 0.25 * s), mat), new THREE.Mesh(new THREE.BoxGeometry(0.8 * s, 0.25 * s, 0.25 * s), mat));
-  } else if (itemKind.toLowerCase().includes('armor')) {
-    const s = itemKind === 'armorShard' ? 0.35 : itemKind === 'heavyArmor' ? 0.75 : 0.6;
-    item.add(new THREE.Mesh(new THREE.OctahedronGeometry(s), mat));
-  } else if (itemKind === 'weapon') {
+    // Selected Heartbeat look (render/healthPickup.ts): one look for all three tiers, scaled per tier.
+    // (The look includes its signal trace and guard rails around a ~0.7 m plus, so it runs a little under the old box sizes.)
+    item.scale.setScalar(itemKind === 'healthSmall' ? 0.48 : itemKind === 'megaHealth' ? 0.96 : 0.68);
+    item.add(buildHealthPickup());
+    group.add(item);
+    return group;
+  }
+  if (itemKind === 'armor' || itemKind === 'armorShard' || itemKind === 'heavyArmor') {
+    // Shieldline family (render/pickupFamily.ts): shield crest + sine trace, heavy armor adds an echo outline.
+    item.scale.setScalar(itemKind === 'armorShard' ? 0.4 : itemKind === 'heavyArmor' ? 0.86 : 0.62);
+    item.add(buildArmorPickup(itemKind as ArmorPickupKind));
+    group.add(item);
+    return group;
+  }
+  if (itemKind === 'ammo') {
+    // Surge Cell family: amber energy cell + square-wave trace + charge bars (replaces the old canister model).
+    item.scale.setScalar(0.68);
+    item.add(buildAmmoPickup());
+    group.add(item);
+    return group;
+  }
+  const color = colors[itemKind] ?? 0xffffff;
+  const mat = cachedMat(`pickup:${color}`, () => new THREE.MeshBasicMaterial({ color, toneMapped: false }));
+  if (itemKind === 'weapon') {
     item.add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 1.0, 8).rotateZ(Math.PI / 2), mat));
   } else {
     item.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), mat));

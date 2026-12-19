@@ -1,0 +1,206 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model": "eleven_text_to_sound_v3",
+  "variations_per_cue": 3,
+  "generated_at": "2026-12-19T02:36:47+00:00",
+  "run_credits": 51.0,
+  "cues": [
+    {
+      "cue_id": "disintegrator.charge",
+      "prompt": "A giant sci-fi superweapon charging up for a cutscene: a deep, powerful reactor hum swelling steadily upward over several seconds, warm rising harmonic overtones, gathering energy crackles and a bright shimmering tension building to a peak. Cinematic, clean and exciting, no discharge yet, no voice, no music, no background ambience.",
+      "parameters": {
+        "duration_seconds": 10.0,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "flow_id": "mEVMp3Lmq2p4Y1ywAakt",
+      "node_id": "0f8UNYmmTrk4IB3cOuCP",
+      "run_credits": 51.0,
+      "comparison": "comparisons/disintegrator.charge.mp3",
+      "cue_starts_s": [
+        0.055,
+        7.605,
+        15.155
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "disintegrator.charge-A.wav",
+          "original": "original/disintegrator.charge-A.mp3",
+          "wav_sha256": "30c61f6c7270b609cec8dc3dd0290220e57c4317929c258a8cba45c17cc5d2b6",
+          "source_sha256": "e9d49a09cc2ebc96db67e4be582b76e5a00b72fb48aa7ff0b8fd9d33268399b1",
+          "generation_id": "uwAnkk1evNeAwkcGTpiO",
+          "generation_price_credits": 17.0,
+          "measurements": {
+            "duration_s": 7.2,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -6.2
+          },
+          "edit": {
+            "region_s": [
+              0.24245,
+              7.44245
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 10000,
+            "eq_db": [
+              0,
+              1,
+              2,
+              2,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.02,
+            "fade_out_s": 0.7,
+            "bell_eq": [
+              {
+                "hz": 300,
+                "db": 8,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 800,
+                "db": 14,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 10,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 5000,
+                "db": 4,
+                "width_oct": 0.8
+              }
+            ],
+            "gain_db": -9.8
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "disintegrator.charge-B.wav",
+          "original": "original/disintegrator.charge-B.mp3",
+          "wav_sha256": "5bb4d8129ce068a6668817df946c4c48983714526b69a2f8462fefd734d31cc0",
+          "source_sha256": "a857950c143dc7e6620ddf4a4ecfa0a2d77028529bcbeda8a44de14b96e72462",
+          "generation_id": "TXq1eAvRsMT5C7ad75EQ",
+          "generation_price_credits": 17.0,
+          "measurements": {
+            "duration_s": 7.2,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -8.0
+          },
+          "edit": {
+            "region_s": [
+              0.74132,
+              7.94132
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 10000,
+            "eq_db": [
+              0,
+              1,
+              2,
+              2,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.02,
+            "fade_out_s": 0.7,
+            "bell_eq": [
+              {
+                "hz": 300,
+                "db": 8,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 800,
+                "db": 14,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 10,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 5000,
+                "db": 4,
+                "width_oct": 0.8
+              }
+            ],
+            "gain_db": -17.2
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "disintegrator.charge-C.wav",
+          "original": "original/disintegrator.charge-C.mp3",
+          "wav_sha256": "69b1df6e22798417c3c093dbe4fdd1e73cfac4e42bd72c378f091f1823836dc1",
+          "source_sha256": "465da7a00fe075883b04b676675379e1589e09e1c095512ed7ef3a180f515389",
+          "generation_id": "mP4EsuGsAWInL0JY7brA",
+          "generation_price_credits": 17.0,
+          "measurements": {
+            "duration_s": 7.2,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -5.4
+          },
+          "edit": {
+            "region_s": [
+              0.07882,
+              7.27882
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 10000,
+            "eq_db": [
+              0,
+              1,
+              2,
+              2,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.02,
+            "fade_out_s": 0.7,
+            "bell_eq": [
+              {
+                "hz": 300,
+                "db": 8,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 800,
+                "db": 14,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 10,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 5000,
+                "db": 4,
+                "width_oct": 0.8
+              }
+            ],
+            "gain_db": -14.5
+          },
+          "listened_by": null
+        }
+      ]
+    }
+  ],
+  "selections": {
+    "disintegrator.charge": {
+      "take": "A",
+      "status": "Picked as workable (good tone, medium length) then set aside while twelve more charge-up takes are auditioned in dynamo-batch; saved under Saved sounds as the fallback."
+    }
+  }
+}

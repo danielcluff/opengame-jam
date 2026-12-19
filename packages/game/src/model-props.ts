@@ -10,17 +10,19 @@
 import * as THREE from 'three/webgpu';
 import {
   abs, attribute, cameraPosition, cameraProjectionMatrix, cos, cross, dot, exp, float, length, modelViewMatrix, mx_noise_float, normalView, normalize,
-  positionGeometry, positionLocal, positionView, pow, sin, smoothstep, uniform, uv, vec2, vec3, vec4,
+  positionGeometry, positionLocal, positionView, pow, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4,
 } from 'three/tsl';
 import { addCharacterOutlines, oscTime, pbrCharacterMaterial, type World, type Entity } from '@game/engine';
 import { assets, warmModel, type AssetProvider, type GLTF } from './assets';
 import platformUrl from '../../../art/optimized/weapons/disintegrator-platform-game.glb?url';
+import skyClawUrl from '../../../art/optimized/weapons/sky-claw-game.glb?url';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
 const MODEL_URLS: Record<string, string> = {
   disintegratorPlatform: platformUrl,
+  skyClaw: skyClawUrl,
 };
 
 /** Live tuning (`__sandbox.modelProps.coreLook`). */
@@ -42,6 +44,31 @@ export const platformCoreLook = {
   charge: uniform(0),
 };
 const SHELL_GLOW = 1.4;
+/**
+ * Sky claw (gc-backdrop): drawn as a dark silhouette in the clouds. `detail` = how much of its painted texture shows
+ * through; `power` scales its (dead) light strips' emission map, 0 = powered down for good.
+ */
+export const skyClawLook = {
+  silhouette: uniform(new THREE.Color(0x0b0712)),
+  detail: uniform(0.05),
+  power: uniform(0),
+  /** 0..1 opacity: ramps up over `fadeIn` s each time the claw is attached, so it never pops in. */
+  fade: uniform(1),
+  fadeIn: 1,
+};
+function skyClawMaterial(src: THREE.MeshStandardMaterial) {
+  const L = skyClawLook;
+  const m = new THREE.MeshBasicNodeMaterial({ name: 'SkyClawSilhouette' });
+  const paint: N = src.map ? texture(src.map).rgb : vec3(0.3);
+  const glow: N = src.emissiveMap ? texture(src.emissiveMap).rgb.mul(L.power).mul(2) : vec3(0);
+  m.colorNode = (L.silhouette as N).add(paint.mul(L.detail)).add(glow);
+  // Always transparent (one pipeline: fading never recompiles), but it writes depth and draws before the
+  // transparent fog volumes (renderOrder -1), which read the scene depth, so at full opacity it acts opaque.
+  m.transparent = true;
+  m.depthWrite = true;
+  m.opacityNode = L.fade as N;
+  return m;
+}
 const OUTLINE_COLOR = 0x1d1408;
 
 let coreMaterial: THREE.MeshBasicNodeMaterial | null = null;
@@ -303,6 +330,8 @@ interface Template {
 export class ModelProps {
   private templates = new Map<string, Template>();
   private shot: Shot | null = null;
+  /** When the sky claw was last attached (ms), while its fade-in runs. */
+  private clawFadeStart: number | null = null;
   private fx: Fx | null = null;
   /** Whether the platform has already fired (saved flag): it stays powered down. */
   poweredDown: () => boolean = () => false;
@@ -312,6 +341,9 @@ export class ModelProps {
   onBeamEnd?: (muzzle: THREE.Vector3) => void;
   /** An arc leapt off the muzzle (crackle), at its far end. */
   onArc?: (at: THREE.Vector3) => void;
+
+  /** Live tuning: `__sandbox.modelProps.skyClawLook.power.value`. */
+  readonly skyClawLook = skyClawLook;
 
   constructor(private world: World) {}
 
@@ -337,6 +369,12 @@ export class ModelProps {
       copy.userData.scale = def.scale;
       object.add(copy);
       object.userData.modelProp = copy;
+      if (url === skyClawUrl) this.clawFadeStart = performance.now();
+    }
+    if (this.clawFadeStart !== null) {
+      const t = Math.min(1, (performance.now() - this.clawFadeStart) / 1000 / skyClawLook.fadeIn);
+      skyClawLook.fade.value = t * t * (3 - 2 * t); // eased
+      if (t >= 1) this.clawFadeStart = null;
     }
     for (const [url, t] of this.templates) {
       if (used.has(url)) continue;
@@ -393,6 +431,10 @@ export class ModelProps {
     const inst = this.world.get(shot.key);
     if (!inst || inst.def.type !== 'model') {
       // Zone gone mid-shot: play every remaining cue and finish dark
+      if (shot.fired && !shot.ended) {
+        shot.ended = true;
+        this.onBeamEnd?.(shot.target);
+      }
       this.runCues(shot, Infinity);
       this.shot = null;
       if (this.fx) this.fx.group.visible = false;
@@ -510,10 +552,22 @@ export class ModelProps {
           mesh.renderOrder = 1; // after the glass sleeve around it
           return;
         }
+        if (url === skyClawUrl) {
+          // Far-off sky silhouette: one unlit dark tone (fog tints it), a trace of the paint so it isn't flat black
+          if (!mats.has(src)) {
+            const m = skyClawMaterial(src);
+            mats.set(src, m);
+            tpl.materials.push(m);
+          }
+          mesh.material = mats.get(src)!;
+          mesh.userData.noCharacterOutline = true;
+          mesh.renderOrder = -1;
+          return;
+        }
         if (!mats.has(src)) {
           const m = pbrCharacterMaterial(src, SHELL_GLOW);
-          // Power-down: the amber accents go dark with the core (hit flash / corrosion terms scale too: it's a prop)
-          m.emissiveNode = (m.emissiveNode as N).mul(platformCoreLook.power);
+          // Power-down: the platform's amber accents go dark with the core (hit flash / corrosion terms scale too)
+          if (url === platformUrl) m.emissiveNode = (m.emissiveNode as N).mul(platformCoreLook.power);
           if (src.transparent) {
             // Containment glass: see-through metal sleeve (no dither fade: it would override the opacity)
             m.opacityNode = float(src.opacity);

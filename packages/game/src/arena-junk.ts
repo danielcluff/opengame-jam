@@ -1,18 +1,23 @@
 // Garbage Collection arena junk: the fishbowl's mouth is clogged with a heap of the hub's purple data cubes
-// (same shared panel/hologram cube materials and JUNK_PURPLES palette), while smaller cubes float and bob on the
-// bowl's liquid surface around it.
+// (same shared panel/hologram cube materials and JUNK_PURPLES palette), ringed by loose cubes wedged around the
+// bowl rim, while smaller cubes float and bob on the bowl's liquid surface around it.
+//
+// The heap has a broad flat cap level with the Disintegrator deck. An invisible walkable floor sits on top of the
+// cap (a landing plateau over the pile plus a bridge to the deck) so the player can land on the cubes, walk across
+// them and reach the firing console; the floor collider is removed with the heap — including as soon as the deck
+// console starts the weapon cutscene, so the cubes can erupt.
 //
 // The heap is one merged static geometry group (one mesh per style/colour) with one static compound Box3D
-// collider, and a quiet combat target: any weapon damage breaks the clog (one Packet Burst rocket or rail shot,
-// a burst of machine-gun fire, etc.). Breaking it fires `onClogCleared`, which blows the heap apart and shatters
-// the bowl; the existing `collector-bowl-broken` flag then reveals the basin and the boss encounter. Floaters are
-// style-only (no collider) and launch away with the heap's flying debris when it breaks.
+// collider. It is not a combat target and cannot be destroyed by weapons: only the deck console's Disintegrator
+// cutscene erupts and clears it (`eruptClog` / fallback `explodeClog`); shattering the bowl sets the
+// `collector-bowl-broken` flag that reveals the basin and the boss encounter. Floaters are style-only (no collider)
+// and launch away with the heap's flying debris when it breaks.
 //
 // The pile and floaters live under the arena ZoneRuntime root (so they follow zone visibility / portal views) and
 // are rebuilt only when the arena zone instance changes or the bowl is restored for a new game / dev reset.
 
 import * as THREE from 'three/webgpu';
-import type { Physics } from '@game/box3d-wasm';
+import { BodyType, type Physics } from '@game/box3d-wasm';
 import {
   setGlow, setTint, sharedHoloCubeSurface, sharedPanelCubeSurface, type World, type ZoneRuntime,
 } from '@game/engine';
@@ -21,25 +26,22 @@ import {
   buildCubes, halfHeightY, mulberry32, randomQuat, type BuiltCubes, type CubeSpec, type JunkStyle, JUNK_PURPLES,
 } from './hub-junk';
 import type { Combat, TargetProvider } from './combat/combat';
+import { DISINTEGRATOR_FIRED_FLAG } from './model-props';
 
 /** The arena zone the junk layer belongs to. */
 export const ARENA_JUNK_ZONE = 'garbage-collector-arena';
 /** Flag set when the fishbowl shatters (saved); also hides the junk layer and starts the basin encounter. */
 export const ARENA_BOWL_BROKEN_FLAG = 'collector-bowl-broken';
-/** Combat target id of the standing fishbowl clog. */
-export const ARENA_JUNK_TARGET = '@arena-junk';
 
-/** Tuning for the arena clog heap, floaters and weapon damage. */
+/** Tuning for the arena clog heap, floaters and landing floor. */
 export const arenaJunkTuning = {
-  /** Total weapon damage needed to break the heap (one direct Packet Burst rocket / rail shot = 100). */
-  hp: 100,
   /** Floating cubes bobbing on the liquid ring around the heap. */
-  floaters: 18,
+  floaters: 22,
   /** Ring radius (m) from the bowl axis for the floaters (the heap reaches out to ~58 m). */
-  ringInner: 61,
-  ringOuter: 74,
-  sizeMin: 2.6,
-  sizeMax: 5.6,
+  ringInner: 60,
+  ringOuter: 71,
+  sizeMin: 2.2,
+  sizeMax: 4.4,
   /** Vertical bob (m) and angular rocking (rad) ranges, plus their speeds (rad/s). */
   bobAmpMin: 0.35,
   bobAmpMax: 1.0,
@@ -52,53 +54,101 @@ export const arenaJunkTuning = {
   /** Small horizontal drift (m) so the floaters don't bob on perfectly fixed spots. */
   driftMin: 0.15,
   driftMax: 0.5,
+  /**
+   * Broad top cap covering the whole area inside the outer ring (bowl, the inner gap ring and catwalk 3): its
+   * top vertices sit just below the invisible landing floor, forming the walkable top of the pile.
+   */
+  capRadius: 126,
+  capSpacing: 20,
+  capSize: [16, 22] as [number, number],
+  /** Lower fill around the bowl rim, through the inner ring gap between bowl and outer ring, and on the outer ring. */
+  bowlRimCubes: 22,
+  innerRingCubes: 42,
+  outerRingCubes: 38,
+  /** Invisible landing floor on top of the cap: cube tops sit this far below the floor top (m). */
+  floorGap: 0.18,
+  floorRadius: 140,
+  floorThickness: 0.6,
+  /** Invisible bridge from the heap top to the Disintegrator deck (m wide). */
+  walkWidth: 12,
 };
 
-interface ClogLayer {
-  /** Footprint radius of cube centres (m). */
-  r: number;
-  /** Height of the layer's base above the liquid surface (m). */
-  y: number;
-  /** Hex grid spacing (m): cubes overlap slightly so no see-through gaps remain. */
-  spacing: number;
-  /** Cube edge length range (m). */
-  size: [number, number];
-}
-
-/** Concentric shrinking layers stacked from the liquid surface up out of the bowl mouth. */
-const CLOG_LAYERS: readonly ClogLayer[] = [
-  { r: 46, y: 0, spacing: 11.8, size: [10, 14] },
-  { r: 36, y: 5.5, spacing: 11.6, size: [9, 13] },
-  { r: 26, y: 10.5, spacing: 11.2, size: [8.5, 12] },
-  { r: 16, y: 15, spacing: 10.5, size: [7.5, 11] },
-  { r: 7, y: 19, spacing: 9.5, size: [6.5, 9.5] },
-];
-
-/** Deterministic cube heap clogging the bowl mouth: stacked hex-grid layers with tumbled orientations. */
-export function clogCubes(cx: number, cz: number, waterY: number, seed = 0xc10b0e): CubeSpec[] {
+/**
+ * Deterministic cube heap clogging the top of the arena: a broad tumbled cap across the bowl and outer ring,
+ * lower fill in the inner ring / bowl rim / outer ring, and a small ring of loose cubes around the outer ring edge.
+ * Every cube top stays at or below `floorY - floorGap`, so the invisible walk-on floor sits above all colliders.
+ */
+export function clogCubes(
+  cx: number,
+  cz: number,
+  waterY: number,
+  floorY = waterY + 30.975,
+  rimY = waterY + 14,
+  ringTop = waterY + 6.725,
+  seed = 0xc10b0e,
+): CubeSpec[] {
+  const t = arenaJunkTuning;
   const rng = mulberry32(seed);
   const palette = JUNK_PURPLES;
   const cubes: CubeSpec[] = [];
-  for (const layer of CLOG_LAYERS) {
-    const rowsZ = Math.ceil(layer.r / (layer.spacing * 0.866));
-    const colsX = Math.ceil(layer.r / layer.spacing);
-    for (let iz = -rowsZ; iz <= rowsZ; iz++) {
-      for (let ix = -colsX; ix <= colsX; ix++) {
-        const x = (ix + (iz & 1) * 0.5) * layer.spacing + (rng() - 0.5) * layer.spacing * 0.32;
-        const z = iz * layer.spacing * 0.866 + (rng() - 0.5) * layer.spacing * 0.32;
-        if (Math.hypot(x, z) > layer.r) continue;
-        const size = layer.size[0] + rng() * (layer.size[1] - layer.size[0]);
-        const quat = randomQuat(rng);
-        const ext = halfHeightY(size, quat);
-        cubes.push({
-          style: rng() < 0.62 ? 'panels' : 'hologram',
-          color: palette[Math.floor(rng() * palette.length)],
-          size: [size, size, size],
-          pos: [cx + x, waterY + layer.y + ext * 0.94, cz + z],
-          quat,
-        });
-      }
+  const addCube = (x: number, y: number, z: number, size: number, quat = randomQuat(rng)) => {
+    cubes.push({
+      style: rng() < 0.62 ? 'panels' : 'hologram',
+      color: palette[Math.floor(rng() * palette.length)],
+      size: [size, size, size],
+      pos: [cx + x, y, cz + z],
+      quat,
+    });
+  };
+  const capTop = floorY - t.floorGap;
+
+  // Broad tumbled cap: one hex-grid layer over the whole top footprint, each cube aligned top-to-cap.
+  const rowsZ = Math.ceil(t.capRadius / (t.capSpacing * 0.866));
+  const colsX = Math.ceil(t.capRadius / t.capSpacing);
+  for (let iz = -rowsZ; iz <= rowsZ; iz++) {
+    for (let ix = -colsX; ix <= colsX; ix++) {
+      const x = (ix + (iz & 1) * 0.5) * t.capSpacing + (rng() - 0.5) * t.capSpacing * 0.28;
+      const z = iz * t.capSpacing * 0.866 + (rng() - 0.5) * t.capSpacing * 0.28;
+      if (Math.hypot(x, z) > t.capRadius) continue;
+      const size = t.capSize[0] + rng() * (t.capSize[1] - t.capSize[0]);
+      const quat = randomQuat(rng);
+      const ext = halfHeightY(size, quat);
+      addCube(x, capTop - ext, z, size, quat);
     }
+  }
+
+  // Inner ring fill: cubes bridging the gap between the bowl and the outer ring, tucked under the cap.
+  for (let i = 0; i < t.innerRingCubes; i++) {
+    const angle = (i / t.innerRingCubes) * Math.PI * 2 + (rng() - 0.5) * 0.24;
+    const radius = 88 + rng() * 38;
+    const size = 11 + rng() * 6;
+    const quat = randomQuat(rng);
+    const ext = halfHeightY(size, quat);
+    const top = capTop - 0.6 - rng() * 7;
+    addCube(Math.cos(angle) * radius, top - ext, Math.sin(angle) * radius, size, quat);
+  }
+
+  // Bowl rim fill: cubes piled around the bowl's lip and upper glass so the ball reads as buried.
+  for (let i = 0; i < t.bowlRimCubes; i++) {
+    const angle = (i / t.bowlRimCubes) * Math.PI * 2 + (rng() - 0.5) * 0.2;
+    const radius = 80 + rng() * 12;
+    const size = 8.5 + rng() * 4;
+    const quat = randomQuat(rng);
+    const ext = halfHeightY(size, quat);
+    const top = capTop - 0.5 - rng() * 4;
+    addCube(Math.cos(angle) * radius, top - ext, Math.sin(angle) * radius, size, quat);
+  }
+
+  // Outer ring fill: cubes resting on catwalk 3's top all the way around its perimeter, spilling off the edge.
+  for (let i = 0; i < t.outerRingCubes; i++) {
+    const angle = (i / t.outerRingCubes) * Math.PI * 2 + (rng() - 0.5) * 0.16;
+    const radius = 129 + rng() * 5;
+    const size = 8.5 + rng() * 3.5;
+    const quat = randomQuat(rng);
+    const ext = halfHeightY(size, quat);
+    let cy = ringTop + 0.15 + ext;
+    if (cy + ext > capTop - 0.3) cy = capTop - 0.3 - ext;
+    addCube(Math.cos(angle) * radius, cy, Math.sin(angle) * radius, size, quat);
   }
   return cubes;
 }
@@ -137,9 +187,12 @@ interface FlyingCube {
   wait?: number;
 }
 
-export interface ArenaJunkOptions {
-  /** Called when the standing clog is destroyed by weapon damage (explode it, shatter the bowl, set flags). */
-  onClogCleared?: () => void;
+interface WalkFloor {
+  body: number;
+  shapes: number[];
+  floorY: number;
+  radius: number;
+  bridge: { start: [number, number]; end: [number, number]; width: number } | null;
 }
 
 const tmpPos = new THREE.Vector3();
@@ -148,22 +201,34 @@ const tmpEuler = new THREE.Euler();
 export class ArenaJunk {
   private zone: ZoneRuntime | null = null;
   private clog: BuiltCubes | null = null;
+  private walkFloor: WalkFloor | null = null;
   private floatersGroup: THREE.Group | null = null;
   private floaters: Floater[] = [];
   private flying: FlyingCube[] = [];
-  private targetActive = false;
-  private hp = arenaJunkTuning.hp;
   private clock = 0;
   private waterY = 93.025;
+  private floorY = 124;
+  /** The cutscene already erupted this pile: don't rebuild it while the bowl is waiting to shatter (or after). */
+  private cleared = false;
+  /** The bowl was seen broken during this pile's lifetime, so a later flag reset (new game/dev) re-enables the pile. */
+  private bowlSeenBroken = false;
 
   constructor(
     private physics: Physics,
     private world: World,
     private flags: Pick<Flags, 'has'>,
     combat: Pick<Combat, 'addTargets'>,
-    private options: ArenaJunkOptions = {},
   ) {
     combat.addTargets(this.provider());
+  }
+
+  /** No combat targets: weapon damage never breaks the clog. Only the invisible floor is marked non-hit. */
+  private provider(): TargetProvider {
+    return {
+      targets: () => [],
+      shapeOwner: (shape) => (this.walkFloor?.shapes.includes(shape) ? 'dead' : null),
+      hurt: () => null,
+    };
   }
 
   /** Keep the arena clog and floaters in step with the loaded arena zone and the bowl flag. Call each tick. */
@@ -176,28 +241,148 @@ export class ArenaJunk {
     if (!this.zone) return;
     const broken = this.flags.has(ARENA_BOWL_BROKEN_FLAG);
     if (broken) {
+      this.bowlSeenBroken = true;
       if (this.clog) this.removeClog();
+      this.removeWalkFloor();
       if (this.floatersGroup) this.removeFloaters();
-      this.targetActive = false;
       return;
     }
+    if (this.cleared) {
+      // The bowl was restored (new game / dev reset) after a shatter: allow the pile to rebuild once.
+      if (!this.bowlSeenBroken) return;
+      this.cleared = false;
+      this.bowlSeenBroken = false;
+    }
+    // Fired (saved) but the bowl hasn't broken yet (reload mid-shot): the fallback will finish it; don't rebuild.
+    if (this.flags.has(DISINTEGRATOR_FIRED_FLAG)) return;
     if (!this.clog) {
-      // Read the bowl's liquid surface and axis from the collector bowl so the heap follows zone edits.
+      // Read the bowl's liquid surface/rim, the catwalk ring and the Disintegrator deck top from the zone so the
+      // heap, its landing floor and the bridge follow zone edits.
       const bowl = this.zone.entities.get('collector-glass')?.def;
       let cx = -4600;
       let cz = 0;
+      let rimY = 107;
       if (bowl?.type === 'bowlShell') {
         cx = bowl.position[0];
         cz = bowl.position[2];
         this.waterY = bowl.position[1] + (bowl.liquidLevel ?? 92) + 0.025;
+        rimY = bowl.position[1] + bowl.profile[bowl.profile.length - 1][1];
       } else {
         this.waterY = 93.025;
+        rimY = this.waterY + 14;
       }
-      this.clog = buildCubes(clogCubes(cx, cz, this.waterY), this.physics, this.zone.root, 'arena-junk-clog');
-      this.hp = arenaJunkTuning.hp;
-      this.targetActive = true;
+      let ringTop = this.waterY + (99.75 - 93.025);
+      const catwalk = this.zone.entities.get('catwalk-3')?.def;
+      if (catwalk?.type === 'cylinder') ringTop = catwalk.position[1] + catwalk.height / 2;
+      const floorY = this.findFloorY(this.waterY + (124 - 93.025));
+      this.floorY = floorY;
+      this.clog = buildCubes(
+        clogCubes(cx, cz, this.waterY, floorY, rimY, ringTop),
+        this.physics,
+        this.zone.root,
+        'arena-junk-clog',
+      );
+      this.buildWalkFloor(cx, cz, floorY);
       if (!this.floatersGroup) this.buildFloaters(cx, cz);
     }
+  }
+
+  /** The top of the main Disintegrator deck tiles (the invisible walk-on floor matches it). */
+  private findFloorY(fallback: number) {
+    let top = -Infinity;
+    for (const { def } of this.zone!.entities.values()) {
+      if (def.type !== 'prism' || def.group !== 'disintegrator-deck') continue;
+      const y = def.position[1] + def.height / 2;
+      if (y > top) top = y;
+    }
+    return Number.isFinite(top) ? top : fallback;
+  }
+
+  /** Centre of the main Disintegrator deck tiles (the bridge walks straight on to the platform). */
+  private deckBridgeTarget(floorY: number): [number, number] | null {
+    let sx = 0;
+    let sz = 0;
+    let n = 0;
+    for (const { def } of this.zone!.entities.values()) {
+      if (def.type !== 'prism' || def.group !== 'disintegrator-deck') continue;
+      if (Math.abs(def.position[1] + def.height / 2 - floorY) > 0.15) continue;
+      let tx = 0;
+      let tz = 0;
+      for (const [px, pz] of def.points) {
+        tx += px;
+        tz += pz;
+      }
+      sx += def.position[0] + tx / def.points.length;
+      sz += def.position[2] + tz / def.points.length;
+      n++;
+    }
+    if (!n) return null;
+    // Straight line from the pile centre toward the deck; the far end overlaps the solid deck tiles.
+    return [sx / n, sz / n];
+  }
+
+  /** Invisible walkable floor: a plateau over the whole heap top plus a bridge to the deck. */
+  private buildWalkFloor(cx: number, cz: number, floorY: number) {
+    const t = arenaJunkTuning;
+    const zone = this.zone;
+    if (!zone) return;
+    const body = this.physics.createBody(BodyType.Static, { x: 0, y: 0, z: 0 });
+    const shapes: number[] = [];
+    const seg = 32;
+    const disc: [number, number][] = [];
+    for (let i = 0; i < seg; i++) {
+      const a = (i / seg) * Math.PI * 2;
+      disc.push([cx + Math.cos(a) * t.floorRadius, cz + Math.sin(a) * t.floorRadius]);
+    }
+    const discShape = this.addFloorPrism(body, disc, floorY, t.floorThickness);
+    if (discShape >= 0) shapes.push(discShape);
+    let bridge: WalkFloor['bridge'] = null;
+    const target = this.deckBridgeTarget(floorY);
+    if (target) {
+      const dx = target[0] - cx;
+      const dz = target[1] - cz;
+      const len = Math.hypot(dx, dz);
+      if (len > 1) {
+        const ux = dx / len;
+        const uz = dz / len;
+        // Start inside the plateau so there's no seam; end at the deck centre so it overlaps the solid tiles.
+        const startD = Math.max(0, t.floorRadius - 8);
+        const start: [number, number] = [cx + ux * startD, cz + uz * startD];
+        const end: [number, number] = [target[0], target[1]];
+        const hw = t.walkWidth / 2;
+        const px = -uz * hw;
+        const pz = ux * hw;
+        const quad: [number, number][] = [
+          [start[0] + px, start[1] + pz],
+          [start[0] - px, start[1] - pz],
+          [end[0] - px, end[1] - pz],
+          [end[0] + px, end[1] + pz],
+        ];
+        const bridgeShape = this.addFloorPrism(body, quad, floorY, t.floorThickness);
+        if (bridgeShape >= 0) shapes.push(bridgeShape);
+        bridge = { start, end, width: t.walkWidth };
+      }
+    }
+    this.walkFloor = { body, shapes, floorY, radius: t.floorRadius, bridge };
+  }
+
+  private addFloorPrism(body: number, poly: [number, number][], topY: number, thickness: number) {
+    const pts: number[] = [];
+    for (const [x, z] of poly) {
+      pts.push(x, topY, z, x, topY - thickness, z);
+    }
+    return this.physics.addHull(body, new Float32Array(pts), { friction: 0.8 });
+  }
+
+  /** Remove the invisible walkable floor right now (the weapon cutscene triggers the pile's eruption). */
+  dropWalkFloor() {
+    this.removeWalkFloor();
+  }
+
+  private removeWalkFloor() {
+    if (!this.walkFloor) return;
+    this.physics.destroyBody(this.walkFloor.body);
+    this.walkFloor = null;
   }
 
   private buildFloaters(cx: number, cz: number) {
@@ -265,52 +450,6 @@ export class ArenaJunk {
     }
   }
 
-  /**
-   * Combat target for the standing fishbowl clog: any weapon damage chips its HP; the hit that empties it fires
-   * `onClogCleared` once. Quiet (no damage numbers / kill stats), like the hub's gateway pile.
-   */
-  private provider(): TargetProvider {
-    return {
-      targets: () => {
-        const clog = this.targetActive ? this.clog : undefined;
-        if (!clog) return [];
-        const b = clog.bounds;
-        return [{
-          id: ARENA_JUNK_TARGET,
-          quiet: true,
-          center: () => b.getCenter(new THREE.Vector3()),
-          distance: (p) => {
-            const dx = Math.max(b.min.x - p.x, 0, p.x - b.max.x);
-            const dy = Math.max(b.min.y - p.y, 0, p.y - b.max.y);
-            const dz = Math.max(b.min.z - p.z, 0, p.z - b.max.z);
-            return Math.hypot(dx, dy, dz);
-          },
-          labelPos: () => b.getCenter(new THREE.Vector3()),
-        }];
-      },
-      shapeOwner: (shape) => {
-        const clog = this.targetActive ? this.clog : undefined;
-        return clog?.shapes.includes(shape) ? ARENA_JUNK_TARGET : null;
-      },
-      hurt: (id, amount) => {
-        if (id !== ARENA_JUNK_TARGET || !this.targetActive || !this.clog) return null;
-        const dealt = Math.min(Math.max(0, amount), Math.max(0, this.hp));
-        if (dealt <= 0) return { dealt: 0, killed: false };
-        this.hp = Math.max(0, this.hp - dealt);
-        if (this.hp > 0) return { dealt, killed: false };
-        this.targetActive = false;
-        this.options.onClogCleared?.();
-        if (this.clog) {
-          // Callback didn't remove the heap: leave it hittable (with a little HP back) instead of going inert.
-          this.hp = Math.max(1, Math.min(arenaJunkTuning.hp, dealt));
-          this.targetActive = true;
-          return null;
-        }
-        return { dealt, killed: true };
-      },
-    };
-  }
-
   /** Blow the clog apart: remove its static group/body, launch the cubes and floating objects as flying debris. */
   explodeClog(): THREE.Vector3 | null {
     const clog = this.clog;
@@ -321,8 +460,8 @@ export class ArenaJunk {
     const bounds = new THREE.Box3();
     for (const c of cubeList) bounds.expandByPoint(tmpPos.set(c.pos[0], c.pos[1], c.pos[2]));
     bounds.getCenter(center);
+    this.cleared = true;
     this.removeClog();
-    this.targetActive = false;
     const rng = mulberry32(0xa2e4a1);
     const launch = (mesh: THREE.Mesh, geo: THREE.BoxGeometry, pos: THREE.Vector3, quat: THREE.Quaternion, size: [number, number, number]) => {
       zone.root.add(mesh);
@@ -387,8 +526,8 @@ export class ArenaJunk {
     for (const c of clog.cubes) bounds.expandByPoint(tmpPos.set(c.pos[0], c.pos[1], c.pos[2]));
     bounds.getCenter(center);
     const specs = clog.cubes.map((c) => ({ ...c }));
+    this.cleared = true;
     this.removeClog();
-    this.targetActive = false;
     this.onLaunch = onLaunch;
     const rng = mulberry32(0xe2a7f1);
     const items: { mesh: THREE.Mesh; geo: THREE.BoxGeometry; size: number }[] = [];
@@ -488,9 +627,11 @@ export class ArenaJunk {
     }
     this.flying = [];
     if (this.clog) this.removeClog();
+    this.removeWalkFloor();
     if (this.floatersGroup) this.removeFloaters();
-    this.targetActive = false;
     this.clock = 0;
+    this.cleared = false;
+    this.bowlSeenBroken = false;
     this.zone = null;
   }
 
@@ -502,6 +643,7 @@ export class ArenaJunk {
     built.group.removeFromParent();
     for (const g of built.geometries) g.dispose();
     for (const e of built.edgeLines) e.geometry.dispose();
+    this.removeWalkFloor();
   }
 
   private removeFloaters() {
@@ -515,12 +657,14 @@ export class ArenaJunk {
     return {
       zone: this.zone?.id ?? null,
       clog: !!this.clog,
-      clogTarget: this.targetActive,
-      hp: this.hp,
       cubes: this.clog?.cubes.length ?? 0,
       floaters: this.floaters.length,
       flying: this.flying.length,
       erupting: this.flying.filter((f) => f.wait !== undefined).length,
+      floor: !!this.walkFloor,
+      floorY: this.walkFloor?.floorY ?? this.floorY,
+      floorShapes: this.walkFloor?.shapes.length ?? 0,
+      bridge: this.walkFloor?.bridge ? this.walkFloor.bridge.end.map((v) => +v.toFixed(1)) : null,
       bowlBroken: this.flags.has(ARENA_BOWL_BROKEN_FLAG),
     };
   }

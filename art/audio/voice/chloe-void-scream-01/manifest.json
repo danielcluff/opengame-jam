@@ -1,0 +1,144 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model_id": "eleven_v4",
+  "batch": "chloe-void-scream-01",
+  "generated_at": "2026-12-18T20:19:25+00:00",
+  "run_credits": 160.0,
+  "voice": {
+    "name": "Chloe",
+    "voice_id": "1RgOAZT1cscKjTFOVVW6",
+    "category": "professional",
+    "description": "A natural, energetic American female voice in her late 20s with an approachable, girl-next-door charm.",
+    "note": "Professional · young · American · bright, relatable.",
+    "picked_from": "art/audio/voice/player-01/manifest.json",
+    "direction": "Void-fall death scream with all emotion in the scream itself — no spoken words: a shaky, uneasy wail that rises into a full terrified scream (“uuooaaAAAHH!!!”), tightened to trim the elongated hold."
+  },
+  "scope": "Chloe void death scream: shorter vowel run “uuooaaAAAHH!!!” with all emotion in the rising scream. Takes A–C each contain one build after cutting the two-scream generations at the quiet pause between screams (first scream kept); D was already a single scream. Takes B, C and D are wired in game for falling through a kill plane (void-uplift deaths, shipped as MP3 alongside the WAV); A is audition-only. Other death causes keep the existing painful death screams A/D.",
+  "processing": {
+    "loudness_target_lufs": -20.0,
+    "true_peak_cap_dbtp": -1.5,
+    "trim_threshold_db": -45,
+    "fade_in_s": 0.005,
+    "fade_out_s": 0.02,
+    "note": "All takes trimmed to speech, mono 44.1 kHz 16-bit, matched to one shared integrated loudness. For A, B and C the generated take contained two screams in sequence: each was cut at the quietest point in the middle region (the pause between the two screams) and only the first scream kept, with a 50 ms fade into the pause. Takes B, C and D are shipped in game as LAME VBR -q:a 2 MP3 alongside the WAV."
+  },
+  "cues": [
+    {
+      "cue": "void_scream",
+      "title": "Void fall scream",
+      "prompt": "[voice starts shaky and uneasy, rises into a full terrified scream] uuooaaAAAHH!!",
+      "note": "Pure vocal build with no words — a shaky, uneasy wail that rises into a full terrified scream as she falls into the void. A, B and C keep only the first scream; D is a single scream.",
+      "flow_id": "9QCY9zuMNTcWKhzzMub5",
+      "node_id": "hDxXOWpurbBWkJobyb1k",
+      "run_credits": 160.0,
+      "takes": [
+        {
+          "label": "A",
+          "wav": "void_scream-A.wav",
+          "original": "original/void_scream-A.mp3",
+          "wav_sha256": "73b735de84f4360696029e65af271e9d5a4f6e018c09d8aa081b6695bc52181d",
+          "source_sha256": "66aac4a7d46fc32e39caf2342d9cda32fd01c3f76df0f7971ffb58d1f25601e6",
+          "generation_id": "VBUGTKFNW5wSko0EpFWp",
+          "measurements": {
+            "duration_s": 1.73499,
+            "channels": 1,
+            "integrated_lufs": -20.0,
+            "true_peak_dbtp": -9.3
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 1.73499,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.05,
+            "gain_db": -1.4,
+            "trim_threshold_db": -45,
+            "kept": "first scream only",
+            "split_at_s": 1.735,
+            "second_scream": "removed"
+          }
+        },
+        {
+          "label": "B",
+          "wav": "void_scream-B.wav",
+          "original": "original/void_scream-B.mp3",
+          "wav_sha256": "190a010481d3c345a58e7bdecfa8f287e6f25d13c00a845b63ecdc20ea10978c",
+          "source_sha256": "be0da61c0eccbe2ea0f99c6d898628a70c95c23b3898435484b0f45dee06ceae",
+          "generation_id": "nOyV9NARsU7HiJEVNMPq",
+          "measurements": {
+            "duration_s": 2.06499,
+            "channels": 1,
+            "integrated_lufs": -20.0,
+            "true_peak_dbtp": -8.8
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 2.06499,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.05,
+            "gain_db": -1.1,
+            "trim_threshold_db": -45,
+            "kept": "first scream only",
+            "split_at_s": 2.065,
+            "second_scream": "removed"
+          },
+          "mp3": "void_scream-B.mp3",
+          "mp3_sha256": "f95ba0ce010893a14514967400bd2c7d3c0ad0d0e80f17a7abb0548431a70e64"
+        },
+        {
+          "label": "C",
+          "wav": "void_scream-C.wav",
+          "original": "original/void_scream-C.mp3",
+          "wav_sha256": "2700949a0728067f53bea2b4da354a4b67be6a0d1922b4c64fc0b70cd6a30042",
+          "source_sha256": "cdb910b76285ce6c53747075001aebbf9be12c3096292846d65fcce688442902",
+          "generation_id": "UC3kIjYm8mXFUHCcx3YL",
+          "measurements": {
+            "duration_s": 1.95499,
+            "channels": 1,
+            "integrated_lufs": -20.0,
+            "true_peak_dbtp": -7.0
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 1.95499,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.05,
+            "gain_db": 0.8,
+            "trim_threshold_db": -45,
+            "kept": "first scream only",
+            "split_at_s": 1.955,
+            "second_scream": "removed"
+          },
+          "mp3": "void_scream-C.mp3",
+          "mp3_sha256": "aa66e8002b9b04d9b57ba86e13b8450f9f8491bc301b0c341d64a06d70aef6f8"
+        },
+        {
+          "label": "D",
+          "wav": "void_scream-D.wav",
+          "original": "original/void_scream-D.mp3",
+          "wav_sha256": "fbb67bf65ae89462e1b69e32c712d15b9afae9a39b70febdcf8ffb6a4afc8d35",
+          "source_sha256": "d34159d2daf979492cfe51cff6b9443f085ab5c5f9f08444efe2c171c7934580",
+          "generation_id": "pWPYoWM826kr4dTeWTRF",
+          "measurements": {
+            "duration_s": 1.99,
+            "channels": 1,
+            "integrated_lufs": -20.0,
+            "true_peak_dbtp": -6.9
+          },
+          "edit": {
+            "trim_start_s": 0.0,
+            "trim_end_s": 1.99,
+            "fade_in_s": 0.005,
+            "fade_out_s": 0.02,
+            "gain_db": 0.7,
+            "trim_threshold_db": -45
+          },
+          "mp3": "void_scream-D.mp3",
+          "mp3_sha256": "ed8a5675f51526629876734e98d3cbf256ea83073c931bf181eb94f9a880c0e7"
+        }
+      ]
+    }
+  ],
+  "prior_takes_credits": 549.0,
+  "total_credits": 709.0,
+  "pass": 5
+}

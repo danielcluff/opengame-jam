@@ -26,7 +26,6 @@ export interface TutorialFrame {
   /** Changed since the last tick. */
   weaponChanged: boolean;
   stowChanged: boolean;
-  meleeChanged: boolean;
   shot: boolean;
   pointerLocked: boolean;
 }
@@ -215,7 +214,7 @@ export class Tutorial {
   private events = new Set<string>();
   private time = 0;
   private nextAt = 0;
-  private last: { yaw: number; pitch: number; weapon: string; stowed: boolean; melee: string; shots: number } | null = null;
+  private last: { yaw: number; pitch: number; weapon: string; stowed: boolean; shots: number } | null = null;
   stats = { done: 0, timedOut: 0 };
 
   constructor() {
@@ -271,7 +270,7 @@ export class Tutorial {
   tick(dt: number, input: Input, player: Player, combat: Combat, pointerLocked: boolean) {
     this.time += dt;
     const c = combat;
-    const last = this.last ?? { yaw: input.yaw, pitch: input.pitch ?? 0, weapon: c.current, stowed: c.stowed, melee: c.melee, shots: c.stats.shots };
+    const last = this.last ?? { yaw: input.yaw, pitch: input.pitch ?? 0, weapon: c.current, stowed: c.stowed, shots: c.stats.shots };
     let dyaw = Math.abs(input.yaw - last.yaw);
     if (dyaw > Math.PI) dyaw = Math.abs(dyaw - Math.PI * 2);
     const f: TutorialFrame = {
@@ -283,11 +282,10 @@ export class Tutorial {
       events: this.events,
       weaponChanged: c.current !== last.weapon,
       stowChanged: c.stowed !== last.stowed,
-      meleeChanged: c.melee !== last.melee,
       shot: c.stats.shots > last.shots,
       pointerLocked,
     };
-    this.last = { yaw: input.yaw, pitch: input.pitch ?? 0, weapon: c.current, stowed: c.stowed, melee: c.melee, shots: c.stats.shots };
+    this.last = { yaw: input.yaw, pitch: input.pitch ?? 0, weapon: c.current, stowed: c.stowed, shots: c.stats.shots };
 
     for (let i = this.active.length - 1; i >= 0; i--) {
       const a = this.active[i];

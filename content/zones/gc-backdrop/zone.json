@@ -28,7 +28,7 @@
       "id": "backdrop-fog-ceiling",
       "group": "backdrop-fog",
       "type": "fogVolume",
-      "position": [-10000, 1650, 750],
+      "position": [-10000, 1195, 750],
       "size": [20000, 1400, 20000],
       "softness": 45,
       "color": "#2a1246",
@@ -38,6 +38,16 @@
       "noise": 220,
       "noiseScale": 850,
       "drift": 0.004
+    },
+    {
+      "id": "sky-claw",
+      "name": "Sky claw (powered down, over the bowl)",
+      "type": "model",
+      "position": [-10000, 562, 0],
+      "rotation": [0, 25, 0],
+      "model": "skyClaw",
+      "scale": 400,
+      "collider": false
     },
     {
       "id": "press-north-idle",

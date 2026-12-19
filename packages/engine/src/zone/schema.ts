@@ -997,10 +997,11 @@ export const WeaponDisplayEntity = v.object({
  * Streamed glTF set piece (game: `ModelProps` loads it with the zone and attaches it; editor: its bounds outline).
  * Models are authored about 1 m long and blown up by `scale`. No collider.
  */
-export const MODEL_PROP_IDS = ['disintegratorPlatform'] as const;
+export const MODEL_PROP_IDS = ['disintegratorPlatform', 'skyClaw'] as const;
 /** Each model's size at scale 1 (m, local x/y/z), for the editor outline and zone bounds before it loads. */
 export const MODEL_PROP_SIZE: Record<(typeof MODEL_PROP_IDS)[number], [number, number, number]> = {
   disintegratorPlatform: [0.98, 0.301, 0.219], // barrel along -X
+  skyClaw: [0.63, 0.85, 0.65], // hangs down; its cable runs 40 units up past this
 };
 /**
  * Rough collision per model (scale 1, model-local): capsules [x1, y1, z1, x2, y2, z2, radius] wrapped round the hull
@@ -1015,6 +1016,10 @@ export const MODEL_PROP_COLLIDERS: Record<(typeof MODEL_PROP_IDS)[number], [numb
     [0.03, -0.045, 0, 0.27, -0.045, 0, 0.09],
     [0.27, 0, 0, 0.4, 0, 0, 0.06], // rear neck
     [0.42, 0, 0, 0.49, 0, 0, 0.09], // hex loop
+  ],
+  skyClaw: [
+    [0, 0.05, 0, 0, 0.36, 0, 0.1], // housing
+    [0, -0.03, 0, 0, -0.03, 0, 0.17], // palm ring
   ],
 };
 export const ModelPropEntity = v.object({

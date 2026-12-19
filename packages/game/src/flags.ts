@@ -9,6 +9,7 @@ import * as THREE from 'three/webgpu';
 import { DIFFICULTIES, conditionMet, eulerQuat, type Difficulty, type Entity, type World } from '@game/engine';
 import type { Player } from './pmove';
 import type { Progress } from './progress';
+import { DECK_COLLAPSED_FLAG, isDeckGroup } from './deck-collapse';
 
 const tmp = new THREE.Vector3();
 
@@ -47,6 +48,7 @@ export class Flags {
   /** Does an entity exist with the current flags? (A ramp with `revealFlag` stays cloaked until its flag is set.) */
   shown = (def: Entity) => {
     if (def.type === 'surfRamp' && def.revealFlag && !this.has(def.revealFlag)) return false;
+    if (isDeckGroup(def.group) && this.has(DECK_COLLAPSED_FLAG)) return false; // the Disintegrator deck fell away
     return conditionMet(def.when, (f) => this.has(f));
   };
 

@@ -16,6 +16,8 @@ export * from './render/conversationFx';
 export * from './render/materials';
 export * from './render/jumpPad';
 export * from './render/teleport';
+export * from './render/healthPickup';
+export * from './render/pickupFamily';
 export * from './render/outline';
 export * from './render/glass';
 export * from './render/stream';

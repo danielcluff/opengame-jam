@@ -15,6 +15,13 @@ const samples = {
   moverRun: new URL('../../../../art/audio/melt-batch/mover.run-C.wav', import.meta.url).href,
   emberBeam: new URL('../../../../art/audio/melt-batch/ember.fire-C.wav', import.meta.url).href,
   emberMelt: new URL('../../../../art/audio/sear-batch/ember.impact-B.wav', import.meta.url).href,
+  emberSlamSplashA: new URL('../../../../art/audio/slam-batch/ember.slam.splash-A.wav', import.meta.url).href,
+  emberSlamSplashB: new URL('../../../../art/audio/slam-batch/ember.slam.splash-B.wav', import.meta.url).href,
+  emberSlamClunkA: new URL('../../../../art/audio/slam-batch/ember.slam.clunk-A.wav', import.meta.url).href,
+  emberSlamClunkC: new URL('../../../../art/audio/slam-batch/ember.slam.clunk-C.wav', import.meta.url).href,
+  emberGlassCrackA: new URL('../../../../art/audio/slam-batch/ember.glass.crack-A.wav', import.meta.url).href,
+  emberGlassCrackB: new URL('../../../../art/audio/slam-batch/ember.glass.crack-B.wav', import.meta.url).href,
+  emberGlassCrackC: new URL('../../../../art/audio/slam-batch/ember.glass.crack-C.wav', import.meta.url).href,
   emberWake: new URL('../../../../art/audio/melt-batch/ember.wake-A.mp3', import.meta.url).href,
   emberDefeat: new URL('../../../../art/audio/roar-batch/ember.defeat-A.mp3', import.meta.url).href,
   mechanicalFallB: new URL('../../../../art/audio/sear-batch/enemy.fall.mechanical-B.mp3', import.meta.url).href,
@@ -36,8 +43,15 @@ const samples = {
   padLaunch: new URL('../../../../art/audio/hush-batch/boost.enter-C.mp3', import.meta.url).href,
   boostEnter: new URL('../../../../art/audio/velvet-batch/boost.enter-A.mp3', import.meta.url).href,
   droneHover: new URL('../../../../art/audio/bounce-batch/drone.hover-C-octave.wav', import.meta.url).href,
+  cubeImpact: new URL('../../../../art/audio/shape-batch/player.low-B.wav', import.meta.url).href,
+  cubeBounce: new URL('../../../../art/audio/shape-batch/player.low-C.wav', import.meta.url).href,
+  disintegratorCharge: new URL('../../../../art/audio/reactor-batch/disintegrator.charge-B.wav', import.meta.url).href,
+  disintegratorBeam: new URL('../../../../art/audio/skyfall-batch/disintegrator.beam-A.wav', import.meta.url).href,
+  explosionBig: new URL('../../../../art/audio/aftermath-batch/explosion.big-A.wav', import.meta.url).href,
+  explosionPrelude: new URL('../../../../art/audio/aftermath-batch/explosion.prelude-A.wav', import.meta.url).href,
   armorHit: new URL('../../../../art/audio/blast-batch/armor.hit-A.mp3', import.meta.url).href,
   shardFire: new URL('../../../../art/audio/vial-batch/shard.fire-B.mp3', import.meta.url).href,
+  seahorseFire: new URL('../../../../art/audio/equip-batch/weapon.draw.2-A.wav', import.meta.url).href,
   shardSkip: new URL('../../../../art/audio/clink-batch/shard.skip-A.mp3', import.meta.url).href,
   organicFallA: new URL('../../../../art/audio/clink-batch/enemy.fall.organic-A.mp3', import.meta.url).href,
   organicFallB: new URL('../../../../art/audio/clink-batch/enemy.fall.organic-B.mp3', import.meta.url).href,
@@ -51,7 +65,7 @@ const samples = {
   enemyAlert: new URL('../../../../art/audio/feedback-batch/enemy.alert-A.mp3', import.meta.url).href,
   machineWarning: new URL('../../../../art/audio/pulse-batch/enemy.warning-B.mp3', import.meta.url).href,
   weaponPickup: new URL('../../../../art/audio/material-batch/pickup.weapon-B.mp3', import.meta.url).href,
-  weaponDraw: new URL('../../../../art/audio/roar-batch/weapon.draw-A.mp3', import.meta.url).href,
+  weaponDraw: new URL('../../../../art/audio/coupling-batch/weapon.draw.1-A.wav', import.meta.url).href,
   weaponEmpty: new URL('../../../../art/audio/tone-batch/weapon.empty-B.mp3', import.meta.url).href,
   armorPickup: new URL('../../../../art/audio/field-batch/pickup.armor-C.mp3', import.meta.url).href,
   ammoPickup: new URL('../../../../art/audio/field-batch/pickup.ammo-C.mp3', import.meta.url).href,
@@ -70,6 +84,10 @@ const samples = {
   deathOnset: new URL('../../../../art/audio/signal-batch/death.snap-A.mp3', import.meta.url).href,
   deathScreamA: new URL('../../../../art/audio/voice/chloe-exertion-01/die-A.mp3', import.meta.url).href,
   deathScreamD: new URL('../../../../art/audio/voice/chloe-exertion-01/die-D.mp3', import.meta.url).href,
+  // Chloe void-fall death screams (terrified build, no words) used when falling through a kill plane.
+  voidScreamB: new URL('../../../../art/audio/voice/chloe-void-scream-01/void_scream-B.mp3', import.meta.url).href,
+  voidScreamC: new URL('../../../../art/audio/voice/chloe-void-scream-01/void_scream-C.mp3', import.meta.url).href,
+  voidScreamD: new URL('../../../../art/audio/voice/chloe-void-scream-01/void_scream-D.mp3', import.meta.url).href,
   hitGrunt02C: new URL('../../../../art/audio/voice/saved/hit-C.mp3', import.meta.url).href,
   hitGrunt03D: new URL('../../../../art/audio/voice/saved/hit-AHH-D.mp3', import.meta.url).href,
   hitGrunt04B: new URL('../../../../art/audio/voice/saved/hit-short-B.mp3', import.meta.url).href,
@@ -89,6 +107,14 @@ const samples = {
   grantHubGate: new URL('../../../../art/audio/voice/grant-hub-01/01-hub_gate_hint.mp3', import.meta.url).href,
   grantHeadToGc: new URL('../../../../art/audio/voice/grant-hub-02/01-head_to_gc.mp3', import.meta.url).href,
   grantGcRocketPrompt: new URL('../../../../art/audio/voice/grant-hub-02/02-gc_rocket_prompt.mp3', import.meta.url).href,
+  // Garbage Collection companion lines (arrival cutscene, path reveal, checkpoint cutscene, stream ride bark).
+  grantGcArrival1: new URL('../../../../art/audio/voice/grant-gc-01/01-gc_arrival_1.mp3', import.meta.url).href,
+  grantGcArrival2: new URL('../../../../art/audio/voice/grant-gc-01/02-gc_arrival_2.mp3', import.meta.url).href,
+  grantGcArrival3: new URL('../../../../art/audio/voice/grant-gc-01/03-gc_arrival_3.mp3', import.meta.url).href,
+  grantGcPathReveal: new URL('../../../../art/audio/voice/grant-gc-01/04-gc_path_reveal.mp3', import.meta.url).href,
+  grantGcCheckpoint: new URL('../../../../art/audio/voice/grant-gc-01/05-gc_checkpoint.mp3', import.meta.url).href,
+  grantGcStreamRide: new URL('../../../../art/audio/voice/grant-gc-01/06-gc_stream_ride.mp3', import.meta.url).href,
+  grantGcWeaponPlatform: new URL('../../../../art/audio/voice/grant-gc-02/01-gc_weapon_platform.mp3', import.meta.url).href,
   grantBarkGateOne: new URL('../../../../art/audio/voice/grant-hub-01/02-bark_gate_one.mp3', import.meta.url).href,
   grantBarkGateTwo: new URL('../../../../art/audio/voice/grant-hub-01/03-bark_gate_two.mp3', import.meta.url).href,
   grantBarkGatesCleared: new URL('../../../../art/audio/voice/grant-hub-01/04-bark_gates_cleared.mp3', import.meta.url).href,
@@ -170,6 +196,8 @@ const samples = {
 type Sample = keyof typeof samples;
 const creatureDownSamples = ['creatureDownA', 'creatureDownB', 'creatureDownC'] as const;
 const deathScreamSamples = ['deathScreamA', 'deathScreamD'] as const;
+/** Chloe's terrified void-fall screams (takes B, C, D) for falling through a kill plane. */
+const voidScreamSamples = ['voidScreamB', 'voidScreamC', 'voidScreamD'] as const;
 const hitGruntSamples = ['hitGrunt02C', 'hitGrunt03D', 'hitGrunt04B', 'hitGrunt04D'] as const;
 /** Chloe surf enjoyment pool: short laugh C/D, short giggles A–D, Surf Giggle A and Surf Woo D. */
 const surfVocalSamples = ['surfLaughShortC', 'surfLaughShortD', 'surfGiggleShortA', 'surfGiggleShortB', 'surfGiggleShortC', 'surfGiggleShortD', 'surfGiggleA', 'surfWooD'] as const;
@@ -190,6 +218,9 @@ const voiceLineSamples: Record<string, Sample> = {
   hub_gate_hint: 'grantHubGate',
   head_to_gc: 'grantHeadToGc',
   gc_rocket_prompt: 'grantGcRocketPrompt',
+  gc_path_reveal: 'grantGcPathReveal',
+  gc_stream_ride: 'grantGcStreamRide',
+  gc_weapon_platform: 'grantGcWeaponPlatform',
 };
 /** Grant's enemy callouts: the ten random `bark_aggro` variants, keyed by their exact Ink text. */
 const aggroLineSamples: Record<string, Sample> = {
@@ -204,8 +235,12 @@ const aggroLineSamples: Record<string, Sample> = {
   'Watch your back.': 'grantAggroWatchBack',
   'Contact.': 'grantAggroContact',
 };
-/** Conversation cutscene lines (Grant and Chloe; hub_intro, hub_bottom_arrival, hub_armory_dialog), keyed by exact Ink text. */
+/** Conversation cutscene lines (Grant and Chloe; hub_intro, hub_bottom_arrival, hub_armory_dialog, gc_arrival, gc_checkpoint), keyed by exact Ink text. */
 const cutsceneLineSamples: Record<string, Sample> = {
+  "We've arrived at Garbage Collection.": 'grantGcArrival1',
+  "Over there is the center core, that's all backed up. We need to find our way over there and clean it out.": 'grantGcArrival2',
+  'The giant weapon platform next to it should do the trick.': 'grantGcArrival3',
+  "We're almost there! Once we're on the stream it will take us the rest of the way.": 'grantGcCheckpoint',
   "You're finally here. Don't rush, your mind is still adjusting.": 'grantCut1',
   "Your mind is inside the mainframe of Evermind's security system. You've been uploaded to subvert the system and grant access to the Null Syndicate.": 'grantCut2',
   'I am the Terminal Operator for Null Syndicate. You can call me T0NS (Tones).': 'grantCut3',
@@ -269,7 +304,7 @@ type Spatial = { gain: GainNode; filter: BiquadFilterNode; pan: StereoPannerNode
 type Flight = { kind: FlightSound; at: Vec3Like; loop?: Loop; spatial?: Spatial };
 type Hover = { kind: HoverKind; at: Vec3Like; loop?: Loop; spatial?: Spatial };
 
-export type SfxName = 'shoot' | 'heavy' | 'melee' | 'explode' | 'pickup' | 'zap' | 'ricochet';
+export type SfxName = 'shoot' | 'heavy' | 'explode' | 'pickup' | 'zap' | 'ricochet';
 
 type Vec3Like = { x: number; y: number; z: number };
 
@@ -301,6 +336,7 @@ export class Sfx {
   private leakPatchLoop?: { loop: Loop; spatial: Spatial };
   private nextCreatureDownSample = 0;
   private nextDeathScream = 0;
+  private nextVoidScream = 0;
   private nextHitGrunt = 0;
   private lastSurfVocal?: Sample;
   private voiceLine?: Loop;
@@ -587,6 +623,11 @@ export class Sfx {
     if (this.master) this.startSample('shardFire', this.master, .95, false);
   }
 
+  /** Seahorse brood blast: approved equip-batch pneumatic air-seal take A, spatial at the belly pouch. */
+  playSeahorseFire(at: Vec3Like) {
+    this.playWorldSample('seahorseFire', at, 1.35);
+  }
+
   /** Brute Force crystal shards shatter on contact: approved blast-batch take C. */
   playShardImpact(at: Vec3Like) {
     this.playWorldSample('shardImpact', at, 1.15);
@@ -628,6 +669,38 @@ export class Sfx {
     if (this.master) this.startSample('hubShieldHit', this.master, .82, false);
   }
 
+  /** Falling data cube hard landing: saved shape-batch Low Health Warning take B, turned up a little. */
+  playCubeImpact(at: Vec3Like, size01 = 0.5) {
+    this.playWorldSample('cubeImpact', at, .98 + .16 * Math.min(1, Math.max(0, size01)));
+  }
+
+  /** Falling data cube smaller bounce after landing: saved shape-batch Low Health Warning take C, slight pitch variation. */
+  playCubeBounce(at: Vec3Like) {
+    this.playWorldSample('cubeBounce', at, .55, .94 + Math.random() * .12);
+  }
+
+  /** Giant Disintegrator charge-up (natural buildup length matches platformFireTuning.charge, ends as the beam snaps on). */
+  playDisintegratorCharge() {
+    if (this.master) this.startSample('disintegratorCharge', this.master, .9, false);
+  }
+
+  /** Giant Disintegrator beam: approved skyfall-batch beam loop take A. Returns a stop function. */
+  playDisintegratorBeam() {
+    if (!this.master) return;
+    const sample = this.startSample('disintegratorBeam', this.master, .9, true);
+    return sample ? () => this.stopLoop(sample) : undefined;
+  }
+
+  /** Big cutscene explosion body: approved aftermath-batch explosion-only take A. */
+  playExplosionBig(level = .95, rate = 1) {
+    if (this.master) this.startSample('explosionBig', this.master, level, false, rate);
+  }
+
+  /** Energy-bolt prelude for the beam impact: approved aftermath-batch prelude take A. */
+  playExplosionPrelude(level = .8) {
+    if (this.master) this.startSample('explosionPrelude', this.master, level, false);
+  }
+
   /** Spider aiming/tracking sequence: Low Health Warning tone-batch take A. */
   playSpiderTrack(at: Vec3Like) {
     this.playWorldSample('spiderTrack', at, .9);
@@ -659,9 +732,10 @@ export class Sfx {
     this.playWorldSample('railImpact', at, 1.2);
   }
 
-  /** Emberclaw beam fire: approved melt-batch take C, a spatial loop. Returns a stop function. */
-  playEmberBeam(at: Vec3Like) {
-    const sample = this.playWorldSample('emberBeam', at, .9, 1, true);
+  /** Emberclaw beam fire: approved melt-batch take C. Non-spatial loop on the master bus so the beam is always heard across the arena. Returns a stop function. */
+  playEmberBeam() {
+    if (!this.master) return;
+    const sample = this.startSample('emberBeam', this.master, 1, true);
     return sample ? () => this.stopLoop(sample) : undefined;
   }
 
@@ -669,6 +743,20 @@ export class Sfx {
   playEmberMelt(at: Vec3Like) {
     const sample = this.playWorldSample('emberMelt', at, .85, 1, true);
     return sample ? () => this.stopLoop(sample) : undefined;
+  }
+
+  /**
+   * Emberclaw arena slam (1 = first phase smash, 2 = second, 3 = final dying smash): random huge splash A/B,
+   * glass clunk A for the first two or C for the final, and glass crack C -> B -> A across the three slams.
+   * Non-spatial on the master bus so the huge impact carries across the arena.
+   */
+  playEmberSlam(smash: 1 | 2 | 3) {
+    if (!this.master) return;
+    const splash = Math.random() < .5 ? 'emberSlamSplashA' : 'emberSlamSplashB';
+    this.startSample(splash, this.master, .95, false);
+    this.startSample(smash === 3 ? 'emberSlamClunkC' : 'emberSlamClunkA', this.master, .9, false);
+    const crack = smash === 1 ? 'emberGlassCrackC' : smash === 2 ? 'emberGlassCrackB' : 'emberGlassCrackA';
+    this.startSample(crack, this.master, 1, false);
   }
 
   /** Emberclaw wake: approved melt-batch take A. */
@@ -711,7 +799,7 @@ export class Sfx {
     if (this.master) this.startSample('weaponPickup', this.master, .72, false);
   }
 
-  /** Equip, swap, draw or holster: approved roar-batch Weapon Equip A. */
+  /** Equip, swap, draw or holster: approved coupling-batch Warm Synth Tuck refined A. */
   playWeaponDraw() {
     if (this.master) this.startSample('weaponDraw', this.master, .8, false);
   }
@@ -803,7 +891,8 @@ export class Sfx {
     if (now - this.lastCrawlerStep < .04) return;
     this.crawlerStepFlip = !this.crawlerStepFlip;
     const rate = .94 + Math.random() * .12;
-    if (this.playWorldSample(this.crawlerStepFlip ? 'crawlerStepB' : 'crawlerStepC', at, .5, rate)) this.lastCrawlerStep = now;
+    // Quarter of the old level: a faint skitter under the player's own steps.
+    if (this.playWorldSample(this.crawlerStepFlip ? 'crawlerStepB' : 'crawlerStepC', at, .125, rate)) this.lastCrawlerStep = now;
   }
 
   /** The instant the death pose begins, before the dissolve. */
@@ -811,11 +900,20 @@ export class Sfx {
     if (this.master) this.startSample('deathOnset', this.master, .8, false);
   }
 
-  /** Player death voice: alternates Chloe's approved dying-scream takes A and D. */
-  playDeathScream() {
+  /**
+   * Player death voice: alternates Chloe's painful dying-scream takes A/D, or with `voidFall` (falling through a
+   * kill plane) cycles the terrified void-fall screams B/C/D instead.
+   */
+  playDeathScream(voidFall = false) {
     if (!this.master) return;
-    const key = deathScreamSamples[this.nextDeathScream % deathScreamSamples.length];
-    this.nextDeathScream = (this.nextDeathScream + 1) % deathScreamSamples.length;
+    let key: Sample;
+    if (voidFall) {
+      key = voidScreamSamples[this.nextVoidScream % voidScreamSamples.length];
+      this.nextVoidScream = (this.nextVoidScream + 1) % voidScreamSamples.length;
+    } else {
+      key = deathScreamSamples[this.nextDeathScream % deathScreamSamples.length];
+      this.nextDeathScream = (this.nextDeathScream + 1) % deathScreamSamples.length;
+    }
     this.startSample(key, this.master, .84, false);
   }
 
@@ -1102,7 +1200,6 @@ export class Sfx {
     switch (name) {
       case 'shoot': tone('square', 900, 300, 0.05, 0.15); break;
       case 'heavy': noise(0.25, 0.6, 1200); tone('sawtooth', 220, 60, 0.2, 0.2); break;
-      case 'melee': noise(0.12, 0.5, 3000); break;
       case 'explode': noise(0.5, 0.9, 600); tone('sine', 120, 40, 0.4, 0.5); break;
       case 'pickup': tone('triangle', 600, 1200, 0.12, 0.25); break;
       case 'zap': tone('sawtooth', 2000, 800, 0.06, 0.08); break;

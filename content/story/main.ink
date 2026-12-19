@@ -145,8 +145,15 @@ Companion: Now let's head to the armory.
 
 // Hub Garbage Collection gate, stepping into the gate box while the debris pile still blocks the doorway.
 === gc_rocket_prompt ===
-Companion: Use the rocket launcher to open the way.
+Companion: Use Packet Burst to open the way.
 -> DONE
+
+// Garbage Collection entry platform, stepping through the hall portal: Grant introduces the area and its goal.
+=== gc_arrival ===
+Companion: We've arrived at Garbage Collection.
+Companion: Over there is the center core, that's all backed up. We need to find our way over there and clean it out.
+Companion: The giant weapon platform next to it should do the trick.
+-> END
 
 // Garbage Collection jump-pad platform: the companion cloaks a route ramp into existence.
 === gc_path_reveal ===
@@ -156,6 +163,16 @@ Companion: I'll create a path for us.
 // Garbage Collection checkpoint-2: one-line bark when landing on the platform (no cutscene).
 === gc_checkpoint ===
 Companion: We're almost there! Once we're on the stream it will take us the rest of the way.
+-> DONE
+
+// Garbage Collection giant stream: bark once the player reaches/gets onto the stream.
+=== gc_stream_ride ===
+Companion: Stay steady, and when we get to the drop, aim for the center!
+-> DONE
+
+// Garbage Collection arena landing plateau above the fishbowl: point the player at the giant weapon platform.
+=== gc_weapon_platform ===
+Companion: Head over to the giant weapon platform and clear out this mess.
 -> DONE
 
 // ---- Hub: back from arena 1 (dialogueTrigger return-talk, requires arena-1) ----

@@ -1,0 +1,547 @@
+{
+  "provider": "fal.ai MCP (ElevenLabs Sound Effects V3)",
+  "model": "elevenlabs/sound-effects/v3",
+  "mcp_server": "fal",
+  "variations_per_cue": 3,
+  "generated_at": "2026-12-19T04:01:11+00:00",
+  "run_cost_usd": 0.012,
+  "cues": [
+    {
+      "cue_id": "weapon.draw.1",
+      "prompt": "A very short, clean weapon swap sound in a synthwave sci-fi game: a fast warm synth tuck, a rounded filtered synth blip dropping subtly in pitch into a tiny soft click, like a compact virtual weapon snapping into the hand in a tenth of a second. Smooth, warm, round and satisfying, dry and close, neutral for drawing and stowing. No long power-up whir, no harsh buzz, no beep melody, no metallic clank, no long tail, no voice or music.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.8,
+        "output_format": "mp3_44100_128"
+      },
+      "endpoint_id": "elevenlabs/sound-effects/v3",
+      "run_cost_usd": 0.003,
+      "comparison": "comparisons/weapon.draw.1.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.055,
+        2.055
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "weapon.draw.1-A.wav",
+          "original": "original/weapon.draw.1-A.mp3",
+          "wav_sha256": "e535098d3d5b93e4e6fe54ef66aabe11a9eb977c83bc066617c6aad5946c2653",
+          "source_sha256": "753788932a8b337b13a31e8cbea873112327fdee0a9b1c0729f5818d384a0a06",
+          "request_id": "01a28c73-f0a6-79a2-8df7-5ce7a542bb9d",
+          "source_url": "https://v3b.fal.media/files/b/0ab70019/bGqLCHjryu2_-xonkqDsV_sound_effect.mp3",
+          "cost_usd": 0.001,
+          "measurements": {
+            "duration_s": 0.18,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -12.1
+          },
+          "edit": {
+            "region_s": [
+              0.01497,
+              0.19497
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.06,
+            "gain_db": 2.4
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "weapon.draw.1-B.wav",
+          "original": "original/weapon.draw.1-B.mp3",
+          "wav_sha256": "eecf39de32926c8e38dc71b8d3bf31f007f5b28a6a6f505422a32683aea9d81c",
+          "source_sha256": "d932e5fe30cdb85922e668538c33bfacffef1554f790003294432edf3f4888d3",
+          "request_id": "01a28c73-f0e8-7470-a061-1a49b21f7ce8",
+          "source_url": "https://v3b.fal.media/files/b/0ab70019/08PLgzxAMPIJ0ha53rWhR_sound_effect.mp3",
+          "cost_usd": 0.001,
+          "measurements": {
+            "duration_s": 0.18,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -9.1
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.18
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.06,
+            "gain_db": -1.9
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "weapon.draw.1-C.wav",
+          "original": "original/weapon.draw.1-C.mp3",
+          "wav_sha256": "c62826f548096589fadb13c3ae1846ed155103b0e40de3fed8516132d7448357",
+          "source_sha256": "68ad282ebb113874e48b5dedb4d4345aacabe57e254e1760473bd904a38dfea4",
+          "request_id": "01a28c73-f0ed-7773-8363-3271e9e8e7f2",
+          "source_url": "https://v3b.fal.media/files/b/0ab70019/hlM-mZNEEBdA0UDu9_mVr_sound_effect.mp3",
+          "cost_usd": 0.001,
+          "measurements": {
+            "duration_s": 0.18,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -10.8
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.18
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.06,
+            "gain_db": -2.5
+          },
+          "listened_by": null
+        }
+      ],
+      "title": "Weapon switch · warm synth tuck, refined",
+      "variant_note": "Refined favorite direction: a fast warm synth tuck, rounded filtered synth blip dropping subtly in pitch into a tiny soft click. Smooth, warm, round and satisfying."
+    },
+    {
+      "cue_id": "weapon.draw.2",
+      "prompt": "A very short, clean weapon swap sound in a synthwave sci-fi game: one warm analog synth tuck, a quick rounded pluck sweeping down in pitch with a soft tiny click at the front, like a compact virtual weapon locking into the hand in a tenth of a second. Cozy, smooth, clean and unobtrusive, dry and close, neutral for drawing and stowing. No long power-up whir, no harsh buzz, no beep melody, no metallic clank, no long tail, no voice or music.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.8,
+        "output_format": "mp3_44100_128"
+      },
+      "endpoint_id": "elevenlabs/sound-effects/v3",
+      "run_cost_usd": 0.003,
+      "comparison": "comparisons/weapon.draw.2.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.055,
+        2.055
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "weapon.draw.2-A.wav",
+          "original": "original/weapon.draw.2-A.mp3",
+          "wav_sha256": "f59d12b02cf3f163dc8f06bbfc694e37740938949e6e88bb0b4f691f6b11b67d",
+          "source_sha256": "8854adf91caf022d3fa5d076fd412c2fc68293aced649b6703e9061c4f6d4e26",
+          "request_id": "01a28c73-f07f-74b3-af0b-d9dacfe69e8c",
+          "source_url": "https://v3b.fal.media/files/b/0ab70019/zUqmjR3ZXrntx88KVLUXE_sound_effect.mp3",
+          "cost_usd": 0.001,
+          "measurements": {
+            "duration_s": 0.18,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -9.0
+          },
+          "edit": {
+            "region_s": [
+              0.02095,
+              0.20095
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.06,
+            "gain_db": 2.9
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "weapon.draw.2-B.wav",
+          "original": "original/weapon.draw.2-B.mp3",
+          "wav_sha256": "930f22b99002eb80e8557a0ec7e917836330e26a3cd45c23197c22cd174a179b",
+          "source_sha256": "ce791f933960d7182955bff70c2fc5e7c5a07f92d8d97eb02ae1d27ea456627f",
+          "request_id": "01a28c73-f0aa-7f80-addd-de3690197c7f",
+          "source_url": "https://v3b.fal.media/files/b/0ab70019/zyA3V7Uikrw03GEYZOPDr_sound_effect.mp3",
+          "cost_usd": 0.001,
+          "measurements": {
+            "duration_s": 0.18,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -5.3
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              0.18
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.06,
+            "gain_db": 0.2
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "weapon.draw.2-C.wav",
+          "original": "original/weapon.draw.2-C.mp3",
+          "wav_sha256": "94399e44a00984107b0031b51621152023f61de74c1bb302bfe384c7e68c27e0",
+          "source_sha256": "01280a5235dc1b3fb2024402036691d896a86387b475716f0548fdee07b9fc97",
+          "request_id": "01a28c73-f0ec-7fc1-b4d8-3d29c04ef2fa",
+          "source_url": "https://v3b.fal.media/files/b/0ab70019/ML-WJ-h13Dd0FsEJqpbv3_sound_effect.mp3",
+          "cost_usd": 0.001,
+          "measurements": {
+            "duration_s": 0.18,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -4.9
+          },
+          "edit": {
+            "region_s": [
+              0.02095,
+              0.20095
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.06,
+            "gain_db": -1.8
+          },
+          "listened_by": null
+        }
+      ],
+      "title": "Weapon switch · warm analog synth tuck",
+      "variant_note": "Second warm synth direction: one warm analog synth tuck, a quick rounded pluck sweeping down in pitch with a soft tiny click at the front. Cozy and unobtrusive."
+    },
+    {
+      "cue_id": "weapon.draw.3",
+      "prompt": "A very short, clean weapon swap sound for a synthwave sci-fi game: a compact energy weapon seats with one warm rounded magnetic thunk, a soft muted latch click on top and a tiny air settle, in about a tenth of a second. Balanced warm low-mid body, weighty and satisfying without harsh highs, dry and close, neutral for drawing and stowing. No whine, buzz, metallic clank, hum, long tail, voice or music.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.8,
+        "output_format": "mp3_44100_128"
+      },
+      "endpoint_id": "elevenlabs/sound-effects/v3",
+      "run_cost_usd": 0.003,
+      "comparison": "comparisons/weapon.draw.3.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.055,
+        2.055
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "weapon.draw.3-A.wav",
+          "original": "original/weapon.draw.3-A.mp3",
+          "wav_sha256": "eab00b8eb1ca2a2e83b7b04d8040794599bd2b5d280ba3bc55da4e445bc36ac9",
+          "source_sha256": "73376670390c0f0afa3561065b7f0c94431d506800ff0603013ef28c5992c89f",
+          "request_id": "01a28c73-f0aa-7731-b417-391c147de162",
+          "source_url": "https://v3b.fal.media/files/b/0ab7001a/HRgEzUdwNJpyXVdC1SbxP_sound_effect.mp3",
+          "cost_usd": 0.001,
+          "measurements": {
+            "duration_s": 0.18,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -4.1
+          },
+          "edit": {
+            "region_s": [
+              0.0429,
+              0.2229
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.06,
+            "gain_db": 4.1
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "weapon.draw.3-B.wav",
+          "original": "original/weapon.draw.3-B.mp3",
+          "wav_sha256": "756999b8f2356774e0b16012711d103a5b5c9314af66b3aaa93c2f1de535bf6b",
+          "source_sha256": "7060bdf65200df591978783171c44b92b4080ac365496efaf3bd01dc699330e5",
+          "request_id": "01a28c73-f0ef-7161-8c9b-fe303bca7816",
+          "source_url": "https://v3b.fal.media/files/b/0ab70019/9VGp7w16eszANcDclbU_X_sound_effect.mp3",
+          "cost_usd": 0.001,
+          "measurements": {
+            "duration_s": 0.18,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -5.9
+          },
+          "edit": {
+            "region_s": [
+              0.02095,
+              0.20095
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.06,
+            "gain_db": 4.5
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "weapon.draw.3-C.wav",
+          "original": "original/weapon.draw.3-C.mp3",
+          "wav_sha256": "8ea0e9bac539d097949512ade05aa053009188329ad84ad4f508df1c635c0f5d",
+          "source_sha256": "db702139dc869408f6a0d68d5f388f13d9a7def0f6ef3362e9af58d343232be8",
+          "request_id": "01a28c73-f1b6-7492-a52a-f37e575bfc8d",
+          "source_url": "https://v3b.fal.media/files/b/0ab70019/EOJtKD9AZnUDOsogCXeUS_sound_effect.mp3",
+          "cost_usd": 0.001,
+          "measurements": {
+            "duration_s": 0.18,
+            "channels": 1,
+            "integrated_lufs": -27.0,
+            "true_peak_dbtp": -8.6
+          },
+          "edit": {
+            "region_s": [
+              0.02694,
+              0.20694
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.06,
+            "gain_db": 11.9
+          },
+          "listened_by": null
+        }
+      ],
+      "title": "Weapon switch · deep magnetic latch, refined",
+      "variant_note": "Refined deep magnetic latch: balanced warm low-mid body and a soft muted latch click with a tiny air settle, weighty without harsh highs."
+    },
+    {
+      "cue_id": "weapon.draw.4",
+      "prompt": "A very short, clean weapon swap sound in a synthwave sci-fi game: a sleek compact energy weapon seats with a soft short pneumatic cushion puff and a clean muted rounded click, a warm smooth air-seal seat like a magnetic coupler closing, in a tenth of a second. Balanced, pleasant and unobtrusive with warm mid presence, dry and close, neutral for drawing and stowing. No whine, buzz, metallic clank, long hiss, voice or music.",
+      "parameters": {
+        "duration_seconds": 0.5,
+        "loop": false,
+        "prompt_influence": 0.8,
+        "output_format": "mp3_44100_128"
+      },
+      "endpoint_id": "elevenlabs/sound-effects/v3",
+      "run_cost_usd": 0.003,
+      "comparison": "comparisons/weapon.draw.4.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.055,
+        2.055
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "weapon.draw.4-A.wav",
+          "original": "original/weapon.draw.4-A.mp3",
+          "wav_sha256": "52c6d33348b23748d6fc76b85f5c880c3abc0e4f908600782e038a21bb1f21ef",
+          "source_sha256": "e49ddf63f8c675231e10e1e0d9da64a7aa05f1d296ccd3f930e9c6fb772a659e",
+          "request_id": "01a28c73-f1be-7853-9113-cef39ee435da",
+          "source_url": "https://v3b.fal.media/files/b/0ab70019/-qZ-67CTEwuOJMj4z-hNN_sound_effect.mp3",
+          "cost_usd": 0.001,
+          "measurements": {
+            "duration_s": 0.18,
+            "channels": 1,
+            "integrated_lufs": -28.7,
+            "true_peak_dbtp": -7.2
+          },
+          "edit": {
+            "region_s": [
+              0.02095,
+              0.20095
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.06,
+            "gain_db": 5.0
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "weapon.draw.4-B.wav",
+          "original": "original/weapon.draw.4-B.mp3",
+          "wav_sha256": "c6497d4de9674b2e873a6786655eadcfc4f6d75b92fea3c02aa42a5bf93107db",
+          "source_sha256": "e5cecfb19a9b8ad4d1b2a02093c6afd6b9ddbbeda485a319630ff828d3cdd6ac",
+          "request_id": "01a28c73-f1d0-7512-af7d-0e3548ea1a4b",
+          "source_url": "https://v3b.fal.media/files/b/0ab7001a/PUGAzAydDi6QV9DwB3qT8_sound_effect.mp3",
+          "cost_usd": 0.001,
+          "measurements": {
+            "duration_s": 0.18,
+            "channels": 1,
+            "integrated_lufs": -28.7,
+            "true_peak_dbtp": -1.5
+          },
+          "edit": {
+            "region_s": [
+              0.05088,
+              0.23088
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.06,
+            "gain_db": 8.1
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "weapon.draw.4-C.wav",
+          "original": "original/weapon.draw.4-C.mp3",
+          "wav_sha256": "6ca55c7cd1b7b3e444b320b06fbf424d59f8b67f30d55e50e4042b9643ec7a22",
+          "source_sha256": "f5e5476e18ac0a12cea31bd3a04bfa83ba78676f7ec3146a7f6f9e82084aba75",
+          "request_id": "01a28c73-f1d3-78f1-8e9a-801113e1d9d0",
+          "source_url": "https://v3b.fal.media/files/b/0ab7001a/Ts8QD91H-gNEdW1W6TtC4_sound_effect.mp3",
+          "cost_usd": 0.001,
+          "measurements": {
+            "duration_s": 0.18,
+            "channels": 1,
+            "integrated_lufs": -28.7,
+            "true_peak_dbtp": -2.6
+          },
+          "edit": {
+            "region_s": [
+              0.02095,
+              0.20095
+            ],
+            "highpass_hz": 90,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -5
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.06,
+            "gain_db": 4.3
+          },
+          "listened_by": null
+        }
+      ],
+      "title": "Weapon switch · pneumatic air-seal, refined",
+      "variant_note": "Refined pneumatic air-seal: a soft short pneumatic cushion puff and a clean muted rounded click with warm mid presence, like a magnetic coupler closing."
+    }
+  ],
+  "selections": {
+    "weapon.draw.1": {
+      "take": "A",
+      "wav": "weapon.draw.1-A.wav",
+      "status": "In game: approved warm synth tuck refined take A as the weapon switch (equip, swap, draw, holster)."
+    },
+    "weapon.draw.2": {
+      "status": "Alternate (warm analog synth tuck); not chosen."
+    },
+    "weapon.draw.3": {
+      "status": "Alternate (deep magnetic latch refined); not chosen."
+    },
+    "weapon.draw.4": {
+      "status": "Alternate (pneumatic air seal refined); not chosen."
+    }
+  },
+  "note": "Generated through the fal.ai MCP server with ElevenLabs Sound Effects V3 (endpoint elevenlabs/sound-effects/v3): 12 takes, 0.5 s each, estimated $0.012 at $0.002/s."
+}

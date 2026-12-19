@@ -1282,7 +1282,7 @@
       "take": "C",
       "status": "In game",
       "wav": "ember.fire-C.wav",
-      "trigger": "Emberclaw beam fire loop while the beam is firing"
+      "trigger": "Emberclaw beam fire loop (non-spatial on the master bus, always heard across the arena) while the beam is firing; stops when the beam ends."
     },
     "ember.impact": {
       "status": "Rejected: should be a subtle melting loop because the strong beam fire loop plays at the same time. New subtle loop in sear-batch."

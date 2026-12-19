@@ -2,6 +2,39 @@
   "note": "Takes kept from earlier audition batches. Nothing here is wired into the game unless noted; pick any take to use later.",
   "entries": [
     {
+      "id": "charge-reactor-b",
+      "title": "Disintegrator charge-up · reactor B",
+      "note": "Reactor-batch take B, approved and wired as the Disintegrator cutscene charge-up; the platform charge runs 10.4 s to match the full natural buildup.",
+      "takes": [
+        {
+          "label": "B",
+          "wav": "reactor-batch/disintegrator.charge-B.wav"
+        }
+      ]
+    },
+    {
+      "id": "charge-inbetween-a-fallback",
+      "title": "Disintegrator charge-up · in-between A fallback",
+      "note": "Charge-batch take A, the medium-length build picked before asking for more options; kept as an alternate.",
+      "takes": [
+        {
+          "label": "A",
+          "wav": "charge-batch/disintegrator.charge-A.wav"
+        }
+      ]
+    },
+    {
+      "id": "charge-skyfall-a-fallback",
+      "title": "Disintegrator charge-up · original A fallback",
+      "note": "Skyfall-batch charge-up take A, the best-liked original tone; kept as an alternate.",
+      "takes": [
+        {
+          "label": "A",
+          "wav": "skyfall-batch/disintegrator.charge-A.wav"
+        }
+      ]
+    },
+    {
       "id": "ember-armor-idea2",
       "title": "Emberclaw armor break · idea 2 kept takes",
       "note": "Slate-batch idea 2 (leviathan pain groan) takes A and B, liked alongside the chosen idea 1 take A.",
@@ -276,7 +309,7 @@
     {
       "id": "low-shape",
       "title": "Low health warning · shape batch",
-      "note": "Shape-batch takes B and C. Take B now plays on a hard airborne strike against the hub force field; take C is an alternate.",
+      "note": "Shape-batch takes B and C. Take B plays on a hard airborne strike against the hub force field and, turned up, as the hard landing thud of falling data cubes; take C is the tumbling bounce clink for those cubes.",
       "takes": [
         {
           "label": "B",

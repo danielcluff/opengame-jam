@@ -1,0 +1,425 @@
+{
+  "provider": "fal.ai MCP (ElevenLabs Sound Effects V3)",
+  "model": "elevenlabs/sound-effects/v3",
+  "mcp_server": "fal",
+  "variations_per_cue": 3,
+  "generated_at": "2026-12-19T04:19:25+00:00",
+  "run_cost_usd": 0.0282,
+  "cues": [
+    {
+      "cue_id": "ember.slam.splash",
+      "prompt": "A colossal armored crab-like beast slams both claws into a shallow arena pool in a sci-fi game. One massive heavy splash: a deep wide sheet of water bursts outward from a single huge impact, with a brief deep underwater whomp, a broad surging spray and wet droplets settling. Big, weighty and impactful, about two seconds. No glass, no voice, no music, no room echo.",
+      "parameters": {
+        "duration_seconds": 2.0,
+        "loop": false,
+        "prompt_influence": 0.8,
+        "output_format": "mp3_44100_128"
+      },
+      "endpoint_id": "elevenlabs/sound-effects/v3",
+      "run_cost_usd": 0.012,
+      "comparison": "comparisons/ember.slam.splash.mp3",
+      "cue_starts_s": [
+        0.055,
+        2.398,
+        4.741
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "ember.slam.splash-A.wav",
+          "original": "original/ember.slam.splash-A.mp3",
+          "wav_sha256": "90f54b7d0116a3875856d0c6fe9e371f3f546dbc54b75ff4a43fe1075d427bc3",
+          "source_sha256": "17df6bd3ae6b2c90f2951041fe94069a353da4679cfbdd68f637695d81d417df",
+          "request_id": "01a28c85-8685-7532-b518-7c46846eb1ba",
+          "source_url": "https://v3b.fal.media/files/b/0ab7008d/VdJoA0NYQCSC7MeW9FsLj_sound_effect.mp3",
+          "cost_usd": 0.004,
+          "measurements": {
+            "duration_s": 1.82503,
+            "channels": 1,
+            "integrated_lufs": -22.6,
+            "true_peak_dbtp": -2.9
+          },
+          "edit": {
+            "region_s": [
+              0.02295,
+              1.84798
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 8000,
+            "eq_db": [
+              -2,
+              0,
+              2,
+              0,
+              0,
+              -3
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.35,
+            "gain_db": -0.9
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "ember.slam.splash-B.wav",
+          "original": "original/ember.slam.splash-B.mp3",
+          "wav_sha256": "d1a459f572cee90fe8f8afb21a8e9c8a4d5c90356215dcfbe702e4e47f5d214d",
+          "source_sha256": "3fdbd9ddc8457ecfe1d35c1a71b7615f0354114b55a60ae296cacdf2fbbda25a",
+          "request_id": "01a28c85-8642-79c2-af4f-0d164861aa28",
+          "source_url": "https://v3b.fal.media/files/b/0ab7008d/dqbDN2eAAjfjQCvSaWuYl_sound_effect.mp3",
+          "cost_usd": 0.004,
+          "measurements": {
+            "duration_s": 1.99302,
+            "channels": 1,
+            "integrated_lufs": -22.6,
+            "true_peak_dbtp": -1.5
+          },
+          "edit": {
+            "region_s": [
+              0.00698,
+              2.0
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 8000,
+            "eq_db": [
+              -2,
+              0,
+              2,
+              0,
+              0,
+              -3
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.35,
+            "gain_db": -0.5
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "ember.slam.splash-C.wav",
+          "original": "original/ember.slam.splash-C.mp3",
+          "wav_sha256": "d294af06961837cf5d6e1bbfcfbcb91831c5d8ed89b6c23d34256a7e1abdb96e",
+          "source_sha256": "1c966d234bd09c2233f6789ae6dbef90212a12b46775252a2e5874012b946e13",
+          "request_id": "01a28c85-8680-7ea2-96a2-73a62f0c8963",
+          "source_url": "https://v3b.fal.media/files/b/0ab7008d/6CzSp3DaZV6QJQ89pRKwQ_sound_effect.mp3",
+          "cost_usd": 0.004,
+          "measurements": {
+            "duration_s": 1.78912,
+            "channels": 1,
+            "integrated_lufs": -22.6,
+            "true_peak_dbtp": -2.8
+          },
+          "edit": {
+            "region_s": [
+              0.01497,
+              1.80408
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 8000,
+            "eq_db": [
+              -2,
+              0,
+              2,
+              0,
+              0,
+              -3
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.35,
+            "gain_db": 0.0
+          },
+          "listened_by": null
+        }
+      ],
+      "title": "Emberclaw slam · huge splash",
+      "variant_note": "A colossal claw slam into the shallow arena pool: a deep, wide water burst with an underwater whomp, surging spray and settling droplets."
+    },
+    {
+      "cue_id": "ember.slam.clunk",
+      "prompt": "The giant glass floor of a sci-fi boss arena is struck by the claws of a colossal armored leviathan: one enormous heavy glass clunk. A thick deep transparent slab takes a massive blunt blow, a dense resonant low-mid knock with a small glassy ring and a fast hard rebound, weighty and powerful, about one second. No shattering, no shards, no explosion, no voice, no music, no long echo.",
+      "parameters": {
+        "duration_seconds": 1.2,
+        "loop": false,
+        "prompt_influence": 0.8,
+        "output_format": "mp3_44100_128"
+      },
+      "endpoint_id": "elevenlabs/sound-effects/v3",
+      "run_cost_usd": 0.0072,
+      "comparison": "comparisons/ember.slam.clunk.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.602,
+        3.149
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "ember.slam.clunk-A.wav",
+          "original": "original/ember.slam.clunk-A.mp3",
+          "wav_sha256": "975465d7f9a61ec2a77e810d95fe3b0e577ac5a00a9d742d13bfed89592326e2",
+          "source_sha256": "8d20a1d80c02ce38660249f946cfc4095d61058feee3ba85014806f3918f0e74",
+          "request_id": "01a28c85-867b-7992-ad21-cc1a6857e437",
+          "source_url": "https://v3b.fal.media/files/b/0ab7008d/_LAAkqIxOoA7AwP7lyTmo_sound_effect.mp3",
+          "cost_usd": 0.0024,
+          "measurements": {
+            "duration_s": 1.02286,
+            "channels": 1,
+            "integrated_lufs": -21.2,
+            "true_peak_dbtp": -2.8
+          },
+          "edit": {
+            "region_s": [
+              0.00299,
+              1.02585
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 7000,
+            "eq_db": [
+              -2,
+              0,
+              2,
+              0,
+              0,
+              -4
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.2,
+            "gain_db": -0.8
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "ember.slam.clunk-B.wav",
+          "original": "original/ember.slam.clunk-B.mp3",
+          "wav_sha256": "1436c78ea58496121fa3fc550d11e75bff90ca4aca4060acbfa2f213b937a5cd",
+          "source_sha256": "7f8f85ec7de5db38d2cc4b33c2fddd190ec15353168a8e8aab3a504109b6b3c7",
+          "request_id": "01a28c85-8642-7090-839d-3cf12eb4da04",
+          "source_url": "https://v3b.fal.media/files/b/0ab7008d/pbCaAYfDSXJn7C1mBw-zE_sound_effect.mp3",
+          "cost_usd": 0.0024,
+          "measurements": {
+            "duration_s": 1.06576,
+            "channels": 1,
+            "integrated_lufs": -21.2,
+            "true_peak_dbtp": -1.5
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              1.06576
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 7000,
+            "eq_db": [
+              -2,
+              0,
+              2,
+              0,
+              0,
+              -4
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.2,
+            "gain_db": -0.3
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "ember.slam.clunk-C.wav",
+          "original": "original/ember.slam.clunk-C.mp3",
+          "wav_sha256": "348491b637b0200ab09c813f722b7231d964664df389b05669f1209e877dffcc",
+          "source_sha256": "a1b260c9f414e18a949fd8ee10130f7155519603d5ac1f0a37e003dd1eb0bbe8",
+          "request_id": "01a28c85-8682-79e3-bf27-901be638895c",
+          "source_url": "https://v3b.fal.media/files/b/0ab7008d/CwtmPq21VrqCdTD0dkqGC_sound_effect.mp3",
+          "cost_usd": 0.0024,
+          "measurements": {
+            "duration_s": 1.19701,
+            "channels": 1,
+            "integrated_lufs": -21.2,
+            "true_peak_dbtp": -2.5
+          },
+          "edit": {
+            "region_s": [
+              0.00299,
+              1.2
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 7000,
+            "eq_db": [
+              -2,
+              0,
+              2,
+              0,
+              0,
+              -4
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.2,
+            "gain_db": 0.3
+          },
+          "listened_by": null
+        }
+      ],
+      "title": "Emberclaw slam · huge glass clunk",
+      "variant_note": "The thick glass arena floor takes the full slam: a dense low-mid blunt knock, small glassy ring and fast hard rebound; no shatter."
+    },
+    {
+      "cue_id": "ember.glass.crack",
+      "prompt": "The thick glass floor of a sci-fi arena cracks under a colossal blow: one huge sharp glass crack tearing rapidly across the entire platform. A deep hard fracture line snaps and races outward with a wide dry crystalline crack and a brief cascade of smaller stress cracks, big and powerful, about a second and a half. Crack only, no full collapse or rain of tiny shards, no voice, no music, no long echo.",
+      "parameters": {
+        "duration_seconds": 1.5,
+        "loop": false,
+        "prompt_influence": 0.8,
+        "output_format": "mp3_44100_128"
+      },
+      "endpoint_id": "elevenlabs/sound-effects/v3",
+      "run_cost_usd": 0.009,
+      "comparison": "comparisons/ember.glass.crack.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.885,
+        3.715
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "ember.glass.crack-A.wav",
+          "original": "original/ember.glass.crack-A.mp3",
+          "wav_sha256": "43a42d4ca73941595a4e47f987fef2cdb94e799babcf0334e78a03dae72fdaa0",
+          "source_sha256": "dfde2a87be7c7329d0461f5874323b4ff6f6c808e32bfa9ea6f0a9c867f5c8f5",
+          "request_id": "01a28c85-867d-7651-ac5f-6bd513ac0278",
+          "source_url": "https://v3b.fal.media/files/b/0ab7008d/CEREWMdM9GidPk60ID3UL_sound_effect.mp3",
+          "cost_usd": 0.003,
+          "measurements": {
+            "duration_s": 1.48,
+            "channels": 1,
+            "integrated_lufs": -27.5,
+            "true_peak_dbtp": -1.5
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              1.48
+            ],
+            "highpass_hz": 50,
+            "lowpass_hz": 9000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -4
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.3,
+            "gain_db": 1.1
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "ember.glass.crack-B.wav",
+          "original": "original/ember.glass.crack-B.mp3",
+          "wav_sha256": "0ff776c455ce9e00b6d27f96aff6382549618c46c49b2ba44ccde573aa8f1744",
+          "source_sha256": "e5d09ea63c085281b7eb796122543811f3bc65205798056bdd6d4a302b147489",
+          "request_id": "01a28c85-8687-7a00-848c-e020a3d9e42f",
+          "source_url": "https://v3b.fal.media/files/b/0ab7008d/Mxg_Nnk79nqyAhIlYigBi_sound_effect.mp3",
+          "cost_usd": 0.003,
+          "measurements": {
+            "duration_s": 1.48,
+            "channels": 1,
+            "integrated_lufs": -27.5,
+            "true_peak_dbtp": -3.5
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              1.48
+            ],
+            "highpass_hz": 50,
+            "lowpass_hz": 9000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -4
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.3,
+            "gain_db": -0.7
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "ember.glass.crack-C.wav",
+          "original": "original/ember.glass.crack-C.mp3",
+          "wav_sha256": "8ec6096c72d15b21a28a8e58345cff70b835359d0e93f59e5523f6f370b0b832",
+          "source_sha256": "021210a0d8b83dda750488b7c02f2b7d52149a31d23b769ad4fbe15d90e75768",
+          "request_id": "01a28c85-8746-7f00-8115-8a9b13fa020c",
+          "source_url": "https://v3b.fal.media/files/b/0ab7008d/W21gnKa0XFqWdj2i60pvG_sound_effect.mp3",
+          "cost_usd": 0.003,
+          "measurements": {
+            "duration_s": 1.48,
+            "channels": 1,
+            "integrated_lufs": -27.5,
+            "true_peak_dbtp": -6.8
+          },
+          "edit": {
+            "region_s": [
+              0.0,
+              1.48
+            ],
+            "highpass_hz": 50,
+            "lowpass_hz": 9000,
+            "eq_db": [
+              -4,
+              0,
+              1,
+              0,
+              -1,
+              -4
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.3,
+            "gain_db": -2.6
+          },
+          "listened_by": null
+        }
+      ],
+      "title": "Emberclaw glass floor · big crack",
+      "variant_note": "The thick glass floor cracks under a colossal blow: one deep hard fracture line racing outward with a brief cascade of stress cracks; no collapse."
+    }
+  ],
+  "selections": {
+    "ember.slam.splash": {
+      "takes": [
+        "A",
+        "B"
+      ],
+      "status": "In game: randomly choose take A or B for each Emberclaw arena slam, non-spatial on master with the glass clunk and glass crack."
+    },
+    "ember.slam.clunk": {
+      "takes": [
+        "A",
+        "C"
+      ],
+      "status": "In game: take A on the first two (66%/33%) slams, take C on the final dying slam."
+    },
+    "ember.glass.crack": {
+      "takes": [
+        "C",
+        "B",
+        "A"
+      ],
+      "status": "In game: take C on the first (66%) slam, take B on the second (33%) slam, take A on the final dying slam."
+    }
+  },
+  "note": "Generated through the fal.ai MCP server with ElevenLabs Sound Effects V3 (endpoint elevenlabs/sound-effects/v3): 9 takes across 3 cues, estimated $0.0282 at $0.002/s."
+}

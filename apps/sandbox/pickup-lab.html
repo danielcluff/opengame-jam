@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pickup family — Forced Uplink</title>
+    <link rel="icon" type="image/svg+xml" href="./uplink.svg" />
+    <style>
+      :root {
+        --ink: #f4efff;
+        --muted: #9693c4;
+        --dim: #6b68a0;
+        --pink: #ff5cbe;
+        --cyan: #62f2ff;
+        --amber: #ffbe55;
+        --line: rgba(150, 130, 255, 0.22);
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; background: #04030c; overflow: hidden; color: var(--ink);
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; -webkit-font-smoothing: antialiased; }
+      canvas { display: block; width: 100%; height: 100%; }
+
+      .vignette { position: fixed; inset: 0; pointer-events: none; z-index: 2;
+        background: radial-gradient(ellipse at 50% 42%, transparent 48%, rgba(2, 1, 8, 0.62) 100%); }
+
+      header { position: fixed; z-index: 6; top: 24px; left: 34px; pointer-events: none; }
+      .kicker { display: flex; align-items: center; gap: 9px; font-size: 10px; letter-spacing: 0.28em;
+        text-transform: uppercase; color: var(--cyan); text-shadow: 0 0 14px rgba(98, 242, 255, 0.55); }
+      .kicker i { width: 5px; height: 5px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 9px var(--pink); }
+      h1 { margin: 8px 0 0; font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; font-weight: 700;
+        font-size: clamp(28px, 3vw, 42px); letter-spacing: 0.01em; line-height: 1; color: #fbf8ff;
+        text-shadow: 0 0 26px rgba(124, 84, 255, 0.45); }
+      h1 em { font-style: italic; font-weight: 500; color: var(--pink); text-shadow: 0 0 22px rgba(255, 92, 190, 0.55); }
+      header p { margin: 8px 0 0; max-width: 610px; font-size: 11px; line-height: 1.5; color: var(--muted); }
+
+      .meta { position: fixed; z-index: 6; top: 27px; right: 34px; text-align: right; pointer-events: none; }
+      .meta .tag { font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--dim); }
+      .meta .hint { margin-top: 7px; font-size: 10px; letter-spacing: 0.08em; color: var(--muted); }
+      .meta .hint b { color: var(--cyan); font-weight: 500; }
+      #back { display: inline-block; margin-top: 2px; padding: 6px 12px; color: var(--cyan); text-decoration: none;
+        font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; border: 1px solid rgba(98, 242, 255, 0.38);
+        background: rgba(6, 20, 28, 0.55); pointer-events: auto; transition: background 0.15s, border-color 0.15s; }
+      #back:hover { background: rgba(12, 50, 62, 0.7); border-color: var(--cyan); }
+
+      #labels { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
+      .label { position: absolute; left: 0; top: 0; width: 240px; padding: 0; border: 0; background: none;
+        color: inherit; font: inherit; text-align: center; cursor: pointer; pointer-events: auto; }
+      .label .num { display: block; font-size: 9px; letter-spacing: 0.28em; color: var(--dim); text-transform: uppercase; }
+      .label .name { display: block; margin-top: 4px; font-size: 17px; font-weight: 600; letter-spacing: 0.2em;
+        text-transform: uppercase; color: #f7f3ff; text-shadow: 0 0 16px rgba(255, 92, 190, 0.5); transition: color 0.15s, text-shadow 0.15s; }
+      .label .blurb { display: block; margin: 6px auto 0; max-width: 232px; font-size: 10px; line-height: 1.45; color: #a6a3cf; }
+      .label .tiers { display: block; margin-top: 6px; font-size: 8.5px; letter-spacing: 0.12em; color: #6f7fb8; text-transform: uppercase; }
+      .label:hover .name, .label:focus-visible .name { color: var(--cyan); text-shadow: 0 0 16px rgba(98, 242, 255, 0.7); }
+      .label:hover .num { color: var(--pink); }
+      .label:focus-visible { outline: none; }
+
+      /* Portrait layout: horizontal cards, caption on the right of the item. */
+      .label.row { width: 195px; text-align: left; }
+      .label.row .name { font-size: 16px; }
+      .label.row .blurb { margin-left: 0; max-width: 190px; font-size: 9.5px; }
+      .label.row .tiers { font-size: 8px; letter-spacing: 0.07em; }
+
+      #focus-info { position: fixed; z-index: 6; left: 50%; bottom: 20px; transform: translateX(-50%); display: none;
+        width: min(620px, 88vw); text-align: center; pointer-events: none; }
+      #focus-info .num { display: block; font-size: 9px; letter-spacing: 0.3em; color: var(--cyan); }
+      #focus-info .focus-name { display: block; margin-top: 5px; font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+        font-size: 23px; font-weight: 700; letter-spacing: 0.04em; color: #fff; text-shadow: 0 0 20px rgba(255, 92, 190, 0.55); }
+      #focus-info .focus-blurb { display: block; margin-top: 4px; font-size: 10.5px; line-height: 1.5; color: var(--muted); }
+      #focus-info .focus-tiers { display: block; margin-top: 5px; font-size: 8.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #7686bd; }
+      #focus-info code { display: inline-block; margin-top: 8px; padding: 4px 10px; font: inherit; font-size: 10px;
+        letter-spacing: 0.06em; color: #ffd7f1; background: rgba(34, 12, 48, 0.72); border: 1px solid var(--line); }
+
+      footer { position: fixed; z-index: 6; left: 34px; bottom: 18px; max-width: 46vw; font-size: 9px; line-height: 1.5;
+        letter-spacing: 0.06em; color: #504d7c; pointer-events: none; }
+      body.focused footer { display: none; }
+
+      #loading { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: #04030c;
+        color: var(--cyan); font-size: 10px; letter-spacing: 0.32em; text-transform: uppercase; text-shadow: 0 0 12px rgba(98, 242, 255, 0.6); }
+      #error { position: fixed; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none;
+        max-width: 520px; padding: 16px 20px; color: #ffd0e8; background: rgba(28, 6, 20, 0.92); border: 1px solid rgba(255, 92, 190, 0.5);
+        font-size: 12px; line-height: 1.5; }
+
+      @media (max-width: 900px) {
+        header p, .meta .hint, .label .tiers { display: none; }
+        header { top: 16px; left: 18px; }
+        .meta { top: 18px; right: 18px; }
+        .label { width: 190px; }
+        .label .name { font-size: 14px; letter-spacing: 0.14em; }
+        footer { left: 18px; bottom: 10px; max-width: 80vw; font-size: 8px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="loading">tuning the signal…</div>
+    <header>
+      <div class="kicker"><i></i> Forced Uplink · pickup family · selected</div>
+      <h1>Pickup <em>family</em></h1>
+      <p>Heartbeat set the language: dark glass, a crisp neon outline and one live signal trace. Shieldline and Surge Cell carry it to armor and ammo.</p>
+    </header>
+    <div class="meta">
+      <div class="tag">3 roles · one signal language · in-engine</div>
+      <div class="hint" id="hint"><b>Click any card</b> to inspect it up close</div>
+      <a id="back" href="./pickup-lab.html" style="display: none">← All three</a>
+    </div>
+    <div id="labels"></div>
+    <div id="focus-info"></div>
+    <footer id="alternates"></footer>
+    <div class="vignette"></div>
+    <div id="error"></div>
+    <script type="module" src="./src/pickup-lab.ts"></script>
+  </body>
+</html>

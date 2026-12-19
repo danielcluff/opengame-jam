@@ -219,8 +219,13 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   (`platformCoreLook.power`); it stays dark while the flag is set. `fireDisintegrator` in main.ts scripts the beam:
   `ArenaJunk.eruptClog` launches the heap's cubes over its first 3 s, at 3.2 s `breakBowl` sets
   `collector-bowl-broken` (shatter + drain), at 5 s `collector-fight` (catwalk walls lower). Sound hooks:
-  `onCharge`/`onArc`/`onBeam`/`onBeamEnd` (placeholder sfx). A reload mid-shot finishes it at once.
-  Its capsule hull (`MODEL_PROP_COLLIDERS`, `alwaysSurf`) blocks the player and camera but can't be stood on. Concept sheets live on the
+  `onCharge`/`onArc`/`onBeam`/`onBeamEnd` (placeholder sfx). A reload mid-shot finishes it at once. 1.5 s after the beam `DeckCollapse` (`deck-collapse.ts`, `deckCollapseTuning`) shakes every arena group named `deck-*` / `disintegrator-*` (the `deck-pad-N` pads, `disintegrator-cannon`), drops them into the void outer pads first, cannon last (colliders cleared as each drops), and kicks the player on a guided arc to the `disintegrator-landing` checkpointSpawn; when they're gone `disintegrator-collapsed` (saved) hides those groups for good (`Flags.shown`).
+  Its capsule hull (`MODEL_PROP_COLLIDERS`, `alwaysSurf`) blocks the player and camera but can't be stood on. `model: skyClaw` is the giant
+  sky claw (`art/props/sky-claw/export-sky-claw.py`, same finish as the platform; a 40-unit `Cable` runs up into the fog;
+  optimized copy lives in `art/optimized/weapons/`); it hangs in `gc-backdrop` over the bowl (scale 400:
+  its fingers span more than the bowl) with its palm hidden in the `backdrop-fog-ceiling` underside (y ≈ 495), drawn as
+  an unlit dark silhouette (`skyClawLook`: `silhouette`, `detail`, `power` 0 = its painted-dead strips stay off). It fades in over
+  `fadeIn` (1) s each time it's attached (always-transparent material, depth-writing, renderOrder -1 before the fog). Concept sheets live on the
   `art/weapon-concepts` branch in `art/weapons/concepts/`. The Disintegrator fires amber bolts (`look: 'bolt'`)
   with particle `trail`/`impact` effects (`amber-bolt-trail`, `amber-bolt-impact`; projectile defs name them).
   Brute Force throws 15 crystal shards (`look: 'shard'`: a procedural faceted splinter + `DataTexture`, `Vfx.crystal`,
@@ -297,20 +302,40 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   it completely; seams between plates stay solid with a dark `ShellSeam` material.
   Damage rules: single hits `<= armorMinHit` (20: machine gun, shotgun pellets, plasma, flame ticks) bounce off the
   shell plates — only heavy hits (railgun, rockets, melee) break them and weak spots (eye, exposed flesh) take any
-  weapon. Eye = 2x (`eyeMult`), capped at a third of the core pool (`eyeCapFraction`, `eyeDamage`) after which the
-  crab covers it (`eyeCovered`, no longer targetable). Flesh = 1x (`fleshMult`) while any plate stands, 2x
-  (`fleshBrokenMult`) once all five are gone. Attacks (no projectiles): `beam` (charge 0.9 s thin line to the
-  ground at the player's feet, then the aim sweeps up to the locked chest point over 0.8 s and lingers 0.9 s;
-  additive cylinder meshes; damage ticks while the player capsule is in the beam, clipped at level geometry except
-  boss shapes) and `swipe` (within reach, alternating `swipeSide`: 1.1 s wind-up with no tracking, then a 0.25 s
-  swing hitting the boss-local forward/side box on that claw's side below `maxHeight`; knockback + damage). The
-  boss picks between them (`attacks`), creeps and turns only when idle. Adds (`adds`): regular 10 s waves scale
-  with the HP phase (100-66%: 2 crawlers + 1 seahorse; 66-33%: 4 + 2; 33-0%: 8 + 3); while the player stands on a
-  shell deck (`isShellShape`) the boss sends 2 crawlers onto the shell near them every 2 s (`spawnTopCrawlers`,
-  exact spawn on a slab within 5 m of their height) and an extra seahorse every 5 s; its `tick` never runs attacks
-  then. Phases: `phase1` > 66% HP, `phase2` > 33%, `phase3` <= 33% (`updatePhase`), `hudSuffix()` and `extraState()`
-  (`eyeCovered`, `eyeDamage`, `shellBroken`, `attack`, `fight` counters). `bosses/creature.ts` exposes `buildParts` /
-  `prepareModel` / `setupModel` / `targetable` hooks for it.
+  weapon. Eye = 2x (`eyeMult`), uncapped; once a third of the core pool has been dealt through it (`eyeCapFraction`,
+  `eyeDamage`) the crab shields it with a claw (`eyeCovered`; the blocking claw alternates left/right every
+  `eyeBlock.swapEvery` 7 s and a pincer uses the free claw). The eye stays targetable but the closed claw blocks
+  damage; during the beam attack the blocking claw opens into per-side `eyeBlock.open.{L,R}` look-through pincer
+  poses (`eyeOpenForBeam`, `blockOpenBlend`; `eyeBlock.closed.{L,R}` are the closed shield poses, the R side
+  angled/twisted so its jaws face the player) so the eye is exposed as a weak point again. Flesh = 1x (`fleshMult`) while any plate stands, 2x
+  (`fleshBrokenMult`) once all five are gone. Positioning: the boss backs away around a ring of `ring.fraction`
+  0.65 × `arenaRadius` (≈ 38 m in the 59 m arena) from the arena center, staying on the opposite side of the center
+  from the player and strafing sideways around the ring while facing the player (`steerRing`, `ring` speed 8.5
+  m/s, turn 1.15 rad/s); it only starts its attacks once near the ring (or if the player is already close).
+  Attacks (no projectiles): `beam` from range (charge 0.9 s thin line to the ground at the player's feet, then the
+  aim sweeps up to the locked chest point over 0.8 s and lingers 0.9 s; additive cylinder meshes; damage ticks while
+  the player capsule is in the beam, clipped at level geometry except boss shapes); `pincer` when the player comes
+  inside `pincer.trigger` 0.6 × model scale (~25 m): alternating `swipeSide` (the free claw when the eye is
+  shielded), 0.95 s wind-up turning toward the locked direction while scuttling `pincer.lunge` 0.22 × scale (~9 m)
+  forward with the claw opened wide, then a 0.34 s wide swing and 0.28 s jaw-closing squeeze hitting the boss-local
+  forward/side box on that claw's side below `maxHeight` (damage + knockback), then recovery; an idle `rushDelay`
+  0.5 s when the player is close. `smash` at the 66% / 33% thresholds (queued by `updatePhase`): scuttles to the
+  arena center (`smash.moveSpeed`), tips back looking up with both claws raised (`smash.rear`), slams them down
+  (`smash.slam`, ground shockwave `radius` 22 m, 35 damage + knockback for low players) and recovers. On death the
+  boss runs the final smash: slams through the glass floor (glass shards, crack/hole overlay, blast), drops
+  `smash.fallDepth` 29 m onto the grinder wheels below (`fallGravity`, blood/explosion on contact) and is disposed
+  after `grindTime` 0.7 s, then `onDefeated` completes the arena (it stays non-targetable/dying until then). Adds
+  (`adds`): regular 10 s waves scale with the HP phase (100-66%: 2 crawlers + 1 seahorse; 66-33%: 4 + 2; 33-0%:
+  8 + 3); while the player stands on a shell deck (`isShellShape`) the boss sends 2 crawlers onto the shell near
+  them every 2 s (`spawnTopCrawlers`, exact spawn on a slab within 5 m of their height) and an extra seahorse every
+  5 s; its `tick` never runs normal attacks then. Phases: `phase1` > 66% HP, `phase2` > 33%, `phase3` <= 33%
+  (`updatePhase`), `hudSuffix()` and `extraState()` (`eyeCovered`, `eyeExposed`, `eyeDamage`, `shellBroken`, `attack`, `dying`,
+  `blockClaw`, `blockOpen`, `fight` counters). Procedural skeleton animation (`bosses/ember-rig.ts`, `EmberRig`; the glTF
+  Idle/Attack clips are not used): slow idle breathing/claw sway, an 8-leg crab scuttle gait driven by actual
+  movement/turn speed (`gaitAmt`/`gaitPhase`, body bob), per-claw raise/swing-inward/roll/jaw-open channels for the
+  pincer, eye-cover and smash, and root tip-back/brace channels for the smash; the dying fall drops/tips the model
+  through the floor. `bosses/creature.ts` exposes `buildParts` / `prepareModel` / `setupModel` / `targetable` hooks
+  for it.
   Enemy `seahorse` (`enemies.ts` `enemyTuning.seahorse`, flier, placeholder mesh until a model is added to
   `MODELS.seahorse`): drone AI with its own tuning (`droneTune`), settles at ~20 m from the player (`range [20,20]`),
   hovers 2.5-4.5 m up, keeps drifting while firing (unlike drones which freeze). Its attack is a brood blast
@@ -319,7 +344,23 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   pellet: a lucky handful hits, most miss at range) every 1.8-2.6 s. Pellets are the player's Brute Force shard
   projectile (`Vfx.crystal` in `WEAPONS.bruteForce.color`, tumbling around their flight axis via `Bolt.shard`,
   `brute-shard-trail` while flying, `brute-shard-shatter` on impact, shard fire/impact sounds throttled by
-  `shardImpactT`). A shot-down suicide crawler (`crawler` kind)
+  `shardImpactT`). Enemy bolts never damage the boss or any non-player target (world hits only end the bolt /
+  splash the player). Positioning around the huge arena boss: a seahorse only starts, continues and fires its
+  blast when `seahorseShotClear` (its belly-pouch origin is out of colliders and the cone's centre + side rays at
+  `coneClear` 1.4 m reach the player with nothing in `NO_ENEMIES`); a charge that loses the line is cancelled.
+  Its hold point must pass `spotClear` (clearance probe `clearRadius` 1.4 m, clear cone); checked every
+  `spotCheck` 0.25 s, and when invalid `findSeahorseSpot` samples `spotSamples` 28 points around the player at
+  range (clear cone, prefers near the current anchor/pos with a clear path so it slides around the boss). With no
+  clear shot it rushes at `pursueBoost` 1.8× speed / `pursueAccel` 1.5× accel and `avoidAhead` fans around
+  obstacles ahead. It hovers at the player's height + `hover` (so it only goes above the boss when the player is
+  on top). `EmberclawBoss.spawnSeahorses` spawns new seahorses around the boss itself (`adds.seahorseSpawn`:
+  horizontal distance 0.55-0.95 × model scale (≈23–40 m) from the boss center, 5-14 m above the basin floor,
+  clear of boss hitboxes/level, skipping the 1.05 rad sector on the boss's player-facing side and preferring its
+  flanks, never placing them around the player), gives each a valid firing spot around the player (20–26 m, clear
+  cone/clearance) as its initial hold point (`SpawnOptions.anchor`) and the AI boosts (`pursueBoost`/`pursueAccel`)
+  while more than ~2.5 m from that hold point, only opening fire within ~6 m of it (`atSpot`); ring fallback is
+  still around the boss.
+  A shot-down suicide crawler (`crawler` kind)
   detonates where it is (`crawlerBlast`: player damage/knockback + explosion sfx/VFX), never just vanishing.
   Enemy drops: `enemy` / `enemySpawn` entities take `drop` (pickup item) and `dropWeapon` (weapon id for `weapon` /
   `ammo`); a set `drop` is guaranteed on a player kill in addition to the shared roll (`enemyDropTuning`): every kill
@@ -327,12 +368,15 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   ammo 60% — with an 80/20 common/rare quality roll (specific-drop enemies therefore drop two items) and a 0.1% per-kill chance of mega health / heavy armor
   instead. Dropped health/armor pickups are scaled up over the old 0.8× drop scale (`DROP_SCALE` in combat.ts: small 1.0, medium 1.12, mega 1.28) and rest clear of the floor. There is one generic `ammo` pickup: on collect it picks an owned
   non-full finite-ammo weapon weighted toward the lowest ammo percentage below half max (even above half) and adds
-  5% (common) or 20% (rare) of that weapon's max; it stays in the world if every weapon is full. It shows the charge
-  canister model (`combat/ammo-model.ts`, `AmmoModel`, from `art/props/ammo-drop/ammo-canister-game.glb`; optimized
-  `art/optimized/props/ammo-canister-game.glb`, cel material + ink outlines): loaded once with `assets.keep`, warmed
-  during the loading screen, then cloned for every placed pickup and drop (sharing geometry/materials/outlines);
-  `ammoModelTuning.height` is 0.62 m on a placed pickup (~0.5 m on a 0.8× drop). Drops are temporary
-  thrown pickups (`Combat.spawnDrop`: fall, bounce, settle; despawn after 20 s).
+  5% (common) or 20% (rare) of that weapon's max; it stays in the world if every weapon is full. Pickup looks are
+  procedural, built by `pickupVisual` (engine `render/healthPickup.ts` + `render/pickupFamily.ts`): health uses the
+  selected **Heartbeat** look (dark-glass plus, pink neon outline, cyan ECG trace; `healthPickupTuning.variant = 'pulse'`,
+  the seven alternate health studies stay selectable in dev with `?healthPickup=<id>`, gallery `/pickup-lab.html`);
+  armor uses **Shieldline** (cyan shield crest with a V-shaped bottom + violet sine trace; heavy armor adds echo
+  outline); generic ammo uses **Surge Cell** (amber energy cell + lime square-wave trace), replacing the earlier
+  canister model on pickups/drops (`combat/ammo-model.ts` / `AmmoModel` are no longer loaded
+  by the game; the art/optimized files remain on disk). Drops are temporary thrown pickups (`Combat.spawnDrop`: fall,
+  bounce, settle; despawn after 20 s).
   Purple blood (`combat/blood.ts`, `combat.blood`, `bloodTuning`): two instanced layers — flying purple globs
   (hit splashes `splash`, death sprays `death`, overkill `rain: true` fountain of blood and guts) and procedural
   purple floor splats (raycast under the death, `splatLife` 16 s, shrink out). Hit splashes on crawler/seahorse

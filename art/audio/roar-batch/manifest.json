@@ -1265,9 +1265,7 @@
     },
     "weapon.draw": {
       "take": "A",
-      "status": "In game",
-      "wav": "weapon.draw-A.wav",
-      "trigger": "Successful equip, swap, draw or holster (slot keys, wheel, Q, G, armory, auto-switch); pickup keeps its own cue."
+      "status": "Replaced in game by coupling-batch warm synth tuck refined take A (fal.ai ElevenLabs Sound Effects V3); archived in roar-batch."
     },
     "leak.stream": {
       "status": "Rejected: too much rushing air turbulence. New corrupted-energy blowtorch direction in howl-batch."

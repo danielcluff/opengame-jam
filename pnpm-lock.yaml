@@ -23,6 +23,9 @@ importers:
       '@game/box3d-wasm':
         specifier: workspace:*
         version: link:../../packages/box3d-wasm
+      '@game/editor':
+        specifier: workspace:*
+        version: link:../../packages/editor
       '@game/engine':
         specifier: workspace:*
         version: link:../../packages/engine
@@ -36,9 +39,6 @@ importers:
         specifier: 0.184.0
         version: 0.184.0(patch_hash=1794d989267988a2feca5f63095ef571291cc0a194deaea6516e737b79e56184)
     devDependencies:
-      '@game/editor':
-        specifier: workspace:*
-        version: link:../../packages/editor
       '@types/three':
         specifier: 0.184.0
         version: 0.184.0

@@ -8,6 +8,8 @@
 //   reveal   establishing pull-back (a line tagged #shot:reveal, e.g. the hub bottom arrival): holds a long-lens
 //            shot on a destination doorway, then zooms out and pulls back into a wide two-shot behind the pair with
 //            the route/door up ahead in frame (needs the stage's reveal target; falls back to two without one)
+//   focus    a line tagged #shot:focus holds a long lens on a distant landmark (the same target) for the whole line,
+//            camera perched behind and above the pair, slowly pushing in (e.g. GC's destination platform)
 //   gcArrival  Garbage Collection entry: the companion is parked front-left of the player's entry facing and the
 //            player turns toward them; the camera pans left into a wide shot with the companion on the left third
 //            and the streams/arena in the distance across the middle and right
@@ -46,6 +48,14 @@ export const convCameraTuning = {
   doorUp: 0.15,
   doorDrop: 0.2,
   doorFov: 40,
+  /** Focus (`#shot:focus`): hold a long lens on a distant landmark for the whole line (no pull-back). */
+  focusBack: 6.0,
+  focusSide: 1.6,
+  focusUp: 5.0,
+  focusFov: 10,
+  focusPush: 1.4,
+  focusPushTime: 7.0,
+  focusDofAmount: 0.12,
   /** Reveal (`#shot:reveal`): hold on the destination from a long lens, then pull back/out to a wide two-shot. */
   revealHold: 1.0,
   revealTime: 3.2,
@@ -110,12 +120,12 @@ export const convCameraTuning = {
   gcArriveDof: 0.34,
 };
 
-export type Shot = 'speaker' | 'player' | 'two' | 'door' | 'reveal' | 'gateway' | 'gcArrival';
+export type Shot = 'speaker' | 'player' | 'two' | 'door' | 'reveal' | 'focus' | 'gateway' | 'gcArrival';
 
 export interface ConversationContext {
   /** Center of a doorway for `#shot:door` lines. */
   doorPoint?: THREE.Vector3 | null;
-  /** Destination doorway/landmark for `#shot:reveal` lines. */
+  /** Destination doorway/landmark for `#shot:reveal` and `#shot:focus` lines. */
   revealTarget?: THREE.Vector3 | null;
   /**
    * Armory/gateway conversation: turn the player toward this objective, float the companion out off the roof on its
@@ -318,7 +328,7 @@ export class ConversationStage {
     this.tmpForward.set(0, 0, -1).applyQuaternion(cam.quaternion);
     const focus = Math.max(0.3, this.tmpForward.dot(this.tmpFocus.copy(this.focusPoint).sub(cam.position)));
     const u = conversationPost;
-    u.amount.value = amount * (this.shot === 'gcArrival' ? t.gcArriveDof : this.shot === 'reveal' ? t.dofRevealAmount : this.shot === 'gateway' ? t.dofGatewayAmount : this.shot === 'two' || this.shot === 'door' ? t.dofTwoAmount : 1);
+    u.amount.value = amount * (this.shot === 'gcArrival' ? t.gcArriveDof : this.shot === 'focus' ? t.focusDofAmount : this.shot === 'reveal' ? t.dofRevealAmount : this.shot === 'gateway' ? t.dofGatewayAmount : this.shot === 'two' || this.shot === 'door' ? t.dofTwoAmount : 1);
     u.focus.value = focus;
     u.nearStart.value = t.dofNearStart;
     u.nearEnd.value = t.dofNearEnd;
@@ -427,6 +437,26 @@ export class ConversationStage {
       out.quat.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
       out.fov = t.gatewayFov;
       return f;
+    }
+    if (shot === 'focus' && this.revealTarget) {
+      // Hold a long lens on a distant landmark for the whole line: camera perched behind and above the pair,
+      // offset to the side for a diagonal composition, pushing in slowly while the landmark stays centered.
+      const mid = this.a.clone().add(this.b).multiplyScalar(0.5);
+      const to = this.revealTarget.clone().sub(mid);
+      const horiz = new THREE.Vector3(to.x, 0, to.z).normalize();
+      const right = new THREE.Vector3().crossVectors(horiz, UP).normalize();
+      const k = ease(Math.min(1, this.shotTime / t.focusPushTime));
+      const pos = mid
+        .clone()
+        .addScaledVector(horiz, -(t.focusBack - t.focusPush * k))
+        .addScaledVector(right, t.focusSide + Math.sin(this.shotTime * 0.35) * t.drift)
+        .addScaledVector(UP, t.focusUp);
+      if (probeOnly) return 1;
+      this.focusPoint.copy(this.revealTarget);
+      out.pos.copy(pos);
+      out.quat.setFromEuler(this.lookEuler(pos, this.revealTarget));
+      out.fov = t.focusFov;
+      return 1;
     }
     if (shot === 'reveal' && this.revealTarget) {
       // Hold on the destination doorway up the route, then pull back and widen into a two-shot behind the pair.
@@ -537,6 +567,7 @@ export class ConversationStage {
 export function shotFor(line: DialogueLine | null, companionName: string, playerName: string): Shot {
   if (!line?.speaker) return line?.text ? 'two' : 'speaker'; // choices with no line: on the companion
   if (line.tags.some((tag) => /^shot:\s*reveal$/i.test(tag.trim()))) return 'reveal';
+  if (line.tags.some((tag) => /^shot:\s*focus$/i.test(tag.trim()))) return 'focus';
   if (line.tags.some((tag) => /^shot:\s*door$/i.test(tag.trim()))) return 'door';
   const s = line.speaker.toLowerCase();
   if (s === companionName.toLowerCase()) return 'speaker';

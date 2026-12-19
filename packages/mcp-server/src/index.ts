@@ -519,15 +519,6 @@ server.registerTool(
 );
 
 server.registerTool(
-  'combat_melee',
-  {
-    description: 'Set the active melee weapon (melee button F / play_run_script input.melee): killSwitch (200, single), wiper (50 to all within 4 m), kernelPanic (500, slow, single).',
-    inputSchema: { melee: z.enum(['killSwitch', 'wiper', 'kernelPanic']) },
-  },
-  (p) => attempt(async () => text(await bridge.call('combat.melee', p))),
-);
-
-server.registerTool(
   'combat_select',
   { description: 'Switch to an owned weapon.', inputSchema: { weapon: WeaponId } },
   (p) => attempt(async () => text(await bridge.call('combat.select', p))),

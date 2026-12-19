@@ -2,22 +2,22 @@
   "provider": "ElevenLabs MCP (OpenCode)",
   "model_id": "eleven_v4",
   "batch": "grant-hub-02",
-  "generated_at": "2026-12-18T00:02:00-07:00",
-  "run_credits": 69.99,
+  "generated_at": "2026-12-18T18:52:03+00:00",
+  "run_credits": 66.49655,
   "voice": {
     "name": "Grant",
     "voice_id": "JT6JlLsNCIFkPtexGwcM",
     "character": "Male companion",
     "direction": "Matter-of-fact, calm and a little smug. Audio tag: [matter-of-fact, faintly smug]."
   },
-  "scope": "Hub companion lines added for the post-armory route to Garbage Collection: the head_to_gc follow-up bark after the armory conversation and the gc_rocket_prompt bark at the blocked gateway.",
+  "scope": "Hub companion lines added for the post-armory route to Garbage Collection: the head_to_gc follow-up bark after the armory conversation and the gc_rocket_prompt bark at the blocked gateway (updated to name Packet Burst).",
   "processing": {
     "loudness_target_lufs": -20.1,
     "true_peak_cap_dbtp": -1.5,
     "trim_threshold_db": -45,
     "fade_in_s": 0.005,
     "fade_out_s": 0.02,
-    "note": "Single take per line, trimmed to speech with short fades, mono 44.1 kHz 16-bit, matched to one integrated loudness."
+    "note": "Single take per line, trimmed to speech with short fades, mono 44.1 kHz 16-bit, matched to one integrated loudness; shipped in game as LAME VBR -q:a 2 MP3 alongside the WAV."
   },
   "lines": [
     {
@@ -54,29 +54,32 @@
       "cue": "gc_rocket_prompt",
       "knot": "gc_rocket_prompt",
       "trigger": "hub gc gate box before debris is blown (bark)",
-      "text": "Use the rocket launcher to open the way.",
+      "text": "Use Packet Burst to open the way.",
       "wav": "02-gc_rocket_prompt.wav",
       "original": "original/02-gc_rocket_prompt.mp3",
-      "wav_sha256": "4fea07246b2443c8938764ae3c9d9cbd8efe275f9f406c2f88a88d9d3c87c986",
-      "source_sha256": "9a55db65534bc65c6351a79165b1df4023932614f677a4da18c87f2ef4b65817",
-      "generation_id": "bxMVNkIF20LBoBw0eRD9",
-      "flow_id": "BHbfTzZTMILcsXO0RJgc",
-      "node_id": "ywFj3K5Zy2ZH8DSyPnlc",
-      "generation_price_credits": 35.49645,
+      "wav_sha256": "f7f519085370065386f34d4763a16505337d4f8d583d2c4669aa622cd4e7457e",
+      "source_sha256": "bc563de0f36ea5ade05a53bf5b1d32eeaed2eb115f44d32a68d18edf336eb937",
+      "generation_id": "7D4OT7kCKR0VU4Qa9vdN",
+      "flow_id": "hsdnCrUdYT2JNLpgUkDK",
+      "node_id": "DBt5N3t9af2o2YpWU6Sv",
+      "generation_price_credits": 32.0,
       "measurements": {
-        "duration_s": 2.1,
+        "duration_s": 2.15,
         "channels": 1,
         "integrated_lufs": -20.1,
-        "true_peak_dbtp": -3.4
+        "true_peak_dbtp": -2.7
       },
       "edit": {
-        "trim_start_s": 0.04,
-        "trim_end_s": 2.145,
+        "trim_start_s": 0.0,
+        "trim_end_s": 2.15,
         "fade_in_s": 0.005,
         "fade_out_s": 0.02,
-        "gain_db": 5.5,
+        "gain_db": 8.4,
         "trim_threshold_db": -45
-      }
+      },
+      "prompt": "[matter-of-fact, faintly smug] Use Packet Burst to open the way."
     }
-  ]
+  ],
+  "prior_takes_credits": 35.49645,
+  "total_credits": 101.993
 }

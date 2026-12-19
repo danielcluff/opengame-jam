@@ -2434,9 +2434,21 @@ export class EnemySystem {
     const off = e.range - dist;
     const seen = this.canSee(e, target);
     e.blind = seen ? 0 : e.blind + dt;
-    if (e.blind > 1.5 && dist > t.range[0]) move.addScaledVector(flat, -t.reposition);
-    else if (Math.abs(off) > t.rangeSlack) move.addScaledVector(flat, Math.sign(off) * Math.min(t.reposition, (Math.abs(off) - t.rangeSlack) * 0.5));
+    const sea = e.kind === 'seahorse';
     const wantY = Math.max(target.y + e.hover, (ground ?? -Infinity) + 2);
+    // Seahorse: the arena boss is a huge obstruction, so its hold point has to be somewhere the brood cone
+    // actually reaches the player. It only shoots when the cone from its belly is clear, and while it isn't it
+    // rushes to a valid spot around the player (chosen outside colliders, sliding around the boss's edge).
+    const shotClear = sea ? this.seahorseShotClear(e, target) : seen;
+    if (sea) {
+      e.spotT = (e.spotT ?? 0) - dt;
+      if (e.spotT <= 0) {
+        e.spotT = enemyTuning.seahorse.spotCheck;
+        if (!this.spotClear(e.anchor, target)) this.findSeahorseSpot(e, target, wantY);
+      }
+    }
+    if (!sea && e.blind > 1.5 && dist > t.range[0]) move.addScaledVector(flat, -t.reposition);
+    else if (Math.abs(off) > t.rangeSlack) move.addScaledVector(flat, Math.sign(off) * Math.min(t.reposition, (Math.abs(off) - t.rangeSlack) * 0.5));
     const dy = wantY - e.anchor.y;
     if (Math.abs(dy) > t.heightSlack) move.y = Math.sign(dy) * Math.min(t.reposition, (Math.abs(dy) - t.heightSlack) * 0.5);
 
@@ -2472,29 +2484,43 @@ export class EnemySystem {
     e.anchor.addScaledVector(move, dt);
     if (ground !== null) e.anchor.y = Math.max(e.anchor.y, ground + 2);
 
-    // Ease toward the hold point (plus a gentle bob)
+    // Ease toward the hold point (plus a gentle bob). A seahorse without a clear shot, or still making its way
+    // from the boss to its firing spot around the player, rushes at a boosted speed.
+    const anchorDist = sea ? e.pos.distanceTo(e.anchor) : 0;
+    const approaching = sea && anchorDist > 2.5;
+    const atSpot = !sea || anchorDist < 6;
     const hold = e.anchor.clone();
     hold.y += Math.sin(this.time * 1.3 + e.phase) * 0.2;
     const desired = hold.sub(e.pos).multiplyScalar(1.2);
-    if (desired.length() > speedOf(e.kind)) desired.setLength(speedOf(e.kind));
-    this.steer(e, desired, t.accel, dt);
+    const maxSpeed = speedOf(e.kind) * (sea && (!shotClear || approaching) ? enemyTuning.seahorse.pursueBoost : 1);
+    if (desired.length() > maxSpeed) desired.setLength(maxSpeed);
+    const steered = sea ? this.avoidAhead(e, desired, dt) : desired;
+    this.steer(e, steered, shotClear && !approaching ? t.accel : sea ? t.accel * enemyTuning.seahorse.pursueAccel : t.accel, dt);
     this.turnToward(e, target.x - e.pos.x, target.z - e.pos.z, dt);
 
-    // Shoot when it can see the player: glow for `charge` seconds, then a Buffer Overflow burst.
-    // When blocked, stay ready (fireT 0) so it attacks as soon as it sees the player again.
+    // Shoot only when the shot is clear: a drone needs line of sight; a seahorse needs its brood cone from the
+    // belly pouch unobstructed by the boss or level, and must first have made its way to its firing spot (so one
+    // spawned at the boss flies out around it instead of sniping from behind it). When blocked, stay ready
+    // (fireT 0) so it attacks as soon as it gets a firing spot.
     e.fireT = Math.max(0, e.fireT - dt);
-    if (!firing && e.fireT <= 0 && seen && this.flyerCanAttack(e)) {
+    if (!firing && e.fireT <= 0 && shotClear && atSpot && this.flyerCanAttack(e)) {
       e.fireT = this.between(cooldownOf(e.kind));
       e.charging = t.charge;
       if (e.kind === 'seahorse') this.combat.sfx.play('zap', e.pos);
       else this.combat.sfx.playMachineWarning(e.pos);
     }
     if (e.charging >= 0) {
-      e.charging -= dt;
-      if (e.charging > 0) return;
-      e.charging = -1;
-      e.shots = t.burst;
-      e.shotT = 0;
+      if (sea && !shotClear) {
+        // Lost the line mid-charge (the boss moved across it): don't fire into it, reposition instead.
+        e.charging = -1;
+        e.fireT = 0;
+      } else {
+        e.charging -= dt;
+        if (e.charging > 0) return;
+        e.charging = -1;
+        e.shots = t.burst;
+        e.shotT = 0;
+      }
     }
     if (e.shots > 0) {
       e.shotT -= dt;
@@ -2588,7 +2614,7 @@ export class EnemySystem {
    */
   private seahorseBlast(e: Enemy, target: THREE.Vector3) {
     const t = enemyTuning.seahorse;
-    if (!this.canSee(e, target)) return;
+    if (!this.seahorseShotClear(e, target)) return;
     e.releasedAt = this.time;
     const rig = this.rigs.get(e.id);
     const socket = rig?.holder.getObjectByName('BellySocket');
@@ -2640,7 +2666,7 @@ export class EnemySystem {
       this.bolts.push(bolt);
       this.stats.boltsFired++;
     }
-    this.combat.sfx.playShardFire();
+    this.combat.sfx.playSeahorseFire(origin);
   }
 
   /** After a burst: a new spot a few meters away, mostly sideways to the player (away from walls). */
@@ -2749,6 +2775,125 @@ export class EnemySystem {
     this.bolts.push(bolt);
     this.combat.sfx.trackProjectile(mesh, 'ember', bolt.pos);
     this.stats.boltsFired++;
+  }
+
+  /** True if a sphere of `radius` at `p` overlaps any collider in `mask` (NO_ENEMIES includes the boss and level). */
+  private blockedAt(p: THREE.Vector3, radius: number, mask = NO_ENEMIES) {
+    return this.physics.overlap(p, { c1: { x: 0, y: 0, z: 0 }, c2: { x: 0, y: 0, z: 0 }, radius }, mask).length > 0;
+  }
+
+  /** Clear straight ray from `from` to `to`: nothing in `mask` hit more than `pad` short of `to`. */
+  private rayClear(from: THREE.Vector3, to: THREE.Vector3, pad = 1, mask = NO_ENEMIES) {
+    const d = to.clone().sub(from);
+    const len = d.length();
+    if (len < 1e-4) return true;
+    const hit = this.physics.raycast(from, d, mask);
+    return !hit || hit.fraction * len > len - pad;
+  }
+
+  /** The line (and a cone half-width `halfWidth` at the target) from `origin` to `target` is unobstructed. */
+  private coneClear(origin: THREE.Vector3, target: THREE.Vector3, halfWidth: number) {
+    if (!this.rayClear(origin, target)) return false;
+    const d = target.clone().sub(origin);
+    const right = new THREE.Vector3(-d.z, 0, d.x);
+    if (right.lengthSq() < 1e-6) return true;
+    right.normalize().multiplyScalar(halfWidth);
+    return this.rayClear(origin, target.clone().add(right)) && this.rayClear(origin, target.clone().sub(right));
+  }
+
+  /** Approximate world position of the seahorse's belly pouch (where the brood blast leaves). */
+  private seahorseMuzzle(e: Enemy, target: THREE.Vector3, out = new THREE.Vector3()) {
+    const r = radiusOf(e.kind);
+    const flat = target.clone().sub(e.pos).setY(0);
+    if (flat.lengthSq() < 1e-6) flat.set(0, 0, 1);
+    flat.normalize();
+    out.copy(e.pos).addScaledVector(flat, r * 0.4);
+    out.y -= r * enemyTuning.seahorse.stomachDrop;
+    return out;
+  }
+
+  /** A seahorse can fire: its belly pouch is clear of colliders and its whole brood cone reaches the player. */
+  private seahorseShotClear(e: Enemy, target: THREE.Vector3) {
+    const t = enemyTuning.seahorse;
+    const origin = this.seahorseMuzzle(e, target);
+    if (this.blockedAt(origin, 0.35)) return false;
+    return this.coneClear(origin, target, t.coneClear);
+  }
+
+  /** A flying hold point is clear of colliders (boss hitboxes, walls) and its brood cone reaches the player. */
+  private spotClear(p: THREE.Vector3, target: THREE.Vector3) {
+    const t = enemyTuning.seahorse;
+    return !this.blockedAt(p, t.clearRadius) && this.coneClear(p, target, t.coneClear);
+  }
+
+  /**
+   * Pick a new hold point for a seahorse around the player (at its preferred range and hover height): clear of
+   * colliders, with an unobstructed brood cone to the player, preferring one close to its current anchor and
+   * position with a clear straight path (so it slides around the boss's edge instead of crossing through it).
+   */
+  private findSeahorseSpot(e: Enemy, target: THREE.Vector3, wantY: number): boolean {
+    const t = enemyTuning.seahorse;
+    let best: THREE.Vector3 | null = null;
+    let bestCost = Infinity;
+    const rings = [t.range[0], t.range[0] + t.rangeSlack, Math.max(4, t.range[0] - t.rangeSlack)];
+    const cand = new THREE.Vector3();
+    for (let i = 0; i < t.spotSamples; i++) {
+      const a = (i / t.spotSamples) * Math.PI * 2 + e.phase;
+      const d = rings[i % rings.length];
+      cand.set(target.x + Math.cos(a) * d, wantY, target.z + Math.sin(a) * d);
+      const g = this.groundBelow(cand.clone().setY(wantY + 6), 40);
+      if (g !== null && cand.y < g + 2) cand.y = g + 2;
+      if (!this.spotClear(cand, target)) continue;
+      const pathBlocked = !this.rayClear(e.pos, cand, 0.5);
+      const cost = cand.distanceTo(e.anchor) * 0.6 + cand.distanceTo(e.pos) * 0.4 + (pathBlocked ? 20 : 0);
+      if (cost < bestCost) {
+        bestCost = cost;
+        best = cand.clone();
+      }
+    }
+    if (!best) return false;
+    e.anchor.copy(best);
+    e.relocate = null;
+    return true;
+  }
+
+  /**
+   * Steer a flier around an obstruction straight ahead (the boss's legs, claws, torso): if the desired path is
+   * blocked within a short lookahead, fan out left/right around it, keeping the chosen side for a moment so it
+   * doesn't jitter between the two.
+   */
+  private avoidAhead(e: Enemy, desired: THREE.Vector3, dt: number) {
+    const speed = desired.length();
+    if (speed < 0.05) return desired;
+    const dir = desired.clone().divideScalar(speed);
+    const look = Math.max(2.2, Math.min(4.5, speed * 0.7));
+    const hit = this.physics.raycast(e.pos, dir.clone().multiplyScalar(look), NO_ENEMIES);
+    if (!hit) {
+      e.avoidT = 0;
+      return desired;
+    }
+    e.avoidT = Math.max(0, (e.avoidT ?? 0) - dt);
+    if (e.avoidT <= 0) {
+      e.avoidT = 0.55;
+      // Slide around on the side the blocking surface's normal points away from
+      const n = new THREE.Vector3(hit.normal.x, 0, hit.normal.z);
+      if (n.lengthSq() < 1e-4) e.avoidSide = e.avoidSide ?? 1;
+      else {
+        const t1 = new THREE.Vector3(-n.z, 0, n.x).normalize();
+        e.avoidSide = (Math.sign(t1.dot(dir)) || 1) as 1 | -1;
+      }
+    }
+    const base = Math.atan2(dir.x, dir.z);
+    const side = e.avoidSide ?? 1;
+    for (const k of [0.7, 1.15, 1.6, 2.1, 2.7]) {
+      for (const s of [side, -side]) {
+        const a = base + k * s;
+        const tryDir = new THREE.Vector3(Math.sin(a), dir.y, Math.cos(a)).normalize();
+        if (!this.physics.raycast(e.pos, tryDir.clone().multiplyScalar(look), NO_ENEMIES)) return tryDir.multiplyScalar(speed);
+      }
+    }
+    const n = new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z);
+    return desired.addScaledVector(n, -desired.dot(n)).multiplyScalar(0.5);
   }
 
   private canSee(e: Enemy, target: THREE.Vector3) {

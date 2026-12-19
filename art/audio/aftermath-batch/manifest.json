@@ -1,0 +1,234 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model": "eleven_text_to_sound_v3",
+  "variations_per_cue": 3,
+  "generated_at": "2026-12-19T00:48:01+00:00",
+  "run_credits": 0,
+  "cues": [
+    {
+      "cue_id": "disintegrator.charge",
+      "prompt": "A giant sci-fi superweapon charging up for a cutscene: a deep, powerful reactor hum swelling steadily upward over several seconds, warm rising harmonic overtones, gathering energy crackles and a bright shimmering tension building to a peak. Cinematic, clean and exciting, no discharge yet, no voice, no music, no background ambience.",
+      "parameters": {
+        "duration_seconds": 5.0,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "flow_id": null,
+      "node_id": null,
+      "run_credits": 0,
+      "comparison": "",
+      "cue_starts_s": [
+        0.055
+      ],
+      "takes": [
+        {
+          "label": "A ×2",
+          "wav": "disintegrator.charge-A-long.wav",
+          "source": "skyfall-batch/disintegrator.charge-A.wav",
+          "wav_sha256": "26eb590e3f7af353f35c213ced46252f33d1c273acf79be3d05a53c2a9ef43cc",
+          "source_sha256": "b674dbc1d2112ecc7ef863bcbcb2db14f2d0c2907d3ca39fc11f1943eebce218",
+          "generation_id": null,
+          "generation_price_credits": 0,
+          "measurements": {
+            "duration_s": 6.26313,
+            "channels": 2,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -11.0
+          },
+          "edit": {
+            "source_region_s": [
+              0,
+              3.15
+            ],
+            "time_stretch_factor": 2.0,
+            "ffmpeg_filter": "atrim=0:3.15,atempo=0.5,afade=t=out:st=6.05:d=0.25",
+            "gain_db": -0.1
+          },
+          "listened_by": null
+        }
+      ],
+      "note": "Skyfall-batch take A with its audible buildup (0–3.15 s) time-stretched 2× via ffmpeg atempo=0.5."
+    },
+    {
+      "cue_id": "explosion.big",
+      "prompt": "An enormous cinematic sci-fi explosion in a massive industrial chamber: a split-second tearing pressure crack, then a gigantic chest-deep bass boom with heavy rolling fireball rumble, swirling low debris and a long crumbling tail, about four seconds. Huge, weighty and clean, punchy at the start, never thin or harsh; no voice, no music, no room echo.",
+      "parameters": {
+        "duration_seconds": 4.0,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "flow_id": null,
+      "node_id": null,
+      "run_credits": 0,
+      "comparison": "comparisons/explosion.big.mp3",
+      "cue_starts_s": [
+        0.055,
+        3.785,
+        7.515
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "explosion.big-A.wav",
+          "source": "skyfall-batch/explosion.big-A.wav",
+          "wav_sha256": "29b327db5b1997cd252f5fc4f896431fbbabbc5cb955780e160dcb1f47816c8f",
+          "source_sha256": "603b68bcdf714bcb24bbe0bb88ae2faf4387e6c08719bb5f4a5207454a40ae21",
+          "generation_id": null,
+          "generation_price_credits": 0,
+          "measurements": {
+            "duration_s": 3.38,
+            "channels": 2,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -7.7
+          },
+          "edit": {
+            "trim_start_s": 0.12,
+            "fade_in_s": 0.004,
+            "gain_db": 0.8
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "explosion.big-B.wav",
+          "source": "skyfall-batch/explosion.big-B.wav",
+          "wav_sha256": "3dea8a17dc817820485f12cfebfccb5474327945dafbd05f1b68e167a25d9378",
+          "source_sha256": "e78a974831f5b643ebd5d0e3bffa2d104ff6c3f94a99ea45e9fc29c8dfb9e9f7",
+          "generation_id": null,
+          "generation_price_credits": 0,
+          "measurements": {
+            "duration_s": 3.38,
+            "channels": 2,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -8.6
+          },
+          "edit": {
+            "trim_start_s": 0.12,
+            "fade_in_s": 0.004,
+            "gain_db": 0.8
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "explosion.big-C.wav",
+          "source": "skyfall-batch/explosion.big-C.wav",
+          "wav_sha256": "7aea03c4606e02a66689ca8d9a2bff5dfdfe0e753faec7ba79b72aef84238c24",
+          "source_sha256": "c5fde56d4eb68cc7bc4007488895341a7183c2744f1966df1844211757cb10fc",
+          "generation_id": null,
+          "generation_price_credits": 0,
+          "measurements": {
+            "duration_s": 3.38,
+            "channels": 2,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -7.0
+          },
+          "edit": {
+            "trim_start_s": 0.12,
+            "fade_in_s": 0.004,
+            "gain_db": 0.5
+          },
+          "listened_by": null
+        }
+      ],
+      "note": "Explosion-only part of skyfall-batch explosion.big: first 120 ms (energy bolt prelude) removed; body loudness-matched to -22 LUFS for repeated blasts."
+    },
+    {
+      "cue_id": "explosion.prelude",
+      "prompt": "An enormous cinematic sci-fi explosion in a massive industrial chamber: a split-second tearing pressure crack, then a gigantic chest-deep bass boom with heavy rolling fireball rumble, swirling low debris and a long crumbling tail, about four seconds. Huge, weighty and clean, punchy at the start, never thin or harsh; no voice, no music, no room echo.",
+      "parameters": {
+        "duration_seconds": 4.0,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "flow_id": null,
+      "node_id": null,
+      "run_credits": 0,
+      "comparison": "comparisons/explosion.prelude.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "explosion.prelude-A.wav",
+          "source": "skyfall-batch/explosion.big-A.wav",
+          "wav_sha256": "8cefca00a719aa35ad744ed6e06296b301941d59118e5781d4fdb2a2a4548e4c",
+          "source_sha256": "603b68bcdf714bcb24bbe0bb88ae2faf4387e6c08719bb5f4a5207454a40ae21",
+          "generation_id": null,
+          "generation_price_credits": 0,
+          "measurements": {
+            "duration_s": 0.12,
+            "channels": 2,
+            "integrated_lufs": -23.5,
+            "true_peak_dbtp": -8.6
+          },
+          "edit": {
+            "trim_end_s": 0.12,
+            "fade_out_s": 0.025,
+            "gain_db": 0.0
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "explosion.prelude-B.wav",
+          "source": "skyfall-batch/explosion.big-B.wav",
+          "wav_sha256": "7671b926d5f2fbf1a1b4a8c90c86633237aa0d773f0516622d351ae9a8d0df96",
+          "source_sha256": "e78a974831f5b643ebd5d0e3bffa2d104ff6c3f94a99ea45e9fc29c8dfb9e9f7",
+          "generation_id": null,
+          "generation_price_credits": 0,
+          "measurements": {
+            "duration_s": 0.12,
+            "channels": 2,
+            "integrated_lufs": -22.8,
+            "true_peak_dbtp": -9.4
+          },
+          "edit": {
+            "trim_end_s": 0.12,
+            "fade_out_s": 0.025,
+            "gain_db": 0.0
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "explosion.prelude-C.wav",
+          "source": "skyfall-batch/explosion.big-C.wav",
+          "wav_sha256": "b7289dc22c2b04f313b2d725f565520e8bd2bde917a7fbfbcf9ea91f5902abbf",
+          "source_sha256": "c5fde56d4eb68cc7bc4007488895341a7183c2744f1966df1844211757cb10fc",
+          "generation_id": null,
+          "generation_price_credits": 0,
+          "measurements": {
+            "duration_s": 0.12,
+            "channels": 2,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -9.0
+          },
+          "edit": {
+            "trim_end_s": 0.12,
+            "fade_out_s": 0.025,
+            "gain_db": 0.0
+          },
+          "listened_by": null
+        }
+      ],
+      "note": "Energy-bolt prelude extracted from the first 120 ms of skyfall-batch explosion.big takes, faded out; optional beam-impact snap."
+    }
+  ],
+  "selections": {
+    "disintegrator.charge": {
+      "status": "Rejected: time-stretching slowed it past recognition. Regenerated longer natural takes in reactor-batch."
+    },
+    "explosion.big": {
+      "take": "A",
+      "status": "In game: explosion-only take A plays at beam impact and repeats every ~1 s during the 5 s beam with slight pitch/level variation."
+    },
+    "explosion.prelude": {
+      "take": "A",
+      "status": "In game: energy-bolt prelude take A plays at beam start as the impact snap."
+    }
+  }
+}

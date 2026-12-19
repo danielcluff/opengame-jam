@@ -723,7 +723,7 @@
     },
     {
       "id": "medbay-terminal",
-      "name": "Repair station terminal",
+      "name": "Health station terminal",
       "group": "medbay",
       "type": "terminal",
       "position": [462.8, 30, 116.1],
@@ -733,7 +733,7 @@
     },
     {
       "id": "medbay-bay",
-      "name": "Repair station bay",
+      "name": "Health station bay",
       "group": "medbay",
       "type": "serviceBay",
       "position": [462.8, 30, 117.62],
@@ -1510,7 +1510,7 @@
       "name": "Portal perimeter light",
       "group": "wake-portal",
       "type": "box",
-      "position": [490.3, -3.82, 80.02],
+      "position": [490.434, -3.82, 80.02],
       "size": [0.3, 0.14, 20.6],
       "color": "#20e0ff",
       "glow": 4,
@@ -1521,7 +1521,7 @@
       "name": "Portal perimeter light",
       "group": "wake-portal",
       "type": "box",
-      "position": [510.90000000000003, -3.82, 80.02],
+      "position": [510.729, -3.82, 80.02],
       "size": [0.3, 0.14, 20.6],
       "color": "#20e0ff",
       "glow": 4,
@@ -1543,7 +1543,7 @@
       "name": "Portal perimeter light",
       "group": "wake-portal",
       "type": "box",
-      "position": [500.6, -3.82, 90.32],
+      "position": [500.6, -3.82, 90.158],
       "size": [20.6, 0.14, 0.3],
       "color": "#20e0ff",
       "glow": 4,
@@ -1737,15 +1737,6 @@
       "position": [537.4, 34.5, 113.4],
       "label": "Armory",
       "objective": "armory"
-    },
-    {
-      "id": "wp-repair",
-      "group": "waypoints",
-      "type": "waypoint",
-      "position": [462.8, 34.5, 113.4],
-      "label": "Repair station",
-      "objective": "repair",
-      "color": "#ffb45c"
     },
     {
       "id": "wp-head",
@@ -2289,6 +2280,65 @@
       ],
       "height": 2,
       "color": "#2a6a9a"
+    },
+    {
+      "id": "checkpoint-2",
+      "type": "checkpoint",
+      "position": [500.5, -4, 80],
+      "rotation": [0, -90, 0],
+      "spawn": "checkpoint-2-spawn",
+      "size": [19, 0.25, 19]
+    },
+    {
+      "id": "checkpoint-2-spawn",
+      "type": "checkpointSpawn",
+      "position": [500.75, 1.75, 82.75]
+    },
+    {
+      "id": "surf-ramp-2",
+      "type": "surfRamp",
+      "position": [461.5, 9.5, 54],
+      "rotation": [0, 165, 0],
+      "points": [
+        { "p": [-12, -9.493, 3.25], "in": [0.89, -3.25, 14.181], "out": [-0.89, 3.25, -14.181] },
+        { "p": [-15.635, 18.75, -39.033], "in": [0.89, -3.25, 14.181], "out": [-0.89, 3.25, -14.181] }
+      ],
+      "profile": "flat",
+      "halfWidth": 3,
+      "shader": "stream",
+      "color": "#75ea9e"
+    },
+    {
+      "id": "ramp-boost-2",
+      "type": "rampBoost",
+      "position": [472.481, 3.14, 61.408],
+      "ramp": "surf-ramp-2",
+      "from": 2,
+      "speed": 42
+    },
+    {
+      "id": "surf-ramp-3",
+      "type": "surfRamp",
+      "position": [514.5, 9.5, 59],
+      "rotation": [0, -170, 0],
+      "points": [
+        { "p": [-12, -9.493, 3.25], "in": [0.89, -3.25, 14.181], "out": [-0.89, 3.25, -14.181] },
+        { "p": [-13.912, 18.75, -39.158], "in": [0.89, -3.25, 14.181], "out": [-0.89, 3.25, -14.181] }
+      ],
+      "profile": "flat",
+      "halfWidth": 3,
+      "shader": "stream",
+      "color": "#eaae75"
+    },
+    {
+      "id": "ramp-boost-3",
+      "type": "rampBoost",
+      "position": [527.638, 3.558, 61.509],
+      "ramp": "surf-ramp-3",
+      "from": 2,
+      "to": 8,
+      "speed": 42,
+      "color": "#eaae75"
     }
   ]
 }

@@ -1,0 +1,210 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model_id": "eleven_v4",
+  "batch": "grant-gc-01",
+  "generated_at": "2026-12-18T23:01:50+00:00",
+  "run_credits": 275.0,
+  "voice": {
+    "name": "Grant",
+    "voice_id": "JT6JlLsNCIFkPtexGwcM",
+    "character": "Male companion",
+    "direction": "Matter-of-fact, calm and a little smug. Audio tag: [matter-of-fact, faintly smug]."
+  },
+  "scope": "Garbage Collection companion lines: gc_arrival conversation cutscene on entering the zone (3 lines), gc_path_reveal bark when the first route ramp is created, gc_checkpoint conversation cutscene at the save point after the longest segment (with focus camera on the destination platform), and gc_stream_ride bark on the giant stream.",
+  "processing": {
+    "loudness_target_lufs": -20.299999999999997,
+    "true_peak_cap_dbtp": -1.5,
+    "trim_threshold_db": -45,
+    "fade_in_s": 0.005,
+    "fade_out_s": 0.02,
+    "note": "Single take per line, trimmed to speech with short fades, mono 44.1 kHz 16-bit, matched to one integrated loudness; shipped in game as LAME VBR -q:a 2 MP3 alongside the WAV. Transcripts verified with Eleven Scribe."
+  },
+  "lines": [
+    {
+      "index": "01",
+      "cue": "gc_arrival_1",
+      "knot": "gc_arrival",
+      "trigger": "conversation cutscene (gc_arrival): entering Garbage Collection on the entry platform",
+      "tag": "matter-of-fact, faintly smug",
+      "text": "We've arrived at Garbage Collection.",
+      "prompt": "[matter-of-fact, faintly smug] We've arrived at Garbage Collection.",
+      "wav": "01-gc_arrival_1.wav",
+      "original": "original/01-gc_arrival_1.mp3",
+      "wav_sha256": "6c1b73ae9b5a07d2ab72d96e6c7b814bb8cb23b30d0bcb427ef080ab966a9151",
+      "source_sha256": "852f5674ee1bc51174f9d3a295372a0cd62c8a946b4d1a531658360fe10a7c5f",
+      "generation_id": "EVNhE9sBUkBbhXeJ3NeH",
+      "flow_id": "Gm79IB7Vu81c1NnDz5QB",
+      "node_id": "EhQTQfKhgLO7j6IZEvqL",
+      "generation_price_credits": 33.0,
+      "measurements": {
+        "duration_s": 2.05,
+        "channels": 1,
+        "integrated_lufs": -20.3,
+        "true_peak_dbtp": -3.6
+      },
+      "edit": {
+        "trim_start_s": 0.15,
+        "trim_end_s": 2.2,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 9.6,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "02",
+      "cue": "gc_arrival_2",
+      "knot": "gc_arrival",
+      "trigger": "conversation cutscene (gc_arrival): entering Garbage Collection on the entry platform",
+      "tag": "matter-of-fact, faintly smug",
+      "text": "Over there is the center core, that's all backed up. We need to find our way over there and clean it out.",
+      "prompt": "[matter-of-fact, faintly smug] Over there is the center core, that's all backed up. We need to find our way over there and clean it out.",
+      "wav": "02-gc_arrival_2.wav",
+      "original": "original/02-gc_arrival_2.mp3",
+      "wav_sha256": "4ef61d5b3a0948886dc7fc0bf801274aa2eda91404cdf5116d6d398de4a54b1e",
+      "source_sha256": "9e6a3249b3a3cbe178e394fd80942df846e5ca2eced67d4eb23b69ba4146590f",
+      "generation_id": "vbrhZIQKIzzvUhacjfv6",
+      "flow_id": "wItf49aZU3FC9ABS9X9f",
+      "node_id": "RzCmSfogCLjwPgKCqvmI",
+      "generation_price_credits": 68.0,
+      "measurements": {
+        "duration_s": 5.55,
+        "channels": 1,
+        "integrated_lufs": -20.3,
+        "true_peak_dbtp": -3.3
+      },
+      "edit": {
+        "trim_start_s": 0.05,
+        "trim_end_s": 5.6,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 3.6,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "03",
+      "cue": "gc_arrival_3",
+      "knot": "gc_arrival",
+      "trigger": "conversation cutscene (gc_arrival): entering Garbage Collection on the entry platform",
+      "tag": "matter-of-fact, faintly smug",
+      "text": "The giant weapon platform next to it should do the trick.",
+      "prompt": "[matter-of-fact, faintly smug] The giant weapon platform next to it should do the trick.",
+      "wav": "03-gc_arrival_3.wav",
+      "original": "original/03-gc_arrival_3.mp3",
+      "wav_sha256": "3d6a9e22620dd3cdb0392ef7a39b1163c03856f07750a4dc899024057c577b6b",
+      "source_sha256": "06a77d4b5f37443a19db4686749413c19704687438260813e570a824365dc639",
+      "generation_id": "LQoipHfIm8HwVnaZHw8n",
+      "flow_id": "EeO7SSsIUucV7bYdt439",
+      "node_id": "jVrKO6JkqMh6Z5GuX6xa",
+      "generation_price_credits": 44.0,
+      "measurements": {
+        "duration_s": 3.1,
+        "channels": 1,
+        "integrated_lufs": -20.3,
+        "true_peak_dbtp": -2.5
+      },
+      "edit": {
+        "trim_start_s": 0.02,
+        "trim_end_s": 3.12,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 6.9,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "04",
+      "cue": "gc_path_reveal",
+      "knot": "gc_path_reveal",
+      "trigger": "jump-pad platform bark when the first route ramp is cloaked into existence",
+      "tag": "matter-of-fact, faintly smug",
+      "text": "I'll create a path for us.",
+      "prompt": "[matter-of-fact, faintly smug] I'll create a path for us.",
+      "wav": "04-gc_path_reveal.wav",
+      "original": "original/04-gc_path_reveal.mp3",
+      "wav_sha256": "a96bbd780bf91f005b91cd6980a6635a1629e005f6739846baab8a963f11a81a",
+      "source_sha256": "fa13196734787c13316b68f4c4541fe2568ba4834717bc86aa195cf894fbe0d7",
+      "generation_id": "QTQqNVdSRREyk9b57YgX",
+      "flow_id": "McFKBDSSeTBT20oWlNLL",
+      "node_id": "wkLvnv6suVqOb4u3LzX7",
+      "generation_price_credits": 28.0,
+      "measurements": {
+        "duration_s": 1.87,
+        "channels": 1,
+        "integrated_lufs": -20.3,
+        "true_peak_dbtp": -1.5
+      },
+      "edit": {
+        "trim_start_s": 0.13,
+        "trim_end_s": 2.0,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 8.9,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "05",
+      "cue": "gc_checkpoint",
+      "knot": "gc_checkpoint",
+      "trigger": "conversation cutscene (gc_checkpoint) at save point checkpoint-2 after the longest segment",
+      "tag": "matter-of-fact, faintly smug",
+      "text": "We're almost there! Once we're on the stream it will take us the rest of the way.",
+      "prompt": "[matter-of-fact, faintly smug] We're almost there! Once we're on the stream it will take us the rest of the way.",
+      "wav": "05-gc_checkpoint.wav",
+      "original": "original/05-gc_checkpoint.mp3",
+      "wav_sha256": "c9ed03fb4d6d84af6a0d81f25b3120005adefa5d4374fe308338d906c43c7c22",
+      "source_sha256": "e1218906aa94a935310c3d144a37ef92e31b46353e8e3946b5838f099133a0c8",
+      "generation_id": "V12um2pL8RzSEH2YV4ze",
+      "flow_id": "CUKmOJkeE4P7pWmnGEpc",
+      "node_id": "ZZTGoXgn8eMwFXqgeX9Y",
+      "generation_price_credits": 56.0,
+      "measurements": {
+        "duration_s": 3.95,
+        "channels": 1,
+        "integrated_lufs": -20.3,
+        "true_peak_dbtp": -5.3
+      },
+      "edit": {
+        "trim_start_s": 0.02,
+        "trim_end_s": 3.97,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 3.9,
+        "trim_threshold_db": -45
+      }
+    },
+    {
+      "index": "06",
+      "cue": "gc_stream_ride",
+      "knot": "gc_stream_ride",
+      "trigger": "bark when reaching/getting onto the giant stream",
+      "tag": "matter-of-fact, faintly smug",
+      "text": "Stay steady, and when we get to the drop, aim for the center!",
+      "prompt": "[matter-of-fact, faintly smug] Stay steady, and when we get to the drop, aim for the center!",
+      "wav": "06-gc_stream_ride.wav",
+      "original": "original/06-gc_stream_ride.mp3",
+      "wav_sha256": "f74c52c71b81950ed8584fe0ff679ea92ff49cb8fce4dc534ef7ff35fafb73d7",
+      "source_sha256": "8b67139c104923856bf34ffdf9c5ccac4e84306df511a8fdc92e91d0cab31d7d",
+      "generation_id": "atv00xqb5Mb6iIY8X57W",
+      "flow_id": "cirGeLHq7jS00VDUhsR8",
+      "node_id": "XDCtqXokD3LU8KJaMrvG",
+      "generation_price_credits": 46.0,
+      "measurements": {
+        "duration_s": 3.79,
+        "channels": 1,
+        "integrated_lufs": -20.3,
+        "true_peak_dbtp": -3.6
+      },
+      "edit": {
+        "trim_start_s": 0.13,
+        "trim_end_s": 3.92,
+        "fade_in_s": 0.005,
+        "fade_out_s": 0.02,
+        "gain_db": 5.1,
+        "trim_threshold_db": -45
+      }
+    }
+  ]
+}

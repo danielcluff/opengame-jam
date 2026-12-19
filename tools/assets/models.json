@@ -113,6 +113,13 @@
       "note": "giant emplacement scaled ~40x in zones: full-size UASTC like the boss"
     },
     {
+      "src": "art/props/sky-claw/sky-claw-game.glb",
+      "out": "art/optimized/weapons/sky-claw-game.glb",
+      "textures": "etc1s",
+      "normals": "etc1s",
+      "note": "giant sky claw set piece, scaled ~60x in zones, seen from afar: ETC1S keeps it small"
+    },
+    {
       "src": "art/props/ammo-drop/ammo-canister-game.glb",
       "out": "art/optimized/props/ammo-canister-game.glb",
       "textures": "etc1s",

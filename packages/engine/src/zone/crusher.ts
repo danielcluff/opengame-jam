@@ -8,7 +8,8 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { safeNormalize } from '../render/safe';
 
-const STROKE = 1.28;
+/** Open gap between ram and anvil (die widths): a quarter shorter than the first 1.28 so the backdrop presses sit tighter. */
+const STROKE = 0.96;
 const SHOE = 0.19;
 const LIGHT_HALF_WIDTH = 0.085;
 const LIGHT_HALF_HEIGHT = 0.011;

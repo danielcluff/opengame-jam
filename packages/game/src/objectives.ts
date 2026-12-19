@@ -392,7 +392,7 @@ export class ObjectiveTracker {
       stage = 'head';
       primary = central ? 'Open the Garbage Collection gate' : 'Head to Garbage Collection';
       hint = central
-        ? 'Use the rocket launcher to blow open the debris pile.'
+        ? 'Press 4 to switch to Packet Burst, then blow open the debris pile.'
         : 'Take your new weapons to the Garbage Collection gate.';
     } else if (!breachDone) {
       stage = 'siege';

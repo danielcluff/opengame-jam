@@ -27,6 +27,7 @@ import {
 } from '@game/engine';
 import type { Player } from './pmove';
 import type { Flags } from './flags';
+import type { Sfx } from './combat/sfx';
 import { DEBRIS_CATEGORY } from './enemies/enemies';
 import { JUNK_PURPLES } from './hub-junk';
 
@@ -79,6 +80,10 @@ export const fallingCubesTuning = {
   fallMargin: 70,
   /** Hard lifetime cap (s), so nothing lingers forever. */
   maxAge: 35,
+  /** Minimum downward speed (m/s) for a cube's first hard landing to play the impact thud. */
+  impactSpeed: 6,
+  /** Minimum downward speed (m/s) for a later bounce to play the lighter clink. */
+  bounceSpeed: 1.2,
 };
 
 /** Collision mask of a falling cube: level geometry (bit 0) and dynamic props only — never characters. */
@@ -126,6 +131,12 @@ interface RainCube {
   fadeIn: number;
   /** Seconds until this cube's initial wave spawns (0 = spawned). */
   pending: number;
+  /** Last tick's vertical velocity (m/s), to spot landings and bounces. */
+  prevVy: number;
+  /** Its first hard landing has played the impact thud. */
+  landed: boolean;
+  /** Age (s) of the last bounce clink, to avoid double triggers. */
+  lastBounce: number;
 }
 
 export class FallingCubes {
@@ -136,6 +147,7 @@ export class FallingCubes {
   private reader?: ReturnType<Physics['createTransformReader']>;
   private group = new THREE.Group();
   private rng = mulberry32(0x0f411c0b);
+  private soundCooldown = 0;
   stats = { count: 0, falling: 0, resting: 0, fading: 0, pending: 0 };
 
   constructor(
@@ -146,6 +158,7 @@ export class FallingCubes {
     private flags: Flags,
     /** Camera/character heading (yaw, radians): the forward axis of the clear cone. */
     private yaw: () => number,
+    private sfx?: Sfx,
   ) {
     this.group.name = 'falling-purple-cubes';
     this.group.visible = false;
@@ -168,6 +181,7 @@ export class FallingCubes {
 
   /** Fixed-tick logic: activate for GC zones, spawn/recycle cubes, fade settled ones. */
   tick(dt: number) {
+    this.soundCooldown = Math.max(0, this.soundCooldown - dt);
     const cur = this.world.current;
     if (cur !== this.zone) {
       this.clear();
@@ -229,6 +243,24 @@ export class FallingCubes {
       const far = Math.hypot(dx, dz) > t.spread + t.farMargin + c.size;
       const below = y < py - t.fallMargin;
       const v = this.physics.getLinearVelocity(c.body);
+      if (c.prevVy < -0.5 && v.y > c.prevVy + 0.6 && c.age > 0.1) {
+        const impactSpeed = -c.prevVy;
+        if (!c.landed) {
+          if (impactSpeed >= t.impactSpeed) {
+            c.landed = true;
+            if (this.soundCooldown <= 0) {
+              const size01 = (c.size - t.sizeMin) / Math.max(0.01, t.sizeMax - t.sizeMin);
+              this.sfx?.playCubeImpact({ x, y, z }, size01);
+              this.soundCooldown = 0.035;
+            }
+          }
+        } else if (impactSpeed >= t.bounceSpeed && c.age - c.lastBounce > 0.06 && this.soundCooldown <= 0) {
+          c.lastBounce = c.age;
+          this.sfx?.playCubeBounce({ x, y, z });
+          this.soundCooldown = 0.04;
+        }
+      }
+      c.prevVy = v.y;
       const speed = Math.hypot(v.x, v.y, v.z);
       if (speed < 0.45) c.rest += dt;
       else c.rest = 0;
@@ -311,6 +343,9 @@ export class FallingCubes {
         fading: 0,
         fadeIn: 0,
         pending: wave * delay,
+        prevVy: 0,
+        landed: false,
+        lastBounce: -1,
       };
       this.cubes.push(cube);
       this.group.add(mesh);
@@ -390,6 +425,9 @@ export class FallingCubes {
     c.mesh.userData.cubeFade = 0;
     if (c.edges) c.edges.userData.cubeFade = 0;
     c.restFor = t.settleTime + this.rng() * t.settleJitter;
+    c.prevVy = 0;
+    c.landed = false;
+    c.lastBounce = -1;
   }
 
   /**

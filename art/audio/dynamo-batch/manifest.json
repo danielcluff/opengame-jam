@@ -1,0 +1,781 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model": "eleven_text_to_sound_v3",
+  "variations_per_cue": 3,
+  "generated_at": "2026-12-19T02:43:39+00:00",
+  "run_credits": 204.0,
+  "cues": [
+    {
+      "cue_id": "disintegrator.charge.1",
+      "prompt": "A giant sci-fi superweapon charging up for a cutscene: a deep, powerful reactor hum swelling steadily upward over several seconds, warm rising harmonic overtones, gathering energy crackles and a bright shimmering tension building to a peak. Cinematic, clean and exciting, no discharge yet, no voice, no music, no background ambience.",
+      "parameters": {
+        "duration_seconds": 10.0,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "flow_id": "OwpY1UioiMNzY2Spjfiv",
+      "node_id": "CPWBCHeg1sOgMijosMTT",
+      "run_credits": 51.0,
+      "comparison": "comparisons/disintegrator.charge.1.mp3",
+      "cue_starts_s": [
+        0.055,
+        7.605,
+        15.155
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "disintegrator.charge.1-A.wav",
+          "original": "original/disintegrator.charge.1-A.mp3",
+          "wav_sha256": "4f5828641113b4d1555625c8d58e214f50b7d6c9b523f96f3b136d764f3d9033",
+          "source_sha256": "e574bb6b0dde020119822d93a4568d6adf724b58459d69ee9612cc31b5642711",
+          "generation_id": "FI6Gcge6hMnsbCU7TJKb",
+          "generation_price_credits": 17.0,
+          "measurements": {
+            "duration_s": 7.2,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -6.0
+          },
+          "edit": {
+            "region_s": [
+              0.28236,
+              7.48236
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 10000,
+            "eq_db": [
+              0,
+              1,
+              2,
+              2,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.02,
+            "fade_out_s": 0.65,
+            "bell_eq": [
+              {
+                "hz": 300,
+                "db": 8,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 800,
+                "db": 14,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 10,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 5000,
+                "db": 4,
+                "width_oct": 0.8
+              }
+            ],
+            "gain_db": -14.9
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "disintegrator.charge.1-B.wav",
+          "original": "original/disintegrator.charge.1-B.mp3",
+          "wav_sha256": "810773fac475911b6f4f90595de48df8713a63fc62f43b1f4ab11178c22d2f76",
+          "source_sha256": "ef7109287f24b6846d3408f8909323405912ca0c98317041cbb83d93fb12c488",
+          "generation_id": "gTkw9NV8DzecJm6X9RA7",
+          "generation_price_credits": 17.0,
+          "measurements": {
+            "duration_s": 7.02517,
+            "channels": 1,
+            "integrated_lufs": -21.9,
+            "true_peak_dbtp": -8.0
+          },
+          "edit": {
+            "region_s": [
+              0.07483,
+              7.1
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 10000,
+            "eq_db": [
+              0,
+              1,
+              2,
+              2,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.02,
+            "fade_out_s": 0.65,
+            "bell_eq": [
+              {
+                "hz": 300,
+                "db": 8,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 800,
+                "db": 14,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 10,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 5000,
+                "db": 4,
+                "width_oct": 0.8
+              }
+            ],
+            "gain_db": -19.9
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "disintegrator.charge.1-C.wav",
+          "original": "original/disintegrator.charge.1-C.mp3",
+          "wav_sha256": "297d7fc5355a434ab06068b4386dfebadf1dadc4fb84384a10975c179a390b4d",
+          "source_sha256": "4a8c25e3402ad53f47e5f49f51a982edf68b486e986d6843dd540cc6a1250c66",
+          "generation_id": "wv4B8Rc6nyo7cjQpC7kh",
+          "generation_price_credits": 17.0,
+          "measurements": {
+            "duration_s": 7.2,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -8.8
+          },
+          "edit": {
+            "region_s": [
+              0.37415,
+              7.57415
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 10000,
+            "eq_db": [
+              0,
+              1,
+              2,
+              2,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.02,
+            "fade_out_s": 0.65,
+            "bell_eq": [
+              {
+                "hz": 300,
+                "db": 8,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 800,
+                "db": 14,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 10,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 5000,
+                "db": 4,
+                "width_oct": 0.8
+              }
+            ],
+            "gain_db": -20.3
+          },
+          "listened_by": null
+        }
+      ],
+      "title": "Disintegrator charge-up · original prompt, standard influence",
+      "variant_note": "Original skyfall charge prompt at standard prompt influence (0.60). Fresh takes aiming for a ~7 s natural buildup."
+    },
+    {
+      "cue_id": "disintegrator.charge.2",
+      "prompt": "A giant sci-fi superweapon charging up for a cutscene: a deep, powerful reactor hum swelling steadily upward over several seconds, warm rising harmonic overtones, gathering energy crackles and a bright shimmering tension building to a peak. Cinematic, clean and exciting, no discharge yet, no voice, no music, no background ambience.",
+      "parameters": {
+        "duration_seconds": 10.0,
+        "loop": false,
+        "prompt_influence": 0.78
+      },
+      "flow_id": "drhXUvibSFy4Kg06hCTh",
+      "node_id": "vq1LLbx1aaBLpddCMphr",
+      "run_credits": 51.0,
+      "comparison": "comparisons/disintegrator.charge.2.mp3",
+      "cue_starts_s": [
+        0.055,
+        7.605,
+        15.155
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "disintegrator.charge.2-A.wav",
+          "original": "original/disintegrator.charge.2-A.mp3",
+          "wav_sha256": "a69d8ed9dec24058fb642e53aca4521078355f8377937cbaa1da26fb2663e3dc",
+          "source_sha256": "5fd79cb9aea3f50455024fb4fffb2b4ecbb7c59efff50847522bbcda9b28053c",
+          "generation_id": "ZCqk0LfMaB26BfkWeCAO",
+          "generation_price_credits": 17.0,
+          "measurements": {
+            "duration_s": 7.2,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -6.0
+          },
+          "edit": {
+            "region_s": [
+              0.34222,
+              7.54222
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 10000,
+            "eq_db": [
+              0,
+              1,
+              2,
+              2,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.02,
+            "fade_out_s": 0.65,
+            "bell_eq": [
+              {
+                "hz": 300,
+                "db": 8,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 800,
+                "db": 14,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 10,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 5000,
+                "db": 4,
+                "width_oct": 0.8
+              }
+            ],
+            "gain_db": -11.0
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "disintegrator.charge.2-B.wav",
+          "original": "original/disintegrator.charge.2-B.mp3",
+          "wav_sha256": "156fc8a0e7cebd85e6d3c6e35ab506bc46b6a27ba74bc9229a954eff9626e12a",
+          "source_sha256": "c8578d846b0717194f15ed4051a09456861744d47b4505402f395a743ea44dd5",
+          "generation_id": "SlccaOCgvONHI6IJR5x3",
+          "generation_price_credits": 17.0,
+          "measurements": {
+            "duration_s": 7.2,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -6.5
+          },
+          "edit": {
+            "region_s": [
+              0.50585,
+              7.70585
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 10000,
+            "eq_db": [
+              0,
+              1,
+              2,
+              2,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.02,
+            "fade_out_s": 0.65,
+            "bell_eq": [
+              {
+                "hz": 300,
+                "db": 8,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 800,
+                "db": 14,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 10,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 5000,
+                "db": 4,
+                "width_oct": 0.8
+              }
+            ],
+            "gain_db": -10.3
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "disintegrator.charge.2-C.wav",
+          "original": "original/disintegrator.charge.2-C.mp3",
+          "wav_sha256": "b0d18372c183fee48f9ca2fd0654ef840b1616d1b2542f178f4c6aa48d17b9dc",
+          "source_sha256": "183e5d622a09082042c47790f33d92552e3dc391770f89ed2407335f1652249a",
+          "generation_id": "xyZYseRADi3CCJfcwJIS",
+          "generation_price_credits": 17.0,
+          "measurements": {
+            "duration_s": 7.2,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -5.7
+          },
+          "edit": {
+            "region_s": [
+              0.50984,
+              7.70984
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 10000,
+            "eq_db": [
+              0,
+              1,
+              2,
+              2,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.02,
+            "fade_out_s": 0.65,
+            "bell_eq": [
+              {
+                "hz": 300,
+                "db": 8,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 800,
+                "db": 14,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 10,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 5000,
+                "db": 4,
+                "width_oct": 0.8
+              }
+            ],
+            "gain_db": -9.6
+          },
+          "listened_by": null
+        }
+      ],
+      "title": "Disintegrator charge-up · original prompt, focused influence",
+      "variant_note": "Original skyfall charge prompt with stronger prompt influence (0.78), keeping the generator closer to the prompt wording."
+    },
+    {
+      "cue_id": "disintegrator.charge.3",
+      "prompt": "A giant sci-fi superweapon charging up for a cutscene, a long steady seven-second build: a deep, smooth reactor hum rising steadily in pitch and strength, warm analog harmonic overtones blooming brighter, soft energy crackles gathering and a bright shimmering tension peaking at the end. Cinematic, clean and exciting, no discharge yet, no voice, no music, no ambience.",
+      "parameters": {
+        "duration_seconds": 10.0,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "flow_id": "FwiocSnHHuOUQGzd4ZnM",
+      "node_id": "GvhWtvbsnGVSnfoN1zx6",
+      "run_credits": 51.0,
+      "comparison": "comparisons/disintegrator.charge.3.mp3",
+      "cue_starts_s": [
+        0.055,
+        7.605,
+        15.155
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "disintegrator.charge.3-A.wav",
+          "original": "original/disintegrator.charge.3-A.mp3",
+          "wav_sha256": "015de923e0e9a3a99124364411e2ce0ae6482a679bdaf604011d780db2412882",
+          "source_sha256": "e460ecfb5938df01864fec9eb0c0e80ae1b162bccb18f574b7a6e98665c72d21",
+          "generation_id": "xpjCa9oTC8elSzcX2QAf",
+          "generation_price_credits": 17.0,
+          "measurements": {
+            "duration_s": 7.2,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -7.9
+          },
+          "edit": {
+            "region_s": [
+              0.11474,
+              7.31474
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 10000,
+            "eq_db": [
+              0,
+              1,
+              2,
+              2,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.02,
+            "fade_out_s": 0.65,
+            "bell_eq": [
+              {
+                "hz": 300,
+                "db": 8,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 800,
+                "db": 14,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 10,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 5000,
+                "db": 4,
+                "width_oct": 0.8
+              }
+            ],
+            "gain_db": -4.2
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "disintegrator.charge.3-B.wav",
+          "original": "original/disintegrator.charge.3-B.mp3",
+          "wav_sha256": "3db6524d58209a2cb5f7b36335d0c4c94ac1bed0f46deaaf0513e6ed229c5295",
+          "source_sha256": "865aeb0948cb06ba8968a02321841681b322efff33796e8507dcf8cac6f817b5",
+          "generation_id": "Uyzx76FNm93LOziQ2xox",
+          "generation_price_credits": 17.0,
+          "measurements": {
+            "duration_s": 7.2,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -7.2
+          },
+          "edit": {
+            "region_s": [
+              0.02694,
+              7.22694
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 10000,
+            "eq_db": [
+              0,
+              1,
+              2,
+              2,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.02,
+            "fade_out_s": 0.65,
+            "bell_eq": [
+              {
+                "hz": 300,
+                "db": 8,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 800,
+                "db": 14,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 10,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 5000,
+                "db": 4,
+                "width_oct": 0.8
+              }
+            ],
+            "gain_db": -15.2
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "disintegrator.charge.3-C.wav",
+          "original": "original/disintegrator.charge.3-C.mp3",
+          "wav_sha256": "1f1335fa410fa9ff4da1c2226e660dc0bef48cc98634500d18596f2c72a01606",
+          "source_sha256": "9f10b1f32ef08dba226a21b6c5e81cae4323a08a732e88bbcce49473cc515e79",
+          "generation_id": "ssGVqb5ugrmjHEBREK2o",
+          "generation_price_credits": 17.0,
+          "measurements": {
+            "duration_s": 7.2,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -7.6
+          },
+          "edit": {
+            "region_s": [
+              0.0429,
+              7.2429
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 10000,
+            "eq_db": [
+              0,
+              1,
+              2,
+              2,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.02,
+            "fade_out_s": 0.65,
+            "bell_eq": [
+              {
+                "hz": 300,
+                "db": 8,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 800,
+                "db": 14,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 10,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 5000,
+                "db": 4,
+                "width_oct": 0.8
+              }
+            ],
+            "gain_db": -15.8
+          },
+          "listened_by": null
+        }
+      ],
+      "title": "Disintegrator charge-up · steady rising build",
+      "variant_note": "Reworded direction: a long steady seven-second build, deep smooth reactor hum rising in pitch and strength, warm harmonic overtones, soft gathering crackles and a bright shimmering peak."
+    },
+    {
+      "cue_id": "disintegrator.charge.4",
+      "prompt": "A giant sci-fi superweapon powering up in a long cutscene: a huge resonant reactor core spooling up for seven seconds, a smooth deep hum climbing steadily higher in tone with warm harmonic layers, bright energy shimmer and crackling arcs growing denser toward a peak. Cinematic, clean, powerful and exciting; no discharge yet, no voice, no music, no ambience.",
+      "parameters": {
+        "duration_seconds": 10.0,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "flow_id": "QLIQfMyKQKPtrrgI0tjw",
+      "node_id": "2hPXA5a6Z1sbhwOizeD3",
+      "run_credits": 51.0,
+      "comparison": "comparisons/disintegrator.charge.4.mp3",
+      "cue_starts_s": [
+        0.055,
+        7.605,
+        15.155
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "disintegrator.charge.4-A.wav",
+          "original": "original/disintegrator.charge.4-A.mp3",
+          "wav_sha256": "e72f4dcd1a545a6e54df7463ac5d973a2a11bfab6eebccb81031dc1cc78c9303",
+          "source_sha256": "e0e6082f798a88f3aa0320590637c8f89f6f5eb8211f44ad92014a8c0bfbdcd3",
+          "generation_id": "7xKTHYcSXiFslj6j2zTu",
+          "generation_price_credits": 17.0,
+          "measurements": {
+            "duration_s": 6.45522,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -6.4
+          },
+          "edit": {
+            "region_s": [
+              0.09478,
+              6.55
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 10000,
+            "eq_db": [
+              0,
+              1,
+              2,
+              2,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.02,
+            "fade_out_s": 0.65,
+            "bell_eq": [
+              {
+                "hz": 300,
+                "db": 8,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 800,
+                "db": 14,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 10,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 5000,
+                "db": 4,
+                "width_oct": 0.8
+              }
+            ],
+            "gain_db": -11.3
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "disintegrator.charge.4-B.wav",
+          "original": "original/disintegrator.charge.4-B.mp3",
+          "wav_sha256": "766f5e442a6baa716abd3184f5a2bb5d6601bf4b40c43d5d3a39fc64d5e5db84",
+          "source_sha256": "0ea880181726cd493ef617c0bc9eb0b72b34e49cfb8dd7ded3b89d3c2c5d8928",
+          "generation_id": "Gu7OH0R6Ak748qeXbsZe",
+          "generation_price_credits": 17.0,
+          "measurements": {
+            "duration_s": 7.2,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -7.6
+          },
+          "edit": {
+            "region_s": [
+              0.33025,
+              7.53025
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 10000,
+            "eq_db": [
+              0,
+              1,
+              2,
+              2,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.02,
+            "fade_out_s": 0.65,
+            "bell_eq": [
+              {
+                "hz": 300,
+                "db": 8,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 800,
+                "db": 14,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 10,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 5000,
+                "db": 4,
+                "width_oct": 0.8
+              }
+            ],
+            "gain_db": -13.9
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "disintegrator.charge.4-C.wav",
+          "original": "original/disintegrator.charge.4-C.mp3",
+          "wav_sha256": "40f0a60a3d454c25bb4588a30afd7497d148c67da32c51da51143796ad25899d",
+          "source_sha256": "d57c536d5d6c69da4ecc21bd5934a5a1663d0e7d45742fb5504dc177aeef88ae",
+          "generation_id": "AKh9nofygNKstKDeWJht",
+          "generation_price_credits": 17.0,
+          "measurements": {
+            "duration_s": 7.2,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -7.7
+          },
+          "edit": {
+            "region_s": [
+              0.17859,
+              7.37859
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 10000,
+            "eq_db": [
+              0,
+              1,
+              2,
+              2,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.02,
+            "fade_out_s": 0.65,
+            "bell_eq": [
+              {
+                "hz": 300,
+                "db": 8,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 800,
+                "db": 14,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 10,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 5000,
+                "db": 4,
+                "width_oct": 0.8
+              }
+            ],
+            "gain_db": -11.7
+          },
+          "listened_by": null
+        }
+      ],
+      "title": "Disintegrator charge-up · resonant spooling core",
+      "variant_note": "Reworded direction: a huge resonant reactor core spooling up for seven seconds, deep hum climbing higher with warm harmonic layers, bright energy shimmer and crackling arcs growing denser toward a peak."
+    }
+  ]
+}

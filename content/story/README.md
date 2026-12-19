@@ -26,7 +26,8 @@ Companion: Line text.                           // "Name: text" sets the speaker
   conversation's doorway centered between them (used by the wake-chamber closing line). `#shot:reveal` holds a
   long-lens shot on the conversation's destination doorway, then pulls back into a wide two-shot of both characters
   with the route up ahead in frame (used by `hub_bottom_arrival`; tag every line of that beat so the move continues).
-  Without a target either falls back to the normal two-shot.
+  `#shot:focus` holds a long lens on a distant landmark for the whole line without pulling back (used by
+  `gc_checkpoint` to point out the destination platform). Without a target any of these falls back to the normal two-shot.
 - **Conversations pause the game.** End them with `-> END` (or `-> DONE`).
 - **Barks** are one-line knots named `bark_<event>`, played during gameplay without pausing (`barks.ink`).
   Events: `kill`, `low_health`, `aggro`, `surf`, `jump`, `boss_wake`, `respawn`, `enter_<zone id, - as _>`. Use `{~a|b}`

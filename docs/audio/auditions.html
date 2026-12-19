@@ -47,41 +47,111 @@ footer{padding-block:20px 36px;color:var(--muted);display:flex;flex-wrap:wrap;ga
 </head>
 <body>
 <header>
-  <div><h1>Gameplay audio auditions</h1><p>1 cue, three takes each. Use A, B, or C to play one take, or compare all three in order. Earlier saved takes live in the Saved sounds tab.</p></div>
+  <div><h1>Gameplay audio auditions</h1><p>3 cues, three takes each. Use A, B, or C to play one take, or compare all three in order. Earlier saved takes live in the Saved sounds tab.</p></div>
   <img src="../../packages/game/src/menu/forced-uplink.svg" alt="Forced Uplink">
 </header>
 <main>
 <div class="tabs" role="tablist" aria-label="Audio pages">
-  <button type="button" class="tab" role="tab" id="tab-auditions" aria-controls="panel-auditions" aria-selected="true">Auditions · 1 cue</button>
-  <button type="button" class="tab" role="tab" id="tab-saved" aria-controls="panel-saved" aria-selected="false">Saved sounds · 21</button>
+  <button type="button" class="tab" role="tab" id="tab-auditions" aria-controls="panel-auditions" aria-selected="true">Auditions · 3 cues</button>
+  <button type="button" class="tab" role="tab" id="tab-saved" aria-controls="panel-saved" aria-selected="false">Saved sounds · 24</button>
 </div>
 <div class="status">
   <p id="status" role="status">Ready to play</p>
   <button id="stop" type="button" disabled>Stop</button>
 </div>
 <div class="grid" id="panel-auditions" role="tabpanel" aria-labelledby="tab-auditions">
-  <article id="boost.enter">
-    <h2>Surf ramp speed boost · more mid tone</h2>
-    <p>The air-batch takes remastered with added mid-tone frequency from the same ElevenLabs prompt — a broad bell around 700 Hz lifts the mids (A +18 dB, B +8 dB, C +2 dB). No new generations.</p>
+  <article id="ember.slam.splash">
+    <h2>Emberclaw slam · huge splash</h2>
+    <p>A colossal claw slam into the shallow arena pool: a deep, wide water burst with an underwater whomp, surging spray and settling droplets. Takes 1.83/1.99/1.79 s, trimmed and loudness-matched. Generated via fal.ai ElevenLabs Sound Effects v3. Takes A and B are wired: one is chosen randomly for each Emberclaw arena slam.</p>
     <div class="takes">
       <div class="take">
-        <button type="button" data-cue="boost.enter" data-label="A" data-src="../../art/audio/velvet-batch/boost.enter-A.wav" aria-label="Play Surf ramp speed boost · more mid tone, take A">A</button>
-        <a href="../../art/audio/velvet-batch/boost.enter-A.wav" download aria-label="Download Surf ramp speed boost · more mid tone, take A">WAV</a>
+        <button type="button" data-cue="ember.slam.splash" data-label="A" data-src="../../art/audio/slam-batch/ember.slam.splash-A.wav" aria-label="Play Emberclaw slam · huge splash, take A">A</button>
+        <a href="../../art/audio/slam-batch/ember.slam.splash-A.wav" download aria-label="Download Emberclaw slam · huge splash, take A">WAV</a>
       </div>
       <div class="take">
-        <button type="button" data-cue="boost.enter" data-label="B" data-src="../../art/audio/velvet-batch/boost.enter-B.wav" aria-label="Play Surf ramp speed boost · more mid tone, take B">B</button>
-        <a href="../../art/audio/velvet-batch/boost.enter-B.wav" download aria-label="Download Surf ramp speed boost · more mid tone, take B">WAV</a>
+        <button type="button" data-cue="ember.slam.splash" data-label="B" data-src="../../art/audio/slam-batch/ember.slam.splash-B.wav" aria-label="Play Emberclaw slam · huge splash, take B">B</button>
+        <a href="../../art/audio/slam-batch/ember.slam.splash-B.wav" download aria-label="Download Emberclaw slam · huge splash, take B">WAV</a>
       </div>
       <div class="take">
-        <button type="button" data-cue="boost.enter" data-label="C" data-src="../../art/audio/velvet-batch/boost.enter-C.wav" aria-label="Play Surf ramp speed boost · more mid tone, take C">C</button>
-        <a href="../../art/audio/velvet-batch/boost.enter-C.wav" download aria-label="Download Surf ramp speed boost · more mid tone, take C">WAV</a>
+        <button type="button" data-cue="ember.slam.splash" data-label="C" data-src="../../art/audio/slam-batch/ember.slam.splash-C.wav" aria-label="Play Emberclaw slam · huge splash, take C">C</button>
+        <a href="../../art/audio/slam-batch/ember.slam.splash-C.wav" download aria-label="Download Emberclaw slam · huge splash, take C">WAV</a>
       </div>
     </div>
-    <button type="button" class="compare" data-cue="boost.enter" data-label="A, B, C" data-src="../../art/audio/velvet-batch/comparisons/boost.enter.mp3" data-starts="0.055,1.355,2.655" aria-label="Compare all three surf ramp speed boost · more mid tone takes">Compare A / B / C</button>
-    <details><summary>Generation prompt</summary><p>Isolated sci-fi power boost sound for a premium racing game: a fast rising high-pitched air whistle that swells into a powerful deep whoosh of rushing air, with a satisfying bass punch at the start and a crisp pressurized air hiss &quot;tssshh&quot; at the end. Only air and energy, no engine, no car, no exhaust, no music, no voices. Exciting, epic, polished, never harsh. Dry, close-up, clean studio quality.</p></details>
+    <button type="button" class="compare" data-cue="ember.slam.splash" data-label="A, B, C" data-src="../../art/audio/slam-batch/comparisons/ember.slam.splash.mp3" data-starts="0.055,2.398,4.741" aria-label="Compare all three Emberclaw slam · huge splash takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>A colossal armored crab-like beast slams both claws into a shallow arena pool in a sci-fi game. One massive heavy splash: a deep wide sheet of water bursts outward from a single huge impact, with a brief deep underwater whomp, a broad surging spray and wet droplets settling. Big, weighty and impactful, about two seconds. No glass, no voice, no music, no room echo.</p></details>
+  </article>
+  <article id="ember.slam.clunk">
+    <h2>Emberclaw slam · huge glass clunk</h2>
+    <p>The thick glass arena floor takes the full slam: a dense low-mid blunt knock, small glassy ring and fast hard rebound; no shatter. Takes 1.02/1.07/1.20 s, trimmed and loudness-matched. Generated via fal.ai ElevenLabs Sound Effects v3. Take A is wired for the first two slams; take C for the final dying slam.</p>
+    <div class="takes">
+      <div class="take">
+        <button type="button" data-cue="ember.slam.clunk" data-label="A" data-src="../../art/audio/slam-batch/ember.slam.clunk-A.wav" aria-label="Play Emberclaw slam · huge glass clunk, take A">A</button>
+        <a href="../../art/audio/slam-batch/ember.slam.clunk-A.wav" download aria-label="Download Emberclaw slam · huge glass clunk, take A">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="ember.slam.clunk" data-label="B" data-src="../../art/audio/slam-batch/ember.slam.clunk-B.wav" aria-label="Play Emberclaw slam · huge glass clunk, take B">B</button>
+        <a href="../../art/audio/slam-batch/ember.slam.clunk-B.wav" download aria-label="Download Emberclaw slam · huge glass clunk, take B">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="ember.slam.clunk" data-label="C" data-src="../../art/audio/slam-batch/ember.slam.clunk-C.wav" aria-label="Play Emberclaw slam · huge glass clunk, take C">C</button>
+        <a href="../../art/audio/slam-batch/ember.slam.clunk-C.wav" download aria-label="Download Emberclaw slam · huge glass clunk, take C">WAV</a>
+      </div>
+    </div>
+    <button type="button" class="compare" data-cue="ember.slam.clunk" data-label="A, B, C" data-src="../../art/audio/slam-batch/comparisons/ember.slam.clunk.mp3" data-starts="0.055,1.602,3.149" aria-label="Compare all three Emberclaw slam · huge glass clunk takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>The giant glass floor of a sci-fi boss arena is struck by the claws of a colossal armored leviathan: one enormous heavy glass clunk. A thick deep transparent slab takes a massive blunt blow, a dense resonant low-mid knock with a small glassy ring and a fast hard rebound, weighty and powerful, about one second. No shattering, no shards, no explosion, no voice, no music, no long echo.</p></details>
+  </article>
+  <article id="ember.glass.crack">
+    <h2>Emberclaw glass floor · big crack</h2>
+    <p>The thick glass floor cracks under a colossal blow: one deep hard fracture line racing outward with a brief cascade of stress cracks; no collapse. Takes 1.48/1.48/1.48 s, trimmed and loudness-matched. Generated via fal.ai ElevenLabs Sound Effects v3. Takes C, B and A are wired in order across the first, second and final slams.</p>
+    <div class="takes">
+      <div class="take">
+        <button type="button" data-cue="ember.glass.crack" data-label="A" data-src="../../art/audio/slam-batch/ember.glass.crack-A.wav" aria-label="Play Emberclaw glass floor · big crack, take A">A</button>
+        <a href="../../art/audio/slam-batch/ember.glass.crack-A.wav" download aria-label="Download Emberclaw glass floor · big crack, take A">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="ember.glass.crack" data-label="B" data-src="../../art/audio/slam-batch/ember.glass.crack-B.wav" aria-label="Play Emberclaw glass floor · big crack, take B">B</button>
+        <a href="../../art/audio/slam-batch/ember.glass.crack-B.wav" download aria-label="Download Emberclaw glass floor · big crack, take B">WAV</a>
+      </div>
+      <div class="take">
+        <button type="button" data-cue="ember.glass.crack" data-label="C" data-src="../../art/audio/slam-batch/ember.glass.crack-C.wav" aria-label="Play Emberclaw glass floor · big crack, take C">C</button>
+        <a href="../../art/audio/slam-batch/ember.glass.crack-C.wav" download aria-label="Download Emberclaw glass floor · big crack, take C">WAV</a>
+      </div>
+    </div>
+    <button type="button" class="compare" data-cue="ember.glass.crack" data-label="A, B, C" data-src="../../art/audio/slam-batch/comparisons/ember.glass.crack.mp3" data-starts="0.055,1.885,3.715" aria-label="Compare all three Emberclaw glass floor · big crack takes">Compare A / B / C</button>
+    <details><summary>Generation prompt</summary><p>The thick glass floor of a sci-fi arena cracks under a colossal blow: one huge sharp glass crack tearing rapidly across the entire platform. A deep hard fracture line snaps and races outward with a wide dry crystalline crack and a brief cascade of smaller stress cracks, big and powerful, about a second and a half. Crack only, no full collapse or rain of tiny shards, no voice, no music, no long echo.</p></details>
   </article>
 </div>
 <div class="grid" id="panel-saved" role="tabpanel" aria-labelledby="tab-saved" hidden>
+  <article id="saved-charge-reactor-b">
+    <h2>Disintegrator charge-up · reactor B</h2>
+    <p>Reactor-batch take B, approved and wired as the Disintegrator cutscene charge-up; the platform charge runs 10.4 s to match the full natural buildup.</p>
+    <div class="takes saved-takes">
+      <div class="take">
+        <button type="button" data-cue="saved-charge-reactor-b" data-label="B" data-src="../../art/audio/reactor-batch/disintegrator.charge-B.wav" aria-label="Play Disintegrator charge-up · reactor B, take B">B</button>
+        <a href="../../art/audio/reactor-batch/disintegrator.charge-B.wav" download aria-label="Download Disintegrator charge-up · reactor B, take B">WAV</a>
+      </div>
+    </div>
+  </article>
+  <article id="saved-charge-inbetween-a-fallback">
+    <h2>Disintegrator charge-up · in-between A fallback</h2>
+    <p>Charge-batch take A, the medium-length build picked before asking for more options; kept as an alternate.</p>
+    <div class="takes saved-takes">
+      <div class="take">
+        <button type="button" data-cue="saved-charge-inbetween-a-fallback" data-label="A" data-src="../../art/audio/charge-batch/disintegrator.charge-A.wav" aria-label="Play Disintegrator charge-up · in-between A fallback, take A">A</button>
+        <a href="../../art/audio/charge-batch/disintegrator.charge-A.wav" download aria-label="Download Disintegrator charge-up · in-between A fallback, take A">WAV</a>
+      </div>
+    </div>
+  </article>
+  <article id="saved-charge-skyfall-a-fallback">
+    <h2>Disintegrator charge-up · original A fallback</h2>
+    <p>Skyfall-batch charge-up take A, the best-liked original tone; kept as an alternate.</p>
+    <div class="takes saved-takes">
+      <div class="take">
+        <button type="button" data-cue="saved-charge-skyfall-a-fallback" data-label="A" data-src="../../art/audio/skyfall-batch/disintegrator.charge-A.wav" aria-label="Play Disintegrator charge-up · original A fallback, take A">A</button>
+        <a href="../../art/audio/skyfall-batch/disintegrator.charge-A.wav" download aria-label="Download Disintegrator charge-up · original A fallback, take A">WAV</a>
+      </div>
+    </div>
+  </article>
   <article id="saved-ember-armor-idea2">
     <h2>Emberclaw armor break · idea 2 kept takes</h2>
     <p>Slate-batch idea 2 (leviathan pain groan) takes A and B, liked alongside the chosen idea 1 take A.</p>
@@ -336,7 +406,7 @@ footer{padding-block:20px 36px;color:var(--muted);display:flex;flex-wrap:wrap;ga
   </article>
   <article id="saved-low-shape">
     <h2>Low health warning · shape batch</h2>
-    <p>Shape-batch takes B and C. Take B now plays on a hard airborne strike against the hub force field; take C is an alternate.</p>
+    <p>Shape-batch takes B and C. Take B plays on a hard airborne strike against the hub force field and, turned up, as the hard landing thud of falling data cubes; take C is the tumbling bounce clink for those cubes.</p>
     <div class="takes saved-takes">
       <div class="take">
         <button type="button" data-cue="saved-low-shape" data-label="B" data-src="../../art/audio/shape-batch/player.low-B.wav" aria-label="Play Low health warning · shape batch, take B">B</button>
@@ -350,7 +420,7 @@ footer{padding-block:20px 36px;color:var(--muted);display:flex;flex-wrap:wrap;ga
   </article>
 </div>
 </main>
-<footer><a href="README.md">Audio plan</a><a href="effects.csv">Effects inventory</a><a href="../../art/audio/velvet-batch/manifest.json">Velvet batch settings</a><a href="../../art/audio/saved/manifest.json">Saved sounds list</a></footer>
+<footer><a href="README.md">Audio plan</a><a href="effects.csv">Effects inventory</a><a href="../../art/audio/slam-batch/manifest.json">Slam batch settings</a><a href="../../art/audio/coupling-batch/manifest.json">Coupling batch settings</a><a href="../../art/audio/saved/manifest.json">Saved sounds list</a></footer>
 <script>
 const player = new Audio();
 const status = document.getElementById('status');

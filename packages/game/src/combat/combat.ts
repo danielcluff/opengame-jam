@@ -25,8 +25,6 @@ import {
   BOUNCE_SCATTER,
   BOUNCE_SPEED,
   KNOCKBACK_PER_DAMAGE,
-  MELEE_IDS,
-  MELEES,
   ROCKET_DOWN_AIM,
   START_LOADOUT,
   WEAPON_ORDER,
@@ -36,8 +34,6 @@ import {
   type BfgDef,
   type FlameDef,
   type HitscanDef,
-  type MeleeDef,
-  type MeleeId,
   type ProjectileDef,
   type WeaponDef,
   type WeaponId,
@@ -218,8 +214,6 @@ export class Combat {
   onPickupFlag?: (flag: string) => void;
   /** Real gun model for weapon pickups and drops (HeldGun.preview); null leaves the placeholder capsule. */
   weaponModel?: (weapon: WeaponId) => { object: THREE.Object3D; length: number } | null;
-  /** Clone of the generic ammo canister (AmmoModel), or null while it loads (the placeholder cube stays). */
-  ammoModel?: () => THREE.Object3D | null;
   readonly vfx: Vfx;
   /** Kill Process rail: the beam, its fizzle and burn marks (combat/rail.ts). */
   readonly rail: RailFx;
@@ -243,12 +237,6 @@ export class Combat {
   private switchT = 0;
   /** Weapon holstered: can't fire, camera centers behind the player. */
   stowed = false;
-  /** Active melee weapon (the melee button uses this). */
-  melee: MeleeId = 'killSwitch';
-  private meleeCooldown = 0;
-  private windup: { t: number; def: MeleeDef } | null = null;
-  /** Guns can't fire for a moment after a melee swing. */
-  private gunLock = 0;
   private hitSoundT = 0;
   /** Last fixed-tick time each target showed hit feedback (synced white flash, hit sound and hit marker). */
   private hitFeedbackAt = new Map<string, number>();
@@ -258,6 +246,8 @@ export class Combat {
   private ricochetSoundT = 0;
   /** Throttles crystal shard shatters: a volley breaking together is one sound. */
   private shardImpactSoundT = 0;
+  /** Throttles Memory Leak splats on enemies (separate from the ground-patch splat trigger). */
+  private leakSplatSoundT = 0;
   private projectiles: Projectile[] = [];
   /** See-through portals projectiles fly through. */
   portals?: PortalIndex;
@@ -313,7 +303,7 @@ export class Combat {
   /** Nearest active Memory Leak patch (drives its corrosion loop; fades out over the patch's last 1.2 s). */
   leakPatchSound: { at: THREE.Vector3; level: number } | null = null;
 
-  /** Owns at least one weapon (gun). Unarmed: stowed, no melee, no combat HUD. */
+  /** Owns at least one weapon (gun). Unarmed: stowed, no combat HUD. */
   get armed() {
     return this.owned.size > 0;
   }
@@ -356,9 +346,6 @@ export class Combat {
     // A weapon put away before dying stays away (a new game or load starts drawn)
     this.stowed = (!fresh && this.stowed) || (!this.armed && !this.devAllWeapons);
     this.cooldowns = {};
-    this.meleeCooldown = 0;
-    this.windup = null;
-    this.gunLock = 0;
     this.corruptions.clear();
     this.hitFeedbackAt.clear();
     this.patchSelfAcc = 0;
@@ -455,7 +442,7 @@ export class Combat {
   // ---------------------------------------------------------------------------------------------
   // Tick
 
-  /** Melee is disabled for now: `_meleePressed` is ignored (kept for scripted inputs / future re-enabling). */
+  /** `_meleePressed` is accepted but ignored: melee weapons are removed. */
   tick(dt: number, firing: boolean, _meleePressed = false) {
     this.time += dt;
     for (const id in this.cooldowns) {
@@ -469,24 +456,15 @@ export class Combat {
     this.hurtSoundT = Math.max(0, this.hurtSoundT - dt);
     this.ricochetSoundT = Math.max(0, this.ricochetSoundT - dt);
     this.shardImpactSoundT = Math.max(0, this.shardImpactSoundT - dt);
+    this.leakSplatSoundT = Math.max(0, this.leakSplatSoundT - dt);
     this.syncDummies();
     this.stepDrops(dt);
     this.touchPickups();
 
-    this.meleeCooldown = Math.max(0, this.meleeCooldown - dt);
-    this.gunLock = Math.max(0, this.gunLock - dt);
-    if (this.windup) {
-      this.windup.t -= dt;
-      if (this.windup.t <= 0) {
-        const def = this.windup.def;
-        this.windup = null;
-        this.strike(def);
-      }
-    }
     const activeWeapon = WEAPONS[this.current];
-    this.leakStreamActive = firing && !this.stowed && !this.windup && this.gunLock <= 0 && this.switchT <= 0 &&
+    this.leakStreamActive = firing && !this.stowed && this.switchT <= 0 &&
       activeWeapon.kind === 'flame' && this.hasAmmo(this.current);
-    if (firing && !this.stowed && !this.windup && this.gunLock <= 0 && (this.cooldowns[this.current] ?? 0) <= 1e-9 && this.switchT <= 0) this.fire();
+    if (firing && !this.stowed && (this.cooldowns[this.current] ?? 0) <= 1e-9 && this.switchT <= 0) this.fire();
 
     this.stepProjectiles(dt);
     this.stepFlames(dt);
@@ -868,51 +846,6 @@ export class Combat {
   // ---------------------------------------------------------------------------------------------
   // Weapons
 
-  /** Swap the active melee weapon (later: inventory / upgrades decide what's available). */
-  setMelee(id: MeleeId) {
-    this.melee = id;
-    this.windup = null;
-    this.hud.message(`Melee: ${MELEES[id].name}`);
-  }
-
-  cycleMelee() {
-    this.setMelee(MELEE_IDS[(MELEE_IDS.indexOf(this.melee) + 1) % MELEE_IDS.length]);
-  }
-
-  private startMelee() {
-    const def = MELEES[this.melee];
-    this.meleeCooldown = def.cooldown;
-    this.gunLock = Math.min(def.cooldown, 0.35) + def.windup;
-    if (def.windup > 0) {
-      this.windup = { t: def.windup, def }; // heavy swing: the hit lands after the windup
-      this.sfx.play('zap');
-    } else this.strike(def);
-  }
-
-  private strike(def: MeleeDef) {
-    const p = this.player.position;
-    const from = new THREE.Vector3(p.x, p.y + 1.0, p.z);
-    this.sfx.play('melee');
-    if (def.mode === 'aoe') {
-      // Sweep: everything within range around the player
-      for (const t of this.targets()) if (t.distance(from) <= def.range) this.damage(t.id, def.damage);
-      this.vfx.burst(from, def.range, def.color, 0.25);
-      return;
-    }
-    const { dir } = this.aimRay();
-    const cone = Math.cos(THREE.MathUtils.degToRad(def.cone));
-    let best: { id: string; d: number } | null = null;
-    for (const t of this.targets()) {
-      const dist = t.distance(from);
-      if (dist > def.range) continue;
-      const to = t.center().sub(from).normalize();
-      if (dist > 0.3 && to.dot(dir) < cone) continue;
-      if (!best || dist < best.d) best = { id: t.id, d: dist };
-    }
-    this.vfx.line(from.clone().add(new THREE.Vector3(0, 0.3, 0)), from.clone().addScaledVector(dir, def.range), def.color, 0.15);
-    if (best) this.damage(best.id, def.damage);
-  }
-
   private spread(dir: THREE.Vector3, amount: number) {
     if (amount <= 0) return dir.clone();
     const a = this.rng() * Math.PI * 2;
@@ -1250,6 +1183,12 @@ export class Combat {
           f.hit.add(tgt.id);
           this.damage(tgt.id, w.damage, false, w.id);
           this.applyCorruption(tgt.id, w.corrupt.dps, w.corrupt.duration);
+          // Direct-hit splash on the target, same sample as the ground patch but its own throttled trigger
+          // (the hit-confirm tick comes separately from damage()).
+          if (this.leakSplatSoundT <= 0) {
+            this.sfx.playLeakSplat(f.pos.clone());
+            this.leakSplatSoundT = 0.16;
+          }
         }
       }
       if (hit && !this.targetOfHit(hit)) {
@@ -1438,7 +1377,6 @@ export class Combat {
     const itemNode = object.getObjectByName('item');
     if (itemNode) itemNode.position.y = 0; // the drop's origin is the item's center
     if (item === 'weapon' && weapon) this.attachWeaponModel(object, weapon, false);
-    if (item === 'ammo') this.attachAmmoModel(object);
     // Keep the drop's center high enough that larger pickups rest on the floor instead of sinking into it.
     const bounds = new THREE.Box3().setFromObject(object);
     const rest = Math.max(DROP_REST_HEIGHT, (bounds.max.y - bounds.min.y) / 2 + 0.06);
@@ -1526,23 +1464,8 @@ export class Combat {
     return true;
   }
 
-  /** Swap an ammo pickup's placeholder cube for the canister model. Idempotent; false until it's loaded. */
-  private attachAmmoModel(object: THREE.Object3D): boolean {
-    if (object.userData.ammoModel) return true;
-    const item = object.getObjectByName('item');
-    const model = item && this.ammoModel?.();
-    if (!item || !model) return false;
-    for (const child of item.children) child.visible = false; // placeholder cube
-    model.name = 'ammoModel';
-    item.add(model);
-    object.userData.ammoModel = true;
-    return true;
-  }
-
-  /** Attach real gun and ammo-canister models to pickups in loaded zones, drops and the editor (idempotent). */
+  /** Attach real gun models to weapon pickups in loaded zones, drops and the editor (idempotent). */
   syncPickupModels() {
-    for (const { def, object } of this.world.entities()) if (def.type === 'pickup' && def.item === 'ammo') this.attachAmmoModel(object);
-    for (const d of this.drops) if (d.item === 'ammo') this.attachAmmoModel(d.object);
     for (const { def, object } of this.world.entities()) {
       if (def.type !== 'pickup' || def.item !== 'weapon' || !def.weapon || DISABLED_WEAPONS.has(def.weapon)) continue;
       this.attachWeaponModel(object, def.weapon, def.upright);

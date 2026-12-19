@@ -1,0 +1,898 @@
+{
+  "provider": "ElevenLabs MCP (OpenCode)",
+  "model": "eleven_text_to_sound_v3",
+  "variations_per_cue": 3,
+  "generated_at": "2026-12-19T00:11:25+00:00",
+  "run_credits": 93.0,
+  "cues": [
+    {
+      "cue_id": "cube.impact",
+      "prompt": "A heavy solid data cube slams hard onto a stone floor in a sci-fi game: a deep, weighty, satisfying thud with a tight low boom, a short dense slab knock and a touch of crumbling grit. Deep, full and grounded, over in about half a second; clean and physical, not metallic, no glass shatter, no voice, no music, no echo.",
+      "parameters": {
+        "duration_seconds": 0.7,
+        "loop": false,
+        "prompt_influence": 0.65
+      },
+      "flow_id": "ms3sXIm19wecoB6TeUSd",
+      "node_id": "CXGOLFiFCZnPgUQZyavm",
+      "run_credits": 3.0,
+      "comparison": "comparisons/cube.impact.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "cube.impact-A.wav",
+          "original": "original/cube.impact-A.mp3",
+          "wav_sha256": "badc7ce0dc63f008933d97dd530d1d0bd18b55c1385279e164463a2ae1aad306",
+          "source_sha256": "ef07e9f02e5e138a4a23ba771888311165915e138a9362005031b8f858872de4",
+          "generation_id": "vR9mjZreJgYHyg1EIwNP",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.5,
+            "channels": 1,
+            "integrated_lufs": -23.1,
+            "true_peak_dbtp": -1.5
+          },
+          "edit": {
+            "region_s": [
+              0.01497,
+              0.51497
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              1,
+              1,
+              1,
+              0,
+              -2,
+              -6
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.18,
+            "gain_db": 0.2
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "cube.impact-B.wav",
+          "original": "original/cube.impact-B.mp3",
+          "wav_sha256": "73ceedd66d703017f77c1036f671fad5cc79c664c22222e036bab9e0243dade4",
+          "source_sha256": "057fc31b6a09041ecafafe74476a0ee3c1a6ad3170337115101c4fef8f9047ee",
+          "generation_id": "hw47mxGomOmjCruXGgYo",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.5,
+            "channels": 1,
+            "integrated_lufs": -23.1,
+            "true_peak_dbtp": -2.7
+          },
+          "edit": {
+            "region_s": [
+              0.01896,
+              0.51896
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              1,
+              1,
+              1,
+              0,
+              -2,
+              -6
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.18,
+            "gain_db": -0.3
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "cube.impact-C.wav",
+          "original": "original/cube.impact-C.mp3",
+          "wav_sha256": "592a189bead0869cd2bf2419864ae7baf423f2c20967294905a67407f5d50967",
+          "source_sha256": "b4a6d882c59d770fc75b9274b4657b38d174bb0579179d704d810cd3589cc5fe",
+          "generation_id": "SVIWtk1u8TAN8xEYOlCM",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.5,
+            "channels": 1,
+            "integrated_lufs": -23.1,
+            "true_peak_dbtp": -3.4
+          },
+          "edit": {
+            "region_s": [
+              0.04689,
+              0.54689
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 6500,
+            "eq_db": [
+              1,
+              1,
+              1,
+              0,
+              -2,
+              -6
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.18,
+            "gain_db": 0.9
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "cube.bounce",
+      "prompt": "A small solid data cube bouncing lightly across hard ground after a heavy landing in a sci-fi game: two soft, cool, glassy-resin clinks, the first a little brighter and the second quicker and quieter, like a thick composite tile tapping stone. Rounded and mellow, about half a second; no shatter, no long ring, no voice, no music, no echo.",
+      "parameters": {
+        "duration_seconds": 0.7,
+        "loop": false,
+        "prompt_influence": 0.65
+      },
+      "flow_id": "dW3UbUbItx1p2td3bVJ4",
+      "node_id": "h77PEOwMTfMJIYR3DqS6",
+      "run_credits": 3.0,
+      "comparison": "comparisons/cube.bounce.mp3",
+      "cue_starts_s": [
+        0.055,
+        1.355,
+        2.655
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "cube.bounce-A.wav",
+          "original": "original/cube.bounce-A.mp3",
+          "wav_sha256": "a48b8265b5838f5dd690319e8377c6d88c2e997e8b00790b186a9f84656a49c5",
+          "source_sha256": "c9465617fdbe9eb8e8bc8a59785ac4832061a72c04cd1c1ab1f8179707e29969",
+          "generation_id": "zHw5jdHml4ew7zI0PeGE",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.58,
+            "channels": 1,
+            "integrated_lufs": -28.3,
+            "true_peak_dbtp": -5.7
+          },
+          "edit": {
+            "region_s": [
+              0.02694,
+              0.60694
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 9000,
+            "eq_db": [
+              -1,
+              0,
+              1,
+              0,
+              0,
+              -3
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.15,
+            "gain_db": 0.2
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "cube.bounce-B.wav",
+          "original": "original/cube.bounce-B.mp3",
+          "wav_sha256": "41160dffc61f3f4505ff6e6b507602bfe9567ea7d906d638e6773aae0a8ce448",
+          "source_sha256": "ef15a6bdbbe1847239a01050cd94fdce13857b28c7bc12ddf757dbaf435c5176",
+          "generation_id": "wHTAuHGxX10rSgDIKAfm",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.58,
+            "channels": 1,
+            "integrated_lufs": -28.3,
+            "true_peak_dbtp": -1.5
+          },
+          "edit": {
+            "region_s": [
+              0.02694,
+              0.60694
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 9000,
+            "eq_db": [
+              -1,
+              0,
+              1,
+              0,
+              0,
+              -3
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.15,
+            "gain_db": 2.7
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "cube.bounce-C.wav",
+          "original": "original/cube.bounce-C.mp3",
+          "wav_sha256": "19f5a854fb5823a310ea70a9a6f59251f228934dbc79780331d4136462d3e5e0",
+          "source_sha256": "4927cdd2d998697d0546d64a8b728f94e8e75914c8a4feffd87e21d05cf624ca",
+          "generation_id": "TRtbzZQOUalbSmCjXU4p",
+          "generation_price_credits": 1.0,
+          "measurements": {
+            "duration_s": 0.58,
+            "channels": 1,
+            "integrated_lufs": -28.3,
+            "true_peak_dbtp": -4.3
+          },
+          "edit": {
+            "region_s": [
+              0.01896,
+              0.59896
+            ],
+            "highpass_hz": 100,
+            "lowpass_hz": 9000,
+            "eq_db": [
+              -1,
+              0,
+              1,
+              0,
+              0,
+              -3
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.15,
+            "gain_db": 0.3
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "disintegrator.charge",
+      "prompt": "A giant sci-fi superweapon charging up for a cutscene: a deep, powerful reactor hum swelling steadily upward over several seconds, warm rising harmonic overtones, gathering energy crackles and a bright shimmering tension building to a peak. Cinematic, clean and exciting, no discharge yet, no voice, no music, no background ambience.",
+      "parameters": {
+        "duration_seconds": 5.0,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "flow_id": "rQaQGg5bJUGdqybcGfHf",
+      "node_id": "ANi9LB9tB51VUYJTZYY0",
+      "run_credits": 24.0,
+      "comparison": "comparisons/disintegrator.charge.mp3",
+      "cue_starts_s": [
+        0.055,
+        5.258,
+        10.462
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "disintegrator.charge-A.wav",
+          "original": "original/disintegrator.charge-A.mp3",
+          "wav_sha256": "b674dbc1d2112ecc7ef863bcbcb2db14f2d0c2907d3ca39fc11f1943eebce218",
+          "source_sha256": "a845286528a2595aa7d1f996802c642b0410aa9474d8bc7d15ff014bb2e6aac5",
+          "generation_id": "X8C0K4rKB5XIIgGHOKta",
+          "generation_price_credits": 8.0,
+          "measurements": {
+            "duration_s": 4.78948,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -7.9
+          },
+          "edit": {
+            "region_s": [
+              0.21052,
+              5.0
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 10000,
+            "eq_db": [
+              0,
+              1,
+              2,
+              2,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.02,
+            "fade_out_s": 0.35,
+            "bell_eq": [
+              {
+                "hz": 300,
+                "db": 8,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 800,
+                "db": 14,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 10,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 5000,
+                "db": 4,
+                "width_oct": 0.8
+              }
+            ],
+            "gain_db": -7.5
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "disintegrator.charge-B.wav",
+          "original": "original/disintegrator.charge-B.mp3",
+          "wav_sha256": "8d2aa00baca18dd28a08aa576ff692dcbf726abe7d020d52eeaf50da93188de9",
+          "source_sha256": "5caad456ee68253abc32812e58d01e9afc94d2dabf67515c0cc1c1b540d70aec",
+          "generation_id": "8D7GQQjKoFWpwMduD3fJ",
+          "generation_price_credits": 8.0,
+          "measurements": {
+            "duration_s": 4.85333,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -8.1
+          },
+          "edit": {
+            "region_s": [
+              0.14667,
+              5.0
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 10000,
+            "eq_db": [
+              0,
+              1,
+              2,
+              2,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.02,
+            "fade_out_s": 0.35,
+            "bell_eq": [
+              {
+                "hz": 300,
+                "db": 8,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 800,
+                "db": 14,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 10,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 5000,
+                "db": 4,
+                "width_oct": 0.8
+              }
+            ],
+            "gain_db": -16.7
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "disintegrator.charge-C.wav",
+          "original": "original/disintegrator.charge-C.mp3",
+          "wav_sha256": "7e97b81471b081126d4b5779f00bd2633d10a919642ee1344894c7d160955634",
+          "source_sha256": "bf53063d835ee15ceaf489924daabada2c1d6c474c56aff99236666841efa7e9",
+          "generation_id": "7XFosHI6ZJsi9HbiUz5B",
+          "generation_price_credits": 8.0,
+          "measurements": {
+            "duration_s": 4.84136,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -7.8
+          },
+          "edit": {
+            "region_s": [
+              0.15864,
+              5.0
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 10000,
+            "eq_db": [
+              0,
+              1,
+              2,
+              2,
+              1,
+              -2
+            ],
+            "fade_in_s": 0.02,
+            "fade_out_s": 0.35,
+            "bell_eq": [
+              {
+                "hz": 300,
+                "db": 8,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 800,
+                "db": 14,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 10,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 5000,
+                "db": 4,
+                "width_oct": 0.8
+              }
+            ],
+            "gain_db": -6.5
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "disintegrator.beam",
+      "prompt": "A colossal sci-fi superweapon firing a continuous high-intensity energy beam in a cutscene: a huge roaring pillar of white-hot plasma with a deep rumbling core, thick crackling midrange energy and a smooth sizzling top end. Ferocious, powerful and steady, heavy but never harsh; seamless steady loop, no onset, ending, pulses, voice or music.",
+      "parameters": {
+        "duration_seconds": 5.0,
+        "loop": true,
+        "prompt_influence": 0.45
+      },
+      "flow_id": "94ABHKmpPPR64kNIrbWF",
+      "node_id": "zvXsUC4EjyhbDM62hIFD",
+      "run_credits": 24.0,
+      "comparison": "comparisons/disintegrator.beam.mp3",
+      "cue_starts_s": [
+        0.055,
+        4.905,
+        9.755
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "disintegrator.beam-A.wav",
+          "original": "original/disintegrator.beam-A.mp3",
+          "wav_sha256": "02cd0520d3fcce20a6ff323a5c8805f62a12c297b4df33a54965847f47a3a4e5",
+          "source_sha256": "1de2afcd587afa411f1072e430a8ec34840eac81e9e499b781052ef443e64342",
+          "generation_id": "thCQBHChSeV1F8JnGejE",
+          "generation_price_credits": 8.0,
+          "measurements": {
+            "duration_s": 4.25,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -8.0
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              4.85
+            ],
+            "crossfade_s": 0.45,
+            "envelope_compensation": 0.35,
+            "highpass_hz": 35,
+            "lowpass_hz": 11000,
+            "eq_db": [
+              1,
+              2,
+              2,
+              1,
+              0,
+              -2
+            ],
+            "bell_eq": [
+              {
+                "hz": 250,
+                "db": 4,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 700,
+                "db": 8,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 6,
+                "width_oct": 1.0
+              }
+            ],
+            "gain_db": -3.8
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "disintegrator.beam-B.wav",
+          "original": "original/disintegrator.beam-B.mp3",
+          "wav_sha256": "ae358df3e9c5d00da082e71277cc643a9b3ce8ddb559ddeb9e16fb3c6fdec13c",
+          "source_sha256": "038370eab50cb4a2b8aba9a972d308afcded69f8731d56f3929af1ffbc5e0e3d",
+          "generation_id": "RvJ64d4lNXddYn5ZjWY7",
+          "generation_price_credits": 8.0,
+          "measurements": {
+            "duration_s": 4.25,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -9.2
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              4.85
+            ],
+            "crossfade_s": 0.45,
+            "envelope_compensation": 0.35,
+            "highpass_hz": 35,
+            "lowpass_hz": 11000,
+            "eq_db": [
+              1,
+              2,
+              2,
+              1,
+              0,
+              -2
+            ],
+            "bell_eq": [
+              {
+                "hz": 250,
+                "db": 4,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 700,
+                "db": 8,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 6,
+                "width_oct": 1.0
+              }
+            ],
+            "gain_db": -9.8
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "disintegrator.beam-C.wav",
+          "original": "original/disintegrator.beam-C.mp3",
+          "wav_sha256": "53c8ccdf69820f6668e043bd42082e5a3e0d4134a3ea151eea9988829b2bef1e",
+          "source_sha256": "80f0ac6ec49af5fd6d5739f657d73421c8f82ab0d88ca42340989bc327c58df9",
+          "generation_id": "bnAUP4lvNLho46V4BH5S",
+          "generation_price_credits": 8.0,
+          "measurements": {
+            "duration_s": 4.25,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -6.0
+          },
+          "edit": {
+            "region_s": [
+              0.15,
+              4.85
+            ],
+            "crossfade_s": 0.45,
+            "envelope_compensation": 0.35,
+            "highpass_hz": 35,
+            "lowpass_hz": 11000,
+            "eq_db": [
+              1,
+              2,
+              2,
+              1,
+              0,
+              -2
+            ],
+            "bell_eq": [
+              {
+                "hz": 250,
+                "db": 4,
+                "width_oct": 1.0
+              },
+              {
+                "hz": 700,
+                "db": 8,
+                "width_oct": 1.2
+              },
+              {
+                "hz": 2500,
+                "db": 6,
+                "width_oct": 1.0
+              }
+            ],
+            "gain_db": -6.2
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "disintegrator.impact",
+      "prompt": "The colossal sci-fi beam strikes home with a massive high-energy explosion: an instant thunderous crack into a huge deep bass shockwave, roaring midrange fireball and a long rolling rumble with crackling electric debris fading out, about three seconds. Cinematic, huge and satisfying, clean and powerful, never harsh; no voice, no music.",
+      "parameters": {
+        "duration_seconds": 3.5,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "flow_id": "YEShhRLYsxVus7clPSg1",
+      "node_id": "Jac3yDcmJnNSUkz1EV61",
+      "run_credits": 18.0,
+      "comparison": "comparisons/disintegrator.impact.mp3",
+      "cue_starts_s": [
+        0.055,
+        3.405,
+        6.755
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "disintegrator.impact-A.wav",
+          "original": "original/disintegrator.impact-A.mp3",
+          "wav_sha256": "6432a53357d9b26ec60dc29db844175e11030788ab4455796daf0918ae2e35be",
+          "source_sha256": "1fa1f08caab8bea3b64f803b548dfeb1c592941bc01eb9024d9427282ea99f5f",
+          "generation_id": "13Z7CQj9XwQLH7Lmk10q",
+          "generation_price_credits": 6.0,
+          "measurements": {
+            "duration_s": 2.80653,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -7.7
+          },
+          "edit": {
+            "region_s": [
+              0.67347,
+              3.48
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 9000,
+            "eq_db": [
+              1,
+              2,
+              1,
+              0,
+              0,
+              -3
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.8,
+            "gain_db": -3.3
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "disintegrator.impact-B.wav",
+          "original": "original/disintegrator.impact-B.mp3",
+          "wav_sha256": "c3399ffa92a20bf7245b75f2daf9fbf48e6efa435c6bc54838de5ff25bdaa74a",
+          "source_sha256": "fcde627d574f53575057da8919ad244d5d1a3860182a17a284d214f3b56c6519",
+          "generation_id": "xxv59pWhlzHRE1YIFWwy",
+          "generation_price_credits": 6.0,
+          "measurements": {
+            "duration_s": 3.0,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -8.3
+          },
+          "edit": {
+            "region_s": [
+              0.30231,
+              3.30231
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 9000,
+            "eq_db": [
+              1,
+              2,
+              1,
+              0,
+              0,
+              -3
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.8,
+            "gain_db": -6.2
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "disintegrator.impact-C.wav",
+          "original": "original/disintegrator.impact-C.mp3",
+          "wav_sha256": "56765e0efe78ff057ba971c4e033126a7184a6791872c9a4e9201904e163329d",
+          "source_sha256": "cae93e4cec2fe0a6a5d8d0aad766126343c1c41bf34569ade5da2f2c4dfd93fb",
+          "generation_id": "OksQyHuX5dE0Exs3hKV0",
+          "generation_price_credits": 6.0,
+          "measurements": {
+            "duration_s": 3.0,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -7.4
+          },
+          "edit": {
+            "region_s": [
+              0.47392,
+              3.47392
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 9000,
+            "eq_db": [
+              1,
+              2,
+              1,
+              0,
+              0,
+              -3
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.8,
+            "gain_db": -6.4
+          },
+          "listened_by": null
+        }
+      ]
+    },
+    {
+      "cue_id": "explosion.big",
+      "prompt": "An enormous cinematic sci-fi explosion in a massive industrial chamber: a split-second tearing pressure crack, then a gigantic chest-deep bass boom with heavy rolling fireball rumble, swirling low debris and a long crumbling tail, about four seconds. Huge, weighty and clean, punchy at the start, never thin or harsh; no voice, no music, no room echo.",
+      "parameters": {
+        "duration_seconds": 4.0,
+        "loop": false,
+        "prompt_influence": 0.6
+      },
+      "flow_id": "PFWtiiKXc7bMwVw8fVb8",
+      "node_id": "xa0bmVCV0Y9HBQxaDOa0",
+      "run_credits": 21.0,
+      "comparison": "comparisons/explosion.big.mp3",
+      "cue_starts_s": [
+        0.055,
+        3.905,
+        7.755
+      ],
+      "takes": [
+        {
+          "label": "A",
+          "wav": "explosion.big-A.wav",
+          "original": "original/explosion.big-A.mp3",
+          "wav_sha256": "603b68bcdf714bcb24bbe0bb88ae2faf4387e6c08719bb5f4a5207454a40ae21",
+          "source_sha256": "778c341f33b7e71d2a771af963ecf840c906bbbb9f022d61d43478caf5ae8159",
+          "generation_id": "GXe3tRGMZTa2i1eGA36f",
+          "generation_price_credits": 7.0,
+          "measurements": {
+            "duration_s": 3.5,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -5.5
+          },
+          "edit": {
+            "region_s": [
+              0.02295,
+              3.52295
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 9000,
+            "eq_db": [
+              1,
+              2,
+              1,
+              0,
+              0,
+              -3
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.9,
+            "gain_db": -4.4
+          },
+          "listened_by": null
+        },
+        {
+          "label": "B",
+          "wav": "explosion.big-B.wav",
+          "original": "original/explosion.big-B.mp3",
+          "wav_sha256": "e78a974831f5b643ebd5d0e3bffa2d104ff6c3f94a99ea45e9fc29c8dfb9e9f7",
+          "source_sha256": "01bcdc87affe7b4c8e15b8d1a8e6109839a07b1782f0203b2cd9ceb7d58ff42b",
+          "generation_id": "Yeby5cRmckzRl6z5cz1J",
+          "generation_price_credits": 7.0,
+          "measurements": {
+            "duration_s": 3.5,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -6.4
+          },
+          "edit": {
+            "region_s": [
+              0.00299,
+              3.50299
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 9000,
+            "eq_db": [
+              1,
+              2,
+              1,
+              0,
+              0,
+              -3
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.9,
+            "gain_db": -5.1
+          },
+          "listened_by": null
+        },
+        {
+          "label": "C",
+          "wav": "explosion.big-C.wav",
+          "original": "original/explosion.big-C.mp3",
+          "wav_sha256": "c5fde56d4eb68cc7bc4007488895341a7183c2744f1966df1844211757cb10fc",
+          "source_sha256": "7316742c4daac6ccf63c01716d2e658deff22cbb74558c71c9c3fcf3d8d06374",
+          "generation_id": "aLQ79oRlgnulDdjBXn7Y",
+          "generation_price_credits": 7.0,
+          "measurements": {
+            "duration_s": 3.5,
+            "channels": 1,
+            "integrated_lufs": -22.0,
+            "true_peak_dbtp": -4.5
+          },
+          "edit": {
+            "region_s": [
+              0.00299,
+              3.50299
+            ],
+            "highpass_hz": 30,
+            "lowpass_hz": 9000,
+            "eq_db": [
+              1,
+              2,
+              1,
+              0,
+              0,
+              -3
+            ],
+            "fade_in_s": 0.002,
+            "fade_out_s": 0.9,
+            "gain_db": -3.0
+          },
+          "listened_by": null
+        }
+      ]
+    }
+  ],
+  "selections": {
+    "cube.impact": {
+      "status": "Retired: falling cubes reuse saved Low Health Warning shape-batch take B, turned up a little, wired in game."
+    },
+    "cube.bounce": {
+      "status": "Retired: falling cubes reuse saved shape-batch take C for tumbling bounce clinks, wired in game."
+    },
+    "disintegrator.charge": {
+      "take": "A",
+      "status": "Best-liked charge tone but too short. Kept under Saved sounds as the fallback while shorter regenerated takes are tried in charge-batch."
+    },
+    "disintegrator.beam": {
+      "take": "A",
+      "status": "In game: beam loop wired into the Disintegrator cutscene."
+    },
+    "disintegrator.impact": {
+      "status": "Rejected as redundant; retired in favor of the split big explosion (explosion body + energy bolt prelude)."
+    },
+    "explosion.big": {
+      "status": "Split into an explosion-only body and the energy-bolt prelude in aftermath-batch."
+    }
+  }
+}
