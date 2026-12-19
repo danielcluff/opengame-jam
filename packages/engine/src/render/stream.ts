@@ -2,7 +2,8 @@
 // see-through tinted body with faint flowing haze, a crisp glowing line along every ridge (the profile's sharp
 // corners: the tips of a star stream) and a soft fresnel glow hugging each ridge, stronger at grazing angles. The
 // faces themselves stay dim, so the stream reads as a translucent volume outlined by its spiralling ridges, with the
-// cubes inside (render/streamCubes.ts) showing through. Fog fades into alpha so distant streams melt into the sky.
+// cubes inside (render/streamCubes.ts) showing through. Streams do not self-fade with distance fog: in-level streams
+// and the 3D skybox streams stay the same material at any range.
 //
 // Needs the surf-ramp geometry attributes `uv` (meters: along the curve, around the profile), `edge` (meters to the
 // face's two bounding corners) and `flow` (see buildSurfRamp); color per mesh via setTint() and flow speed via
@@ -25,7 +26,6 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
-import { fogAmount } from './atmosphere';
 import { cycleTime, loopTime } from './clock';
 import { glassWarpTexture } from './glass';
 import { SKATE_PULSE, fresnel, objectTint } from './materials';
@@ -38,22 +38,24 @@ type N = any;
 export const streamLook = {
   /** Flow speed multiplier on top of the ramp's `drift` (1 = default; 0 = no motion). */
   speed: uniform(1),
+  /** Tint saturation (1 = full colour, 0 = grey): the streams are deliberately muted, not neon. */
+  saturation: uniform(0.82),
   /** Brightness of the dark tinted body. */
-  body: uniform(0.35),
+  body: uniform(0.26),
   /** Brightness of the faint flowing haze in the body. */
-  ribbons: uniform(0.22),
+  ribbons: uniform(0.15),
   /** Brightness of the grazing-angle rim on the faces (silhouette). */
-  rim: uniform(0.45),
+  rim: uniform(0.32),
   /** Ridge line: half width (m) and brightness. */
-  lineWidth: uniform(0.12),
-  line: uniform(2.6),
+  lineWidth: uniform(0.11),
+  line: uniform(1.8),
   /** Glow around each ridge: falloff distance (m) and brightness (× (0.35 + fresnel)). */
   glowWidth: uniform(1.6),
-  glow: uniform(1.1),
+  glow: uniform(0.75),
   /** Skate pulse brightness (travels along the ridges). */
-  pulse: uniform(0.6),
+  pulse: uniform(0.4),
   /** Opacity of the body (0..1); ridge lines and glow are opaque-ish on top. */
-  opacity: uniform(0.32),
+  opacity: uniform(0.22),
 };
 
 const streamMats = new Map<string, THREE.MeshBasicNodeMaterial>();
@@ -71,9 +73,12 @@ export function sharedStreamSurface(opts: { skate?: boolean } = {}) {
     m = new THREE.MeshBasicNodeMaterial();
     m.transparent = true;
     m.depthWrite = true;
+    m.side = THREE.DoubleSide; // either face reads the same: no invisible far side / underside on a stream
     m.blending = THREE.NormalBlending;
-    m.fog = false; // fades in alpha (see below), so it melts into the sky instead of glowing through the haze
-    const tint: N = objectTint();
+    m.fog = false; // unfogged, matching the 3D skybox streams
+    const rawTint: N = objectTint();
+    const luma: N = rawTint.r.mul(0.299).add(rawTint.g.mul(0.587)).add(rawTint.b.mul(0.114));
+    const tint: N = mix(vec3(luma, luma, luma), rawTint, streamLook.saturation);
     const uvq: N = attribute('uv', 'vec2');
     // Distance along the curve in meters (also used for the skate pulse and the reveal front). Unlike uv.x it
     // covers the end caps (profile-plane UVs).
@@ -124,16 +129,11 @@ export function sharedStreamSurface(opts: { skate?: boolean } = {}) {
       glowA = glowA.add(pulse.mul(0.2));
     }
 
-    const fog: N = fogAmount;
-    const baseAlpha: N = clamp(
-      streamLook.opacity.add(ribbon.mul(0.05)).add(glowA).sub(fog.mul(0.85)),
-      0.0,
-      1.0,
-    );
+    const baseAlpha: N = clamp(streamLook.opacity.add(ribbon.mul(0.05)).add(glowA), 0.0, 1.0);
     // Flag-gated cloak reveal (surfRamp `revealFlag`): a shimmering Fresnel front sweeps along the curve.
     const cloak = revealSurface(along, uvq.y, fres, light);
     col = col.add(cloak.glow);
-    const alpha: N = clamp(baseAlpha.mul(cloak.mask).add(cloak.glowAlpha.mul(float(1).sub(fog))), 0.0, 1.0);
+    const alpha: N = clamp(baseAlpha.mul(cloak.mask).add(cloak.glowAlpha), 0.0, 1.0);
     m.colorNode = col;
     m.opacityNode = alpha;
     m.alphaTest = 0.002; // discard fully cloaked (alpha 0) pixels so depthWrite doesn't occlude behind them

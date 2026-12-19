@@ -5,8 +5,7 @@
 // (renderOrder -1) so the translucent body tints them and they read as inside it. No colliders.
 
 import * as THREE from 'three/webgpu';
-import { abs, attribute, float, fract, max, min, mix, positionLocal, sin, smoothstep, vec3 } from 'three/tsl';
-import { fogAmount } from './atmosphere';
+import { abs, attribute, float, fract, min, mix, positionLocal, sin, smoothstep, uniform, vec3 } from 'three/tsl';
 import { oscTime } from './clock';
 import { fresnel, objectTint } from './materials';
 import { revealSurface } from './reveal';
@@ -32,6 +31,8 @@ export const streamCubeLook = {
   bigMax: 6.4,
   /** Fraction of the profile's radius the cubes stay inside. */
   inset: 0.82,
+  /** Overall brightness (streams are muted; cubes should not outshine the translucent body). */
+  brightness: uniform(0.82),
 };
 
 export const STREAM_CUBE_STYLES = ['grid', 'panels', 'hologram'] as const;
@@ -60,8 +61,7 @@ export function sharedStreamCubeMaterial(style: StreamCubeStyle = 'hologram') {
   const edge: N = float(1).sub(smoothstep(0.02, 0.08, border));
   const twinkle: N = sin(twinkleClock.add(glow.y)).mul(0.25).add(0.85);
   const light: N = mix(tint, vec3(1, 0.9, 1), 0.35);
-  const keep: N = max(float(0), float(1).sub(fogAmount));
-  const lit: N = glow.x.mul(twinkle);
+  const lit: N = glow.x.mul(twinkle).mul(streamCubeLook.brightness);
   const dark: N = mix(vec3(0.014, 0.016, 0.026), tint, 0.06);
   let col: N;
   let alpha: N;
@@ -90,11 +90,10 @@ export function sharedStreamCubeMaterial(style: StreamCubeStyle = 'hologram') {
   // catch the shimmer as it passes over them.
   const cloak = revealSurface(attribute('cubeArc', 'float'), uv.x.add(uv.y), fresnel(2), light);
   if (style === 'hologram') {
-    m.colorNode = col.mul(cloak.mask).add(cloak.glow.mul(lit)).mul(keep);
-  } else {
-    // Fade into the sky with distance (alpha), like the stream body
     m.colorNode = col.mul(cloak.mask).add(cloak.glow.mul(lit));
-    m.opacityNode = alpha.mul(cloak.mask).add(cloak.glowAlpha).mul(keep).clamp(0, 1);
+  } else {
+    m.colorNode = col.mul(cloak.mask).add(cloak.glow.mul(lit));
+    m.opacityNode = alpha.mul(cloak.mask).add(cloak.glowAlpha).clamp(0, 1);
   }
   m.userData.shared = true;
   cubeMats.set(style, m);
