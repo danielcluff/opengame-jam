@@ -17,6 +17,7 @@ import type { AssetProvider } from '../assets';
 import { parseBossProfile, type BossProfile, type BossKind, bossNames, parseEntity, type Entity, type ZoneSet } from '@game/engine';
 import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
 import { NO_ENEMIES, closestSegmentSegment, type EnemySystem } from '../enemies/enemies';
+import type { FractureSystem } from '../fracture/fracture';
 import { capsule, type Player } from '../pmove';
 
 /** Collision category for bosses: weapons hit them and the player collides with them. */
@@ -408,6 +409,8 @@ export class BossSystem {
   stats = { armHits: 0, crawlersSpawned: 0 };
   /** A boss was defeated (world key). Progress completes its arena. */
   onDefeated?: (key: string) => void;
+  /** Shared fracture system (enemy deaths, bowl shatter, Emberclaw shell plates); set by main after construction. */
+  fracture?: FractureSystem;
   /** An Emberclaw arena slam launched the player onto a ramp (aim the view at `aimYaw`). */
   onRampLaunch?: (launch: BossRampLaunch) => void;
   /** The Emberclaw's final dying slam hit the arena glass floor (shatter `bowl-base` like the bowl). */

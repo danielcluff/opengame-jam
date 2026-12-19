@@ -37,9 +37,11 @@
 //           around the eye for the whole beam attack, exposing the eye as a weak point while it fires.
 //   pincer  when the player comes inside pincer.trigger: the crab scuttles forward a little, opens the chosen claw
 //           wide, swings it across the front and snaps the jaws shut to squish the player (damage + knockback).
-//   smash   at 66% and 33% HP: scuttles to the arena center, tips back looking up with both claws raised, then
-//           slams them down into the floor (ground shockwave hurts players near the center). On death the same
-//           slam smashes the glass floor and the crab drops onto the grinder below before the arena completes.
+//   smash   every time it loses a third of its health (66%, 33%, and death): scuttles to the arena center, tips
+//           back looking up with both claws raised, then slams them down into the floor (ground shockwave hurts
+//           players near the center). Every arena slam launches the player on a guided arc to the nearest
+//           lower-level ramp circling the arena, aimed at the center. The final (death) slam also smashes the
+//           glass floor and drops the crab onto the grinder below before the arena completes.
 // Once the eye has taken its cover threshold of damage a claw shields it, alternating left/right throughout the
 // fight and opening into a look-through pose whenever the crab fires its eye beam.
 // While the player stands on the crab it makes no normal attacks: instead it spawns crawlers on the shell near
@@ -51,6 +53,9 @@ import { CreatureBoss, type BossPart } from './creature';
 import { EmberRig, makePose, resetPose, type EmberClawPose } from './ember-rig';
 import { isCharacterOutline, type Entity } from '@game/engine';
 import { NO_ENEMIES, closestSegmentSegment } from '../enemies/enemies';
+import { mergedRestGeometry, prefractureReady, readySet, type FractureSet } from '../fracture/fracture';
+import { tuning as moveTuning } from '../pmove';
+import { planEmberRampLaunch } from './emberclaw-ramp';
 import type { GLTF } from '../assets';
 import type { ParticleEffect } from 'elate-particles/three';
 
@@ -140,8 +145,9 @@ export const emberclawTuning = {
   },
   /**
    * Phase-change and death smash: the crab scuttles to the center of the arena, tips back looking up with both
-   * claws raised, then slams them down into the floor. At 66% / 33% HP the ground shockwave hurts players near
-   * the center; on death it breaks the glass and drops the crab onto the grinder below.
+   * claws raised, then slams them down into the floor. Every slam launches the player on a guided arc onto the
+   * nearest lower-level ramp aimed at the center; if no ramps are loaded, a phase slam falls back to its ground
+   * shockwave. On death the slam also breaks the glass and drops the crab onto the grinder below.
    */
   smash: {
     moveSpeed: 22, // m/s back to the arena center
@@ -259,6 +265,20 @@ export const emberclawTuning = {
   fleshSampleRadiusRaw: 0.08,
   /** Standing on exposed flesh: damage per second applied in ticks of `tick` s. */
   fleshBurn: { dps: 30, tick: 0.4 },
+  /** A broken shell plate fractures into Voronoi pieces (prefractured in the worker) that blast outward, then
+   *  shrink and fizzle away instead of dropping giant debris boxes. */
+  plateShatter: {
+    pieces: 12,
+    seed: 17,
+    speed: 7.5,
+    up: 5.5,
+    spin: 3.5,
+    life: 2.3,
+    fizzle: 0.8,
+    shrink: 1,
+    core: 0xff8a4a,
+    density: 0.8,
+  },
 };
 
 const smooth01 = (k: number) => {
@@ -290,6 +310,13 @@ interface EmberPart extends BossPart {
   /** Every cloned material on the mesh (main + dark ShellSeam), for disposal. */
   materials?: THREE.Material[];
   size?: THREE.Vector3;
+  /** Dedicated material for the broken-plate fracture pieces (outlives the boss's plate materials). */
+  shatterMaterial?: THREE.MeshStandardMaterial;
+  /** Prefracture cache key for this plate's raw rest geometry, and its prefracture job. */
+  shatterKey?: string;
+  shatterPromise?: Promise<FractureSet>;
+  shatterUsed?: boolean;
+  shatterDisposed?: boolean;
 }
 
 interface DeckGrid {
@@ -333,7 +360,14 @@ export class EmberclawBoss extends CreatureBoss {
   private pincerMoved = 0;
   // Smash / death
   private pendingSmash = false;
+  /** The active arena smash is one of the boss's normalized slams (all of them launch the player to a ramp). */
+  private smashLaunch = false;
   private phaseSmashes = 0;
+  /**
+   * Which phase HP floor is in force: 1 = 66% until the phase-2 slam lands, 2 = 33% until the phase-3 slam lands,
+   * 3 = 0% (death). Core HP is clamped at the floor until the matching slam impacts (`smashImpact` advances it).
+   */
+  private phaseStage: 1 | 2 | 3 = 1;
   /** True after the initial (66% HP) slam finishes: from then on (phases 2-3) the crab backs away around the ring. */
   private retreating = false;
   private dying = false;
@@ -385,7 +419,7 @@ export class EmberclawBoss extends CreatureBoss {
   private topCrawlerT = 1.2;
   private topSeahorseT = 2.5;
   /** Counters for tests and tuning (BossSystem.state() → stats). */
-  fightStats = { beams: 0, beamHits: 0, swipes: 0, swipeHits: 0, smashes: 0, smashHits: 0, crawlers: 0, seahorses: 0, topCrawlers: 0, topSeahorses: 0 };
+  fightStats = { beams: 0, beamHits: 0, swipes: 0, swipeHits: 0, smashes: 0, smashHits: 0, rampLaunches: 0, crawlers: 0, seahorses: 0, topCrawlers: 0, topSeahorses: 0 };
 
   constructor(id: string, def: BossDef, sys: BossSystem) {
     super(id, def, 'emberclawLeviathan', sys);
@@ -412,6 +446,8 @@ export class EmberclawBoss extends CreatureBoss {
     this.attackT = t.attacks.firstDelay;
     this.beamCooldown = 0;
     this.retreating = false;
+    this.pendingSmash = false;
+    this.phaseStage = 1;
     this.waveT = t.adds.waveEvery;
     this.topCrawlerT = 1.2;
     this.topSeahorseT = 2.5;
@@ -516,6 +552,25 @@ export class EmberclawBoss extends CreatureBoss {
         }
         (plate.meshes ??= []).push(mesh);
         (plate.materials ??= []).push(...cloned);
+      }
+      if (plate.material && !plate.shatterMaterial) {
+        plate.shatterMaterial = plate.material.clone();
+        plate.shatterMaterial.name = (plate.material.name || 'Shell') + 'Shards';
+      }
+      // Prefracture this plate's raw rest mesh in the worker right away (before warm-up/loading finishes) so
+      // breaking it only spawns cached Voronoi pieces.
+      if (!plate.shatterKey) {
+        const node = model.getObjectByName('Shell' + (i + 1));
+        if (node) {
+          const shatter = emberclawTuning.plateShatter;
+          const seed = shatter.seed + i * 131;
+          const key = `emberclaw:plate${i + 1}:${shatter.pieces}:${seed}`;
+          const geometry = mergedRestGeometry(node);
+          plate.shatterKey = key;
+          plate.shatterPromise = prefractureReady(key, geometry, { count: shatter.pieces, seed });
+          plate.shatterPromise.catch(() => {});
+          geometry.dispose();
+        }
       }
     }
     const flesh = model.getObjectByName('Flesh') as THREE.Mesh | undefined;
@@ -737,16 +792,25 @@ export class EmberclawBoss extends CreatureBoss {
     };
   }
 
+  /** Lowest core HP allowed right now: the current phase point stays frozen until that phase's slam hits. */
+  private hpFloor() {
+    const core = this.parts[0];
+    return this.phaseStage === 1 ? core.max * (2 / 3) : this.phaseStage === 2 ? core.max / 3 : 0;
+  }
+
   private updatePhase() {
     if (this.phase === 'dormant' || this.phase === 'defeated' || this.dying) return;
-    const f = this.parts[0].hp / Math.max(1, this.parts[0].max);
-    const next: 'phase1' | 'phase2' | 'phase3' = f > 2 / 3 ? 'phase1' : f > 1 / 3 ? 'phase2' : 'phase3';
-    if (this.phase !== next) {
-      this.phase = next;
-      if (next !== 'phase1') {
-        this.pendingSmash = true;
-        this.sys.combat.hud.message(next === 'phase2' ? 'EMBERCLAW ENRAGED' : 'EMBERCLAW CRITICAL');
-      }
+    const core = this.parts[0];
+    // Thresholds 66% and 33%: HP is clamped at the floor until the queued slam impacts (smashImpact advances
+    // phaseStage); only then can damage push toward the next phase point.
+    if (this.phaseStage === 1 && this.phase === 'phase1' && core.hp <= core.max * (2 / 3) + 1e-6) {
+      this.phase = 'phase2';
+      this.pendingSmash = true;
+      this.sys.combat.hud.message('EMBERCLAW ENRAGED');
+    } else if (this.phaseStage === 2 && this.phase === 'phase2' && core.hp <= core.max / 3 + 1e-6) {
+      this.phase = 'phase3';
+      this.pendingSmash = true;
+      this.sys.combat.hud.message('EMBERCLAW CRITICAL');
     }
   }
 
@@ -1133,10 +1197,11 @@ export class EmberclawBoss extends CreatureBoss {
     this.clearBeam();
   }
 
-  /** Queue the arena smash (phase transitions) or the final collapse (dying). */
+  /** Queue the arena smash (phase transitions) or the final collapse (dying). Every slam launches the player. */
   private startSmash(final: boolean) {
     this.clearBeam();
     this.pendingSmash = false;
+    this.smashLaunch = true;
     this.attackMode = final ? 'dying' : 'smash';
     this.attackClock = 0;
     this.swipeHit = false;
@@ -1160,14 +1225,21 @@ export class EmberclawBoss extends CreatureBoss {
     const at = new THREE.Vector3(cx, gy + 0.12, cz);
     const smash = (final ? 3 : Math.min(2, ++this.phaseSmashes)) as 1 | 2 | 3;
     this.sys.combat.sfx.playEmberSlam(smash);
+    // A phase smash has landed: release the HP hold at that phase point (66% → 33% → 0%).
+    if (!final) {
+      if (this.phaseStage === 1) this.phaseStage = 2;
+      else if (this.phaseStage === 2) this.phaseStage = 3;
+    }
     if (final) {
       this.smashGlass(at, gy);
+      if (this.smashLaunch) this.launchToRamp(cx, cz);
       return;
     }
     const vfx = this.sys.combat.vfx;
     vfx.blast(at, s.radius * 0.9, 0xffb060, UP_Y);
     vfx.burst(at.clone().setY(gy + 1.2), s.radius * 0.75, 0xffc070, 0.45);
     this.sys.combat.particles?.spawn('explosion', { position: at.clone().setY(gy + 1.8), scale: 3.6 });
+    if (this.smashLaunch && this.launchToRamp(cx, cz)) return;
     const player = this.sys.player;
     const p = player.position;
     const dx = p.x - cx, dz = p.z - cz;
@@ -1181,6 +1253,24 @@ export class EmberclawBoss extends CreatureBoss {
       this.fightStats.smashHits++;
       this.sys.combat.damagePlayer(s.damage, false, "crushed by the Emberclaw's arena slam", new THREE.Vector3(p.x, p.y + 0.8, p.z));
     }
+  }
+
+  /**
+   * Arena-slam payoff: throw the player on a guided arc to the nearest lower-level arena ramp and aim them back
+   * at the arena center. The arc ignores the crab's own colliders while guided so a player under it isn't stopped
+   * mid-flight. Returns false if no ramps are loaded so a phase slam falls back to its normal shockwave.
+   */
+  private launchToRamp(cx: number, cz: number): boolean {
+    if (this.sys.combat.health.dead) return false;
+    const slash = this.id.indexOf('/');
+    const zoneId = slash >= 0 ? this.id.slice(0, slash) : this.id;
+    const player = this.sys.player;
+    const plan = planEmberRampLaunch(this.sys.world, zoneId, player.position, { x: cx, z: cz }, moveTuning.gravity);
+    if (!plan) return false;
+    player.launch(plan.velocity, true, notBossMask());
+    this.fightStats.rampLaunches++;
+    this.sys.onRampLaunch?.(plan);
+    return true;
   }
 
   /** Dying smash: the glass floor breaks, shards fly, a hole opens and the crab falls to the grinder. */
@@ -1201,6 +1291,7 @@ export class EmberclawBoss extends CreatureBoss {
     this.sys.combat.sfx.playBowlShatter();
     this.sys.combat.blood.death(at.clone().setY(gy + 1), 3, { rain: true });
     this.spawnDeathFx(at);
+    this.sys.onFinalSlamGlass?.(at);
   }
 
   /** Cracked-hole overlay on the floor under the dying crab (rings, radial cracks, dark broken-glass pit). */
@@ -1251,17 +1342,22 @@ export class EmberclawBoss extends CreatureBoss {
     this.deathFxT = 0;
   }
 
-  /** The crab reaches the grinder wheels below the arena. */
+  /** The crab reaches the grinder wheels below the arena: grinders bite in and a huge blood/guts geyser sprays up. */
   private grinderImpact() {
     const [cx, , cz] = this.def.position;
-    const at = new THREE.Vector3(cx, -26, cz);
+    const at = new THREE.Vector3(cx, -27, cz);
     const vfx = this.sys.combat.vfx;
-    vfx.burst(at, 16, 0xff8a4a, 0.6);
-    vfx.blast(at, 14, 0xffb060, UP_Y);
-    this.sys.combat.particles?.spawn('explosion', { position: at, scale: 4.2 });
+    vfx.burst(at, 18, 0xff8a4a, 0.6);
+    vfx.blast(at, 16, 0xffb060, UP_Y);
+    this.sys.combat.particles?.spawn('explosion', { position: at, scale: 5 });
     this.sys.combat.sfx.play('explode', at);
     this.sys.combat.sfx.play('heavy', at);
-    this.sys.combat.blood.death(at, 2.5);
+    const blood = this.sys.combat.blood;
+    blood.death(at, 2.5);
+    // Huge upward spray through the broken floor: a main geyser plus bursts off both grinder wheels.
+    blood.eruption(new THREE.Vector3(cx, -27, cz), { radius: 15, drops: 200, guts: 54, up: 34, spread: 13 });
+    blood.eruption(new THREE.Vector3(cx, -29, cz + 17), { radius: 9, drops: 60, guts: 16, up: 32, spread: 9 });
+    blood.eruption(new THREE.Vector3(cx, -29, cz - 17), { radius: 9, drops: 60, guts: 16, up: 32, spread: 9 });
   }
 
   private finishDeath() {
@@ -1672,7 +1768,8 @@ export class EmberclawBoss extends CreatureBoss {
       // The blocking claw shields the eye while closed; while the beam attack runs the claw opens into its
       // look-through pose and the eye is an exposed weak point again (no cap on damage dealt while exposed).
       if (this.eyeBlocking && !this.eyeOpenForBeam) return null;
-      const dealt = Math.min(amount * t.eyeMult, core.hp);
+      const floor = this.hpFloor();
+      const dealt = Math.max(0, Math.min(amount * t.eyeMult, core.hp - floor));
       core.hp -= dealt;
       this.eyeDamage += dealt;
       if (feedback) {
@@ -1693,9 +1790,9 @@ export class EmberclawBoss extends CreatureBoss {
     if (part.kind === 'flesh') {
       // Soft tissue: regular weapon damage; double once every shell plate is gone.
       const mult = this.shellBroken ? t.fleshBrokenMult : t.fleshMult;
-      const dmg = amount * mult;
-      const dealt = Math.min(dmg, core.hp);
-      core.hp -= dmg;
+      const floor = this.hpFloor();
+      const dealt = Math.max(0, Math.min(amount * mult, core.hp - floor));
+      core.hp -= dealt;
       if (feedback) {
         part.flash = 0.08;
         core.flash = 0.12;
@@ -1737,16 +1834,7 @@ export class EmberclawBoss extends CreatureBoss {
       flesh.shape = physics.addSphere(this.body, flesh.radius, { category: BOSS_CATEGORY, density: 0 }, flesh.local);
     }
     const world = this.partWorld(plate);
-    const size = plate.size ?? new THREE.Vector3(2, 1, 2);
-    const q = this.root.quaternion.clone();
-    const outward = world.clone().sub(this.pos).setY(0);
-    if (outward.lengthSq() < 1e-6) outward.set(0, 0, 1);
-    outward.normalize();
-    for (let k = 0; k < 2; k++) {
-      const at = world.clone().addScaledVector(outward, (k - 0.5) * size.z * 0.25).add(new THREE.Vector3(0, (k - 0.5) * size.y * 0.3, 0));
-      const chunk = new THREE.Vector3(size.x * 0.32, size.y * 0.16, size.z * 0.32);
-      this.sys.spawnDebris(at, q, chunk, outward.clone().multiplyScalar(7 + k * 3).setY(8 + k * 4), 0xff8a4a);
-    }
+    this.shatterPlate(plate, world);
     this.sys.combat.vfx.burst(world, Math.max(2.5, plate.radius * 0.5), 0xff8a4a, 0.45);
     // No separate armor-crack effect: the weapon impact does the talking, and the boss cries out in pain
     // with the approved shell-break take (slate-batch ember.armor idea 1 take A).
@@ -1760,6 +1848,67 @@ export class EmberclawBoss extends CreatureBoss {
   }
 
   /**
+   * Replace a broken plate with its prefractured Voronoi pieces (the same model-destruction tool enemies use).
+   * Shell vertices are skinned 100% to Body_1, so the raw rest geometry maps to its current visible world pose
+   * with bodyBoneWorld · inverseBind(Body_1) · bindMatrix (with the procedural rig's tilt/scuttle included).
+   */
+  private shatterPlate(plate: EmberPart, world: THREE.Vector3) {
+    const fx = this.sys.fracture;
+    const key = plate.shatterKey;
+    const outer = plate.shatterMaterial ?? plate.material;
+    if (!fx || !key || !outer) return;
+    const s = emberclawTuning.plateShatter;
+    this.root.updateMatrixWorld(true);
+    const shellMesh = (plate.meshes ?? []).find((m) => (m as THREE.SkinnedMesh).isSkinnedMesh) as THREE.SkinnedMesh | undefined;
+    const bone = this.model?.getObjectByName('Body_1') as THREE.Bone | undefined;
+    const matrix = new THREE.Matrix4();
+    if (bone && shellMesh?.skeleton) {
+      const skeleton = shellMesh.skeleton;
+      const bi = skeleton.bones.findIndex((b) => b.name === 'Body_1');
+      const inv = bi >= 0 ? skeleton.boneInverses[bi] : new THREE.Matrix4();
+      matrix.multiplyMatrices(bone.matrixWorld, inv).multiply(shellMesh.bindMatrix);
+    } else if (this.model) matrix.copy(this.model.matrixWorld);
+    else matrix.copy(this.root.matrixWorld);
+    plate.shatterUsed = true;
+    const fire = (set: FractureSet) => {
+      if (this.disposed) {
+        if (plate.shatterDisposed) return;
+        plate.shatterDisposed = true;
+        plate.shatterMaterial?.dispose();
+        plate.shatterMaterial = undefined;
+        return;
+      }
+      fx.shatter(set, matrix, outer, s.core, {
+        origin: world,
+        speed: s.speed,
+        up: s.up,
+        spin: s.spin,
+        life: s.life,
+        fizzle: s.fizzle,
+        shrink: s.shrink,
+        density: s.density,
+        onGone: () => {
+          if (plate.shatterDisposed) return;
+          plate.shatterDisposed = true;
+          plate.shatterMaterial?.dispose();
+          plate.shatterMaterial = undefined;
+        },
+      });
+    };
+    const set = readySet(key);
+    if (set) fire(set);
+    else if (plate.shatterPromise) {
+      // Worker still finishing (rare, e.g. a plate broken the instant the boss loads): shatter as soon as it's ready.
+      void plate.shatterPromise.then(fire, () => {
+        if (plate.shatterDisposed) return;
+        plate.shatterDisposed = true;
+        plate.shatterMaterial?.dispose();
+        plate.shatterMaterial = undefined;
+      });
+    }
+  }
+
+  /**
    * Death starts the final smash sequence: scuttle to the arena center, rear up, slam through the glass floor,
    * drop onto the grinder below, then dispose and complete the arena. Damage stops immediately.
    */
@@ -1767,6 +1916,7 @@ export class EmberclawBoss extends CreatureBoss {
     if (this.dying || this.phase === 'defeated') return;
     this.dying = true;
     this.pendingSmash = false;
+    this.smashLaunch = true;
     this.clearBeam();
     this.attackMode = 'dying';
     this.attackClock = 0;
@@ -1804,7 +1954,11 @@ export class EmberclawBoss extends CreatureBoss {
     this.beamGeom?.dispose();
     (this.beamOuter?.material as THREE.Material | undefined)?.dispose();
     (this.beamCore?.material as THREE.Material | undefined)?.dispose();
-    for (const p of this.parts) for (const m of p.materials ?? [p.material]) m?.dispose();
+    for (const p of this.parts) {
+      for (const m of p.materials ?? [p.material]) m?.dispose();
+      // Fracture pieces own their shatter material until their onGone callback frees it.
+      if (p.shatterMaterial && !p.shatterUsed) p.shatterMaterial.dispose();
+    }
     this.fleshMaterial?.dispose();
     super.dispose();
   }

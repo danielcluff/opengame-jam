@@ -295,8 +295,11 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   (`isLimbShape`) bounces the player up and outward away from the boss (`limbBounce`), and steep leg capsules slide
   them off. Each plate's collider is a grid of sloped slab hulls following the top of its ShellN mesh (`buildDeck`,
   ~80 per plate, `plate.shape` + `plate.shapes`): the player can stand and walk on the carapace, and slab hits count
-  as plate hits via `partOfShape`. Breaking a plate destroys its slabs, hides the mesh and exposes a `Flesh1..5`
-  sphere; standing on exposed flesh burns the player (`fleshBurn`). A rider on any boss shape is carried with the
+  as plate hits via `partOfShape`. Breaking a plate destroys its slabs, hides the mesh, shatters the plate mesh
+  into `plateShatter.pieces` 12 prefractured Voronoi pieces (same `FractureSystem` as enemy deaths; prefractured
+  from the raw `ShellN` rest mesh at model load, placed with `Body_1` world × inverse bind × bindMatrix, outer shell
+  material + ember cut faces, blasted out then shrunk/fizzled away in `life` 2.3 s; `bosses.fracture` set by main)
+  and exposes a `Flesh1..5` sphere; standing on exposed flesh burns the player (`fleshBurn`). A rider on any boss shape is carried with the
   crab's move and turn, and the crab makes no attacks while someone stands on it. The `Flesh` mesh is a thin layer
   hugging the shell underside, inset from the rim and following the roof's lower envelope, so the intact crab hides
   it completely; seams between plates stay solid with a dark `ShellSeam` material.
@@ -321,10 +324,15 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   forward/side box on that claw's side below `maxHeight` (damage + knockback), then recovery; an idle `rushDelay`
   0.5 s when the player is close. `smash` at the 66% / 33% thresholds (queued by `updatePhase`): scuttles to the
   arena center (`smash.moveSpeed`), tips back looking up with both claws raised (`smash.rear`), slams them down
-  (`smash.slam`, ground shockwave `radius` 22 m, 35 damage + knockback for low players) and recovers. On death the
-  boss runs the final smash: slams through the glass floor (glass shards, crack/hole overlay, blast), drops
-  `smash.fallDepth` 29 m onto the grinder wheels below (`fallGravity`, blood/explosion on contact) and is disposed
-  after `grindTime` 0.7 s, then `onDefeated` completes the arena (it stays non-targetable/dying until then). Adds
+  (`smash.slam`, ground shockwave `radius` 22 m, 35 damage + knockback for low players) and recovers. Core HP is
+  frozen at each phase point — `phaseStage` 1 = 66% floor, 2 = 33% floor, 3 = 0% — by clamping `hurt` to `hpFloor()`
+  until the matching slam impacts: `smashImpact` advances `phaseStage` (66 → 33 → 0) when the claws land, so damage
+  cannot skip a phase or kill the boss before its slam, and hits while frozen deal 0. On death the boss runs the final
+  smash: slams through the glass floor (glass shards, crack/hole overlay, blast), drops `smash.fallDepth` 29 m onto
+  the grinder wheels below (`fallGravity`), keeps falling through them while `grinderImpact` fires an explosion plus
+  a huge `blood.eruption` geyser (main center burst + two bursts off the wheel centers, 430+ blood/gut drops rising
+  through the broken floor and raining back) and is disposed after `grindTime` 0.7 s, then `onDefeated` completes the
+  arena (it stays non-targetable/dying until then). Adds
   (`adds`): regular 10 s waves scale with the HP phase (100-66%: 2 crawlers + 1 seahorse; 66-33%: 4 + 2; 33-0%:
   8 + 3); while the player stands on a shell deck (`isShellShape`) the boss sends 2 crawlers onto the shell near
   them every 2 s (`spawnTopCrawlers`, exact spawn on a slab within 5 m of their height) and an extra seahorse every
@@ -381,7 +389,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   (hit splashes `splash`, death sprays `death`, overkill `rain: true` fountain of blood and guts) and procedural
   purple floor splats (raycast under the death, `splatLife` 16 s, shrink out). Hit splashes on crawler/seahorse
   (`provider.hurt`), death/rain on seahorse kills (rain when overkill >= `overkillFor(hp)`), every crawler blast,
-  and the Emberclaw's hits/plate breaks/defeat (`bloodHit`, purple ichor). Warmed in `buildWarmup`, cleared on
+  and the Emberclaw's hits/plate breaks/defeat (`bloodHit`, purple ichor). `BloodFx.eruption(point, opts)` is the
+  huge upward grinder spray: fast drops and large gut lumps (`upBase` 34 m/s + spread, long lifetimes) that climb
+  out of the pit and rain back; `dropCapacity` is 760 to hold it. Warmed in `buildWarmup`, cleared on
   respawn (`Combat.respawn`) and after warm-up.
 - Dialogue (`packages/game/src/dialogue/`): Ink stories in `content/story/` (conventions: its README.md), compiled at
   build time by `packages/editor/src/ink-plugin.ts` (`import story from '….ink'`). `Dialogue` runs conversations

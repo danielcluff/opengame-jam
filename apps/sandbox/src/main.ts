@@ -389,6 +389,7 @@ async function main() {
   if (import.meta.env.DEV && params.get('hitboxes') === '1') enemies.hitboxes = true;
   combat.groundMask = NO_ENEMIES;
   const bosses = new BossSystem(physics, world, player, combat, enemies, scene);
+  bosses.fracture = fracture; // shell plates shatter into fracture pieces like the enemies
   // Emberclaw's arena slam launches the player onto the nearest lower arena ramp; turn the view to face the center.
   bosses.onRampLaunch = ({ aimYaw }) => {
     rig.yaw = aimYaw;

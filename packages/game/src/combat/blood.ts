@@ -1,10 +1,12 @@
 // Purple ichor for the sea creatures (Bit Crawlers, Seahorses) and the Emberclaw Leviathan.
 //
 // Two instanced layers (no per-spawn meshes, no allocations after startup):
-//   drops:  purple globs flying on ballistic arcs (hit splashes, death sprays, the seahorse overkill rain);
+//   drops:  purple globs flying on ballistic arcs (hit splashes, death sprays, the seahorse overkill rain, the
+//           Emberclaw grinder eruption);
 //   splats: irregular purple blotches stuck to the floor under a death (procedural DataTexture shape),
 //           fading out by shrinking over their last seconds.
-// Callers: EnemySystem hit/kill/crawler blast, EmberclawBoss hurt/break/defeat, and warm-up (plays one of each).
+// Callers: EnemySystem hit/kill/crawler blast, EmberclawBoss hurt/break/defeat/grinderImpact, and warm-up
+// (plays one of each).
 
 import * as THREE from 'three/webgpu';
 import type { Physics } from '@game/box3d-wasm';
@@ -12,7 +14,7 @@ import type { Physics } from '@game/box3d-wasm';
 export const bloodTuning = {
   /** Droplet palette: bright magenta-purple, purple, hot pink-purple, dark clot. */
   colors: [0xb23cff, 0x8d27e8, 0xd35cff, 0x6f1fc0],
-  dropCapacity: 420,
+  dropCapacity: 760,
   splatCapacity: 64,
   gravity: 21,
   hitDrops: 7,
@@ -228,6 +230,41 @@ export class BloodFx {
     this.splatUnder(point, (opts.rain ? 2.4 : 1.1) * r, n, sizeMin, sizeMax);
     this.writeDrops();
     this.writeSplats();
+  }
+
+  /**
+   * Upward eruption: a huge geyser of ichor drops and crab-gut lumps (the Emberclaw falling through the grinder
+   * below the arena). Velocities are strong enough for both blood and guts to climb out of the grinder pit and
+   * rain back over the arena floor. `point` is the eruption origin (grinder height), `up` the base upward speed.
+   */
+  eruption(point: THREE.Vector3, o: { radius?: number; drops?: number; guts?: number; up?: number; spread?: number } = {}) {
+    const radius = o.radius ?? 12;
+    const drops = o.drops ?? 180;
+    const guts = o.guts ?? 48;
+    const upBase = o.up ?? 34;
+    const spread = o.spread ?? 12;
+    for (let i = 0; i < drops; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.sqrt(Math.random()) * radius;
+      const sp = Math.random() * spread;
+      this.addDrop(
+        point.x + Math.cos(a) * r, point.y + (Math.random() - 0.5) * 5, point.z + Math.sin(a) * r,
+        Math.cos(a) * sp, upBase + Math.random() * 22, Math.sin(a) * sp,
+        0.09 + Math.random() * 0.26, 2.2 + Math.random() * 2.2,
+      );
+    }
+    for (let i = 0; i < guts; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.sqrt(Math.random()) * radius * 0.85;
+      const sp = Math.random() * spread * 0.8;
+      this.addDrop(
+        point.x + Math.cos(a) * r, point.y + (Math.random() - 0.5) * 5, point.z + Math.sin(a) * r,
+        Math.cos(a) * sp, upBase + Math.random() * 24, Math.sin(a) * sp,
+        // Big irregular lumps read as shredded crab guts among the finer blood droplets.
+        0.34 + Math.random() * 0.62, 2.8 + Math.random() * 1.8,
+      );
+    }
+    this.writeDrops();
   }
 
   /** Remove every live droplet and splat (respawn, warm-up cleanup). */
