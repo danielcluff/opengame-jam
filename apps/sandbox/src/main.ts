@@ -571,8 +571,9 @@ async function main() {
     combat.sfx.unlock();
     if (document.pointerLockElement !== canvas) return void canvas.requestPointerLock();
     if (e.button === 0) {
-      if (combat.stowed) combat.setStowed(false); // first click draws the weapon
-      else firing = true;
+      // A press while stowed draws the weapon; holding the button fires once the draw finishes (Combat.tick gates on !stowed && switchT <= 0), and release stops it
+      if (combat.stowed) combat.setStowed(false);
+      firing = true;
     }
     if (e.button === 2) aiming = true;
   });
