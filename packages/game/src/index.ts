@@ -48,6 +48,7 @@ export * from './death/enemy-death-fx';
 export * from './cutscene/poses';
 export * from './cutscene/wake';
 export * from './hub-junk';
+export * from './falling-cubes';
 export * from './idle-pose';
 export * from './surf-vocals';
 export * from './ramp-reveal';

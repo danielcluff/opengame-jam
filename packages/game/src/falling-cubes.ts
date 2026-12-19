@@ -1,0 +1,421 @@
+// Ambient "data overflow" rainfall for the Garbage Collection area: a pool of loose purple junk cubes (the same
+// panel / hologram styles and JUNK_PURPLES palette as the hub scatter) drops from the sky around the character as
+// real Box3D dynamic bodies, lands on the level/platforms, rests a few seconds, fades and recycles.
+//
+// - The pool lives only while the current zone is garbage-collection or garbage-collector-arena.
+// - Spawn points spread in a very wide disc around the character (`spread`, default 200 m) high above them
+//   (`spawnHeight`, default 200 m) so cubes are visible far in the distance. A clear cone in front of and above
+//   the character (`clearCone`; 50 Q3 units ≈ 1.56 m) keeps falling columns off their head.
+// - Initial spawns are split into staggered sets (`initialWaves`, default 4, one set every `waveDelay` s) so
+//   the rain arrives as waves instead of all at once. Every spawn fades in from fully transparent over
+//   `fadeInTime` (0.5 s).
+// - Cubes use DEBRIS_CATEGORY, which the player mover / camera / companion masks ignore, and their own mask only
+//   sees level geometry and props: they can never bonk, push or block the character (or enemies).
+// - They are style objects only: no combat target, weapons pass by; noisy/awake bodies are kept low with damping.
+
+import * as THREE from 'three/webgpu';
+import { BodyType, type Physics } from '@game/box3d-wasm';
+import {
+  PROP_CATEGORY,
+  setGlow,
+  setTint,
+  sharedEdgeMaterial,
+  sharedHoloCubeSurface,
+  sharedPanelCubeSurface,
+  type World,
+  type ZoneRuntime,
+} from '@game/engine';
+import type { Player } from './pmove';
+import { DEBRIS_CATEGORY } from './enemies/enemies';
+import { JUNK_PURPLES } from './hub-junk';
+
+/** Zones where the data-overflow cube rain is active (open-sky Garbage Collection zones). */
+export const FALLING_CUBE_ZONES = ['garbage-collection', 'garbage-collector-arena'] as const;
+const ACTIVE_ZONES = new Set<string>(FALLING_CUBE_ZONES);
+
+export const fallingCubesTuning = {
+  /** Pool size: number of purple cubes in the air / resting at once. */
+  count: 40,
+  /** Horizontal radius around the character that cubes spawn in (m). Wide so cubes read far in the distance. */
+  spread: 200,
+  /** Clear cone kept in front of and above the character (m). 50 Q3 units ≈ 1.56 m. */
+  clearCone: 50 / 32,
+  /** Spawn altitude above the character (m): cubes appear between spawnMinFraction and 1 × spawnHeight up. */
+  spawnHeight: 200,
+  spawnMinFraction: 0.08,
+  /** Respawns appear in the upper part of the column, out of the way above the player. */
+  respawnMinFraction: 0.5,
+  /** Initial spawn stagger: cubes enter in this many sets, one set every waveDelay seconds. */
+  initialWaves: 4,
+  waveDelay: 0.9,
+  /** Cube edge length range (m). */
+  sizeMin: 0.7,
+  sizeMax: 2.5,
+  /** Share of cubes using the panel cube material (the rest are hologram cubes). */
+  panelChance: 0.62,
+  /** Box3D dynamic body settings. */
+  density: 0.55,
+  friction: 0.65,
+  restitution: 0.22,
+  linearDamping: 0.05,
+  angularDamping: 0.25,
+  /** Initial fall speed range (m/s, downward added to gravity) and horizontal drift (m/s). */
+  fallSpeedMin: 1.5,
+  fallSpeedMax: 4,
+  drift: 1.2,
+  /** Seconds a cube must rest before it fades out (plus a random 0..settleJitter). */
+  settleTime: 3.5,
+  settleJitter: 2.5,
+  /** Seconds a cube takes to fade in from fully transparent after spawning at the top. */
+  fadeInTime: 0.5,
+  /** Seconds the fade/shrink-out lasts before the cube respawns high above. */
+  fadeTime: 0.55,
+  /** Recycle when farther than spread + farMargin from the character horizontally (m). */
+  farMargin: 10,
+  /** Recycle when this far below the character's feet (m). */
+  fallMargin: 70,
+  /** Hard lifetime cap (s), so nothing lingers forever. */
+  maxAge: 35,
+};
+
+/** Collision mask of a falling cube: level geometry (bit 0) and dynamic props only — never characters. */
+const COLLIDE_MASK = (0x1 | PROP_CATEGORY) >>> 0;
+
+const BOX = new THREE.BoxGeometry(1, 1, 1);
+const EDGES = new THREE.EdgesGeometry(BOX);
+
+function mulberry32(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function randomQuat(rng: () => number): [number, number, number, number] {
+  let x = 0, y = 0, z = 0, w = 0;
+  do {
+    x = rng() * 2 - 1;
+    y = rng() * 2 - 1;
+    z = rng() * 2 - 1;
+    w = rng() * 2 - 1;
+  } while (x * x + y * y + z * z + w * w < 0.05);
+  const l = Math.hypot(x, y, z, w);
+  return [x / l, y / l, z / l, w / l];
+}
+
+interface RainCube {
+  /** Box3D body handle; -1 while this cube waits for its initial wave. */
+  body: number;
+  mesh: THREE.Mesh;
+  edges?: THREE.LineSegments;
+  size: number;
+  /** Seconds spent (nearly) at rest; drives the settle fade and respawn. */
+  rest: number;
+  /** Threshold for this cube (settleTime + random jitter). */
+  restFor: number;
+  age: number;
+  /** Remaining fade/shrink time before this cube respawns (0 = fully present). */
+  fading: number;
+  /** Remaining spawn fade-in time (0 = fully opaque). */
+  fadeIn: number;
+  /** Seconds until this cube's initial wave spawns (0 = spawned). */
+  pending: number;
+}
+
+export class FallingCubes {
+  private zone: ZoneRuntime | null = null;
+  private cubes: RainCube[] = [];
+  /** Cubes with live bodies, in the same order as `reader`'s handles. */
+  private active: RainCube[] = [];
+  private reader?: ReturnType<Physics['createTransformReader']>;
+  private group = new THREE.Group();
+  private rng = mulberry32(0x0f411c0b);
+  stats = { count: 0, falling: 0, resting: 0, fading: 0, pending: 0 };
+
+  constructor(
+    private physics: Physics,
+    private world: World,
+    private player: Player,
+    scene: THREE.Scene,
+    /** Camera/character heading (yaw, radians): the forward axis of the clear cone. */
+    private yaw: () => number,
+  ) {
+    this.group.name = 'falling-purple-cubes';
+    this.group.visible = false;
+    scene.add(this.group);
+  }
+
+  /** Drop every body and cube (zone change / new game / reset). Rebuilds on the next active tick. */
+  reset() {
+    this.clear();
+  }
+
+  state() {
+    return {
+      zone: this.zone?.id ?? null,
+      active: !!this.zone && ACTIVE_ZONES.has(this.zone.id),
+      ...this.stats,
+      tuning: fallingCubesTuning,
+    };
+  }
+
+  /** Fixed-tick logic: activate for GC zones, spawn/recycle cubes, fade settled ones. */
+  tick(dt: number) {
+    const cur = this.world.current;
+    if (cur !== this.zone) {
+      this.clear();
+      this.zone = cur;
+      if (cur && ACTIVE_ZONES.has(cur.id)) this.build();
+    }
+    const active = !!this.zone && ACTIVE_ZONES.has(this.zone.id);
+    if (!active) {
+      if (this.group.visible) this.group.visible = false;
+      return;
+    }
+    this.group.visible = true;
+    if (!this.cubes.length) this.build();
+    const t = fallingCubesTuning;
+    const px = this.player.position.x;
+    const py = this.player.position.y;
+    const pz = this.player.position.z;
+    let pending = 0;
+    let spawnedWave = false;
+    for (let i = 0; i < this.cubes.length; i++) {
+      const c = this.cubes[i];
+      if (c.pending > 0) {
+        c.pending -= dt;
+        if (c.pending > 0) {
+          pending++;
+          continue;
+        }
+        this.spawnInitial(c);
+        spawnedWave = true;
+        continue;
+      }
+      if (c.body < 0) {
+        this.spawnInitial(c);
+        spawnedWave = true;
+      }
+    }
+    if (spawnedWave || (this.active.length === 0 && this.cubes.some((c) => c.body >= 0))) this.rebuildReader();
+    const xf = this.reader?.read();
+    let falling = 0, resting = 0, fading = 0;
+    for (let i = 0; i < this.active.length && xf; i++) {
+      const c = this.active[i];
+      c.age += dt;
+      if (c.fadeIn > 0) c.fadeIn = Math.max(0, c.fadeIn - dt);
+      if (c.fading > 0) {
+        c.fading -= dt;
+        fading++;
+        // Hold the fading cube still (no slide) while it shrinks/fades out.
+        if (this.physics.isAwake(c.body)) {
+          this.physics.setLinearVelocity(c.body, { x: 0, y: 0, z: 0 });
+          this.physics.setAngularVelocity(c.body, { x: 0, y: 0, z: 0 });
+        }
+        if (c.fading <= 0) this.respawn(c, false);
+        continue;
+      }
+      const x = xf[i * 7], y = xf[i * 7 + 1], z = xf[i * 7 + 2];
+      const dx = x - px, dz = z - pz;
+      const far = Math.hypot(dx, dz) > t.spread + t.farMargin + c.size;
+      const below = y < py - t.fallMargin;
+      const v = this.physics.getLinearVelocity(c.body);
+      const speed = Math.hypot(v.x, v.y, v.z);
+      if (speed < 0.45) c.rest += dt;
+      else c.rest = 0;
+      const expired = far || below || c.rest >= c.restFor || c.age >= t.maxAge;
+      if (expired) {
+        c.fading = t.fadeTime;
+        fading++;
+        if (speed < 0.45) {
+          this.physics.setLinearVelocity(c.body, { x: 0, y: 0, z: 0 });
+          this.physics.setAngularVelocity(c.body, { x: 0, y: 0, z: 0 });
+        }
+      } else if (speed < 0.45) resting++;
+      else falling++;
+    }
+    this.stats.count = this.cubes.length;
+    this.stats.falling = falling;
+    this.stats.resting = resting;
+    this.stats.fading = fading;
+    this.stats.pending = pending;
+  }
+
+  /** Per-frame: copy the physics body transforms to the cube meshes and update their spawn fade-in. */
+  render() {
+    if (!this.reader || !this.group.visible) return;
+    const xf = this.reader.read();
+    const t = fallingCubesTuning;
+    // Pending cubes wait hidden for their wave; everything else shows from the active reader.
+    for (let i = 0; i < this.cubes.length; i++) {
+      const c = this.cubes[i];
+      if (c.pending > 0 || c.body < 0) c.mesh.visible = false;
+    }
+    for (let i = 0; i < this.active.length; i++) {
+      const c = this.active[i];
+      const o = i * 7;
+      c.mesh.position.set(xf[o], xf[o + 1], xf[o + 2]);
+      c.mesh.quaternion.set(xf[o + 3], xf[o + 4], xf[o + 5], xf[o + 6]);
+      const k = c.fading > 0 ? Math.max(0.001, c.fading / t.fadeTime) : 1;
+      c.mesh.scale.setScalar(c.size * k);
+      const fadeIn = t.fadeInTime > 0 && c.fadeIn > 0 ? Math.max(0, 1 - c.fadeIn / t.fadeInTime) : 1;
+      const fadeOut = c.fading > 0 ? Math.min(1, Math.max(0, c.fading / t.fadeTime)) : 1;
+      const alpha = fadeIn * fadeOut;
+      c.mesh.visible = alpha > 0.002;
+      c.mesh.userData.cubeFade = alpha;
+      if (c.edges) c.edges.userData.cubeFade = alpha;
+    }
+  }
+
+  private build() {
+    this.clear();
+    const t = fallingCubesTuning;
+    const count = Math.max(20, Math.min(50, Math.round(t.count)));
+    const waves = Math.max(1, Math.min(8, Math.round(t.initialWaves)));
+    const delay = Math.max(0, t.waveDelay);
+    for (let i = 0; i < count; i++) {
+      const style: 'panels' | 'hologram' = this.rng() < t.panelChance ? 'panels' : 'hologram';
+      const color = JUNK_PURPLES[Math.floor(this.rng() * JUNK_PURPLES.length)];
+      const lo = Math.min(t.sizeMin, t.sizeMax), hi = Math.max(t.sizeMin, t.sizeMax);
+      const size = lo + (hi - lo) * this.rng();
+      let mesh: THREE.Mesh;
+      let edges: THREE.LineSegments | undefined;
+      if (style === 'panels') {
+        mesh = setTint(new THREE.Mesh(BOX, sharedPanelCubeSurface(true)), color) as THREE.Mesh;
+        edges = new THREE.LineSegments(EDGES, sharedEdgeMaterial(true));
+        setTint(edges, color);
+        if (edges.userData.tint instanceof THREE.Color) edges.userData.tint.multiplyScalar(1.8);
+        mesh.add(edges);
+      } else {
+        mesh = setGlow(new THREE.Mesh(BOX, sharedHoloCubeSurface()), color, 1.6) as THREE.Mesh;
+      }
+      mesh.visible = false;
+      mesh.userData.cubeFade = 0;
+      if (edges) edges.userData.cubeFade = 0;
+      // Round-robin sets so every wave mixes styles and sizes; wave 0 starts at once.
+      const wave = i % waves;
+      const cube: RainCube = {
+        body: -1, mesh, edges, size,
+        rest: 0,
+        restFor: t.settleTime + this.rng() * t.settleJitter,
+        age: 0,
+        fading: 0,
+        fadeIn: 0,
+        pending: wave * delay,
+      };
+      this.cubes.push(cube);
+      this.group.add(mesh);
+      if (cube.pending <= 0) this.spawnInitial(cube);
+    }
+    this.rebuildReader();
+    this.group.visible = true;
+    this.stats = { count: this.cubes.length, falling: 0, resting: 0, fading: 0, pending: this.cubes.filter((c) => c.pending > 0).length };
+  }
+
+  /** Rebuild the transform reader / active list after a wave spawns bodies. */
+  private rebuildReader() {
+    this.reader?.dispose();
+    this.active = this.cubes.filter((c) => c.body >= 0);
+    this.reader = this.active.length ? this.physics.createTransformReader(this.active.map((c) => c.body)) : undefined;
+  }
+
+  /** A wave has arrived: create the cube's body and drop it at the top. */
+  private spawnInitial(c: RainCube) {
+    c.pending = 0;
+    if (c.body < 0) {
+      const t = fallingCubesTuning;
+      const body = this.physics.createBody(BodyType.Dynamic, { x: 0, y: 0, z: 0 });
+      this.physics.addBox(
+        body,
+        { x: c.size / 2, y: c.size / 2, z: c.size / 2 },
+        { density: t.density, friction: t.friction, restitution: t.restitution, category: DEBRIS_CATEGORY, mask: COLLIDE_MASK },
+      );
+      this.physics.setDamping(body, t.linearDamping, t.angularDamping);
+      c.body = body;
+    }
+    this.respawn(c, true);
+  }
+
+  /** Place a cube high above a fresh spot around the character, avoiding the clear cone. */
+  private respawn(c: RainCube, initial: boolean) {
+    const t = fallingCubesTuning;
+    const px = this.player.position.x;
+    const py = this.player.position.y;
+    const pz = this.player.position.z;
+    const yaw = this.yaw();
+    const r = c.size * 0.9; // horizontal half-diagonal of the tilted cube (max axis projection ~0.87 size)
+    let x = px, z = pz;
+    for (let attempt = 0; attempt < 32; attempt++) {
+      const a = this.rng() * Math.PI * 2;
+      const rad = t.spread * Math.sqrt(this.rng());
+      x = px + Math.cos(a) * rad;
+      z = pz + Math.sin(a) * rad;
+      if (!this.inClearZone(x, z, px, pz, yaw, r)) break;
+    }
+    // If every candidate was rejected (tiny spread), push it out along the right side of the clear cone.
+    if (this.inClearZone(x, z, px, pz, yaw, r)) {
+      const rx = Math.cos(yaw), rz = -Math.sin(yaw); // camera right
+      const d = t.clearCone + r + 0.5;
+      x = px + rx * d;
+      z = pz + rz * d;
+    }
+    const frac = initial ? t.spawnMinFraction + (1 - t.spawnMinFraction) * this.rng()
+      : t.respawnMinFraction + (1 - t.respawnMinFraction) * this.rng();
+    const y = py + t.spawnHeight * frac;
+    const q = randomQuat(this.rng);
+    this.physics.setTransform(c.body, { x, y, z }, { x: q[0], y: q[1], z: q[2], w: q[3] });
+    this.physics.setLinearVelocity(c.body, {
+      x: (this.rng() - 0.5) * 2 * t.drift,
+      y: -(t.fallSpeedMin + (t.fallSpeedMax - t.fallSpeedMin) * this.rng()),
+      z: (this.rng() - 0.5) * 2 * t.drift,
+    });
+    this.physics.setAngularVelocity(c.body, {
+      x: (this.rng() - 0.5) * 2.4,
+      y: (this.rng() - 0.5) * 2.4,
+      z: (this.rng() - 0.5) * 2.4,
+    });
+    c.rest = 0;
+    c.age = 0;
+    c.fading = 0;
+    c.fadeIn = Math.max(0, t.fadeInTime);
+    c.mesh.userData.cubeFade = 0;
+    if (c.edges) c.edges.userData.cubeFade = 0;
+    c.restFor = t.settleTime + this.rng() * t.settleJitter;
+  }
+
+  /**
+   * Is the vertical fall column at (x, z) inside the space kept clear around the character: a cylinder directly
+   * above them plus a cone opening forward (camera facing) and above, both inflated by the cube's reach `r`.
+   */
+  private inClearZone(x: number, z: number, px: number, pz: number, yaw: number, r: number) {
+    const clear = fallingCubesTuning.clearCone;
+    const dx = x - px, dz = z - pz;
+    const above = clear + r;
+    if (dx * dx + dz * dz < above * above) return true;
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    const ahead = dx * fx + dz * fz;
+    const side = Math.abs(dx * fz - dz * fx);
+    if (ahead > -r && ahead < clear * 1.5 + r) {
+      // Cone half-angle ~37° from the forward axis, widened a little just in front of the body.
+      const radius = Math.max(0, ahead + r) * 0.75 + r;
+      if (side < radius) return true;
+    }
+    return false;
+  }
+
+  private clear() {
+    this.reader?.dispose();
+    this.reader = undefined;
+    for (const c of this.cubes) {
+      if (c.body >= 0) this.physics.destroyBody(c.body);
+      c.mesh.removeFromParent();
+    }
+    this.cubes = [];
+    this.active = [];
+    this.group.visible = false;
+    this.stats = { count: 0, falling: 0, resting: 0, fading: 0, pending: 0 };
+  }
+}

@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, rampRevealLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
-import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, WEAPON_ORDER, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, HUB_CLEAR_FLAG, HUB_ARRIVED_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_BREACH_FLAG, HUB_GUIDE_FLAG, HUB_GATES, HUB_ROOFTOPS, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, ModelProps, HUB_GC_BREACHED_FLAG, HEALTH_RULES, SurfVocals, RampReveal, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
+import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, ProgressGates, teleport, ConversationStage, WEAPON_START, WEAPON_ORDER, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, HUB_CLEAR_FLAG, HUB_ARRIVED_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_BREACH_FLAG, HUB_GUIDE_FLAG, HUB_GATES, HUB_ROOFTOPS, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, ModelProps, HUB_GC_BREACHED_FLAG, FallingCubes, fallingCubesTuning, HEALTH_RULES, SurfVocals, RampReveal, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
 import { hair, idleTuning, IDLE_ROUTINE_DURATION, loadHair, setHairHealth } from '@game/game';
 import type { Editor } from '@game/editor';
@@ -644,6 +644,7 @@ async function main() {
     if (shieldStruck && live && !difficultyPrompt.classList.contains('show')) combat.sfx.playHubShieldHit();
     if (live && !difficultyPrompt.classList.contains('show')) tickPressSounds(prevSeconds, simulationSeconds);
     props.tick(TICK);
+    fallingCubes.tick(TICK);
     const hpBefore = combat.health.hp, armorBefore = combat.health.armor;
     combat.tick(TICK, !!input.fire);
     // Taking damage (health or armor) interrupts the special idle even without a key press.
@@ -716,6 +717,7 @@ async function main() {
     junk.update(lastFrameDt); // flying pile cubes
     world.syncDynamics(simulationSeconds);
     props.render();
+    fallingCubes.render();
     modelProps.sync();
     fracture.render();
     const a = acc / TICK;
@@ -1174,6 +1176,9 @@ async function main() {
   // Static purple cube piles blocking the gateways + the 66 baked loose cubes scattered around the hub. The GC
   // pile is a rocket target: one Packet Burst hit blows it apart.
   const junk = new HubJunk(physics, world, flags, combat, { onGcPileShot: () => breachGcPile() });
+  // Ambient data-overflow rain in the open Garbage Collection zones: loose purple junk cubes fall around the
+  // character as physics debris (never colliding with characters; spawn columns keep a clear cone ahead/above).
+  const fallingCubes = new FallingCubes(physics, world, player, scene, () => rig.yaw);
   // Streamed glTF set pieces (`model` entities, e.g. the giant Disintegrator platform)
   const modelProps = new ModelProps(world);
   // Objective waypoint hints (Q): active waypoints in the current zone, shown by WaypointSystem (3D overlay
@@ -1399,6 +1404,7 @@ async function main() {
       if (newGame) progress.save();
       objectives.reset();
       junk.reset();
+      fallingCubes.reset();
       if (wantCutscene && cutscene?.start(readWakeLayout(world))) {
         keys.clear();
         firing = aiming = false; // the opening cutscene owns the tutorial start (onFinished)
@@ -2079,6 +2085,8 @@ async function main() {
       waves,
       objectives,
       junk,
+      fallingCubes,
+      fallingCubesTuning,
       modelProps,
       waypoints: {
         get state() {
