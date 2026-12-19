@@ -1,4 +1,5 @@
-// In-game music: one track at a time, driven by the zone / hub arrival triggers.
+// In-game music: one current track, driven by the zone / hub arrival triggers. When the track changes, the old
+// track fades out over its own timer while the new one starts at once (rapid zone changes overlap their fades).
 //   wake-chamber (until teleporter-7 to the armory)   Undercurrent (loop)
 //   wake-chamber armory / drone room                  silent
 //   hub, on walking through the wake-chamber portal    Midnight Polaris once (non-looping); when it ends,
@@ -43,6 +44,19 @@ const LOOP: Record<GameMusicTrack, boolean> = {
 /** Full-volume scale for music, matching the Sfx master (`applySettings`: volume / 100 * FULL_VOLUME). */
 const FULL_VOLUME = 0.5;
 
+/** Seconds an outgoing track takes to fade out after a music change. */
+export const gameMusicTuning = {
+  fadeOutSeconds: 2,
+  /**
+   * Seconds a looping track stopped for a silent area (shepherding hall, death respawn to a checkpoint outside the
+   * music zone) remembers where it was: coming back to it within this window resumes instead of restarting at 0.
+   */
+  resumeWindowSeconds: 30,
+};
+
+/** How often each fade-out timer updates its outgoing track's volume (ms). */
+const FADE_TICK_MS = 16;
+
 /** Wake-chamber armory chamber (after teleporter-7): the weapon-pickup room and the drone room, before the hub portal. */
 export function inWakeArmory(x: number, z: number) {
   return x > 600 && z < 0 && z > -80;
@@ -80,10 +94,43 @@ export function musicTrackForArea(
   }
 }
 
+/** An outgoing track still fading out on its own timer while newer music plays. */
+interface FadingTrack {
+  audio: HTMLAudioElement;
+  /** `performance.now()` when the fade began. */
+  startedAt: number;
+  durationMs: number;
+  /** Remaining relative gain (1 → 0), multiplied by the current options volume. */
+  gain: number;
+  timer: ReturnType<typeof setInterval>;
+}
+
+/** A looping track that stopped for a silent area; returning to it soon resumes its position instead of 0. */
+interface ResumableTrack {
+  track: GameMusicTrack;
+  /** Playback position (s) when the track stopped. */
+  position: number;
+  /** `performance.now()` when it stopped. */
+  stoppedAt: number;
+  /** Track duration (s) if the element knew it, to advance the looping timeline across the silent gap. */
+  duration: number;
+}
+
 export class GameMusic {
+  /** Element for the current track (`this.track`); outgoing ones live in `fading` until their fade ends. */
   private audio: HTMLAudioElement | null = null;
-  /** Track currently loaded on the element. */
+  /** Track currently loaded on `this.audio`. */
   private track: GameMusicTrack | null = null;
+  /** Outgoing tracks fading out independently; never cut short by a later track change. */
+  private fading = new Set<FadingTrack>();
+  /**
+   * Looping track that last stopped for silence, kept only until another non-silent track starts or reset. A
+   * return to the same track within `resumeWindowSeconds` resumes from here (e.g. dying in synth-sun and respawning
+   * at the silent synth-sun-hall checkpoint, then walking back through the portal) rather than starting at 0.
+   */
+  private resumable: ResumableTrack | null = null;
+  /** Position (s) for the current track's new element to start at (0 = from the top); consumed when it is created. */
+  private startPosition = 0;
   /** Base looping track wanted by the current area (applied whenever no one-shot is playing). */
   private areaTrack: GameMusicTrack | null = null;
   /** One-shot track playing on arrival (Midnight Polaris); when its `ended` fires the area track takes over. */
@@ -154,31 +201,53 @@ export class GameMusic {
     if (toKey === 'hub/armory-to-ramp-2') this.pendingHubArrival = true;
   }
 
-  /** Change the current track, or null for silence. A new track starts from the top. */
+  /**
+   * Change the current track, or null for silence. A new track starts from the top (unless it is the same looping
+   * track returning from a brief silent area, which resumes where it was); the old one fades out.
+   */
   setTrack(track: GameMusicTrack | null) {
     if (track === this.track) return;
+    const previous = this.track;
+    const outgoing = this.audio;
+    this.audio = null;
     this.track = track;
-    if (this.audio) {
-      this.audio.pause();
-      try {
-        this.audio.currentTime = 0;
-      } catch {
-        /* not loaded yet */
+    if (track === null) {
+      this.startPosition = 0;
+      // Silence: remember where a looping track was so returning to it (death respawn/turnaround through a silent
+      // hall) continues the song. A non-looping one-shot (Midnight Polaris) always starts from the top.
+      if (outgoing && previous && LOOP[previous] && !outgoing.paused && !outgoing.ended) {
+        const duration = Number.isFinite(outgoing.duration) && outgoing.duration > 0 ? outgoing.duration : 0;
+        this.resumable = {
+          track: previous,
+          position: this.currentTimeOf(outgoing),
+          stoppedAt: performance.now(),
+          duration,
+        };
       }
+      if (outgoing) this.retireAudio(outgoing);
+      return;
     }
+    let startAt = 0;
+    const resume = this.resumable;
+    this.resumable = null; // any non-silent track starts fresh unless it is the one that just stopped for silence
+    if (resume && resume.track === track && LOOP[track]) {
+      const now = performance.now();
+      if (now - resume.stoppedAt <= gameMusicTuning.resumeWindowSeconds * 1000) startAt = this.resumePosition(resume, now);
+    }
+    this.startPosition = startAt;
+    if (outgoing) this.retireAudio(outgoing);
     if (this.active && track) this.sync();
   }
 
   /** Stop and clear for a new session / return to the main menu. */
   reset() {
     if (this.audio) {
-      this.audio.pause();
-      try {
-        this.audio.currentTime = 0;
-      } catch {
-        /* not loaded yet */
-      }
+      this.disposeAudio(this.audio);
+      this.audio = null;
     }
+    this.stopAllFading();
+    this.resumable = null;
+    this.startPosition = 0;
     this.track = null;
     this.areaTrack = null;
     this.oneShot = null;
@@ -205,12 +274,14 @@ export class GameMusic {
   setHostMuted(muted: boolean) {
     this.hostMuted = muted;
     if (this.audio) this.audio.muted = muted;
+    for (const fade of this.fading) fade.audio.muted = muted;
   }
 
   /** Options volume (0..100). */
   setVolume(settingsVolume: number) {
     this.volume = Math.min(1, Math.max(0, settingsVolume / 100)) * FULL_VOLUME;
     if (this.audio) this.audio.volume = this.volume;
+    for (const fade of this.fading) fade.audio.volume = this.clampVolume(this.volume * fade.gain);
   }
 
   state() {
@@ -229,22 +300,62 @@ export class GameMusic {
       active: this.active,
       desired: this.active && !!this.track && !this.hostPaused,
       playing: !!this.audio && !this.audio.paused,
+      fading: [...this.fading].map((fade) => ({
+        remaining: Math.round(Math.max(0, 1 - (performance.now() - fade.startedAt) / fade.durationMs) * 1000) / 1000,
+        volume: Math.round(fade.audio.volume * 1000) / 1000,
+        paused: fade.audio.paused,
+      })),
+      resumable: this.resumable
+        ? {
+            track: this.resumable.track,
+            position: Math.round(this.resumable.position * 100) / 100,
+            remaining: Math.max(
+              0,
+              Math.round((gameMusicTuning.resumeWindowSeconds - (performance.now() - this.resumable.stoppedAt) / 1000) * 100) / 100,
+            ),
+          }
+        : null,
       hostPaused: this.hostPaused,
       hostMuted: this.hostMuted,
       volume: this.volume,
     };
   }
 
-  private ensureAudio() {
+  private ensureAudio(track: GameMusicTrack) {
     if (!this.audio) {
       const a = new Audio();
       a.preload = 'auto';
       a.volume = this.volume;
       a.muted = this.hostMuted;
-      a.addEventListener('ended', () => this.onEnded());
+      a.loop = LOOP[track];
+      a.src = GAME_MUSIC_TRACKS[track];
+      const startAt = this.startPosition;
+      this.startPosition = 0;
+      if (startAt > 0) {
+        try {
+          a.currentTime = startAt;
+        } catch {
+          /* not loaded yet */
+        }
+      }
+      a.addEventListener('ended', () => {
+        if (this.audio === a) this.onEnded();
+      });
       this.audio = a;
     }
     return this.audio;
+  }
+
+  private currentTimeOf(audio: HTMLAudioElement) {
+    const t = audio.currentTime;
+    return Number.isFinite(t) && t > 0 ? t : 0;
+  }
+
+  /** Where to restart a resumed looping track: its saved position advanced across the silent gap, wrapped at the end. */
+  private resumePosition(resume: ResumableTrack, now: number) {
+    const elapsed = Math.max(0, (now - resume.stoppedAt) / 1000);
+    if (resume.duration <= 0) return resume.position;
+    return (resume.position + elapsed) % resume.duration;
   }
 
   /** A non-looping track (Midnight Polaris) finished: hand over to the current area's looping track. */
@@ -255,22 +366,77 @@ export class GameMusic {
   }
 
   private sync() {
-    if (!this.active || this.hostPaused || !this.track) {
+    if (!this.active || this.hostPaused) {
+      if (this.audio && !this.audio.paused) this.audio.pause();
+      this.stopAllFading();
+      return;
+    }
+    if (!this.track) {
       if (this.audio && !this.audio.paused) this.audio.pause();
       return;
     }
-    const a = this.ensureAudio();
-    const url = GAME_MUSIC_TRACKS[this.track];
-    if (a.dataset.track !== this.track || a.src !== url) {
-      a.dataset.track = this.track;
-      a.src = url;
-      try {
-        a.currentTime = 0;
-      } catch {
-        /* not loaded yet */
-      }
-    }
-    a.loop = LOOP[this.track];
+    const a = this.ensureAudio(this.track);
     if (a.paused) void a.play().catch(() => undefined); // no gesture yet: the next pointer/key retries
+  }
+
+  /** The current track is no longer wanted: fade it out on its own timer, or drop it if it isn't playing. */
+  private retireAudio(audio: HTMLAudioElement) {
+    if (audio.paused || audio.ended || !this.active || this.hostPaused) {
+      this.disposeAudio(audio);
+      return;
+    }
+    const durationMs = Math.max(0, gameMusicTuning.fadeOutSeconds * 1000);
+    if (durationMs <= 0) {
+      this.disposeAudio(audio);
+      return;
+    }
+    const fade: FadingTrack = {
+      audio,
+      startedAt: performance.now(),
+      durationMs,
+      gain: 1,
+      timer: setInterval(() => this.tickFade(fade), FADE_TICK_MS),
+    };
+    this.fading.add(fade);
+  }
+
+  private tickFade(fade: FadingTrack) {
+    if (!this.fading.has(fade)) return;
+    const elapsed = Math.max(0, performance.now() - fade.startedAt);
+    fade.gain = Math.max(0, 1 - elapsed / fade.durationMs);
+    if (fade.gain <= 0) {
+      fade.audio.volume = 0;
+      this.finishFade(fade);
+      return;
+    }
+    fade.audio.volume = this.clampVolume(this.volume * fade.gain);
+  }
+
+  private finishFade(fade: FadingTrack) {
+    clearInterval(fade.timer);
+    if (!this.fading.delete(fade)) return;
+    this.disposeAudio(fade.audio);
+  }
+
+  /** Stop every outgoing fade now (reset, pause/menu/host pause, hidden tab). */
+  private stopAllFading() {
+    for (const fade of this.fading) {
+      clearInterval(fade.timer);
+      this.disposeAudio(fade.audio);
+    }
+    this.fading.clear();
+  }
+
+  private disposeAudio(audio: HTMLAudioElement) {
+    audio.pause();
+    try {
+      audio.currentTime = 0;
+    } catch {
+      /* not loaded yet */
+    }
+  }
+
+  private clampVolume(volume: number) {
+    return Math.min(1, Math.max(0, volume));
   }
 }
