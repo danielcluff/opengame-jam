@@ -7,6 +7,8 @@
 //   synth-sun                                          Neon Coastline (loop)
 //   garbage-collection-hall (tunnel)                   silent
 //   garbage-collection / arena                         Afterimage (loop; vibe for the whole area into the boss fight)
+//   boss fight active (any boss awake in the current zone)  Broken Circuit (loop; overrides the area track, ends when
+//                                                      the boss is defeated and the area track resumes)
 // All track files live in art/audio/music/loops/ with leading/trailing silence trimmed (FFmpeg).
 // Browser autoplay rules refuse audio before a gesture, so the first pointer/key retries playback.
 
@@ -15,7 +17,8 @@ export type GameMusicTrack =
   | 'midnight-polaris'
   | 'memory-of-a-city'
   | 'neon-coastline'
-  | 'afterimage';
+  | 'afterimage'
+  | 'broken-circuit';
 
 export const GAME_MUSIC_TRACKS: Record<GameMusicTrack, string> = {
   undercurrent: new URL('../../../art/audio/music/loops/undercurrent.mp3', import.meta.url).href,
@@ -23,6 +26,7 @@ export const GAME_MUSIC_TRACKS: Record<GameMusicTrack, string> = {
   'memory-of-a-city': new URL('../../../art/audio/music/loops/memory-of-a-city.mp3', import.meta.url).href,
   'neon-coastline': new URL('../../../art/audio/music/loops/neon-coastline.mp3', import.meta.url).href,
   afterimage: new URL('../../../art/audio/music/loops/afterimage.mp3', import.meta.url).href,
+  'broken-circuit': new URL('../../../art/audio/music/loops/broken-circuit.mp3', import.meta.url).href,
 };
 
 const LOOP: Record<GameMusicTrack, boolean> = {
@@ -31,6 +35,7 @@ const LOOP: Record<GameMusicTrack, boolean> = {
   'memory-of-a-city': true,
   'neon-coastline': true,
   afterimage: true,
+  'broken-circuit': true,
 };
 
 /** Full-volume scale for music, matching the Sfx master (`applySettings`: volume / 100 * FULL_VOLUME). */
@@ -83,6 +88,8 @@ export class GameMusic {
   private oneShot: GameMusicTrack | null = null;
   /** Waiting for the wake-chamber portal to finish moving us into the hub before starting the arrival one-shot. */
   private pendingHubArrival = false;
+  /** Boss fight running: Broken Circuit overrides the area track until the boss is defeated. */
+  private bossFight = false;
   private wakeArmoryReached = false;
   /** Game session is live and not frozen by a menu/pause/host pause. */
   private active = false;
@@ -100,18 +107,27 @@ export class GameMusic {
     addEventListener('keydown', () => this.sync(), { capture: true });
   }
 
-  /** Zone / player position changed: switch to the track this area wants (same track keeps playing). */
-  update(zoneId: string | null | undefined, x: number, y: number, z: number) {
+  /**
+   * Zone / player position changed: switch to the track this area wants (same track keeps playing).
+   * `bossFight` is true while a boss is awake in the current zone: Broken Circuit takes over the music (looping) and
+   * the area track comes back when the fight ends.
+   */
+  update(zoneId: string | null | undefined, x: number, y: number, z: number, bossFight = false) {
     this.zoneId = zoneId ?? null;
     this.x = x;
     this.y = y;
     this.z = z;
+    this.bossFight = bossFight;
     if (this.pendingHubArrival && zoneId === 'hub') {
       this.pendingHubArrival = false;
       this.oneShot = 'midnight-polaris';
     }
     const area = musicTrackForArea(zoneId, y, { wakeArmoryReached: this.wakeArmoryReached, x, z });
     this.areaTrack = area;
+    if (this.bossFight) {
+      this.setTrack('broken-circuit');
+      return;
+    }
     if (this.oneShot) {
       if (zoneId === 'hub') {
         // Keep the arrival one-shot in charge across hub bottom/topside until it ends.
@@ -165,6 +181,7 @@ export class GameMusic {
     this.areaTrack = null;
     this.oneShot = null;
     this.pendingHubArrival = false;
+    this.bossFight = false;
     this.wakeArmoryReached = false;
     this.zoneId = null;
     this.x = this.y = this.z = 0;
@@ -201,6 +218,7 @@ export class GameMusic {
       areaTrack: this.areaTrack,
       oneShot: this.oneShot,
       pendingHubArrival: this.pendingHubArrival,
+      bossFight: this.bossFight,
       wakeArmoryReached: this.wakeArmoryReached,
       zone: this.zoneId,
       x: Math.round(this.x * 100) / 100,

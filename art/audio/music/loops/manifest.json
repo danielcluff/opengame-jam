@@ -244,6 +244,30 @@
       "loop_lufs": -18.3,
       "loop_peak": null,
       "command": "cp art/audio/music/surf-2m/surf-e-2m.mp3 art/audio/music/loops/afterimage.mp3"
+    },
+    {
+      "name": "broken-circuit",
+      "label": "Broken Circuit (combat-d 2:30, boss-fight track)",
+      "source": "art/audio/music/combat-2m30/combat-d-2m30.mp3",
+      "source_sha256": "c94bcf982706242742ca02a0300eb4ac4efdcde3591cd213c60e2e978200b06a",
+      "source_duration_s": 147.980688,
+      "detected_leading_silence_s": 0.0,
+      "detected_trailing_silence_s": 2.019,
+      "trim_start_s": 0.0,
+      "trim_end_s": 147.980688,
+      "fade_in_s": 0.0,
+      "fade_out_s": 0.02,
+      "loop": "art/audio/music/loops/broken-circuit.mp3",
+      "loop_sha256": "c94bcf982706242742ca02a0300eb4ac4efdcde3591cd213c60e2e978200b06a",
+      "loop_duration_s": 147.980688,
+      "remaining_leading_silence_s": 0.0,
+      "remaining_trailing_silence_s": 0.0,
+      "filter": "already trimmed (trailing 2.019 s silence removed) and loudness-matched in combat-2m30 mastering (FFmpeg silencedetect -50 dB, atrim, 20 ms fade-out, -18.3 LUFS); copied unchanged",
+      "source_lufs": -18.3,
+      "source_peak": -5.4,
+      "loop_lufs": -18.3,
+      "loop_peak": -5.4,
+      "command": "cp art/audio/music/combat-2m30/combat-d-2m30.mp3 art/audio/music/loops/broken-circuit.mp3"
     }
   ]
 }

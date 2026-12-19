@@ -1710,10 +1710,17 @@ async function main() {
   menuMusic?.setVolume(settings.volume);
   const gameMusic = editorRoute ? null : new GameMusic();
   gameMusic?.setVolume(settings.volume);
+  /** A boss is awake and fighting in the current zone (Broken Circuit overrides the area track until it is defeated). */
+  function bossFightActive() {
+    for (const b of bosses.bosses.values()) {
+      if (b.phase !== 'dormant' && b.phase !== 'defeated') return true;
+    }
+    return false;
+  }
   /** Game music follows the current zone and hub sub-area (see GameMusic / musicTrackForArea). */
   function syncGameMusic() {
     if (!gameMusic || !playing || traveling) return;
-    gameMusic.update(world.current?.id ?? null, player.position.x, player.position.y, player.position.z);
+    gameMusic.update(world.current?.id ?? null, player.position.x, player.position.y, player.position.z, bossFightActive());
   }
   const menu = menuOn || !editorRoute
     ? new MainMenu(
