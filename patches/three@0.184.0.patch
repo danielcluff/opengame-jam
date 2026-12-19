@@ -22,7 +22,7 @@ index ef6859448e18389b1e478db64be78293d53058e4..5ed31d8d62b9efd972bb90e9c47ac678
  
  /**
 diff --git a/build/three.webgpu.js b/build/three.webgpu.js
-index da6128d25f3443904c6be038b761365b7c884168..7bfd5007a5b80fd71d03b13b179232e3acf5fd95 100644
+index da6128d25f3443904c6be038b761365b7c884168..e28e44fcf453f14e2f56de73f202776d469e1fbe 100644
 --- a/build/three.webgpu.js
 +++ b/build/three.webgpu.js
 @@ -22263,9 +22263,7 @@ class Line2NodeMaterial extends NodeMaterial {
@@ -72,7 +72,51 @@ index da6128d25f3443904c6be038b761365b7c884168..7bfd5007a5b80fd71d03b13b179232e3
  			this._renderContexts[ renderStateKey ] = renderState;
  
  		}
-@@ -55273,6 +55279,11 @@ class ClippingContext {
+@@ -54224,6 +54230,7 @@ class NodeManager extends DataMap {
+ 		 * @type {Array<Function>}
+ 		 */
+ 		this._buildQueue = [];
++		this._buildWaiters = []; // (patched) see whenBuildsDone()
+ 
+ 		/**
+ 		 * Whether an async build is currently in progress.
+@@ -54515,6 +54522,19 @@ class NodeManager extends DataMap {
+ 
+ 	}
+ 
++	/**
++	 * (patched) Resolves once the deferred build queue (getForRenderDeferred) is empty.
++	 *
++	 * @return {Promise}
++	 */
++	whenBuildsDone() {
++
++		if ( this._buildInProgress !== true && this._buildQueue.length === 0 ) return Promise.resolve();
++
++		return new Promise( ( resolve ) => this._buildWaiters.push( resolve ) );
++
++	}
++
+ 	/**
+ 	 * Processes the build queue one item at a time.
+ 	 * This ensures builds don't all run simultaneously and freeze the main thread.
+@@ -54523,7 +54543,14 @@ class NodeManager extends DataMap {
+ 	 */
+ 	_processBuildQueue() {
+ 
+-		if ( this._buildInProgress || this._buildQueue.length === 0 ) {
++		if ( this._buildInProgress ) return;
++
++		if ( this._buildQueue.length === 0 ) {
++
++			// (patched) see whenBuildsDone()
++			const waiters = this._buildWaiters;
++			this._buildWaiters = [];
++			for ( const resolve of waiters ) resolve();
+ 
+ 			return;
+ 
+@@ -55273,6 +55300,11 @@ class ClippingContext {
  
  		let update = false;
  
@@ -84,7 +128,7 @@ index da6128d25f3443904c6be038b761365b7c884168..7bfd5007a5b80fd71d03b13b179232e3
  		if ( parentContext.version !== this.parentVersion ) {
  
  			this.intersectionPlanes = Array.from( parentContext.intersectionPlanes );
-@@ -55321,7 +55332,12 @@ class ClippingContext {
+@@ -55321,7 +55353,12 @@ class ClippingContext {
  
  			for ( let i = 0; i < l; i ++ ) {
  
@@ -98,7 +142,7 @@ index da6128d25f3443904c6be038b761365b7c884168..7bfd5007a5b80fd71d03b13b179232e3
  
  			}
  
-@@ -58417,6 +58433,26 @@ class Renderer {
+@@ -58417,6 +58454,26 @@ class Renderer {
  		 */
  		this._compilationPromises = null;
  
@@ -125,7 +169,7 @@ index da6128d25f3443904c6be038b761365b7c884168..7bfd5007a5b80fd71d03b13b179232e3
  		/**
  		 * Whether the renderer should render transparent render objects or not.
  		 *
-@@ -58626,6 +58662,8 @@ class Renderer {
+@@ -58626,6 +58683,8 @@ class Renderer {
  	 */
  	async compileAsync( scene, camera, targetScene = null ) {
  
@@ -134,7 +178,7 @@ index da6128d25f3443904c6be038b761365b7c884168..7bfd5007a5b80fd71d03b13b179232e3
  		if ( this._isDeviceLost === true ) return;
  
  		if ( this._initialized === false ) await this.init();
-@@ -58757,38 +58795,62 @@ class Renderer {
+@@ -58757,38 +58816,62 @@ class Renderer {
  
  		// Process compilation work items sequentially to avoid freezing
  		// Yields between objects to keep animation smooth
@@ -180,15 +224,15 @@ index da6128d25f3443904c6be038b761365b7c884168..7bfd5007a5b80fd71d03b13b179232e3
  
 -			}
 +					this._nodes.getForRender( renderObject );
- 
--			this._nodes.updateAfter( renderObject );
++
 +				} else {
 +
 +					// Use async node building to yield to main thread
 +					await this._nodes.getForRenderAsync( renderObject );
 +
 +				}
-+
+ 
+-			this._nodes.updateAfter( renderObject );
 +				this._nodes.updateBefore( renderObject );
 +				this._nodes.updateForRender( renderObject );
 +				this._bindings.updateForRender( renderObject );
@@ -213,7 +257,40 @@ index da6128d25f3443904c6be038b761365b7c884168..7bfd5007a5b80fd71d03b13b179232e3
  	}
  
  	/**
-@@ -61312,7 +61374,7 @@ class Renderer {
+@@ -61218,6 +61301,7 @@ class Renderer {
+ 
+ 		if ( material.transparent === true && material.side === DoubleSide && material.forceSinglePass === false ) {
+ 
++			this._doublePassSide = true; // (patched) see _renderObjectDirect
+ 			material.side = BackSide;
+ 			this._handleObjectFunction( object, material, scene, camera, lightsNode, group, clippingContext, 'backSide' ); // create backSide pass id
+ 
+@@ -61225,6 +61309,7 @@ class Renderer {
+ 			this._handleObjectFunction( object, material, scene, camera, lightsNode, group, clippingContext, passId ); // use default pass id
+ 
+ 			material.side = DoubleSide;
++			this._doublePassSide = false;
+ 
+ 		} else {
+ 
+@@ -61287,6 +61372,16 @@ class Renderer {
+ 		renderObject.drawRange = object.geometry.drawRange;
+ 		renderObject.group = group;
+ 
++		// (patched) With pipelinePromises set, a missing node material builds in the background (NodeManager's build
++		// queue, in slices) and the object is skipped in this draw, instead of building in the frame. Not inside a
++		// transparent double-sided material's back/front split: its side is only set for this call.
++		if ( this.pipelinePromises !== null && this._doublePassSide !== true && this._nodes.getForRenderDeferred( renderObject ) === null ) {
++
++			this.pipelinePromises.push( this._nodes.whenBuildsDone() );
++			return;
++
++		}
++
+ 		if ( this._currentRenderBundle !== null ) {
+ 
+ 			const renderBundleData = this.backend.get( this._currentRenderBundle );
+@@ -61312,7 +61407,7 @@ class Renderer {
  
  		}
  
@@ -222,7 +299,7 @@ index da6128d25f3443904c6be038b761365b7c884168..7bfd5007a5b80fd71d03b13b179232e3
  
  		//
  
-@@ -61355,6 +61417,7 @@ class Renderer {
+@@ -61355,6 +61450,7 @@ class Renderer {
  				group,
  				clippingContext,
  				passId,
@@ -231,7 +308,7 @@ index da6128d25f3443904c6be038b761365b7c884168..7bfd5007a5b80fd71d03b13b179232e3
  			} );
  
 diff --git a/build/three.webgpu.nodes.js b/build/three.webgpu.nodes.js
-index 6834eb44a42521d85dd0da42bc84c09f286c9d3b..b1f8a9c1effc07b46708d0228650b24dc5612ba0 100644
+index 6834eb44a42521d85dd0da42bc84c09f286c9d3b..7d695e0907fd613e62ceebc210b5e6bf9a6314f8 100644
 --- a/build/three.webgpu.nodes.js
 +++ b/build/three.webgpu.nodes.js
 @@ -22263,9 +22263,7 @@ class Line2NodeMaterial extends NodeMaterial {
@@ -281,7 +358,51 @@ index 6834eb44a42521d85dd0da42bc84c09f286c9d3b..b1f8a9c1effc07b46708d0228650b24d
  			this._renderContexts[ renderStateKey ] = renderState;
  
  		}
-@@ -55273,6 +55279,11 @@ class ClippingContext {
+@@ -54224,6 +54230,7 @@ class NodeManager extends DataMap {
+ 		 * @type {Array<Function>}
+ 		 */
+ 		this._buildQueue = [];
++		this._buildWaiters = []; // (patched) see whenBuildsDone()
+ 
+ 		/**
+ 		 * Whether an async build is currently in progress.
+@@ -54515,6 +54522,19 @@ class NodeManager extends DataMap {
+ 
+ 	}
+ 
++	/**
++	 * (patched) Resolves once the deferred build queue (getForRenderDeferred) is empty.
++	 *
++	 * @return {Promise}
++	 */
++	whenBuildsDone() {
++
++		if ( this._buildInProgress !== true && this._buildQueue.length === 0 ) return Promise.resolve();
++
++		return new Promise( ( resolve ) => this._buildWaiters.push( resolve ) );
++
++	}
++
+ 	/**
+ 	 * Processes the build queue one item at a time.
+ 	 * This ensures builds don't all run simultaneously and freeze the main thread.
+@@ -54523,7 +54543,14 @@ class NodeManager extends DataMap {
+ 	 */
+ 	_processBuildQueue() {
+ 
+-		if ( this._buildInProgress || this._buildQueue.length === 0 ) {
++		if ( this._buildInProgress ) return;
++
++		if ( this._buildQueue.length === 0 ) {
++
++			// (patched) see whenBuildsDone()
++			const waiters = this._buildWaiters;
++			this._buildWaiters = [];
++			for ( const resolve of waiters ) resolve();
+ 
+ 			return;
+ 
+@@ -55273,6 +55300,11 @@ class ClippingContext {
  
  		let update = false;
  
@@ -293,7 +414,7 @@ index 6834eb44a42521d85dd0da42bc84c09f286c9d3b..b1f8a9c1effc07b46708d0228650b24d
  		if ( parentContext.version !== this.parentVersion ) {
  
  			this.intersectionPlanes = Array.from( parentContext.intersectionPlanes );
-@@ -55321,7 +55332,12 @@ class ClippingContext {
+@@ -55321,7 +55353,12 @@ class ClippingContext {
  
  			for ( let i = 0; i < l; i ++ ) {
  
@@ -307,7 +428,7 @@ index 6834eb44a42521d85dd0da42bc84c09f286c9d3b..b1f8a9c1effc07b46708d0228650b24d
  
  			}
  
-@@ -58417,6 +58433,26 @@ class Renderer {
+@@ -58417,6 +58454,26 @@ class Renderer {
  		 */
  		this._compilationPromises = null;
  
@@ -334,7 +455,7 @@ index 6834eb44a42521d85dd0da42bc84c09f286c9d3b..b1f8a9c1effc07b46708d0228650b24d
  		/**
  		 * Whether the renderer should render transparent render objects or not.
  		 *
-@@ -58626,6 +58662,8 @@ class Renderer {
+@@ -58626,6 +58683,8 @@ class Renderer {
  	 */
  	async compileAsync( scene, camera, targetScene = null ) {
  
@@ -343,7 +464,7 @@ index 6834eb44a42521d85dd0da42bc84c09f286c9d3b..b1f8a9c1effc07b46708d0228650b24d
  		if ( this._isDeviceLost === true ) return;
  
  		if ( this._initialized === false ) await this.init();
-@@ -58757,38 +58795,62 @@ class Renderer {
+@@ -58757,38 +58816,62 @@ class Renderer {
  
  		// Process compilation work items sequentially to avoid freezing
  		// Yields between objects to keep animation smooth
@@ -389,15 +510,15 @@ index 6834eb44a42521d85dd0da42bc84c09f286c9d3b..b1f8a9c1effc07b46708d0228650b24d
  
 -			}
 +					this._nodes.getForRender( renderObject );
- 
--			this._nodes.updateAfter( renderObject );
++
 +				} else {
 +
 +					// Use async node building to yield to main thread
 +					await this._nodes.getForRenderAsync( renderObject );
 +
 +				}
-+
+ 
+-			this._nodes.updateAfter( renderObject );
 +				this._nodes.updateBefore( renderObject );
 +				this._nodes.updateForRender( renderObject );
 +				this._bindings.updateForRender( renderObject );
@@ -422,7 +543,40 @@ index 6834eb44a42521d85dd0da42bc84c09f286c9d3b..b1f8a9c1effc07b46708d0228650b24d
  	}
  
  	/**
-@@ -61312,7 +61374,7 @@ class Renderer {
+@@ -61218,6 +61301,7 @@ class Renderer {
+ 
+ 		if ( material.transparent === true && material.side === DoubleSide && material.forceSinglePass === false ) {
+ 
++			this._doublePassSide = true; // (patched) see _renderObjectDirect
+ 			material.side = BackSide;
+ 			this._handleObjectFunction( object, material, scene, camera, lightsNode, group, clippingContext, 'backSide' ); // create backSide pass id
+ 
+@@ -61225,6 +61309,7 @@ class Renderer {
+ 			this._handleObjectFunction( object, material, scene, camera, lightsNode, group, clippingContext, passId ); // use default pass id
+ 
+ 			material.side = DoubleSide;
++			this._doublePassSide = false;
+ 
+ 		} else {
+ 
+@@ -61287,6 +61372,16 @@ class Renderer {
+ 		renderObject.drawRange = object.geometry.drawRange;
+ 		renderObject.group = group;
+ 
++		// (patched) With pipelinePromises set, a missing node material builds in the background (NodeManager's build
++		// queue, in slices) and the object is skipped in this draw, instead of building in the frame. Not inside a
++		// transparent double-sided material's back/front split: its side is only set for this call.
++		if ( this.pipelinePromises !== null && this._doublePassSide !== true && this._nodes.getForRenderDeferred( renderObject ) === null ) {
++
++			this.pipelinePromises.push( this._nodes.whenBuildsDone() );
++			return;
++
++		}
++
+ 		if ( this._currentRenderBundle !== null ) {
+ 
+ 			const renderBundleData = this.backend.get( this._currentRenderBundle );
+@@ -61312,7 +61407,7 @@ class Renderer {
  
  		}
  
@@ -431,7 +585,7 @@ index 6834eb44a42521d85dd0da42bc84c09f286c9d3b..b1f8a9c1effc07b46708d0228650b24d
  
  		//
  
-@@ -61355,6 +61417,7 @@ class Renderer {
+@@ -61355,6 +61450,7 @@ class Renderer {
  				group,
  				clippingContext,
  				passId,
@@ -542,7 +696,7 @@ index 14bf760075160551f34bda034a6e79d5ef40c17a..7509dea6de0cc1730b1959933e41c843
  		cacheKey += object.receiveShadow + ',';
  
 diff --git a/src/renderers/common/Renderer.js b/src/renderers/common/Renderer.js
-index aee25e75e19df6654c2ea53037c52a0562cb241b..bf9f1cdf858d28b89f153400fecef812dd3bdfaa 100644
+index aee25e75e19df6654c2ea53037c52a0562cb241b..5ebb5efa4789088ed8add7918f9bcb5421034a9c 100644
 --- a/src/renderers/common/Renderer.js
 +++ b/src/renderers/common/Renderer.js
 @@ -650,6 +650,26 @@ class Renderer {
@@ -604,30 +758,30 @@ index aee25e75e19df6654c2ea53037c52a0562cb241b..bf9f1cdf858d28b89f153400fecef812
  
 -			this._geometries.updateForRender( renderObject );
 +			if ( sideOverride ) material.side = item.side;
-+
-+			try {
  
 -			// Use async node building to yield to main thread
 -			await this._nodes.getForRenderAsync( renderObject );
-+				const renderObject = this._objects.get( item.object, material, item.scene, item.camera, item.lightsNode, item.renderContext, item.clippingContext, item.passId );
-+				renderObject.drawRange = item.object.geometry.drawRange;
-+				renderObject.group = item.group;
++			try {
  
 -			this._nodes.updateBefore( renderObject );
 -			this._nodes.updateForRender( renderObject );
 -			this._bindings.updateForRender( renderObject );
-+				this._geometries.updateForRender( renderObject );
++				const renderObject = this._objects.get( item.object, material, item.scene, item.camera, item.lightsNode, item.renderContext, item.clippingContext, item.passId );
++				renderObject.drawRange = item.object.geometry.drawRange;
++				renderObject.group = item.group;
  
 -			// Wait for pipeline creation
 -			const pipelinePromises = [];
 -			this._pipelines.getForRender( renderObject, pipelinePromises );
 -			if ( pipelinePromises.length > 0 ) {
-+				if ( sideOverride ) {
++				this._geometries.updateForRender( renderObject );
  
 -				await Promise.all( pipelinePromises );
-+					this._nodes.getForRender( renderObject );
++				if ( sideOverride ) {
  
 -			}
++					this._nodes.getForRender( renderObject );
++
 +				} else {
 +
 +					// Use async node building to yield to main thread
@@ -660,7 +814,40 @@ index aee25e75e19df6654c2ea53037c52a0562cb241b..bf9f1cdf858d28b89f153400fecef812
  	}
  
  	/**
-@@ -3545,7 +3591,7 @@ class Renderer {
+@@ -3451,6 +3497,7 @@ class Renderer {
+ 
+ 		if ( material.transparent === true && material.side === DoubleSide && material.forceSinglePass === false ) {
+ 
++			this._doublePassSide = true; // (patched) see _renderObjectDirect
+ 			material.side = BackSide;
+ 			this._handleObjectFunction( object, material, scene, camera, lightsNode, group, clippingContext, 'backSide' ); // create backSide pass id
+ 
+@@ -3458,6 +3505,7 @@ class Renderer {
+ 			this._handleObjectFunction( object, material, scene, camera, lightsNode, group, clippingContext, passId ); // use default pass id
+ 
+ 			material.side = DoubleSide;
++			this._doublePassSide = false;
+ 
+ 		} else {
+ 
+@@ -3520,6 +3568,16 @@ class Renderer {
+ 		renderObject.drawRange = object.geometry.drawRange;
+ 		renderObject.group = group;
+ 
++		// (patched) With pipelinePromises set, a missing node material builds in the background (NodeManager's build
++		// queue, in slices) and the object is skipped in this draw, instead of building in the frame. Not inside a
++		// transparent double-sided material's back/front split: its side is only set for this call.
++		if ( this.pipelinePromises !== null && this._doublePassSide !== true && this._nodes.getForRenderDeferred( renderObject ) === null ) {
++
++			this.pipelinePromises.push( this._nodes.whenBuildsDone() );
++			return;
++
++		}
++
+ 		if ( this._currentRenderBundle !== null ) {
+ 
+ 			const renderBundleData = this.backend.get( this._currentRenderBundle );
+@@ -3545,7 +3603,7 @@ class Renderer {
  
  		}
  
@@ -669,13 +856,61 @@ index aee25e75e19df6654c2ea53037c52a0562cb241b..bf9f1cdf858d28b89f153400fecef812
  
  		//
  
-@@ -3588,6 +3634,7 @@ class Renderer {
+@@ -3588,6 +3646,7 @@ class Renderer {
  				group,
  				clippingContext,
  				passId,
 +				side: material.side, // (patched) the pass's side: transparent double-sided materials compile a back and a front pass
  				renderContext: this._currentRenderContext
  			} );
+ 
+diff --git a/src/renderers/common/nodes/NodeManager.js b/src/renderers/common/nodes/NodeManager.js
+index 2caf90c8efea7793927a47906af873000188e907..d345c5643b8086667eaba05a15ebe6a7a46fcf48 100644
+--- a/src/renderers/common/nodes/NodeManager.js
++++ b/src/renderers/common/nodes/NodeManager.js
+@@ -82,6 +82,7 @@ class NodeManager extends DataMap {
+ 		 * @type {Array<Function>}
+ 		 */
+ 		this._buildQueue = [];
++		this._buildWaiters = []; // (patched) see whenBuildsDone()
+ 
+ 		/**
+ 		 * Whether an async build is currently in progress.
+@@ -373,6 +374,19 @@ class NodeManager extends DataMap {
+ 
+ 	}
+ 
++	/**
++	 * (patched) Resolves once the deferred build queue (getForRenderDeferred) is empty.
++	 *
++	 * @return {Promise}
++	 */
++	whenBuildsDone() {
++
++		if ( this._buildInProgress !== true && this._buildQueue.length === 0 ) return Promise.resolve();
++
++		return new Promise( ( resolve ) => this._buildWaiters.push( resolve ) );
++
++	}
++
+ 	/**
+ 	 * Processes the build queue one item at a time.
+ 	 * This ensures builds don't all run simultaneously and freeze the main thread.
+@@ -381,7 +395,14 @@ class NodeManager extends DataMap {
+ 	 */
+ 	_processBuildQueue() {
+ 
+-		if ( this._buildInProgress || this._buildQueue.length === 0 ) {
++		if ( this._buildInProgress ) return;
++
++		if ( this._buildQueue.length === 0 ) {
++
++			// (patched) see whenBuildsDone()
++			const waiters = this._buildWaiters;
++			this._buildWaiters = [];
++			for ( const resolve of waiters ) resolve();
+ 
+ 			return;
  
 diff --git a/src/textures/FramebufferTexture.js b/src/textures/FramebufferTexture.js
 index 392979208726ea1bba2784dccfe7c39862291abf..fc20b23fc1d2b99d032eeff819ffa8dd5a5514cc 100644

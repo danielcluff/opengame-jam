@@ -1925,9 +1925,10 @@ async function main() {
   loadTimes.modelsLoaded = performance.now();
   await new Promise((r) => setTimeout(r, 0)); // let the loading text paint
   /**
-   * Draws with three's async pipeline creation (patched three: `pipelinePromises`) and waits for the pipelines: the GPU
-   * process compiles them in parallel instead of one by one inside the frame (slow with D3D's shader compiler on a cold
-   * shader cache). Objects whose pipeline isn't ready are skipped in that draw.
+   * Draws with three's async pipeline creation and deferred node builds (patched three: `pipelinePromises`) and waits
+   * for them: the GPU process compiles pipelines in parallel instead of one by one inside the frame (slow with D3D's
+   * shader compiler on a cold shader cache), node materials build in slices. Objects not ready are skipped in that
+   * draw; returns how many things it waited for (0: everything drawn was ready).
    */
   const warmDraw = async (draw: () => void) => {
     const r = renderer as unknown as { pipelinePromises: Promise<unknown>[] | null };
@@ -1985,17 +1986,18 @@ async function main() {
     if (background) await new Promise((r) => requestAnimationFrame(r));
     const zeroSize = renderer.domElement.width === 0; // hidden tab: nothing renders at 0×0
     if (zeroSize) renderer.setSize(640, 360, false);
-    // The real draws, with async pipelines: whatever compileAsync didn't cover (post passes, the backdrop target,
-    // state only a real render sets up) compiles in parallel too. Twice: the second catches anything drawn only once
-    // something else was ready.
-    for (let pass = 0; pass < 2; pass++) {
-      await warmDraw(() => {
+    // The real draws, with async pipelines and deferred node builds: whatever compileAsync didn't cover (post passes,
+    // the backdrop target, state only a real render sets up) builds in the background too. Repeated until a draw
+    // leaves nothing pending (a deferred build's pipeline is made by the next draw).
+    for (let pass = 0; pass < 6; pass++) {
+      const pending = await warmDraw(() => {
         post.render(camera);
         // Portal views and backdrops render into half-float targets of their own: compile those pipelines too
         renderer.setRenderTarget(backdropTarget);
         renderer.render(scene, camera);
         renderer.setRenderTarget(null);
       });
+      if (pending === 0) break;
     }
     cleanup();
     waypointsWarm?.();
@@ -2004,10 +2006,13 @@ async function main() {
     enemyDeathFx.warmUpEnd();
     for (const m of portalWarm) m.removeFromParent();
     for (const o of culled) o.frustumCulled = true;
-    await warmDraw(() => {
-      post.render(camera); // the level as the player first sees it
-      stations.warmArmory(renderer); // and the armory preview scene
-    });
+    for (let pass = 0; pass < 4; pass++) {
+      const pending = await warmDraw(() => {
+        post.render(camera); // the level as the player first sees it
+        stations.warmArmory(renderer); // and the armory preview scene
+      });
+      if (pending === 0) break;
+    }
     if (!background) post.render(camera);
     if (zeroSize) renderer.setSize(innerWidth, innerHeight, false);
     loadTimes.gameWarmed = performance.now();
@@ -2017,7 +2022,7 @@ async function main() {
   if (menuOn && menu && menuScene) {
     const ms = menuScene;
     ms.update(0, innerWidth / Math.max(1, innerHeight));
-    await warmDraw(() => ms.render(renderer));
+    for (let pass = 0; pass < 4 && (await warmDraw(() => ms.render(renderer))) > 0; pass++);
     // Starts once the menu is up (its first frames aren't held up behind the game's pipelines)
     gameWarm = new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
       .then(() => warmGame(true))

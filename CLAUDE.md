@@ -97,7 +97,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   synchronously (the old warm-up's ~800 serial compiles took minutes on Windows/D3D with a cold shader cache):
   `compileAsync` with `renderer.compilePipelines = false` builds the node materials in slices, then `warmDraw`
   (real `post.render` + backdrop-target draws with `renderer.pipelinePromises` set) creates every pipeline async,
-  in parallel, and awaits them. `loadTimes` (`__sandbox.stats()`) has modelsLoaded / warmCompiled / gameWarmed.
+  in parallel, and builds any node material compileAsync missed in three's background build queue, repeating until
+  a draw leaves nothing pending (longest menu stall ~0.2 s on the Mac). `loadTimes` (`__sandbox.stats()`) has modelsLoaded / warmCompiled / gameWarmed.
   Rules that keep it working:
   material colors are uniforms (never `color()` constants); level/prop meshes share one material per variant and
   take their color from `setTint(mesh, hex)`; per-character hit flash is `mesh.userData.flash`; don't create a new
@@ -731,7 +732,8 @@ on frame rate or a hidden tab. Prefer it to wall-clock checks.
   render contexts that differ only by call depth share shaders (`shaderCacheId`: the scene pass draws at depth 2,
   portal views at 0, and stock three compiled every material twice); `compileAsync` builds transparent double-sided
   materials' back/front passes with the right side and doesn't await pipelines one by one; `renderer.pipelinePromises`
-  (array: render() makes missing pipelines async and skips objects until ready) and `renderer.compilePipelines`
+  (array: render() makes missing pipelines async and queues missing node materials in the background build queue,
+  `NodeManager.whenBuildsDone()`, skipping objects until ready) and `renderer.compilePipelines`
   (false: compileAsync builds node materials only). After changing it, restart `pnpm dev`.
 - Player movement is a kinematic custom controller (Quake pmove), never a Box3D rigid body.
 - All third-party code and assets must be licensed for browser distribution. Record them in `THIRD_PARTY_NOTICES.md`.
