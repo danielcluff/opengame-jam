@@ -138,7 +138,14 @@ export function createParticles(renderer: THREE.WebGPURenderer): ParticleWorld {
  */
 export function warmupParticles(world: ParticleWorld, at: THREE.Vector3, camera: THREE.Camera): () => void {
   const live: ParticleEffect[] = EFFECT_DOCS.map((doc) => world.spawn(doc.id, { position: at, autoRelease: false, seed: 1 }));
-  for (let i = 0; i < 6; i++) world.update(1 / 30, camera);
+  // Move them while they run: trails spawn by distance travelled (spawn.distance), and an emitter that never
+  // spawns is never drawn, so its pipelines would compile on the first real shot.
+  const p = new THREE.Vector3();
+  for (let i = 0; i < 6; i++) {
+    p.set(at.x + i, at.y, at.z);
+    for (const fx of live) fx.setTransform(p);
+    world.update(1 / 30, camera);
+  }
   return () => {
     for (const fx of live) fx.release();
     world.update(1e-3, camera); // drop the released instances from the batches

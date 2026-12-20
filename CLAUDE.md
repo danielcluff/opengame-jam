@@ -156,7 +156,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   (`createParticles`, added to the scene, `update(dt, camera)` in `render()` after everything moved, dt 0 while paused).
   Effects are `content/effects/<slug>.fx.json` (file name = slug; bundled via `import.meta.glob`, all registered at
   startup): `particles.spawn('explosion', { position, scale })`, or `autoRelease: false` + `setTransform` + `release()`.
-  `warmupParticles` plays every effect once in the shader warm-up. No per-particle light pool (`light` renderers do
+  `warmupParticles` plays every effect once in the shader warm-up, moving it so distance-spawned trails emit. No per-particle light pool (`light` renderers do
   nothing). The shared viewport depth texture is set to float (reversed depth; soft particles copy it). Library changes:
   commit and push in the submodule, then commit the new pointer here. `__sandbox.particles`.
 - Fracture (`packages/game/src/fracture/`, three-pinata): Voronoi fracturing runs in a worker (`worker.ts`) ahead of
@@ -733,7 +733,9 @@ on frame rate or a hidden tab. Prefer it to wall-clock checks.
   portal views at 0, and stock three compiled every material twice); `compileAsync` builds transparent double-sided
   materials' back/front passes with the right side and doesn't await pipelines one by one; `renderer.pipelinePromises`
   (array: render() makes missing pipelines async and queues missing node materials in the background build queue,
-  `NodeManager.whenBuildsDone()`, skipping objects until ready) and `renderer.compilePipelines`
+  `NodeManager.whenBuildsDone()`, skipping objects until ready); WGSL uniform buffers without a name are named by their order in the shader
+  (`NodeBuffer_1`…), not by node id: stock three named the portal clip-plane array, bone matrices and instance
+  matrices after their node, so every material instance compiled its own vertex shader and pipeline and `renderer.compilePipelines`
   (false: compileAsync builds node materials only). After changing it, restart `pnpm dev`.
 - Player movement is a kinematic custom controller (Quake pmove), never a Box3D rigid body.
 - All third-party code and assets must be licensed for browser distribution. Record them in `THIRD_PARTY_NOTICES.md`.
