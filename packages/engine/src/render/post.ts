@@ -15,6 +15,18 @@ import { speedOverlay } from './speedFx';
 
 export type Antialias = 'smaa' | 'fxaa' | 'off';
 
+/**
+ * FXAA/SMAA wrap their input in an RTTNode whose full-screen target has a depth buffer by default. three keys render
+ * contexts by attachment layout only, so that target shared one context with the portal/backdrop targets (same
+ * half-float color + depth) while its 24-bit depth differs from their float depth: background compiles for those
+ * contexts then built ~140 pipelines for a depth format no scene draw uses. A fullscreen pass needs no depth.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function noRttDepth(node: any) {
+  const rt = node?.textureNode?.isRTTNode ? node.textureNode.renderTarget : null;
+  if (rt) rt.depthBuffer = false;
+}
+
 /** Live-tunable look (MCP tuning_set { post: {...} }). */
 export const postTuning = {
   /** Glow amount. */
@@ -147,6 +159,7 @@ export class PostFx {
       if (this._antialias === 'smaa') out = smaa(l);
       else if (this._antialias === 'fxaa') out = fxaa(renderOutput(l));
       else out = l;
+      noRttDepth(out);
       this.outputs.set(key, out);
     }
     this.pipeline.outputColorTransform = this._antialias !== 'fxaa'; // FXAA wants display colors: tone map + sRGB first

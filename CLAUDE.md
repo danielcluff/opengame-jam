@@ -140,7 +140,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   records every context real frames draw with (half-float portal/backdrop contexts are seeded at depths 0 and 1) and
   `compile()` forces one, so the zone warmer and the model warmer (`makeWarmer`) compile for each. The zone warmer
   starts a compile only when none started in the last 0.75 s (overlapping compiles pile their slices into one
-  frame). Objects outside zone roots that belong to a zone (falling cubes) are passed as `extraRoots`. Fat-line
+  frame). Full-screen RTT passes (FXAA/SMAA input, menu passes) have no depth buffer: three keys render contexts by attachment layout only, and a 24-bit-depth target sharing one with the float-depth portal/backdrop targets made the background compiles build pipelines for the wrong depth format. Objects outside zone roots that belong to a zone (falling cubes) are passed as `extraRoots`. Fat-line
   materials (`fatLineMaterial`, `sharedFatEdgeMaterial`) get a fixed `customProgramCacheKey`: three's
   Line2NodeMaterial reassigns its nodes in setup, which otherwise re-keyed the shared material after every build.
   Surf ramp and terrain geometry of streamed zones is built off the main thread (`zone/prebuild.ts`,
@@ -735,7 +735,7 @@ on frame rate or a hidden tab. Prefer it to wall-clock checks.
   (array: render() makes missing pipelines async and queues missing node materials in the background build queue,
   `NodeManager.whenBuildsDone()`, skipping objects until ready); WGSL uniform buffers without a name are named by their order in the shader
   (`NodeBuffer_1`…), not by node id: stock three named the portal clip-plane array, bone matrices and instance
-  matrices after their node, so every material instance compiled its own vertex shader and pipeline and `renderer.compilePipelines`
+  matrices after their node, so every material instance compiled its own vertex shader and pipeline; InstancedMesh matrices use per-instance vertex attributes whenever the geometry leaves room (16 attributes, 8 vertex buffers; else the old uniform array, which bakes the instance count into the shader: one shader per count); and `renderer.compilePipelines`
   (false: compileAsync builds node materials only). After changing it, restart `pnpm dev`.
 - Player movement is a kinematic custom controller (Quake pmove), never a Box3D rigid body.
 - All third-party code and assets must be licensed for browser distribution. Record them in `THIRD_PARTY_NOTICES.md`.

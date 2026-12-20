@@ -36,6 +36,8 @@ const shoulderLift = (p: any): any =>
     .mul(smoothstep(-0.59, -0.46, p.z))
     .mul(smoothstep(-0.4, -0.11, p.z).oneMinus());
 // Ink lines for the menu scene (engine character outlines): near-black, thin.
+/** Full-screen passes need no depth buffer (and with one they share a render context with the game's targets). */
+const NO_DEPTH = { type: THREE.HalfFloatType, depthBuffer: false };
 const OUTLINE_COLOR = 0x030305;
 const CHARACTER_OUTLINE_WIDTH = 0.85;
 const HARDWARE_OUTLINE_WIDTH = 0.65;
@@ -201,7 +203,7 @@ export class MenuScene {
     // Leave a little diffusion even at the focal plane. The menu type is
     // composited after the lens pass so it stays completely sharp.
     const blur = mix(0.16, 1, smoothstep(0.045, 0.4, distance));
-    const light = rtt(vec4(mix(color.rgb, disk.div(17), blur), 1));
+    const light = rtt(vec4(mix(color.rgb, disk.div(17), blur), 1), null, null, NO_DEPTH);
     const glow = bloom(light, 0.29, 0.36, 0.56);
     const vignette = smoothstep(0.26, 0.81, screenUV.sub(vec2(0.61, 0.48)).length())
       .mul(0.85)
@@ -215,7 +217,7 @@ export class MenuScene {
     const display = renderOutput(vec4(dithered, 1));
     const pipeline = new THREE.RenderPipeline(renderer);
     pipeline.outputColorTransform = false;
-    const film = rtt(vec4(display.rgb, 1));
+    const film = rtt(vec4(display.rgb, 1), null, null, NO_DEPTH);
     pipeline.outputNode = fxaa(film);
     return { view, glow, pipeline, aspect, film, soft, spread, light };
   }
