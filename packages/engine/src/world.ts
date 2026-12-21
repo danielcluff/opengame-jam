@@ -66,6 +66,12 @@ export class World implements ZoneSet {
   current: ZoneRuntime | null = null;
   /** Zone whose spawn point the player respawns at (the last zone entered that has one). */
   checkpoint: ZoneRuntime | null = null;
+  /** A loaded zone is still building (streamed builds of other systems wait for it: one budget per frame). */
+  get building() {
+    for (const s of this.slots.values()) if (!s.zone.ready) return true;
+    return false;
+  }
+
   /** Build budget in ms per update() while a zone is building. */
   budgetMs = 3;
 

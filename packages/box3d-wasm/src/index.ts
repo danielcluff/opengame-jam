@@ -217,6 +217,17 @@ export class Physics {
     }
   }
 
+  /**
+   * Static triangle mesh from collision data baked by a MeshBaker (in a worker): the same shape addMesh makes, without
+   * building it here. Returns -1 if the data doesn't fit this module (another Box3D version).
+   */
+  addMeshData(body: number, data: Uint8Array, o: ShapeOptions = {}): number {
+    const [, f, , cat, mask] = opts(o);
+    const p = this.m._bx_alloc_mesh(data.byteLength);
+    this.m.HEAPU8.set(data, p);
+    return this.m._bx_add_mesh_data(body, p, data.byteLength, f, cat, mask); // owns p from here
+  }
+
   destroyShape(shape: number) {
     this.m._bx_destroy_shape(shape);
   }
@@ -340,4 +351,36 @@ export class Physics {
 
 function opts(o: ShapeOptions): [number, number, number, number, number, number] {
   return [o.density ?? 1, o.friction ?? 0.6, o.restitution ?? 0, (o.category ?? 1) >>> 0, (o.mask ?? ALL) >>> 0, o.sensor ? 1 : 0];
+}
+
+/**
+ * Builds Box3D's collision data for static triangle meshes without a world (welded vertices, BVH, edge flags: most of
+ * addMesh's cost, ~0.3 µs per triangle), so a worker can build it and the main thread add it with
+ * Physics.addMeshData.
+ */
+export class MeshBaker {
+  private constructor(private readonly m: Module) {}
+
+  static async create(wasmUrl?: string): Promise<MeshBaker> {
+    return new MeshBaker(await createBox3D(wasmUrl ? { locateFile: () => wasmUrl } : undefined));
+  }
+
+  /** The baked block (a copy), or null if the mesh is degenerate. */
+  bake(vertices: Float32Array, indices: Uint32Array | Int32Array): Uint8Array | null {
+    const m = this.m;
+    const vp = m._malloc(vertices.byteLength);
+    m.HEAPU8.set(new Uint8Array(vertices.buffer, vertices.byteOffset, vertices.byteLength), vp);
+    const ip = m._malloc(indices.byteLength);
+    m.HEAPU8.set(new Uint8Array(indices.buffer, indices.byteOffset, indices.byteLength), ip);
+    try {
+      const mesh = m._bx_bake_mesh(vp, vertices.length / 3, ip, indices.length / 3);
+      if (!mesh) return null;
+      const out = m.HEAPU8.slice(mesh, mesh + m._bx_mesh_bytes(mesh));
+      m._bx_free_mesh(mesh);
+      return out;
+    } finally {
+      m._free(vp);
+      m._free(ip);
+    }
+  }
 }

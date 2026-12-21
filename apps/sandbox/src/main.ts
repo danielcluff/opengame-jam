@@ -886,8 +886,10 @@ async function main() {
     }
     cutscene?.update(lastFrameDt); // opening cutscene timeline / fade (before the avatar is posed)
     junk.update(lastFrameDt); // flying pile cubes
-    arenaJunk.update(lastFrameDt); // flying clog debris + bobbing arena floaters
-    arenaGrinders.update(lastFrameDt); // counter-rotating grinder bed under the arena
+    // Their streamed builds wait while zones build, so a frame never runs all three budgets (not in the arena itself)
+    const streamFree = !world.building || world.current?.id === ARENA_JUNK_ZONE;
+    arenaJunk.update(lastFrameDt, streamFree); // flying clog debris + bobbing arena floaters
+    arenaGrinders.update(lastFrameDt, streamFree); // counter-rotating grinder bed under the arena
     world.syncDynamics(simulationSeconds);
     props.render();
     fallingCubes.render();

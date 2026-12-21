@@ -1,7 +1,7 @@
 // Builds a zone's visuals and colliders from its JSON, and supports live edits (editor / MCP).
 
 import * as THREE from 'three/webgpu';
-import { BodyType, type Physics } from '@game/box3d-wasm';
+import { BodyType, type Physics, type ShapeOptions } from '@game/box3d-wasm';
 import { buildSurfRamp, profilePoints, type SurfRampBuildOptions } from './curve';
 import { geometryPrebuild } from './prebuild';
 import { buildRampBoost, sharedBoostSurface, type RampBoostVolume } from './rampBoost';
@@ -526,6 +526,16 @@ export class ZoneRuntime {
         else if (def.type === 'terrain') geometryPrebuild.requestTerrain(def);
       }
     } else for (const e of entities) this.spawn(e);
+  }
+
+  /** A static mesh shape: from the geometry worker's baked collision data when it has some (a copy instead of
+   * building the BVH here, ~0.3 µs per triangle), else built from the triangles. */
+  private addMeshShape(body: number, g: { vertices: Float32Array; indices: Int32Array | Uint32Array; mesh?: Uint8Array }, o: ShapeOptions) {
+    if (g.mesh) {
+      const shape = this.physics.addMeshData(body, g.mesh, o);
+      if (shape >= 0) return shape;
+    }
+    return this.physics.addMesh(body, g.vertices, g.indices, o);
   }
 
   static fromJSON(scene: THREE.Scene, physics: Physics, data: unknown, gravity: number) {
@@ -1516,7 +1526,7 @@ export class ZoneRuntime {
         }
         if (!def.solid) return { def, object: place(mesh), shapes: [] };
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
-        const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0 });
+        const shape = this.addMeshShape(body, g, { friction: 0 });
         if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: def.surface, surfRamp: true, alwaysSurf: def.profile === 'star' || def.profile === 'flat', glass: def.shader === 'glass' });
         return { def, object: place(mesh), body, shapes: shape >= 0 ? [shape] : [] };
       }
@@ -1573,7 +1583,7 @@ export class ZoneRuntime {
           }
         }
         const body = this.physics.createBody(BodyType.Static, pq.p, pq.q);
-        const shape = this.physics.addMesh(body, g.vertices, g.indices, { friction: 0.6 });
+        const shape = this.addMeshShape(body, g, { friction: 0.6 });
         if (shape >= 0) this.surfaces.set(shape, { entityId: def.id, surface: 'default' });
         return { def, object: place(mesh), body, shapes: shape >= 0 ? [shape] : [] };
       }

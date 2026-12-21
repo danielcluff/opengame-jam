@@ -21,6 +21,8 @@ export interface PackedRamp {
   rails: PackedGeometry;
   vertices: Float32Array;
   indices: Int32Array;
+  /** The collider's Box3D collision data, baked in the worker (Physics.addMeshData); absent if baking failed. */
+  mesh?: Uint8Array;
   /** Per sample: pos, tangent, right, up (3 each), scale. */
   samples: Float32Array;
 }
@@ -30,6 +32,8 @@ export interface PackedTerrain {
   lines: PackedGeometry;
   vertices: Float32Array;
   indices: Int32Array;
+  /** The collider's Box3D collision data, baked in the worker (Physics.addMeshData); absent if baking failed. */
+  mesh?: Uint8Array;
 }
 
 export type PrebuildResult = { key: string; ok: true; kind: 'ramp'; data: PackedRamp } | { key: string; ok: true; kind: 'terrain'; data: PackedTerrain } | { key: string; ok: false; error: string };

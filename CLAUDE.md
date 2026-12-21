@@ -140,12 +140,18 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   records every context real frames draw with (half-float portal/backdrop contexts are seeded at depths 0 and 1) and
   `compile()` forces one, so the zone warmer and the model warmer (`makeWarmer`) compile for each. The zone warmer
   starts a compile only when none started in the last 0.75 s (overlapping compiles pile their slices into one
-  frame). Full-screen RTT passes (FXAA/SMAA input, menu passes) have no depth buffer: three keys render contexts by attachment layout only, and a 24-bit-depth target sharing one with the float-depth portal/backdrop targets made the background compiles build pipelines for the wrong depth format. Objects outside zone roots that belong to a zone (falling cubes) are passed as `extraRoots`. Fat-line
+  frame), one draw context and one chunk of the zone per compile (`zoneChunks`: ~1.5 MB of geometry / 150 draws of
+  its top-level objects; a compile creates the GPU buffers and bind groups of everything it reaches at once, ~1500
+  buffers for the garbage collection zones). Other systems' streamed builds (arena junk heap, grinder bed) wait while
+  `World.building`, so a frame runs one build budget. Full-screen RTT passes (FXAA/SMAA input, menu passes) have no depth buffer: three keys render contexts by attachment layout only, and a 24-bit-depth target sharing one with the float-depth portal/backdrop targets made the background compiles build pipelines for the wrong depth format. Objects outside zone roots that belong to a zone (falling cubes) are passed as `extraRoots`. Fat-line
   materials (`fatLineMaterial`, `sharedFatEdgeMaterial`) get a fixed `customProgramCacheKey`: three's
   Line2NodeMaterial reassigns its nodes in setup, which otherwise re-keyed the shared material after every build.
   Surf ramp and terrain geometry of streamed zones is built off the main thread (`zone/prebuild.ts`,
   `geometryPrebuild`, one worker; the zone build skips ahead past entities still in the worker; `finish()` and edits
-  build synchronously; `?prebuild=off`); keep `curve.ts`/`terrain.ts` free of shader imports (`render/skatePulse.ts`
+  build synchronously; `?prebuild=off`), colliders included: the worker runs its own Box3D module (`MeshBaker`) and
+  bakes each collider's collision data (BVH, welded vertices, edge flags: one relocatable block), which the zone
+  build adds with `Physics.addMeshData` (a copy; `addMesh` builds it at ~0.3 µs per triangle, 10 ms for the 33k
+  triangles of `sky-stream-feed`); keep `curve.ts`/`terrain.ts` free of shader imports (`render/skatePulse.ts`
   holds the pulse constants). `buildSurfRamp` skips collision for `solid: false` and rails unless glass; star streams
   space rings by width (`rampResolution`); collision rings skip samples on straight stretches (`collisionRings`:
   ≤ 1° frame turn, ≤ 8 m apart; within a few cm of the full mesh) since Box3D mesh builds cost ~0.8 µs per

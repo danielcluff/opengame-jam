@@ -63,3 +63,32 @@ const cornerPlanes = probePlanes(600, 0.35, -0.08, 0);
 const hasUp = cornerPlanes.some((p) => p.ny > 0.99), hasRight = cornerPlanes.some((p) => p.nx > 0.99);
 console.log('corner mesh probe planes =', cornerPlanes.length, '(expect floor + wall)');
 if (!hasUp || !hasRight) throw new Error('mesh plane filter: corner should keep both faces');
+
+// Baked meshes: collision data built in another module instance (as a worker does) and copied in must behave
+// exactly like addMesh's; damaged data is refused.
+{
+  const baker = await createBox3D();
+  const verts = [0, 0, -10, 10, 0, -10, 10, 0, 10, 0, 0, 10, 0, 0, -10, 0, 10, -10, 0, 10, 10, 0, 0, 10];
+  const idx = [3, 2, 1, 3, 1, 0, 4, 5, 6, 4, 6, 7];
+  const vp = baker._malloc(verts.length * 4), ip = baker._malloc(idx.length * 4);
+  baker.HEAPF32.set(verts, vp >> 2);
+  baker.HEAP32.set(idx, ip >> 2);
+  const mesh = baker._bx_bake_mesh(vp, verts.length / 3, ip, idx.length / 3);
+  const blob = baker.HEAPU8.slice(mesh, mesh + baker._bx_mesh_bytes(mesh));
+  baker._bx_free_mesh(mesh);
+  const addBaked = (body, data) => {
+    const p = m._bx_alloc_mesh(data.length);
+    m.HEAPU8.set(data, p);
+    return m._bx_add_mesh_data(body, p, data.length, 0, 1, 0xffffffff);
+  };
+  const bakedBody = m._bx_create_body(0, 700, 0, 0, 0, 0, 0, 1);
+  if (addBaked(bakedBody, blob) < 0) throw new Error('baked mesh: refused valid data');
+  const baked = probePlanes(700, 0.35, -0.08, 0);
+  const same = JSON.stringify(baked) === JSON.stringify(probePlanes(600, 0.35, -0.08, 0).map((p) => p));
+  const rayHit = m._bx_raycast(705, 5, 0, 0, -10, 0, 0xffffffff);
+  console.log('baked mesh probe planes =', baked.length, 'same as addMesh:', same, 'ray hit', rayHit, 'y =', m.HEAPF32[S() + 1].toFixed(3));
+  if (!same || !rayHit || Math.abs(m.HEAPF32[S() + 1]) > 1e-4) throw new Error('baked mesh: differs from addMesh');
+  const bad = blob.slice();
+  bad[0] ^= 0xff; // version
+  if (addBaked(m._bx_create_body(0, 800, 0, 0, 0, 0, 0, 1), bad) !== -1) throw new Error('baked mesh: accepted a wrong version');
+}

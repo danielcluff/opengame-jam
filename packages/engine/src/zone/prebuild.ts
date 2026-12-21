@@ -18,6 +18,8 @@ export interface PrebuiltRamp {
   rails: THREE.BufferGeometry;
   vertices: Float32Array;
   indices: Int32Array;
+  /** Baked Box3D collision data for vertices/indices (Physics.addMeshData), when the worker could bake it. */
+  mesh?: Uint8Array;
   samples: CurveSample[];
 }
 
@@ -26,6 +28,8 @@ export interface PrebuiltTerrain {
   lines: THREE.BufferGeometry;
   vertices: Float32Array;
   indices: Int32Array;
+  /** Baked Box3D collision data for vertices/indices (Physics.addMeshData), when the worker could bake it. */
+  mesh?: Uint8Array;
 }
 
 class GeometryPrebuild {
@@ -98,14 +102,14 @@ class GeometryPrebuild {
     const r = this.take(rampKey(params, opts));
     if (!r || r.kind !== 'ramp') return null;
     const d: PackedRamp = r.data;
-    return { render: unpackGeometry(d.render), rails: unpackGeometry(d.rails), vertices: d.vertices, indices: d.indices, samples: unpackSamples(d.samples) };
+    return { render: unpackGeometry(d.render), rails: unpackGeometry(d.rails), vertices: d.vertices, indices: d.indices, mesh: d.mesh, samples: unpackSamples(d.samples) };
   }
 
   takeTerrain(params: TerrainParams): PrebuiltTerrain | null {
     const r = this.take(terrainKey(params));
     if (!r || r.kind !== 'terrain') return null;
     const d: PackedTerrain = r.data;
-    return { render: unpackGeometry(d.render), lines: unpackGeometry(d.lines), vertices: d.vertices, indices: d.indices };
+    return { render: unpackGeometry(d.render), lines: unpackGeometry(d.lines), vertices: d.vertices, indices: d.indices, mesh: d.mesh };
   }
 
   private take(key: string) {

@@ -370,9 +370,7 @@ EXPORT int bx_add_hull( int body, const float* points, int pointCount, float den
 	return RegisterShape( body, id, NULL );
 }
 
-// Triangle mesh (static bodies only). vertices: xyz floats, indices: 3 per triangle, CCW.
-EXPORT int bx_add_mesh( int body, const float* vertices, int vertexCount, const int32_t* indices,
-						int triangleCount, float friction, uint32_t category, uint32_t mask )
+static b3MeshData* BuildMesh( const float* vertices, int vertexCount, const int32_t* indices, int triangleCount )
 {
 	b3MeshDef md = { 0 };
 	md.vertices = (b3Vec3*)vertices;
@@ -383,12 +381,65 @@ EXPORT int bx_add_mesh( int body, const float* vertices, int vertexCount, const 
 	md.weldVertices = true;
 	md.weldTolerance = 0.001f;
 	md.identifyEdges = true;
-	b3MeshData* mesh = b3CreateMesh( &md, NULL, 0 );
-	if ( mesh == NULL )
-		return -1;
+	return b3CreateMesh( &md, NULL, 0 );
+}
+
+// Takes ownership of mesh (freed with the shape).
+static int AddMeshShape( int body, b3MeshData* mesh, float friction, uint32_t category, uint32_t mask )
+{
 	b3ShapeDef def = MakeShapeDef( 0.0f, friction, 0.0f, category, mask, 0 );
 	b3ShapeId id = b3CreateMeshShape( g_bodies[body], &def, mesh, (b3Vec3){ 1.0f, 1.0f, 1.0f } );
 	return RegisterShape( body, id, mesh );
+}
+
+// Triangle mesh (static bodies only). vertices: xyz floats, indices: 3 per triangle, CCW.
+EXPORT int bx_add_mesh( int body, const float* vertices, int vertexCount, const int32_t* indices,
+						int triangleCount, float friction, uint32_t category, uint32_t mask )
+{
+	b3MeshData* mesh = BuildMesh( vertices, vertexCount, indices, triangleCount );
+	if ( mesh == NULL )
+		return -1;
+	return AddMeshShape( body, mesh, friction, category, mask );
+}
+
+// Box3D's internal allocator (core.c), so baked blocks are freed the way they were allocated
+void* b3Alloc( size_t size );
+void b3Free( void* mem, size_t size );
+
+// Baked meshes: the collision data bx_add_mesh builds (welded vertices, BVH, edge flags) is one relocatable block
+// (offsets, no pointers), so it can be built without a world, in a worker's own module, and copied in later. Building
+// is most of the cost of a big mesh (~0.3 us per triangle); adding a baked block is a copy.
+EXPORT b3MeshData* bx_bake_mesh( const float* vertices, int vertexCount, const int32_t* indices, int triangleCount )
+{
+	return BuildMesh( vertices, vertexCount, indices, triangleCount );
+}
+
+EXPORT int bx_mesh_bytes( const b3MeshData* mesh )
+{
+	return mesh->byteCount;
+}
+
+EXPORT void bx_free_mesh( b3MeshData* mesh )
+{
+	b3DestroyMesh( mesh );
+}
+
+// Memory for a baked block to be copied into (allocated the way b3DestroyMesh frees it).
+EXPORT void* bx_alloc_mesh( int byteCount )
+{
+	return b3Alloc( byteCount );
+}
+
+// Adds a baked block copied into bx_alloc_mesh memory. Takes ownership; rejects (and frees) a block from another
+// Box3D version or a damaged one.
+EXPORT int bx_add_mesh_data( int body, b3MeshData* mesh, int byteCount, float friction, uint32_t category, uint32_t mask )
+{
+	if ( byteCount < (int)sizeof( b3MeshData ) || mesh->version != B3_MESH_VERSION || mesh->byteCount != byteCount || mesh->hash == 0 )
+	{
+		b3Free( mesh, byteCount );
+		return -1;
+	}
+	return AddMeshShape( body, mesh, friction, category, mask );
 }
 
 EXPORT void bx_destroy_shape( int h )

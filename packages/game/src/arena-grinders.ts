@@ -223,10 +223,11 @@ export class ArenaGrinders {
   }
 
   /** Rendered-frame spin: every roller turns at `speed`, adjacent ones in opposite directions. */
-  update(dt: number) {
+  /** `advanceBuild` false: hold a streamed build this frame (zones are still building; one budget per frame). */
+  update(dt: number, advanceBuild = true) {
     // Zone streaming builds the bed over a few frames (it used to cost ~50 ms in one tick when the arena
     // loaded as a neighbour); keep each frame's share under a few milliseconds.
-    if (this.buildJob) {
+    if (this.buildJob && advanceBuild) {
       const deadline = performance.now() + 3;
       do {
         const r = this.buildJob.next();

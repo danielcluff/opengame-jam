@@ -482,9 +482,9 @@ export class ZoneWarmer {
   private dirty = new Map<string, number>();
   private frame = 0;
   /** Compiles done and main-thread ms spent on them (__sandbox.zoneWarmer.stats). */
-  readonly stats = { zones: 0, compiles: 0, ms: 0, maxMs: 0, contexts: 0 };
-  /** Zone compiles still to run, one context each (one per frame). */
-  private queue: { zone: string; ctx: DrawContext }[] = [];
+  readonly stats = { zones: 0, compiles: 0, ms: 0, maxMs: 0, contexts: 0, chunks: 0 };
+  /** Compiles still to run: one context and one chunk of a zone each, one per frame. */
+  private queue: WarmJob[] = [];
   private hooked = false;
 
   constructor(
@@ -520,7 +520,7 @@ export class ZoneWarmer {
     this.hooked = true;
     dc.onNew((ctx) => {
       this.stats.contexts = dc.list.length;
-      for (const z of this.o.world.zones.values()) if (z.ready && !this.dirty.has(z.id)) this.queue.push({ zone: z.id, ctx });
+      for (const z of this.o.world.zones.values()) if (z.ready && !this.dirty.has(z.id) && this.wants(z.id, ctx)) this.enqueue(z, [ctx]);
     });
     // Portal views and the backdrop draw into half-float targets (same attachments, so one context per depth): at
     // depth 0, and 1 when nested in another view. They may first be drawn on the frame a zone shows up.
@@ -532,14 +532,6 @@ export class ZoneWarmer {
     this.frame++;
     if (!this.hooked) this.hook();
     if (drawContexts(this.o.renderer).busy()) return;
-    // Contexts first seen after a zone compiled
-    while (this.queue.length) {
-      const job = this.queue.shift()!;
-      const zone = this.o.world.zones.get(job.zone);
-      if (!zone || !this.wants(zone.id, job.ctx)) continue;
-      this.warm(zone, [job.ctx]);
-      return;
-    }
     for (const [id, touched] of this.dirty) {
       const zone = this.o.world.zones.get(id);
       if (!zone) {
@@ -549,17 +541,34 @@ export class ZoneWarmer {
       // Wait until it's built and has been quiet for a few frames (batches and rails are made after the last entity)
       if (!zone.ready || this.frame - touched < 3) continue;
       this.dirty.delete(id);
-      const ctxs = drawContexts(this.o.renderer).list.filter((c) => this.wants(id, c));
+      // A zone compiled again replaces its queued jobs
+      this.queue = this.queue.filter((j) => j.zone !== zone);
+      let ctxs = drawContexts(this.o.renderer).list.filter((c) => this.wants(id, c));
       if (!ctxs.length) {
         // Nothing drawn yet: compile for the scene target as before (depth 0)
         const target = this.isBackdrop(id) ? this.o.backdropTarget() : this.o.sceneTarget();
-        if (target) this.warm(zone, [{ target, mrt: null, depth: 0, attachments: attachmentsOf(target) }]);
-        return;
+        ctxs = target ? [{ target, mrt: null, depth: 0, attachments: attachmentsOf(target) }] : [];
       }
-      this.warm(zone, ctxs.slice(0, 1));
-      for (const ctx of ctxs.slice(1)) this.queue.push({ zone: id, ctx });
-      return; // one per frame
+      this.enqueue(zone, ctxs);
     }
+    // One compile per frame
+    while (this.queue.length) {
+      const job = this.queue.shift()!;
+      if (this.o.world.zones.get(job.zone.id) !== job.zone || !this.wants(job.zone.id, job.ctx)) continue;
+      this.warm(job);
+      return;
+    }
+  }
+
+  /**
+   * Jobs for a zone in these contexts, context by context. A zone is compiled in chunks of its entity objects (about
+   * CHUNK_BYTES of new geometry each): compiling creates the GPU buffers and bind groups of everything it reaches in
+   * one go, ~1500 buffers / 12 MB for the garbage collection zones, a 20–35 ms main-thread stall.
+   */
+  private enqueue(zone: ZoneRuntime, ctxs: DrawContext[]) {
+    const chunks = zoneChunks(zone.root);
+    this.stats.chunks = chunks.length;
+    for (const ctx of ctxs) chunks.forEach((chunk, i) => this.queue.push({ zone, ctx, chunk, extras: i === 0 }));
   }
 
   /** Backdrop zones draw only into the backdrop target's contexts; other zones into every context. */
@@ -569,58 +578,116 @@ export class ZoneWarmer {
     return !!b && ctx.attachments === attachmentsOf(b);
   }
 
-  private warm(zone: ZoneRuntime, ctxs: DrawContext[]) {
+  private warm(job: WarmJob) {
     const { renderer, scene } = this.o;
+    const { zone, ctx, chunk } = job;
     const t = performance.now();
     const culled: THREE.Object3D[] = [];
     const counts: THREE.InstancedMesh[] = [];
-    zone.root.traverse((m) => {
-      if (m.frustumCulled) {
-        culled.push(m);
-        m.frustumCulled = false;
+    // Only this chunk's entity objects are visible to the compile
+    const off: THREE.Object3D[] = [];
+    const inChunk = new Set(chunk);
+    for (const c of zone.root.children)
+      if (c.visible && !inChunk.has(c)) {
+        c.visible = false;
+        off.push(c);
       }
-      const im = m as THREE.InstancedMesh;
-      if (im.isInstancedMesh && im.count === 0) {
-        counts.push(im);
-        im.count = 1;
-      }
-    });
-    const wasVisible = zone.root.visible;
-    zone.root.visible = true;
-    zone.root.updateMatrixWorld(true);
-    const hidden: THREE.Object3D[] = [];
-    for (const root of this.o.extraRoots?.(zone.id) ?? [])
+    for (const root of chunk)
       root.traverse((m) => {
-        if (!m.visible) {
-          hidden.push(m);
-          m.visible = true;
-        }
         if (m.frustumCulled) {
           culled.push(m);
           m.frustumCulled = false;
         }
+        const im = m as THREE.InstancedMesh;
+        if (im.isInstancedMesh && im.count === 0) {
+          counts.push(im);
+          im.count = 1;
+        }
       });
+    const wasVisible = zone.root.visible;
+    zone.root.visible = true;
+    zone.root.updateMatrixWorld(true);
+    const hidden: THREE.Object3D[] = [];
+    if (job.extras)
+      for (const root of this.o.extraRoots?.(zone.id) ?? [])
+        root.traverse((m) => {
+          if (!m.visible) {
+            hidden.push(m);
+            m.visible = true;
+          }
+          if (m.frustumCulled) {
+            culled.push(m);
+            m.frustumCulled = false;
+          }
+        });
     const prev = renderer.getRenderTarget();
-    const jobs: Promise<void>[] = [];
+    let compiled: Promise<void> | null = null;
     try {
-      for (const ctx of ctxs) {
-        // Collects render objects now (synchronously); node builds and pipelines finish asynchronously
-        jobs.push(drawContexts(renderer).compile(scene, this.o.camera(), ctx));
-        this.stats.compiles++;
-      }
+      // Collects render objects now (synchronously); node builds and pipelines finish asynchronously
+      compiled = drawContexts(renderer).compile(scene, this.o.camera(), ctx);
+      this.stats.compiles++;
     } catch (err) {
       console.warn('[assets] zone warm-up failed', err);
     } finally {
       renderer.setRenderTarget(prev);
       zone.root.visible = wasVisible;
+      for (const c of off) c.visible = true;
       for (const m of hidden) m.visible = false;
       for (const m of culled) m.frustumCulled = true;
       for (const im of counts) im.count = 0;
     }
-    for (const job of jobs) job.catch((err) => console.warn('[assets] zone warm-up failed', err));
+    compiled?.catch((err) => console.warn('[assets] zone warm-up failed', err));
     const d = performance.now() - t;
     this.stats.zones++;
     this.stats.ms += d;
     this.stats.maxMs = Math.max(this.stats.maxMs, d);
   }
+}
+
+interface WarmJob {
+  zone: ZoneRuntime;
+  ctx: DrawContext;
+  /** Top-level objects of the zone's root compiled by this job. */
+  chunk: THREE.Object3D[];
+  /** Also compile the zone's extraRoots (with its first chunk). */
+  extras: boolean;
+}
+
+/** New geometry per zone compile chunk (see ZoneWarmer.enqueue). */
+const CHUNK_BYTES = 1.5 * 1024 * 1024;
+/** Draw objects per chunk (each gets bind groups and render state). */
+const CHUNK_OBJECTS = 150;
+
+/** The zone root's visible top-level objects in groups of about CHUNK_BYTES of geometry / CHUNK_OBJECTS draws. */
+function zoneChunks(root: THREE.Object3D) {
+  const chunks: THREE.Object3D[][] = [];
+  let cur: THREE.Object3D[] = [];
+  let bytes = 0;
+  let objects = 0;
+  const seen = new Set<THREE.BufferGeometry>();
+  for (const child of root.children) {
+    if (!child.visible) continue;
+    let b = 0;
+    let n = 0;
+    child.traverse((o) => {
+      const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
+      if (!g?.isBufferGeometry) return;
+      n++;
+      if (seen.has(g)) return;
+      seen.add(g);
+      for (const a of Object.values(g.attributes)) b += (a as THREE.BufferAttribute).array?.byteLength ?? 0;
+      if (g.index) b += g.index.array.byteLength;
+    });
+    if (cur.length && (bytes + b > CHUNK_BYTES || objects + n > CHUNK_OBJECTS)) {
+      chunks.push(cur);
+      cur = [];
+      bytes = 0;
+      objects = 0;
+    }
+    cur.push(child);
+    bytes += b;
+    objects += n;
+  }
+  if (cur.length || !chunks.length) chunks.push(cur);
+  return chunks;
 }
