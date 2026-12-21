@@ -157,6 +157,13 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   ≤ 1° frame turn, ≤ 8 m apart; within a few cm of the full mesh) since Box3D mesh builds cost ~0.8 µs per
   triangle. InstancedMeshes build one shader each (three keys them by uuid): keep pooled instanced effects alive
   instead of recreating them (FallingCubes pools its meshes).
+- Framebuffer copies: every `viewportTexture()` / `viewportDepthTexture()` node keeps its own full-screen copy, taken in
+  each render that draws a material using it (it also splits the render pass), even for a mesh with 0 instances. Opaque
+  depth is shared: `opaqueDepthAt(uv)` / `opaqueVisible()` (materials.ts; the latter as `maskNode`, so hidden hologram
+  fragments are discarded before shading). Fog volumes, leak decals and particles keep their own later copies on
+  purpose (the sky claw, streams and glass ramps write depth in between). Hide meshes with nothing alive
+  (`hideIdleParticleGroups`, `LeakFx.object`); effects around the player are hidden in backdrop renders
+  (`BackdropRenderer`'s `foreground`).
 - Particles (`packages/game/src/particles.ts`): elate-particles (own library, listed under "Own libraries" in THIRD_PARTY_NOTICES.md; git submodule `vendor/elate-particles`,
   a workspace package; its docs: `vendor/elate-particles/README.md`, `docs/DESIGN.md`). One `ParticleWorld`
   (`createParticles`, added to the scene, `update(dt, camera)` in `render()` after everything moved, dt 0 while paused).

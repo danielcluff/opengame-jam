@@ -640,6 +640,7 @@ export class LeakFx {
       this.markMesh.setColorAt(i, WHITE);
       this.glowMesh.setColorAt(i, WHITE);
     }
+    this.object.visible = false; // until there's a patch: each decal material copies the depth buffer just by drawing
     scene.add(this.object);
   }
 
@@ -654,6 +655,7 @@ export class LeakFx {
 
   /** Pin a fresh patch at `point` on a surface with `normal`. `radius` is its half-size in metres. */
   add(point: THREE.Vector3, normal: THREE.Vector3, radius: number, duration: number): LeakHandle {
+    this.object.visible = true;
     const slot = this.next;
     this.next = (this.next + 1) % SLOTS;
     const n = normal.clone().normalize();
@@ -730,6 +732,7 @@ export class LeakFx {
       this.glowMesh.setColorAt(d.handle.slot, this.tint);
     }
     if (!touched) return;
+    this.object.visible = this.decals.some((d) => d !== null);
     this.markMesh.instanceMatrix.needsUpdate = true;
     this.glowMesh.instanceMatrix.needsUpdate = true;
     this.centerAttr.needsUpdate = true;
@@ -743,6 +746,7 @@ export class LeakFx {
   /** Forget every patch (zone loads, warm-up cleanup). */
   clear() {
     this.decals.fill(null);
+    this.object.visible = false;
     this.next = 0;
     this.matrix.makeScale(0, 0, 0);
     for (let i = 0; i < SLOTS; i++) {

@@ -88,6 +88,18 @@ export const particleTuning = {
 /** Hard-landing flash shared by the foot-stream ribbons (surf-pose.ts sets it from the landing pulse). */
 export const surfFootBoost = uniform(1);
 
+/**
+ * Hide sort groups with nothing alive (after `update`). The library leaves their meshes visible with 0 instances:
+ * nothing is drawn, but the draw still copies the whole depth buffer for soft particles, in every view.
+ */
+export function hideIdleParticleGroups(world: ParticleWorld) {
+  for (const o of world.object.children) {
+    if (!o.name.startsWith('particles:group:')) continue;
+    const geometry = (o as THREE.Mesh).geometry as THREE.InstancedBufferGeometry | undefined;
+    if (geometry?.isInstancedBufferGeometry) o.visible = geometry.instanceCount > 0;
+  }
+}
+
 export function createParticles(renderer: THREE.WebGPURenderer): ParticleWorld {
   // Soft particles read scene depth from three's shared viewport depth texture, which defaults to 24-bit depth. Our
   // reversed depth buffer is depth32float, and the per-frame copy into it fails unless the formats match.

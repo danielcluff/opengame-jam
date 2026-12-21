@@ -45,12 +45,11 @@ import {
   uniform,
   vec2,
   vec3,
-  viewportDepthTexture,
   viewportTexture,
 } from 'three/tsl';
 import { fogAmount } from './atmosphere';
 import { loopTime } from './clock';
-import { SKATE_PULSE, fresnel, neonLook, objectTint, skatePulseClock } from './materials';
+import { SKATE_PULSE, fresnel, neonLook, objectTint, opaqueDepthAt, skatePulseClock } from './materials';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -223,14 +222,12 @@ function sheetPattern(texture: GlassTexture, uv: N): N {
 const driftClock = loopTime(3600);
 
 let grab: N = null;
-let grabDepth: N = null;
 function sceneAt(screen: N): N {
   if (!grab) grab = viewportTexture();
   return grab.sample(clamp(screen, vec2(0.001, 0.001), vec2(0.999, 0.999)));
 }
 function depthAt(screen: N): N {
-  if (!grabDepth) grabDepth = viewportDepthTexture();
-  return grabDepth.sample(clamp(screen, vec2(0.001, 0.001), vec2(0.999, 0.999))).x;
+  return opaqueDepthAt(clamp(screen, vec2(0.001, 0.001), vec2(0.999, 0.999)));
 }
 
 const glassMats = new Map<string, THREE.MeshBasicNodeMaterial>();

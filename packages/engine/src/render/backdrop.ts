@@ -24,9 +24,14 @@ export const backdropTuning = {
 export class BackdropRenderer {
   private cam = new THREE.PerspectiveCamera();
 
+  /**
+   * `foreground`: effects that live around the player, never in a miniature (particles, decals). They aren't
+   * frustum culled, and drawing them here made each take its own copy of the backdrop's depth buffer.
+   */
   constructor(
     private renderer: THREE.WebGPURenderer,
     private scene: THREE.Scene,
+    private foreground: () => THREE.Object3D[] = () => [],
   ) {}
 
   /**
@@ -83,6 +88,8 @@ export class BackdropRenderer {
       lowTop: oy + (sky.lowTop - ay) / s,
       lowBottom: oy + (sky.lowBottom - ay) / s,
     };
+    const hidden = this.foreground().filter((o) => o.visible);
+    for (const o of hidden) o.visible = false;
     const prev = this.renderer.getRenderTarget();
     withSky(miniSky, () => {
       newView(this.renderer);
@@ -90,6 +97,7 @@ export class BackdropRenderer {
       this.renderer.render(this.scene, cam);
     });
     this.renderer.setRenderTarget(prev);
+    for (const o of hidden) o.visible = true;
     for (const z of zones) z.root.visible = visible(z);
     setBackdropOn(true);
   }

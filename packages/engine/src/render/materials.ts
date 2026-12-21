@@ -202,10 +202,18 @@ const corruptPulseClock = oscTime(26);
  */
 const preGlassDepth = viewportDepthTexture(screenUV);
 
-/** 1 where this fragment is in front of opaque geometry (from the shared pre-transparent depth copy), else 0. */
-export function opaqueVisibility(): N {
+/** The shared opaque depth copy sampled at another screen position (glass refraction): no copy of its own. */
+export function opaqueDepthAt(screen: N): N {
+  return (preGlassDepth as N).sample(screen).x;
+}
+
+/**
+ * True where this fragment is in front of opaque geometry (from the shared pre-transparent depth copy). Use it as a
+ * material's `maskNode`: hidden fragments are discarded before the rest of the shader runs.
+ */
+export function opaqueVisible(): N {
   const sceneZ: N = perspectiveDepthToViewZ(preGlassDepth.x, cameraNear, cameraFar);
-  return step(sceneZ.sub(0.02), positionView.z);
+  return positionView.z.greaterThanEqual(sceneZ.sub(0.02));
 }
 
 /**
@@ -370,8 +378,8 @@ function makeHoloCubeMaterial(fade: N): THREE.MeshBasicNodeMaterial {
   const rim = fresnel(2).mul(0.65);
   m.colorNode = c
     .mul(border.mul(1.15).add(rim).add(scan.mul(0.14)).add(sweep.mul(0.05)).add(0.045))
-    .mul(fade)
-    .mul(opaqueVisibility());
+    .mul(fade);
+  m.maskNode = opaqueVisible();
   m.userData.shared = true;
   return m;
 }
@@ -481,7 +489,8 @@ export function sharedHologramSurface() {
     const border: N = float(1).sub(smoothstep(0.0, 0.035, e)).mul(hologramLook.border);
     const glass: N = float(0.015).add(float(1).sub(f.y).mul(0.03)); // faint tint, deeper at the bottom
     const v: N = scene.mul(scan).add(band.mul(0.35)).add(glass).mul(flick).mul(hologramLook.brightness).add(border);
-    m.colorNode = tint.mul(v).mul(opaqueVisibility());
+    m.colorNode = tint.mul(v);
+    m.maskNode = opaqueVisible();
     m.userData.shared = true;
     sharedHolo = m;
   }

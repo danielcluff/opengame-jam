@@ -51,15 +51,23 @@ export function speedOverlay(color: N, add: N, viewZ: N, addTex: N | null = null
     const rc: N = length(centered).mul(1.6); // ~1 at the left/right edge midpoints, more in the corners
 
     // Torn rows (scan): a few row bands slide sideways, only near the edges
-    const band: N = hash(float(uv.y.mul(48).floor()).add(fract(u.time.mul(13).floor().mul(0.137)).mul(997)));
-    const tear: N = step(0.88, band).mul(smoothstep(0.35, 0.95, rc)).mul(u.scan).mul(amt);
-    const base: N = uv.add(vec2(band.sub(0.5).mul(0.05).mul(tear), 0));
+    // (every overlay scales with `amount`: at rest a uniform branch skips all of their math)
+    const tear: N = float(0).toVar();
+    const base: N = vec2(uv).toVar();
+    If(amt.mul(u.scan).greaterThan(0), () => {
+      const band: N = hash(float(uv.y.mul(48).floor()).add(fract(u.time.mul(13).floor().mul(0.137)).mul(997)));
+      tear.assign(step(0.88, band).mul(smoothstep(0.35, 0.95, rc)).mul(u.scan).mul(amt));
+      base.assign(uv.add(vec2(band.sub(0.5).mul(0.05).mul(tear), 0)));
+    });
 
     // Conversation depth of field: blur disk radius (view-height fraction) from the depth around the focus.
-    const zDepth: N = viewZ.negate();
-    const nearK: N = smoothstep(dof.nearStart, dof.nearEnd, dof.focus.sub(zDepth));
-    const farK: N = smoothstep(dof.farStart, dof.farEnd, zDepth.sub(dof.focus));
-    const dofRad: N = nearK.mul(dof.nearRadius).add(farK.mul(dof.farRadius)).mul(dof.amount);
+    const dofRad: N = float(0).toVar();
+    If(dof.amount.greaterThan(0), () => {
+      const zDepth: N = viewZ.negate();
+      const nearK: N = smoothstep(dof.nearStart, dof.nearEnd, dof.focus.sub(zDepth));
+      const farK: N = smoothstep(dof.farStart, dof.farEnd, zDepth.sub(dof.focus));
+      dofRad.assign(nearK.mul(dof.nearRadius).add(farK.mul(dof.farRadius)).mul(dof.amount));
+    });
 
     // Zoom blur + chromatic aberration: taps toward the focus, channels at different radial scales
     const toF: N = base.sub(u.focus);
@@ -100,36 +108,38 @@ export function speedOverlay(color: N, add: N, viewZ: N, addTex: N | null = null
     });
     const c: N = sum.add(light).toVar();
 
-    // Scanlines + cyan tint on torn rows
-    const lineDark: N = sin(uv.y.mul(screenSize.y).mul(1.6)).mul(0.5).add(0.5);
-    c.mulAssign(float(1).sub(lineDark.mul(0.3).mul(u.scan).mul(amt).mul(smoothstep(0.2, 0.9, rc))));
-    c.addAssign(vec3(0.0, 0.6, 0.8).mul(tear).mul(0.9));
+    If(amt.greaterThan(0), () => {
+      // Scanlines + cyan tint on torn rows
+      const lineDark: N = sin(uv.y.mul(screenSize.y).mul(1.6)).mul(0.5).add(0.5);
+      c.mulAssign(float(1).sub(lineDark.mul(0.3).mul(u.scan).mul(amt).mul(smoothstep(0.2, 0.9, rc))));
+      c.addAssign(vec3(0.0, 0.6, 0.8).mul(tear).mul(0.9));
 
-    // Speed lines: random spokes around the focus, dashes flowing outward, only toward the edges
-    const d: N = uv.sub(u.focus).mul(vec2(aspect, 1));
-    const rf: N = length(d);
-    // atan(0, 0) is undefined at the exact focus pixel: bias the x argument by a tiny epsilon.
-    const theta: N = atan(d.y, d.x.add(1e-6));
-    const ang: N = theta.div(Math.PI * 2).add(0.5).mul(220);
-    const spoke: N = ang.floor();
-    const h: N = hash(spoke.add(17.3));
-    const across: N = fract(ang).sub(0.5).abs(); // 0 at the spoke's middle
-    const thin: N = smoothstep(0.32, 0.0, across);
-    const dash: N = smoothstep(0.55, 0.0, fract(rf.mul(1.4).sub(u.time.mul(h.mul(2.5).add(2.5))).add(h.mul(9.1))).sub(0.5).abs().mul(2));
-    const live: N = step(0.72, hash(spoke.add(u.time.mul(3).floor().mul(0.31))));
-    const edge: N = smoothstep(0.35, 0.95, rf);
-    const linesA: N = thin.mul(dash).mul(live).mul(edge).mul(u.lines).mul(amt).mul(1.4);
-    c.assign(mix(c, vec3(0.9, 1.0, 1.0).mul(1.6), linesA.clamp(0, 0.85)));
+      // Speed lines: random spokes around the focus, dashes flowing outward, only toward the edges
+      const d: N = uv.sub(u.focus).mul(vec2(aspect, 1));
+      const rf: N = length(d);
+      // atan(0, 0) is undefined at the exact focus pixel: bias the x argument by a tiny epsilon.
+      const theta: N = atan(d.y, d.x.add(1e-6));
+      const ang: N = theta.div(Math.PI * 2).add(0.5).mul(220);
+      const spoke: N = ang.floor();
+      const h: N = hash(spoke.add(17.3));
+      const across: N = fract(ang).sub(0.5).abs(); // 0 at the spoke's middle
+      const thin: N = smoothstep(0.32, 0.0, across);
+      const dash: N = smoothstep(0.55, 0.0, fract(rf.mul(1.4).sub(u.time.mul(h.mul(2.5).add(2.5))).add(h.mul(9.1))).sub(0.5).abs().mul(2));
+      const live: N = step(0.72, hash(spoke.add(u.time.mul(3).floor().mul(0.31))));
+      const edge: N = smoothstep(0.35, 0.95, rf);
+      const linesA: N = thin.mul(dash).mul(live).mul(edge).mul(u.lines).mul(amt).mul(1.4);
+      c.assign(mix(c, vec3(0.9, 1.0, 1.0).mul(1.6), linesA.clamp(0, 0.85)));
 
-    // Neon edge glow (rounded square falloff), hue drifting cyan → magenta, a quick shimmer
-    const sq: N = max(uv.x.sub(0.5).abs(), uv.y.sub(0.5).abs()).mul(2);
-    const glowA: N = smoothstep(0.72, 1.05, max(sq, rc.mul(0.8))).mul(u.glow).mul(amt);
-    const hue: N = sin(u.time.mul(1.3).add(uv.y.mul(3))).mul(0.5).add(0.5);
-    const shimmer: N = cos(u.time.mul(23)).mul(0.1).add(0.9);
-    c.addAssign(mix(vec3(0.0, 0.7, 1.0), vec3(1.0, 0.05, 0.75), hue).mul(glowA).mul(shimmer).mul(0.45));
+      // Neon edge glow (rounded square falloff), hue drifting cyan → magenta, a quick shimmer
+      const sq: N = max(uv.x.sub(0.5).abs(), uv.y.sub(0.5).abs()).mul(2);
+      const glowA: N = smoothstep(0.72, 1.05, max(sq, rc.mul(0.8))).mul(u.glow).mul(amt);
+      const hue: N = sin(u.time.mul(1.3).add(uv.y.mul(3))).mul(0.5).add(0.5);
+      const shimmer: N = cos(u.time.mul(23)).mul(0.1).add(0.9);
+      c.addAssign(mix(vec3(0.0, 0.7, 1.0), vec3(1.0, 0.05, 0.75), hue).mul(glowA).mul(shimmer).mul(0.45));
 
-    // Vignette
-    c.mulAssign(float(1).sub(smoothstep(0.45, 1.25, rc).mul(0.75).mul(u.vignette).mul(amt)));
+      // Vignette
+      c.mulAssign(float(1).sub(smoothstep(0.45, 1.25, rc).mul(0.75).mul(u.vignette).mul(amt)));
+    });
     return vec4(c, 1);
   })();
 }
