@@ -177,7 +177,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
 - Memory across zones (`render/releaseUnused.ts`, `unusedDraws` in main.ts): three keeps every object it ever drew alive
   through dispose listeners on its material and geometry, and ours are shared and never disposed. 15 s
   (`releaseTuning.after`) after an object leaves the scene this lets go of its per-object part only; pipelines and node
-  materials stay cached until their material is disposed, so coming back compiles nothing. It reaches into three's
+  materials stay cached until their material is disposed, so coming back compiles nothing. Its bind groups come off the
+  textures' lists too (three never removes them). Laps of the zones level off at ~465 MB of heap back in wake-chamber. It reaches into three's
   internals: recheck it when three changes. `__sandbox.unusedDraws.state()`.
 - Baked noise (`render/noise.ts`): `bakedNoise` / `smoothBakedNoise` = one tiling 1024² gradient-noise texture instead of
   `mx_noise_float` (hub floor and concrete used up to 8 per pixel). The hub concrete computes only the look a face shows (`If`).

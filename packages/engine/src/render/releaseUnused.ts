@@ -21,7 +21,12 @@ interface NodeState {
   usedTimes: number;
 }
 
+interface BindGroup {
+  bindings: { isSampledTexture?: boolean; texture?: object; groupNode?: { shared: boolean } }[];
+}
+
 interface RenderObject {
+  _bindings: BindGroup[] | null;
   initialCacheKey: number;
   object: THREE.Object3D;
   material: THREE.Material;
@@ -52,6 +57,7 @@ interface Internals {
     info: { memory: { geometries: number } };
     _geometryDisposeListeners: Map<THREE.BufferGeometry, () => void> | WeakTable;
   };
+  _textures: { has(texture: object): boolean; get(texture: object): { bindGroups?: Set<BindGroup> } };
   _nodes: {
     delete(ro: RenderObject): void;
     get(ro: RenderObject): { nodeBuilderState?: NodeState };
@@ -97,7 +103,7 @@ class WeakTable {
 
 /** Tracks everything `renderer` draws (call after `renderer.init()`); call `tick(seconds)` once a frame. */
 export function releaseUnused(renderer: THREE.WebGPURenderer) {
-  const { _objects: objects, _geometries: geometries, _nodes: nodes } = renderer as unknown as Internals;
+  const { _objects: objects, _geometries: geometries, _nodes: nodes, _textures: textures } = renderer as unknown as Internals;
   // three's memory statistics listed every vertex buffer in a plain Map, which alone kept them all alive
   const info = renderer.info as unknown as { memoryMap: Map<object, unknown> | WeakTable };
   info.memoryMap = new WeakTable(info.memoryMap as Map<object, unknown>);
@@ -121,6 +127,7 @@ export function releaseUnused(renderer: THREE.WebGPURenderer) {
     // Disposed by three itself (its material or shader changed): nothing left to let go
     const onDispose = ro.onDispose;
     ro.onDispose = () => {
+      forgetBindings(ro);
       onDispose();
       disposed.add(ro);
     };
@@ -158,6 +165,19 @@ export function releaseUnused(renderer: THREE.WebGPURenderer) {
     geometries._geometryDisposeListeners.set(geometry, onDispose);
   };
 
+  /**
+   * Every texture lists the bind groups it was ever used in (to rebuild them when it's disposed) and three takes none
+   * off again, so a shared texture kept those of every zone. Groups shared between objects stay.
+   */
+  const forgetBindings = (ro: RenderObject) => {
+    for (const group of ro._bindings ?? []) {
+      if (group.bindings[0]?.groupNode?.shared) continue;
+      for (const { isSampledTexture, texture } of group.bindings) {
+        if (isSampledTexture && texture && textures.has(texture)) textures.get(texture).bindGroups?.delete(group);
+      }
+    }
+  };
+
   /** Node materials kept compiled for a material whose objects were let go. */
   const kept = new WeakMap<THREE.Material, Map<number, NodeState>>();
   const giveBack = (key: number, state: NodeState) => {
@@ -188,6 +208,7 @@ export function releaseUnused(renderer: THREE.WebGPURenderer) {
     ro.material.removeEventListener('dispose', ro.onMaterialDispose);
     ro.geometry.removeEventListener('dispose', ro.onGeometryDispose);
     objects.getChainMap(passId).delete(ro.getChainArray());
+    forgetBindings(ro);
     // An instanced mesh's node material is built for that mesh alone: nothing can use it again
     if ((ro.object as THREE.InstancedMesh).isInstancedMesh || dead.has(ro.material)) nodes.delete(ro);
     else keepCompiled(ro);
