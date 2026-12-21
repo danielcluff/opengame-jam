@@ -1,8 +1,9 @@
 {
-  "provider": "ElevenLabs MCP (OpenCode)",
+  "provider": "ElevenLabs MCP (OpenCode); emberclaw_hull re-take via fal.ai MCP (elevenlabs/tts/eleven-v4)",
   "model_id": "eleven_v4",
   "batch": "grant-emberclaw-02",
   "generated_at": "2026-12-19T09:21:37+00:00",
+  "updated_at": "2026-12-21T22:52:00+00:00",
   "run_credits": 347.0,
   "voice": {
     "name": "Grant",
@@ -10,7 +11,7 @@
     "character": "Male companion",
     "direction": "Urgent, clear boss-fight callouts in his usual matter-of-fact companion voice — short mechanic cues over the fight. Audio tags: [matter-of-fact, urgent], [urgent, sharp], [urgent, matter-of-fact], [encouraging, urgent]."
   },
-  "scope": "Garbage Collection Leviathan (Emberclaw) boss-fight companion callouts: shell armor bounce (emberclaw_hull), laser charge warning on the second eye beam (emberclaw_beam), eye-claw shield callout (emberclaw_eye_shield), and all-shells-broken weak-point callout (emberclaw_shell_broken).",
+  "scope": "Garbage Collection Leviathan (Emberclaw) boss-fight companion callouts: shell armor bounce (emberclaw_hull, re-recorded 2026-12-21 via fal.ai with the in-game weapon names Packet Burst and Kill Process), laser charge warning on the second eye beam (emberclaw_beam), eye-claw shield callout (emberclaw_eye_shield), and all-shells-broken weak-point callout (emberclaw_shell_broken).",
   "processing": {
     "loudness_target_lufs": -20.1,
     "true_peak_cap_dbtp": -1.5,
@@ -26,30 +27,31 @@
       "knot": "bark_emberclaw_hull",
       "trigger": "queued priority bark on the first Emberclaw shell hit too weak to hurt armor (light weapons bounce off the shell)",
       "tag": "matter-of-fact, urgent",
-      "text": "Small arms just bounce off that shell. Use rockets or the railgun!",
-      "prompt": "[matter-of-fact, urgent] Small arms just bounce off that shell. Use rockets or the railgun!",
+      "text": "Small arms just bounce off that shell. Use Packet Burst or Kill Process!",
+      "prompt": "[matter-of-fact, urgent] Small arms just bounce off that shell. Use Packet Burst or Kill Process!",
       "wav": "01-emberclaw_hull.wav",
       "original": "original/01-emberclaw_hull.mp3",
-      "wav_sha256": "e3b27ad45a47c4eb644404919cbf2264ff9a0cf1812ff1e300530e23bfd50d78",
-      "source_sha256": "28aa54c9eecddc08a9d7daa31ec0b05f257dcefa45eab0c27efebe75a716f7f6",
-      "generation_id": "J7lR8FG9IQoUowkgx2hb",
-      "flow_id": "xwh2mo3zaZyyH47QD4vo",
-      "node_id": "5yj0zgfRhF04OUa3EfuC",
-      "generation_price_credits": 91.0,
+      "wav_sha256": "27b8920f4ad79106216d20ab140f90611626faac53cf3135ce38e60483da314e",
+      "source_sha256": "73d5fd89ba05f1b4a5d70d4b99511f5cef70905cf6edca5bbb55117b6050804a",
+      "provider": "fal.ai MCP (elevenlabs/tts/eleven-v4)",
+      "fal_request_id": "01a29acd-a692-7d63-b7ba-56596ed6a481",
+      "source_url": "https://v3b.fal.media/files/b/0ab75e26/153wd81bAccWX9LNm_2IX_output.mp3",
       "measurements": {
-        "duration_s": 3.9,
+        "duration_s": 4.44,
         "channels": 1,
         "integrated_lufs": -20.1,
-        "true_peak_dbtp": -4.9
+        "true_peak_dbtp": -4.5
       },
       "edit": {
         "trim_start_s": 0.0,
-        "trim_end_s": 3.9,
+        "trim_end_s": 4.44,
         "fade_in_s": 0.005,
         "fade_out_s": 0.02,
-        "gain_db": 1.2,
+        "gain_db": -1.2,
         "trim_threshold_db": -45
-      }
+      },
+      "replaces_text": "Small arms just bounce off that shell. Use rockets or the railgun!",
+      "rejected_original": "original/rejected/01-emberclaw_hull-rockets-railgun.mp3"
     },
     {
       "index": "02",
@@ -145,5 +147,16 @@
       }
     }
   ],
-  "prior_takes_credits": 47.0
+  "prior_takes_credits": 138.0,
+  "retake": {
+    "cue": "emberclaw_hull",
+    "reason": "name the in-game heavy weapons (Packet Burst rocket launcher, Kill Process railgun) instead of generic rockets/railgun",
+    "provider": "fal.ai MCP",
+    "endpoint_id": "elevenlabs/tts/eleven-v4",
+    "request_id": "01a29acd-a692-7d63-b7ba-56596ed6a481",
+    "output_format": "mp3_44100_128",
+    "prompt_chars": 97,
+    "pricing_usd_per_1000_chars": 0.08,
+    "cost_note": "fal returned no request estimate or receipt amount; list price is $0.08 per 1,000 characters."
+  }
 }

@@ -294,7 +294,7 @@ const barkLineSamples: Record<string, Sample> = {
   "That's the Garbage Collector. Strip its plates, then hit the core.": 'grantBarkBossGc',
   "It's awake. Keep moving.": 'grantBarkCreatureAwake',
   "Oh my, he doesn't look friendly.": 'grantBarkEmberclawWake',
-  "Small arms just bounce off that shell. Use rockets or the railgun!": 'grantBarkEmberclawHull',
+  "Small arms just bounce off that shell. Use Packet Burst or Kill Process!": 'grantBarkEmberclawHull',
   'Laser charging. Keep moving!': 'grantBarkEmberclawBeam',
   "It's shielding its eye with a claw. Shoot it when it fires the beam!": 'grantBarkEmberclawEyeShield',
   "Shell's down! The soft tissue takes double damage!": 'grantBarkEmberclawShellBroken',

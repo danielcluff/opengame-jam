@@ -39,7 +39,7 @@ Companion: Oh my, he doesn't look friendly.
 
 // Garbage Collection Leviathan boss-fight mechanic callouts: queued one-time priority barks.
 === bark_emberclaw_hull ===
-Companion: Small arms just bounce off that shell. Use rockets or the railgun!
+Companion: Small arms just bounce off that shell. Use Packet Burst or Kill Process!
 -> DONE
 
 === bark_emberclaw_beam ===
