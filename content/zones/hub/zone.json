@@ -986,7 +986,8 @@
       "ai": "patrol",
       "aggro": 40,
       "activation": 300,
-      "clearFlag": "hub-roof-front"
+      "clearFlag": "hub-roof-front",
+      "drop": "health"
     },
     {
       "id": "hub-roof-walker-medbay",
