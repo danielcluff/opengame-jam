@@ -1349,6 +1349,17 @@
       "rotation": [0, 135, 0]
     },
     {
+      "id": "disintegrator-landing-checkpoint",
+      "name": "Arena fight checkpoint (Disintegrator landing)",
+      "group": "boss-landing",
+      "type": "checkpoint",
+      "position": [-4558.75, 1, -51.5],
+      "rotation": [0, 135, 0],
+      "spawn": "disintegrator-landing",
+      "size": [12, 4, 12],
+      "story": "flag:collector-bowl-broken flag:collector-fight flag:disintegrator-collapsed"
+    },
+    {
       "id": "landing-checkpoint",
       "name": "Landing plateau checkpoint",
       "type": "checkpoint",
@@ -1760,6 +1771,7 @@
       "type": "checkpoint",
       "position": [-4709.918, 101.1, 95.065],
       "rotation": [0, 42.24, 0],
+      "when": "!collector-bowl-broken !collector-fight !disintegrator-collapsed",
       "spawn": "checkpoint-spawn",
       "size": [7, 4, 21.5]
     },
@@ -1767,7 +1779,8 @@
       "id": "checkpoint-spawn",
       "type": "checkpointSpawn",
       "position": [-4702.5, 99.75, 88],
-      "rotation": [0, 135, 0]
+      "rotation": [0, 135, 0],
+      "when": "!collector-bowl-broken !collector-fight !disintegrator-collapsed"
     },
     {
       "id": "kill-plane",

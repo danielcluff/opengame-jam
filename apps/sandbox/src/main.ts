@@ -386,6 +386,8 @@ async function main() {
   else if (gcArenaRoute) checkpoints.restore('garbage-collector-arena/landing-checkpoint');
   /** Clears the special idle at once; replaced with the avatar's resetIdle() once the avatar exists. */
   let resetIdle = () => {};
+  /** Migrates a stale arena checkpoint once the arena fight is active (assigned after the flags exist). */
+  let ensureArenaCheckpoint = (): boolean => false;
   const respawn = () => {
     waypoints?.hide();
     if (dying) {
@@ -396,6 +398,7 @@ async function main() {
     resetIdle();
     deathFalling = false;
     rig.dolly = 0;
+    ensureArenaCheckpoint();
     const s = checkpoints.spawnPoint() ?? world.spawnPoint();
     player.teleport(s.position);
     rig.yaw = s.yaw;
@@ -1353,6 +1356,8 @@ async function main() {
     if (e.kind !== 'entered') return;
     triggers.clearRoomHint(); // a room hint belongs to the zone it fired in
     if (e.from) barks.enteredZone(e.zone.id);
+    // Entering the arena with the fight already active (reload/travel): move off the stale deck checkpoint.
+    if (!sessionLoading && ensureArenaCheckpoint()) saveStory();
   });
 
   // ---------- settings (Options menu) ----------
@@ -1389,6 +1394,24 @@ async function main() {
     if (world.current?.id === FINAL_ARENA) finalSlamActive = true;
   };
   flags.onFlagSet = (flag) => saveStory(`flag:${flag}`);
+  /** Flags set once the Disintegrator cutscene has broken the arena bowl / started the fight (or dropped the deck). */
+  const arenaFightFlags = [ARENA_BOWL_BROKEN_FLAG, 'collector-fight', DECK_COLLAPSED_FLAG];
+  /**
+   * Once the arena fight is active, the deck/catwalk checkpoints are gone (their spawns are on the dropped
+   * catwalk) and the arena's story checkpoint at `disintegrator-landing` is the respawn point. Live flag changes
+   * activate it through saveStory; this covers saves written before that checkpoint existed, mid-fight reloads
+   * and entering the arena with the fight flags already set. Returns true when it changed the active checkpoint.
+   */
+  ensureArenaCheckpoint = () => {
+    if (world.current?.id !== FINAL_ARENA || !arenaFightFlags.some((f) => flags.has(f))) return false;
+    const before = checkpoints.active?.key;
+    let key: string | null = null;
+    for (const flag of arenaFightFlags) {
+      key = checkpoints.activateStory(`flag:${flag}`);
+      if (key) break;
+    }
+    return !!key && key !== before;
+  };
   flags.load(progress.loaded);
   if (gcPlaytest) {
     // Temporary GC playtest routes: the hub and its objectives are already complete; the tracker moves on to GC.
@@ -1904,18 +1927,23 @@ async function main() {
         await travelTo(START_ZONE);
       }
       flags.apply();
-      // Continue at the checkpoint the save was written at (the zone's spawn for older saves / a new game).
-      checkpoints.restore(loaded ? saved?.checkpoint : undefined);
-      respawn();
       combat.resetLoadout((saved?.weapons ?? []) as WeaponId[], saved?.stowed === true, saved ?? undefined); // a new game: unarmed
-      // A new game writes its initial save at the starting spawn (the first save point).
-      if (newGame) progress.save();
       objectives.reset();
       junk.reset();
       arenaJunk.reset();
       arenaGrinders.reset();
       deckCollapse.reset();
       fallingCubes.reset();
+      // Reloaded mid-shot (fired saved, bowl not yet broken): resolve the fallback now, before the respawn places
+      // the player, so the basin floor exists and the fight checkpoint replaces any stale deck/catwalk checkpoint.
+      if (flags.has(DISINTEGRATOR_FIRED_FLAG) && !flags.has(ARENA_BOWL_BROKEN_FLAG) && !modelProps.firing && world.zones.has(FINAL_ARENA)) disintegratorImpact();
+      // Continue at the checkpoint the save was written at (the zone's spawn for older saves / a new game).
+      checkpoints.restore(loaded ? saved?.checkpoint : undefined);
+      const migratedCheckpoint = ensureArenaCheckpoint();
+      respawn();
+      // A new game writes its initial save at the starting spawn (the first save point); a migrated old arena
+      // save is rewritten at the arena's fight checkpoint so it stays safe.
+      if (newGame || migratedCheckpoint) progress.save();
       if (wantCutscene && cutscene?.start(readWakeLayout(world))) {
         keys.clear(); // (screenshot mode was reset to normal when the session started)
       } else {

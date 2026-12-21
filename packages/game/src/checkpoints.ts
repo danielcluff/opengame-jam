@@ -108,12 +108,14 @@ export class Checkpoints {
     return this.world.checkpoint?.id ?? null;
   }
 
-  /** Current definition of an entity by key, loaded or not (streamed-out zones keep their data). */
+  /** Current definition of an entity by key, loaded or not (streamed-out zones keep their data). A loaded zone's
+   *  hidden entity (its `when` is false) doesn't exist, so a stale checkpoint can't respawn the player. */
   private defOf(key: string): Entity | undefined {
-    const loaded = this.world.get(key);
-    if (loaded) return loaded.def;
     const slash = key.indexOf('/');
-    return this.world.zoneData(key.slice(0, slash))?.entities.find((e) => e.id === key.slice(slash + 1));
+    if (slash <= 0) return undefined;
+    const zoneId = key.slice(0, slash);
+    if (this.world.zones.has(zoneId)) return this.world.get(key)?.def;
+    return this.world.zoneData(zoneId)?.entities.find((e) => e.id === key.slice(slash + 1));
   }
 
   private spawnOf(key: string, def: CheckpointDef) {
