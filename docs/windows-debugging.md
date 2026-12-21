@@ -61,6 +61,15 @@ explain what the PC does, or whether there is more:
 - If the mouse capture was refused or lost meanwhile (Esc, alt-tab), the game paused on the opening cutscene's black
   frame, which covered the pause menu: black for good. The menu is now on top.
 
+Found from the PC's first notes, fixed on the Mac (still to confirm on the PC):
+
+- The 1.1-1.9 s frame at menu start: the menu's first frame still built 23 materials, and between `first-frame` and
+  `firstFrame` only this logger's own canvas picture ran. Materials are now built before the menu shows, and pictures are
+  read in the logger's worker: `readMs` on `picture` lines is how long that took, and it no longer blocks the page.
+- A near stream hid the streams behind it: streams no longer write depth when they are drawn.
+- Memory kept growing with every zone visited (~210 MB per lap of the zones on the Mac), with ever longer garbage
+  collection pauses. Zones that were left are now let go after 15 s (`__sandbox.unusedDraws.state()`).
+
 ## Method
 
 1. Include runs that press New game as soon as the menu shows, and some that alt-tab during the wait. Run cold three to five times: the black screen is intermittent. Then `-Warm` twice, then Edge once. "Cold" clears the

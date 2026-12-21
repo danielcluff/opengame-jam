@@ -102,7 +102,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   `compileAsync` with `renderer.compilePipelines = false` builds the node materials in slices, then `warmDraw`
   (real `post.render` + backdrop-target draws with `renderer.pipelinePromises` set) creates every pipeline async,
   in parallel, and builds any node material compileAsync missed in three's background build queue, repeating until
-  a draw leaves nothing pending (longest menu stall ~0.2 s on the Mac). `loadTimes` (`__sandbox.stats()`) has modelsLoaded / warmCompiled / gameWarmed.
+  a draw leaves nothing pending (longest menu stall ~0.2 s on the Mac). `warmUntilReady` in main.ts does that loop (menu: with
+  `shadowMap.enabled` on, as it draws; off, deferred builds crash in ShadowNode); the game's warm-up starts after the menu's first frame. `loadTimes` (`__sandbox.stats()`) has modelsLoaded / warmCompiled / gameWarmed.
   Rules that keep it working:
   material colors are uniforms (never `color()` constants); level/prop meshes share one material per variant and
   take their color from `setTint(mesh, hex)`; per-character hit flash is `mesh.userData.flash`; don't create a new
@@ -173,6 +174,11 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   (`portalTuning.crop`: a camera view offset + the same viewport in the full-size target, so the panel's screen UV sampling
   is unchanged; their backdrop does the same). Anything placed by screen pixels in a view must use the viewport size, not
   the screen size (see `render/outline.ts`).
+- Memory across zones (`render/releaseUnused.ts`, `unusedDraws` in main.ts): three keeps every object it ever drew alive
+  through dispose listeners on its material and geometry, and ours are shared and never disposed. 15 s
+  (`releaseTuning.after`) after an object leaves the scene this lets go of its per-object part only; pipelines and node
+  materials stay cached until their material is disposed, so coming back compiles nothing. It reaches into three's
+  internals: recheck it when three changes. `__sandbox.unusedDraws.state()`.
 - Baked noise (`render/noise.ts`): `bakedNoise` / `smoothBakedNoise` = one tiling 1024² gradient-noise texture instead of
   `mx_noise_float` (hub floor and concrete used up to 8 per pixel). The hub concrete computes only the look a face shows (`If`).
 - `__sandbox.bench({ pin, width, height, sim })` pins the player and reports GPU time per pass with `?timestamps`; it holds the
@@ -653,7 +659,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
 - Startup diagnostics (`docs/windows-debugging.md`; made for the Windows black screen): `pnpm lan` = the shipped build
   in vite mode `lan` (`dist-lan`, unminified) on port 4180 for other machines. `src/boot-log.ts` (on there and with
   `?log`; must stay main.ts's first import) logs stages, errors, adapter, pipelines, main-thread stalls and whether the
-  canvas is black, sent by a worker so a hang still reports; `apps/sandbox/diag-plugin.ts` stores it in `logs/diag/` and
+  canvas is black, sent by a worker so a hang still reports; canvas pictures are read in that worker too
+  (on the main thread the readback itself froze the page); `apps/sandbox/diag-plugin.ts` stores it in `logs/diag/` and
   serves `/__diag` (sessions, summaries, notes, guide, the Windows launcher `tools/windows/run.ps1`). WebGPU needs https
   or localhost: over a plain LAN address only the launcher's browser profile has it. Shipped builds never send anything;
   they only show a message when the graphics device is lost.
@@ -679,7 +686,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   curve along the twisted up axis: a strand spiraling around it; braids = copies 180° apart). Ribbon boosts: `faces`
   left = top, right = underside. Star streams taper with `halfWidthEnd` (linear from `halfWidth` at the first anchor;
   0 = none; `widthScale`, `CurveSample.scale`: collider, ridge lines, cubes and ramp boosts follow it). `shader: stream` (`render/stream.ts`): dark translucent body, a crisp line on every
-  ridge (profile corners, from the `edge` attribute) with a fresnel halo around it (`streamLook`); `cubes` = data cubes
+  ridge (profile corners, from the `edge` attribute) with a fresnel halo around it (`streamLook`), no depth writes so streams
+  show through each other; `addStreamDepth` draws its depth afterwards for the fog that stops at it; `cubes` = data cubes
   per 10 m frozen inside the body (`render/streamCubes.ts`: one seeded InstancedMesh per stream, additive glowing
   edges, drawn before the body so it tints them; `streamCubeLook` sizes). Animated streams would be a separate entity. Select one, click anchors/handles to edit, N = draw mode (click to add, drag for handles),
   Alt-drag breaks a handle's mirror. "Close loop" joins the ends (`closed`).

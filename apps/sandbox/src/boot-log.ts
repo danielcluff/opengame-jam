@@ -16,7 +16,6 @@ const SEND = ON && (LAN || import.meta.env.DEV);
 /** Seconds between picture checks, by how long the page has been up. */
 const pictureEvery = (up: number) => (up < 20 ? 1 : up < 120 ? 5 : 30);
 const BEAT_MS = 500;
-const THUMB = [480, 270] as const;
 
 type Data = Record<string, unknown>;
 export interface BootEvent extends Data {
@@ -28,15 +27,44 @@ export interface BootEvent extends Data {
 const newSession = () => `${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}-${Math.random().toString(36).slice(2, 6)}`;
 
 const WORKER = `
-let url = '', queue = [], last = 0, stage = '', stalled = 0, origin = 0, busy = false;
+let url = '', queue = [], last = 0, small = null, wasBlack = null, shots = 0, stage = '', stalled = 0, origin = 0, busy = false;
 const now = () => performance.timeOrigin + performance.now();
 onmessage = (e) => {
   const m = e.data;
   if (m.url) { url = m.url; origin = m.origin; last = now(); return; }
   last = now();
   if (stalled) { queue.push({ t: Math.round(last - origin), type: 'stall-end', ms: Math.round(last - stalled), stage }); stalled = 0; }
-  if (m.shot) { fetch(url + '/shot/' + m.name, { method: 'POST', body: m.shot }).catch(() => {}); return; }
+  if (m.picture) {
+    picture(m.picture).catch((err) => queue.push({ t: m.picture.t, type: 'picture-failed', message: String(err) })).finally(() => m.picture.frame.close());
+    return;
+  }
   if (m.event) { if (m.event.stage) stage = m.event.stage; queue.push(m.event); }
+};
+// Is there anything on the canvas? Averages a tiny copy; keeps a thumbnail whenever black turns to picture or back.
+const picture = async ({ frame, t, covers }) => {
+  small ??= new OffscreenCanvas(64, 36).getContext('2d', { willReadFrequently: true });
+  small.drawImage(frame, 0, 0, 64, 36);
+  const px = small.getImageData(0, 0, 64, 36).data;
+  let sum = 0, max = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    const l = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+    sum += l;
+    max = Math.max(max, l);
+  }
+  const black = max < 8;
+  // readMs: from the frame to its pixels, so mostly how far behind the GPU was
+  const event = { t, type: 'picture', black, mean: +(sum / (64 * 36)).toFixed(1), max: Math.round(max), covers, readMs: Math.round(now() - origin - t) };
+  queue.push(event);
+  postMessage(event);
+  const turned = black !== wasBlack;
+  wasBlack = black;
+  if (shots < 40 && (turned || shots < 3 || t > shots * 30000)) {
+    shots++;
+    const thumb = new OffscreenCanvas(480, 270);
+    thumb.getContext('2d').drawImage(frame, 0, 0, 480, 270);
+    const body = await thumb.convertToBlob({ type: 'image/jpeg', quality: 0.7 });
+    await fetch(url + '/shot/' + String(t).padStart(7, '0') + (black ? '-black' : '') + '.jpg', { method: 'POST', body });
+  }
 };
 setInterval(async () => {
   if (!url) return;
@@ -67,9 +95,6 @@ class BootLog {
   private worstFrame = 0;
   private lastFrame = 0;
   private nextPicture = 0;
-  private wasBlack: boolean | null = null;
-  private shots = 0;
-  private small: CanvasRenderingContext2D | null = null;
   private pipelines = { sync: 0, syncMs: 0, slowestSyncMs: 0, async: 0, done: 0, failed: 0, slowestAsyncMs: 0, shaders: 0 };
   private repeats = new Map<string, number>();
 
@@ -79,6 +104,7 @@ class BootLog {
     if (SEND) {
       try {
         this.worker = new Worker(URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' })));
+        this.worker.onmessage = (e: MessageEvent<BootEvent>) => this.events.push(e.data);
         this.worker.postMessage({ url: new URL(`/__diag/session/${this.session}`, location.href).href, origin: performance.timeOrigin });
       } catch (err) {
         console.warn('[boot-log] no worker, logging to the page only', err);
@@ -160,31 +186,19 @@ class BootLog {
     this.picture(canvas);
   }
 
-  /** Is there anything on the canvas? Averages a tiny copy of it; keeps a thumbnail whenever black turns to picture or back. */
+  /**
+   * Hand this frame to the worker, which reads its pixels. Never read them here: a readback waits for the GPU process,
+   * and on Windows that froze the page for over a second while it was still compiling (the log caused its own hitch).
+   */
   private picture(canvas: HTMLCanvasElement) {
+    if (!this.worker) return;
+    const t = Math.round(performance.now());
+    const failed = (err: unknown) => this.log('picture-failed', { message: String(err) });
     try {
-      this.small ??= Object.assign(document.createElement('canvas'), { width: 64, height: 36 }).getContext('2d', { willReadFrequently: true })!;
-      this.small.drawImage(canvas, 0, 0, 64, 36);
-      const px = this.small.getImageData(0, 0, 64, 36).data;
-      let sum = 0;
-      let max = 0;
-      for (let i = 0; i < px.length; i += 4) {
-        const l = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
-        sum += l;
-        max = Math.max(max, l);
-      }
-      const black = max < 8;
-      this.log('picture', { black, mean: +(sum / (64 * 36)).toFixed(1), max: Math.round(max), covers: covers() });
-      const turned = black !== this.wasBlack;
-      this.wasBlack = black;
-      if (!this.worker || this.shots >= 40 || !(turned || this.shots < 3 || performance.now() > this.shots * 30000)) return;
-      const thumb = Object.assign(document.createElement('canvas'), { width: THUMB[0], height: THUMB[1] });
-      thumb.getContext('2d')!.drawImage(canvas, 0, 0, THUMB[0], THUMB[1]);
-      const name = `${String(Math.round(performance.now())).padStart(7, '0')}${black ? '-black' : ''}.jpg`;
-      this.shots++;
-      thumb.toBlob((shot) => shot && this.worker?.postMessage({ shot, name }), 'image/jpeg', 0.7);
+      const at = covers();
+      createImageBitmap(canvas).then((frame) => this.worker!.postMessage({ picture: { frame, t, covers: at } }, [frame]), failed);
     } catch (err) {
-      this.log('picture-failed', { message: String(err) });
+      failed(err);
     }
   }
 

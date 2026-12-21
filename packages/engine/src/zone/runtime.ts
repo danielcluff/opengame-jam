@@ -18,7 +18,7 @@ import { setSun, sunMaterial } from '../render/sun';
 import { fenceBox, hubCylinder, hubShell } from '../render/hubShell';
 import { facadeMesh } from '../render/facade';
 import { RAIL_GLOW, sharedGlassSurface } from '../render/glass';
-import { sharedStreamSurface } from '../render/stream';
+import { addStreamDepth, sharedStreamSurface } from '../render/stream';
 import { buildStreamCubes } from '../render/streamCubes';
 import { setFogVolume, sharedFogVolumeMaterial } from '../render/fogVolume';
 import { PROP_SURFACE, edgeLines, fatLineMaterial, sharedBeamShellSurface, sharedEdgeMaterial, outlineMesh, setGlow, setTint, sharedGlowSurface, sharedHologramSurface, hologramDepthCopy, sharedHoloCubeSurface, sharedNeonSurface, sharedPanelCubeSurface, sharedOccluderDepthMaterial, toonMaterial } from '../render/materials';
@@ -1529,6 +1529,7 @@ export class ZoneRuntime {
           mesh.userData.glassDrift = def.drift;
           mesh.userData.glassTip = def.tipFade;
           setTint(mesh, color);
+          addStreamDepth(mesh);
           const cubes = buildStreamCubes(g.samples, profilePoints({ ...def, reverseFlow: false }), def.cubes, `${this.id}/${def.id}`, color, def.tipFade);
           if (cubes) mesh.add(cubes);
         } else {

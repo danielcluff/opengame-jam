@@ -22,6 +22,7 @@ export * from './render/pickupFamily';
 export * from './render/outline';
 export * from './render/glass';
 export * from './render/stream';
+export * from './render/releaseUnused';
 export * from './render/reveal';
 export * from './render/streamCubes';
 export * from './render/fogVolume';

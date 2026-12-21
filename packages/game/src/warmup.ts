@@ -28,6 +28,7 @@ import {
   setTint,
   sharedBeamShellSurface,
   sharedGlassSurface,
+  sharedStreamDepth,
   sharedStreamSurface,
   buildStreamCubes,
   sharedHoloCubeSurface,
@@ -161,6 +162,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
   }
   add(setGlow(new THREE.Mesh(curve.rails, sharedGlowSurface()), 0xffffff, 2));
   for (const skate of [false, true]) add(setTint(new THREE.Mesh(curve.render, sharedStreamSurface({ skate })), 0xffffff));
+  add(new THREE.Mesh(curve.render, sharedStreamDepth())); // written after the stream bodies
   // Data cubes inside streams (instanced, additive, own per-instance cubeGlow attribute)
   const streamCubes = buildStreamCubes(curve.samples, [[-1, -1], [1, -1], [1, 1], [-1, 1]], 300, 'warmup', 0xffffff);
   if (streamCubes) {

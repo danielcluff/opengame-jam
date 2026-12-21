@@ -5,7 +5,7 @@
 import { bootLog } from './boot-log'; // first: it catches errors from everything after it
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { aimFarSuns, skipEmptyDraws, geometryPrebuild, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, backdropTuning, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, rampRevealLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, setHealthPickupVariant, HEALTH_PICKUP_VARIANT_IDS, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
+import { aimFarSuns, releaseUnused, skipEmptyDraws, geometryPrebuild, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, backdropTuning, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, rampRevealLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, setHealthPickupVariant, HEALTH_PICKUP_VARIANT_IDS, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
 import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, ZoneWarmer, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, FINAL_ARENA, showEnding, ProgressGates, teleport, ConversationStage, WEAPON_START, WEAPON_ORDER, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, hideIdleParticleGroups, installCompilePacer, compilePacerTuning, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, clampCameraAboveWater, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, HUB_CLEAR_FLAG, HUB_ARRIVED_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_BREACH_FLAG, HUB_GUIDE_FLAG, GC_LASER_OBJECTIVE_FLAG, HUB_GATES, HUB_ROOFTOPS, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, DISINTEGRATOR_FIRED_FLAG, platformFireTuning, ArenaJunk, ARENA_JUNK_ZONE, ARENA_BOWL_BROKEN_FLAG, ARENA_FLOOR_BROKEN_FLAG, BOWL_SHARD_TAG, ArenaGrinders, arenaGrinderTuning, ModelProps, DeckCollapse, DECK_COLLAPSED_FLAG, HUB_GC_BREACHED_FLAG, FallingCubes, fallingCubesTuning, HEALTH_RULES, SurfVocals, RampReveal, activeKeybinds, keyTokenFromCode, isTokenBound, bindingHeldBy, defaultKeybinds, KEYBIND_ACTIONS, type KeybindAction, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
@@ -157,6 +157,7 @@ async function main() {
   const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
 
   skipEmptyDraws(renderer);
+  const unusedDraws = releaseUnused(renderer);
   const scene = new THREE.Scene();
   installAtmosphere(scene); // sky + fog nodes (per-zone values: zone.json `sky`)
   const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 500);
@@ -2137,6 +2138,14 @@ async function main() {
     return pending.length;
   };
   /**
+   * warmDraw until a draw leaves nothing pending. Each pass only uncovers the next step of a post pipeline (output →
+   * blur → scene → shadows, material build then pipeline): stopping early leaves the rest to block the first real frame.
+   */
+  const warmUntilReady = async (what: string, draw: () => void) => {
+    for (let pass = 0; pass < 24; pass++) if ((await warmDraw(draw)) === 0) return;
+    console.warn(`[warmup] ${what}: still compiling after 24 draws`);
+  };
+  /**
    * The game's shader warm-up: one of everything the game can draw (warmup.ts, particles, death effects, portal views)
    * plus the whole loaded level, compiled behind the main menu (or the loading screen without it). `compileAsync`
    * first builds the node materials in slices (the menu keeps running), then real draws with async pipelines make
@@ -2181,18 +2190,14 @@ async function main() {
     const zeroSize = renderer.domElement.width === 0; // hidden tab: nothing renders at 0×0
     if (zeroSize) renderer.setSize(640, 360, false);
     // The real draws, with async pipelines and deferred node builds: whatever compileAsync didn't cover (post passes,
-    // the backdrop target, state only a real render sets up) builds in the background too. Repeated until a draw
-    // leaves nothing pending (a deferred build's pipeline is made by the next draw).
-    for (let pass = 0; pass < 6; pass++) {
-      const pending = await warmDraw(() => {
-        post.render(camera);
-        // Portal views and backdrops render into half-float targets of their own: compile those pipelines too
-        renderer.setRenderTarget(backdropTarget);
-        renderer.render(scene, camera);
-        renderer.setRenderTarget(null);
-      });
-      if (pending === 0) break;
-    }
+    // the backdrop target, state only a real render sets up) builds in the background too.
+    await warmUntilReady('game', () => {
+      post.render(camera);
+      // Portal views and backdrops render into half-float targets of their own: compile those pipelines too
+      renderer.setRenderTarget(backdropTarget);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+    });
     cleanup();
     waypointsWarm?.();
     particlesCleanup();
@@ -2200,13 +2205,10 @@ async function main() {
     enemyDeathFx.warmUpEnd();
     for (const m of portalWarm) m.removeFromParent();
     for (const o of culled) o.frustumCulled = true;
-    for (let pass = 0; pass < 4; pass++) {
-      const pending = await warmDraw(() => {
-        post.render(camera); // the level as the player first sees it
-        stations.warmArmory(renderer); // and the armory preview scene
-      });
-      if (pending === 0) break;
-    }
+    await warmUntilReady('level', () => {
+      post.render(camera); // the level as the player first sees it
+      stations.warmArmory(renderer); // and the armory preview scene
+    });
     if (!background) post.render(camera);
     if (zeroSize) renderer.setSize(innerWidth, innerHeight, false);
     loadTimes.gameWarmed = performance.now();
@@ -2216,9 +2218,21 @@ async function main() {
   if (menuOn && menu && menuScene) {
     const ms = menuScene;
     ms.update(0, innerWidth / Math.max(1, innerHeight));
-    for (let pass = 0; pass < 4 && (await warmDraw(() => ms.render(renderer))) > 0; pass++);
-    // Starts once the menu is up (its first frames aren't held up behind the game's pipelines)
-    gameWarm = new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+    // The menu draws with shadows on, the game with them off (MenuScene.render switches per draw). Its materials build
+    // between the draws, so shadows stay on until they're done, or they'd be built without and again in the first frame.
+    const shadows = renderer.shadowMap.enabled;
+    renderer.shadowMap.enabled = true;
+    try {
+      await warmUntilReady('menu', () => ms.render(renderer));
+    } finally {
+      renderer.shadowMap.enabled = shadows;
+    }
+    // Starts once the menu is on screen (its first frame isn't held up behind the game's shaders)
+    const menuUp = new Promise<void>((done) => {
+      const check = () => (loadTimes.firstFrame ? requestAnimationFrame(() => done()) : requestAnimationFrame(check));
+      check();
+    });
+    gameWarm = menuUp
       .then(() => warmGame(true))
       .catch((err) => console.error('[warmup] failed', err));
   } else {
@@ -2335,6 +2349,7 @@ async function main() {
       // The first frame at the placed location is on the canvas: lift the loading cover now.
       if (sessionFade.classList.contains('show')) sessionFade.classList.remove('show');
     }
+    unusedDraws.tick(performance.now() / 1000);
     bootLog.frame(renderer.domElement);
     combat.sfx.updateFlights(audioActive);
     combat.sfx.updateHoverLoops(audioActive);
@@ -2971,6 +2986,7 @@ async function main() {
       },
       setScripted: (i: Partial<Input> | null) => (scripted = i),
       throwBox,
+      unusedDraws,
       runScript,
       screenshot,
       stats: () => ({ fps, physMs, backend, wasmMs, firstFrameMs, loadTimes: { ...loadTimes }, peakSpeed, ...playerState() }),

@@ -65,6 +65,49 @@ const driftClock = loopTime(3600);
 const streamPulseClock = cycleTime(SKATE_PULSE.speed / (SKATE_PULSE.spacing * 2.0));
 
 /**
+ * Stream tips fade out over the last `tipFade` metres (`tip` attribute = metres to the curve end): a stream dumping
+ * into the bowl melts away instead of ending in a flat cut.
+ */
+function tipFade(): N {
+  const length: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => object?.userData.glassTip ?? 0);
+  return mix(float(1), clamp((attribute('tip', 'float') as N).div(max(length, 0.0001)), 0, 1), step(0.0001, length));
+}
+
+let streamDepth: THREE.MeshBasicNodeMaterial | null = null;
+
+/** Depth of a stream's visible part, no color (see addStreamDepth). */
+export function sharedStreamDepth() {
+  if (!streamDepth) {
+    const m = (streamDepth = new THREE.MeshBasicNodeMaterial());
+    m.transparent = true; // drawn in the transparent list, after the bodies
+    m.colorWrite = false;
+    m.depthWrite = true;
+    m.blending = THREE.NoBlending;
+    m.side = THREE.DoubleSide;
+    m.forceSinglePass = true;
+    m.fog = false;
+    const cloak = revealSurface(attribute('flow', 'float'), float(0), float(0), vec3(0));
+    m.opacityNode = cloak.mask.add(cloak.glowAlpha).mul(tipFade());
+    m.alphaTest = 0.002; // nothing behind the cloaked part or the melted tip is hidden
+    m.userData.shared = true;
+  }
+  return streamDepth;
+}
+
+/**
+ * Writes a stream's depth once every stream body is drawn (renderOrder 0), for what comes after: occlude-only fog stops
+ * at the streams, and holograms, beams and effects behind one stay behind it.
+ */
+export function addStreamDepth(stream: THREE.Mesh) {
+  const proxy = new THREE.Mesh(stream.geometry, sharedStreamDepth());
+  proxy.name = 'stream-depth';
+  proxy.renderOrder = 0.5;
+  proxy.raycast = () => {};
+  proxy.userData = stream.userData; // the same tip fade and reveal, live
+  stream.add(proxy);
+}
+
+/**
  * Shared stream material, one per skate variant. Color per mesh from setTint; flow speed per mesh from
  * `userData.glassDrift` (0 = still, default 1).
  */
@@ -74,7 +117,9 @@ export function sharedStreamSurface(opts: { skate?: boolean } = {}) {
   if (!m) {
     m = new THREE.MeshBasicNodeMaterial();
     m.transparent = true;
-    m.depthWrite = true;
+    // Streams are long curves, sorted by their centers: writing depth here cut a stream out wherever another one drew
+    // in front of it first. The depth goes in afterwards, all streams at once (addStreamDepth).
+    m.depthWrite = false;
     m.side = THREE.DoubleSide; // either face reads the same: no invisible far side / underside on a stream
     m.blending = THREE.NormalBlending;
     m.fog = false; // unfogged, matching the 3D skybox streams
@@ -89,15 +134,7 @@ export function sharedStreamSurface(opts: { skate?: boolean } = {}) {
       ({ object }: { object?: THREE.Object3D }) => object?.userData.glassDrift ?? 1,
     );
     const t: N = driftClock.mul(drift).mul(streamLook.speed);
-    // Stream tips fade out over the last `tipFade` metres (`tip` attribute = metres to the curve end): a stream
-    // dumping into the bowl melts away instead of ending in a flat cut.
-    const tipFadeLen: N = (uniform(0) as N).onObjectUpdate(({ object }: { object?: THREE.Object3D }) => object?.userData.glassTip ?? 0);
-    const tipDist: N = attribute('tip', 'float');
-    const tipMask: N = mix(
-      float(1),
-      clamp(tipDist.div(max(tipFadeLen, 0.0001)), 0, 1),
-      step(0.0001, tipFadeLen),
-    );
+    const tipMask: N = tipFade();
 
     // uv.x = meters along the curve, uv.y = meters around the profile. Stretch the noise along the curve for
     // long soft ribbons; the second layer scrolls faster and is warped by the first.
@@ -147,7 +184,7 @@ export function sharedStreamSurface(opts: { skate?: boolean } = {}) {
     const alpha: N = clamp(baseAlpha.mul(cloak.mask).add(cloak.glowAlpha), 0.0, 1.0).mul(tipMask);
     m.colorNode = col;
     m.opacityNode = alpha;
-    m.alphaTest = 0.002; // discard fully cloaked (alpha 0) pixels so depthWrite doesn't occlude behind them
+    m.alphaTest = 0.002; // fully cloaked (alpha 0) pixels cost no blending
     m.userData.shared = true;
     streamMats.set(key, m);
   }
