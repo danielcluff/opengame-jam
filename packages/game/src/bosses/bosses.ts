@@ -14,7 +14,7 @@ import { BodyType, type Physics } from '@game/box3d-wasm';
 import { bossShipped, CreatureBoss, creaturePreview, creatureProfiles, creatureUrl, prewarmCreatureTemplate, releasePreparedCreatureTemplates, type BossPart } from './creature';
 import { EmberclawBoss } from './emberclaw';
 import type { AssetProvider } from '../assets';
-import { parseBossProfile, type BossProfile, type BossKind, bossNames, parseEntity, type Entity, type ZoneSet } from '@game/engine';
+import { parseBossProfile, type BossProfile, type BossKind, bossNames, parseEntity, type Entity, type ZoneSet, type WeaponId } from '@game/engine';
 import type { Combat, CombatTarget, TargetProvider } from '../combat/combat';
 import { NO_ENEMIES, closestSegmentSegment, type EnemySystem } from '../enemies/enemies';
 import type { FractureSystem } from '../fracture/fracture';
@@ -338,7 +338,7 @@ class GarbageCollector {
   }
 
   /** Damage a part. Returns dealt/killed for combat, or null if it can't be hurt now. */
-  hurt(partId: string, amount: number, dot = false, feedback = !dot) {
+  hurt(partId: string, amount: number, dot = false, feedback = !dot, _weapon?: WeaponId) {
     const part = this.parts.find((p) => p.id === partId);
     if (!part || !part.alive || this.phase === 'dormant' || this.phase === 'defeated') return null;
     if (part.kind === 'core' && !this.coreExposed) return null;
@@ -673,11 +673,11 @@ export class BossSystem {
         }
         return null;
       },
-      hurt: (id, amount, dot, _weapon, feedback = !dot) => {
+      hurt: (id, amount, dot, weapon, feedback = !dot) => {
         const f = find(id);
         if (!f) return null;
         if (f.b.phase === 'dormant' && f.b.def.ai === 'patrol') f.b.tick(0);
-        return f.b.hurt(id, amount, dot, feedback);
+        return f.b.hurt(id, amount, dot, feedback, weapon);
       },
       corrupt: (id, seconds) => {
         const f = find(id);

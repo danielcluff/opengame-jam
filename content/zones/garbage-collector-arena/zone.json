@@ -114,7 +114,7 @@
       "group": "bowl",
       "type": "water",
       "position": [-4600, 1.25, 0],
-      "when": "collector-bowl-broken",
+      "when": "collector-bowl-broken !collector-floor-broken",
       "maxRadius": 100,
       "cell": 3,
       "color": "#55417d"
@@ -197,11 +197,14 @@
       "group": "bowl",
       "type": "cylinder",
       "position": [-4600, 0.5, 0],
-      "when": "collector-bowl-broken",
+      "when": "collector-bowl-broken !collector-floor-broken",
       "radius": 90,
       "segments": 96,
       "color": "#a68ef8",
-      "glass": true
+      "glass": true,
+      "shatterOn": {
+        "flag": "collector-floor-broken"
+      }
     },
     {
       "id": "catwalk-1",

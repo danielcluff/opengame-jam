@@ -52,6 +52,7 @@ import { BOSS_CATEGORY, type BossCalloutEvent, type BossSystem } from './bosses'
 import { CreatureBoss, type BossPart } from './creature';
 import { EmberRig, makePose, resetPose, type EmberClawPose } from './ember-rig';
 import { isCharacterOutline, type Entity } from '@game/engine';
+import { WEAPONS, type WeaponId } from '../combat/weapons';
 import { NO_ENEMIES, closestSegmentSegment } from '../enemies/enemies';
 import { mergedRestGeometry, prefractureReady, readySet, type FractureSet } from '../fracture/fracture';
 import { tuning as moveTuning } from '../pmove';
@@ -284,6 +285,18 @@ export const emberclawTuning = {
   },
 };
 
+/**
+ * True for weapons whose direct hit is heavy enough to break shell plates (Packet Burst rockets, Kill Process
+ * railgun, Zero Day). Reduced hits from them (e.g. Packet Burst splash falloff) are still heavy-weapon hits and
+ * must never trigger the light-arms hint.
+ */
+function isHeavyWeapon(weapon: WeaponId | undefined) {
+  if (!weapon) return false;
+  const w = WEAPONS[weapon];
+  const hit = w.kind === 'flame' ? 0 : w.kind === 'projectile' ? Math.max(w.damage, w.splashDamage) : w.damage;
+  return hit > emberclawTuning.armorMinHit;
+}
+
 const smooth01 = (k: number) => {
   const x = THREE.MathUtils.clamp(k, 0, 1);
   return x * x * (3 - 2 * x);
@@ -447,6 +460,8 @@ export class EmberclawBoss extends CreatureBoss {
   private pendingSmash = false;
   /** The active arena smash is one of the boss's normalized slams (all of them launch the player to a ramp). */
   private smashLaunch = false;
+  /** The current non-final smash's floor slam has already impacted (set in smashImpact, cleared in startSmash). */
+  private smashSlamDone = false;
   private phaseSmashes = 0;
   /**
    * Which phase HP floor is in force: 1 = 66% until the phase-2 slam lands, 2 = 33% until the phase-3 slam lands,
@@ -461,12 +476,6 @@ export class EmberclawBoss extends CreatureBoss {
   private fallV = 0;
   private grinderHit = false;
   private grindT = 0;
-  private deathFx?: THREE.Group;
-  private deathFxT = 0;
-  private deathFxRings: THREE.Mesh[] = [];
-  private deathFxRingMats: THREE.MeshBasicMaterial[] = [];
-  private deathFxLineMat?: THREE.LineBasicMaterial;
-  private deathFxHoleMat?: THREE.MeshBasicMaterial;
   // Eye-block claw (alternates when covered)
   private blockSide: 1 | -1 = 1;
   private blockSwapT = 0;
@@ -515,6 +524,9 @@ export class EmberclawBoss extends CreatureBoss {
   private addIds = new Set<string>();
   /** One-time companion mechanic callouts already sent this fight. */
   private calloutsSent = new Set<BossCalloutEvent>();
+  /** Eye-shield callout deferred until the phase smash's floor slam has hit and the player has landed. */
+  private eyeShieldCalloutPending = false;
+  private eyeShieldSlamSeen = false;
   /** Sustained fire into a claw in phases 2-3 (high-ground suggestion heat; decays each tick). */
   private clawHeat = 0;
   private lastClawHitTime = -Infinity;
@@ -524,6 +536,14 @@ export class EmberclawBoss extends CreatureBoss {
     if (this.calloutsSent.has(event)) return;
     this.calloutsSent.add(event);
     this.sys.onCallout?.(event);
+  }
+
+  /** Emit the eye-shield callout held back for a phase smash once its slam has landed and the player is grounded. */
+  private updatePendingCallouts() {
+    if (!this.eyeShieldCalloutPending || !this.eyeShieldSlamSeen) return;
+    if (this.sys.player.state === 'air') return;
+    this.eyeShieldCalloutPending = false;
+    this.callout('emberclaw_eye_shield');
   }
 
   /**
@@ -569,6 +589,9 @@ export class EmberclawBoss extends CreatureBoss {
     this.beamCooldown = 0;
     this.retreating = false;
     this.pendingSmash = false;
+    this.smashSlamDone = false;
+    this.eyeShieldCalloutPending = false;
+    this.eyeShieldSlamSeen = false;
     this.phaseStage = 1;
     this.waveT = t.adds.waveEvery;
     this.topCrawlerT = 1.2;
@@ -993,6 +1016,20 @@ export class EmberclawBoss extends CreatureBoss {
     return false;
   }
 
+  /**
+   * A phase-transition smash is queued, imminent (the current hit is about to cross a phase HP threshold) or
+   * already running. Used to defer the eye-shield callout until the slam lands and the player is grounded.
+   */
+  private smashIsPendingOrActive() {
+    if (this.pendingSmash || this.attackMode === 'smash') return true;
+    if (this.phase === 'dormant' || this.phase === 'defeated' || this.dying) return false;
+    const core = this.parts[0];
+    return (
+      (this.phaseStage === 1 && this.phase === 'phase1' && core.hp <= core.max * (2 / 3) + 1e-6) ||
+      (this.phaseStage === 2 && this.phase === 'phase2' && core.hp <= core.max / 3 + 1e-6)
+    );
+  }
+
   /** The eye has taken its cover threshold: a claw comes up over it as a shield (opens during the beam). */
   private coverEye() {
     if (this.eyeCovered) return;
@@ -1002,7 +1039,14 @@ export class EmberclawBoss extends CreatureBoss {
     const at = this.partWorld(this.eye);
     this.sys.combat.hud.message('EYE COVERED — SHOOT IT WHEN IT FIRES ITS BEAM');
     this.sys.combat.sfx.play('heavy', at);
-    this.callout('emberclaw_eye_shield');
+    if (this.smashIsPendingOrActive()) {
+      // Met during a phase transition / smash launch: only the visual claw cover happens now; the companion line
+      // waits until the floor slam has hit and the player has landed (see updatePendingCallouts).
+      this.eyeShieldCalloutPending = true;
+      this.eyeShieldSlamSeen = this.attackMode === 'smash' && this.smashSlamDone;
+    } else {
+      this.callout('emberclaw_eye_shield');
+    }
   }
 
   /** Keep a shielded eye covered, swapping which claw shields it every eyeBlock.swapEvery seconds. */
@@ -1044,6 +1088,7 @@ export class EmberclawBoss extends CreatureBoss {
     if (this.phase === 'defeated' || !this.mixer || this.disposed) return;
     this.time += dt;
     if (this.phase === 'dormant') this.awake();
+    this.updatePendingCallouts();
     const t = emberclawTuning;
     const player = this.sys.player;
     const feet = player.position;
@@ -1378,6 +1423,8 @@ export class EmberclawBoss extends CreatureBoss {
   private startSmash(final: boolean) {
     this.clearBeam();
     this.pendingSmash = false;
+    this.smashSlamDone = false;
+    if (this.eyeShieldCalloutPending) this.eyeShieldSlamSeen = false;
     this.smashLaunch = true;
     this.attackMode = final ? 'dying' : 'smash';
     this.attackClock = 0;
@@ -1406,6 +1453,8 @@ export class EmberclawBoss extends CreatureBoss {
     if (!final) {
       if (this.phaseStage === 1) this.phaseStage = 2;
       else if (this.phaseStage === 2) this.phaseStage = 3;
+      this.smashSlamDone = true;
+      if (this.eyeShieldCalloutPending) this.eyeShieldSlamSeen = true;
     }
     if (final) {
       this.smashGlass(at, gy);
@@ -1450,7 +1499,11 @@ export class EmberclawBoss extends CreatureBoss {
     return true;
   }
 
-  /** Dying smash: the glass floor breaks, shards fly, a hole opens and the crab falls to the grinder. */
+  /**
+   * Dying smash: the arena glass floor itself shatters into Voronoi shards (bowl.ts `floorShatterTuning`, triggered
+   * by `onFinalSlamGlass` → the floor-broken flag), accent shards and blast fly, and the crab falls to the grinder.
+   * No dark hole overlay: the real floor is gone, so the exposed grinder bed stays visible under the debris.
+   */
   private smashGlass(at: THREE.Vector3, gy: number) {
     const vfx = this.sys.combat.vfx;
     const colors = [0xcbb4ff, 0xffe1c0, 0xffa460, 0x9e8cff];
@@ -1467,56 +1520,7 @@ export class EmberclawBoss extends CreatureBoss {
     this.sys.combat.particles?.spawn('explosion', { position: at.clone().setY(gy + 2), scale: 5 });
     this.sys.combat.sfx.playBowlShatter();
     this.sys.combat.blood.death(at.clone().setY(gy + 1), 3, { rain: true });
-    this.spawnDeathFx(at);
     this.sys.onFinalSlamGlass?.(at);
-  }
-
-  /** Cracked-hole overlay on the floor under the dying crab (rings, radial cracks, dark broken-glass pit). */
-  private spawnDeathFx(at: THREE.Vector3) {
-    const group = new THREE.Group();
-    group.position.copy(at);
-    const pts: number[] = [];
-    for (let i = 0; i < 28; i++) {
-      let a = (i / 28) * Math.PI * 2 + (Math.random() - 0.5) * 0.15;
-      let r = 1.5;
-      let x = Math.cos(a) * r, z = Math.sin(a) * r;
-      const len = 12 + Math.random() * 12;
-      while (r < len) {
-        r = Math.min(len, r + 1.5 + Math.random() * 2.5);
-        a += (Math.random() - 0.5) * 0.22;
-        const nx = Math.cos(a) * r, nz = Math.sin(a) * r;
-        pts.push(x, 0.05, z, nx, 0.05, nz);
-        x = nx; z = nz;
-      }
-    }
-    const lineGeo = new THREE.BufferGeometry();
-    lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    // Same material states as the warmed VFX line/burst (transparent, no depth write, tone-mapped off, normal blend).
-    this.deathFxLineMat = new THREE.LineBasicMaterial({ color: 0xffe4c4, transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false });
-    group.add(new THREE.LineSegments(lineGeo, this.deathFxLineMat));
-    this.deathFxRings = [];
-    this.deathFxRingMats = [];
-    for (let i = 0; i < 2; i++) {
-      const r = i === 0 ? 6 : 13;
-      const ringGeo = new THREE.RingGeometry(r - 0.35, r + 0.35, 48).rotateX(-Math.PI / 2);
-      const mat = new THREE.MeshBasicMaterial({
-        color: i === 0 ? 0xffd0a0 : 0xcbb4ff, transparent: true, opacity: 0.8,
-        depthWrite: false, toneMapped: false,
-      });
-      const mesh = new THREE.Mesh(ringGeo, mat);
-      mesh.position.y = 0.07 + i * 0.01;
-      group.add(mesh);
-      this.deathFxRings.push(mesh);
-      this.deathFxRingMats.push(mat);
-    }
-    const holeMat = new THREE.MeshBasicMaterial({ color: 0x08040f, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
-    const hole = new THREE.Mesh(new THREE.CircleGeometry(17, 48).rotateX(-Math.PI / 2), holeMat);
-    hole.position.y = 0.04;
-    group.add(hole);
-    this.deathFxHoleMat = holeMat;
-    this.sys.scene.add(group);
-    this.deathFx = group;
-    this.deathFxT = 0;
   }
 
   /** The crab reaches the grinder wheels below the arena: grinders bite in and a huge blood/guts geyser sprays up. */
@@ -1950,16 +1954,18 @@ export class EmberclawBoss extends CreatureBoss {
     this.sys.combat.vfx.burst(at, 1.0, 0xff7a3a, 0.25);
   }
 
-  override hurt(id: string, amount: number, dot = false, feedback = !dot) {
+  override hurt(id: string, amount: number, dot = false, feedback = !dot, weapon?: WeaponId) {
     if (this.phase === 'dormant' || this.phase === 'defeated' || this.dying) return null;
     const part = this.parts.find((p) => p.id === id);
     if (!part || !part.alive || !this.targetable(part)) return null;
     const t = emberclawTuning;
     const core = this.parts[0];
     if (part.kind === 'plate') {
-      // Light single hits (<= armorMinHit) bounce off the shell: only heavy weapons break armor.
+      // Light single hits (<= armorMinHit) bounce off the shell: only heavy weapons break armor. The light-arms
+      // hint only plays for genuinely light weapons: a heavy weapon's reduced splash (Packet Burst falloff) on a
+      // plate bounces silently and never says the line.
       if (amount <= t.armorMinHit) {
-        this.callout('emberclaw_hull');
+        if (!isHeavyWeapon(weapon)) this.callout('emberclaw_hull');
         return null;
       }
       const dealt = Math.min(amount, part.hp);
@@ -2126,6 +2132,11 @@ export class EmberclawBoss extends CreatureBoss {
    */
   private defeat() {
     if (this.dying || this.phase === 'defeated') return;
+    // Boss ends while an eye-shield callout was still waiting on a slam/landing: deliver it instead of dropping it.
+    if (this.eyeShieldCalloutPending) {
+      this.eyeShieldCalloutPending = false;
+      this.callout('emberclaw_eye_shield');
+    }
     this.dying = true;
     this.pendingSmash = false;
     this.smashLaunch = true;
@@ -2151,17 +2162,7 @@ export class EmberclawBoss extends CreatureBoss {
   override dispose() {
     if (this.disposed) return;
     this.clearBeam();
-    if (this.deathFx) {
-      this.deathFx.removeFromParent();
-      this.deathFx.traverse((o) => {
-        const m = o as THREE.Mesh;
-        m.geometry?.dispose();
-        const mat = m.material;
-        if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
-        else mat?.dispose();
-      });
-      this.deathFx = undefined;
-    }
+    this.eyeShieldCalloutPending = false;
     this.beamGroup.removeFromParent();
     this.beamGeom?.dispose();
     (this.beamOuter?.material as THREE.Material | undefined)?.dispose();
@@ -2327,17 +2328,6 @@ export class EmberclawBoss extends CreatureBoss {
       const k = Math.min(1, this.deathDrop / 18);
       model.rotation.x = this.baseModelRotX - 0.42 * k;
       model.rotation.z = this.baseModelRotZ + 0.16 * k;
-    }
-    if (this.deathFx) {
-      this.deathFxT += rdt;
-      const ft = this.deathFxT;
-      if (this.deathFxLineMat) this.deathFxLineMat.opacity = Math.max(0.25, 0.95 - ft * 0.3);
-      this.deathFxRingMats.forEach((m, i) => {
-        const ring = this.deathFxRings[i];
-        if (ring) ring.scale.setScalar(1 + ft * (i === 0 ? 0.9 : 0.35));
-        m.opacity = Math.max(0.15, 0.8 - ft * 0.25);
-      });
-      if (this.deathFxHoleMat) this.deathFxHoleMat.opacity = Math.min(0.82, ft * 10);
     }
   }
 

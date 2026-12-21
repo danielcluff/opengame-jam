@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { absorbedDamage } from '../combat/health';
 import { BodyType } from '@game/box3d-wasm';
-import { addCharacterOutlines, eulerQuat, isCharacterOutline, bossNames, type Entity, type BossKind, type BossProfile } from '@game/engine';
+import { addCharacterOutlines, eulerQuat, isCharacterOutline, bossNames, type Entity, type BossKind, type BossProfile, type WeaponId } from '@game/engine';
 import type { BossSystem } from './bosses';
 import { assets, warmModel, type GLTF } from '../assets';
 import clawUrl from '../../../../art/optimized/characters/emberclaw-leviathan-boss-game.glb?url';
@@ -327,7 +327,7 @@ export class CreatureBoss {
     this.chaseAndShoot(dt, 0.3 * this.profile.scale);
   }
 
-  hurt(id: string, amount: number, dot = false, _feedback = !dot) {
+  hurt(id: string, amount: number, dot = false, _feedback = !dot, _weapon?: WeaponId) {
     const p = this.parts[0];
     if (id !== p.id || this.phase !== 'phase1') return null;
     const saved = absorbedDamage(amount, this.armor);
