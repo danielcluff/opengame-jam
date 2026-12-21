@@ -5,6 +5,7 @@
   "packageManager": "pnpm@11.21.0",
   "scripts": {
     "dev": "pnpm --filter sandbox dev",
+    "lan": "pnpm --filter sandbox lan",
     "build:wasm": "packages/box3d-wasm/build.sh",
     "test:wasm": "node packages/box3d-wasm/test/smoke.mjs",
     "typecheck": "pnpm -r typecheck"

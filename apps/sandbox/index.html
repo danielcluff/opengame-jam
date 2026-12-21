@@ -53,9 +53,15 @@
       body.underwater::after { content: ''; position: fixed; inset: 0; pointer-events: none;
         background: radial-gradient(rgba(10, 60, 160, 0.28), rgba(4, 20, 70, 0.6)); }
       body.editing.underwater::after { display: none; }
+      /* Below the menus (47): pausing during the cutscene's black opening must still show the pause menu */
       #cutscene-fade { position: fixed; inset: 0; z-index: 46; background: #000; opacity: 0; display: none; pointer-events: none; }
       #session-fade { position: fixed; inset: 0; z-index: 49; background: #05060a; display: none; pointer-events: none; }
-      #session-fade.show { display: block; }
+      #session-fade.show { display: grid; place-items: center; }
+      /* Only while a new game waits for shaders (first visit: can take minutes on Windows); never a silent black screen */
+      #session-wait { display: none; text-align: center; color: #9ff; letter-spacing: 0.3em; text-transform: uppercase; text-shadow: 0 0 10px #0ff; }
+      #session-wait.show { display: block; animation: session-wait 0.4s 0.4s both; }
+      #session-wait small { display: block; margin-top: 10px; color: #4a8; letter-spacing: 0.1em; text-transform: none; text-shadow: none; }
+      @keyframes session-wait { from { opacity: 0; } }
       body.cutscene #crosshair, body.cutscene #help, body.cutscene #combat-hud, body.cutscene #tutorial,
       body.cutscene #objective-tracker, body.cutscene #interact-prompt, body.cutscene #station-prompt,
       body.cutscene .dlg-bark { display: none !important; }
@@ -69,7 +75,7 @@
   <body>
     <div id="hud">loading…</div>
     <div id="cutscene-fade"></div>
-    <div id="session-fade"></div>
+    <div id="session-fade"><div id="session-wait">Preparing graphics<small></small></div></div>
     <div id="loading"><div>Loading<small id="loading-step">starting</small></div></div>
     <div id="crosshair"></div>
     <div id="difficulty"><div>Choose difficulty<div class="choices"><button data-difficulty="normal">Normal</button><button data-difficulty="hard">Hard</button></div><small>Hard makes both the enemies and the platforming harder. Saved with your progress.</small></div></div>

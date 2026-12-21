@@ -2,6 +2,7 @@
 // (?zone=<id> picks the start zone; its neighbours stream in as you travel).
 // In dev builds it connects to the MCP server (packages/mcp-server) so agents can inspect and edit it live.
 
+import { bootLog } from './boot-log'; // first: it catches errors from everything after it
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
 import { aimFarSuns, skipEmptyDraws, geometryPrebuild, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, backdropTuning, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, rampRevealLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, setHealthPickupVariant, HEALTH_PICKUP_VARIANT_IDS, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
@@ -19,7 +20,10 @@ const BOSS_SPAWN_FLAG = 'boss-spawned';
 /** Garbage Collection checkpoint reached after the first surf ramp (platform 4). */
 const BOSS_PRELOAD_CHECKPOINT = 'garbage-collection/checkpoint-2';
 const hud = document.getElementById('hud')!;
-const loadingStep = (text: string) => (document.getElementById('loading-step')!.textContent = text);
+const loadingStep = (text: string) => {
+  document.getElementById('loading-step')!.textContent = text;
+  bootLog.stage(text);
+};
 const params = new URLSearchParams(location.search);
 // ?healthPickup=<id> picks the procedural health pickup look for this session (gallery: /pickup-lab.html).
 const healthPickupParam = params.get('healthPickup');
@@ -146,7 +150,8 @@ async function main() {
   document.body.prepend(renderer.domElement);
   await renderer.init();
   configureModelDecoders(renderer); // Draco + KTX2 for the optimized models (tools/assets/optimize-models.ts)
-  const loadTimes: Record<string, number> = { rendererInit: performance.now() };
+  const loadTimes = bootLog.track({ rendererInit: performance.now() });
+  bootLog.renderer(renderer);
   // Background shader compiles share a few ms per frame once the game runs; loading screens compile flat out
   installCompilePacer(() => !!loadTimes.gameWarmed && !traveling);
   const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
@@ -461,6 +466,26 @@ async function main() {
   let gameReady = false;
   /** The game's shader warm-up (runs behind the main menu; play() waits for it). */
   let gameWarm: Promise<void> = Promise.resolve();
+  /** Pipelines the warm-up has asked for and got so far (the wait's progress readout). */
+  const warmProgress = { asked: 0, ready: 0 };
+  /** Wait for the warm-up behind the black session cover, saying so: on a first visit it can take a long time. */
+  const waitForWarm = async () => {
+    if (loadTimes.gameWarmed) return gameWarm;
+    const wait = document.getElementById('session-wait')!;
+    const line = wait.querySelector('small')!;
+    const show = () => {
+      const { asked, ready } = warmProgress;
+      line.textContent = `${asked ? `${ready} of ${asked} shaders · ` : ''}only slow the first time you play`;
+    };
+    show();
+    wait.classList.add('show');
+    bootLog.stage('session: waiting for shaders');
+    const timer = setInterval(show, 250);
+    await gameWarm.finally(() => {
+      clearInterval(timer);
+      wait.classList.remove('show');
+    });
+  };
   /** In a game started from the menu: the mouse must be captured, else the game pauses (pause menu). */
   let playing = false;
   /** Loading a game session from the menu (play()): don't draw or update the world until the player is placed. */
@@ -1838,7 +1863,8 @@ async function main() {
     playing = true;
     void canvas.requestPointerLock()?.catch?.(() => undefined); // the menu click: capture the mouse now (refused: pause menu)
     // Started before the game's shader warm-up behind the menu finished: finish it behind the session cover
-    await gameWarm;
+    await waitForWarm();
+    bootLog.stage('session: loading the zone');
     // The menu scene stays loaded (not drawn in game), its pipelines compiled, so quitting shows it at once
     progress.use(slot, newGame);
     const saved = progress.loaded;
@@ -1898,6 +1924,7 @@ async function main() {
       }
       syncGameMusic();
       gameMusic?.setActive(true);
+      bootLog.stage('session: playing');
     } finally {
       traveling = false;
       sessionLoading = false;
@@ -2053,6 +2080,8 @@ async function main() {
     } finally {
       r.pipelinePromises = null;
     }
+    warmProgress.asked += pending.length;
+    for (const p of pending) void p.then(() => warmProgress.ready++, () => warmProgress.ready++);
     await Promise.all(pending);
     return pending.length;
   };
@@ -2152,6 +2181,8 @@ async function main() {
   loadTimes.warmedUp = performance.now();
   document.getElementById('loading')!.classList.add('done');
   gameReady = true;
+  bootLog.stage('running');
+  bootLog.status = () => ({ zone: world.current?.id, menu: !!menu?.open, playing, traveling, sessionLoading, hostPaused, building: world.building });
   if (menuOn && menu) {
     menu.show();
     menuMusic?.setActive(true);
@@ -2253,6 +2284,7 @@ async function main() {
       // The first frame at the placed location is on the canvas: lift the loading cover now.
       if (sessionFade.classList.contains('show')) sessionFade.classList.remove('show');
     }
+    bootLog.frame(renderer.domElement);
     combat.sfx.updateFlights(audioActive);
     combat.sfx.updateHoverLoops(audioActive);
     if (!firstFrameMs) {

@@ -611,14 +611,14 @@ function injectStyle() {
   styled = true;
   const style = document.createElement('style');
   style.textContent = `
-#main-menu { position: fixed; inset: 0; z-index: 45; display: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+#main-menu { position: fixed; inset: 0; z-index: 47; display: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
 #main-menu.show { display: block; }
 #main-menu * { -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
 #mm-click-resume, #mm-click-resume * { user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
 body.in-menu #hud, body.in-menu #help, body.in-menu #crosshair, body.in-menu #combat-hud { display: none; }
 body.in-menu #tutorial, body.in-menu #boss-bar, body.in-menu #interact-prompt { display: none !important; }
 #main-menu.mm-paused { background: rgba(2, 4, 10, 0.55); }
-#mm-click-resume { position: fixed; inset: 0; z-index: 45; display: none; align-items: center; justify-content: center;
+#mm-click-resume { position: fixed; inset: 0; z-index: 47; display: none; align-items: center; justify-content: center;
   cursor: pointer; background: rgba(2, 4, 10, 0.35); }
 #mm-click-resume.show { display: flex; }
 .mm-click-text { padding: .9em 1.6em; color: #f2fbff; font: 500 clamp(15px,1.3vw,22px)/1.25 Arial, sans-serif;

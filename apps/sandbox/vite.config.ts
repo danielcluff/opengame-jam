@@ -2,6 +2,7 @@ import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { editorPlugin } from '@game/editor/vite-plugin';
 import { inkPlugin } from '@game/editor/ink-plugin';
+import { diagPlugin } from './diag-plugin';
 
 const content = path.resolve(__dirname, '../../content');
 
@@ -65,10 +66,11 @@ function stableEditorHmr(): Plugin {
   };
 }
 
-export default defineConfig({
+// Mode "lan" (`pnpm lan`): the shipped build with startup logging, readable code, served to other machines.
+export default defineConfig(({ mode }) => ({
   base: './', // jam rule: no absolute paths in the build
   publicDir: content, // zones and other runtime-loaded content, served at ./zones/...
-  plugins: [editorPlugin({ contentDir: content }), inkPlugin(), appRoutes(), stableEditorHmr()],
+  plugins: [editorPlugin({ contentDir: content }), inkPlugin(), appRoutes(), stableEditorHmr(), diagPlugin(path.resolve(__dirname, '../..'))],
   resolve: {
     // three addons import 'three'; point them at the WebGPU build so there is one copy of the core
     alias: [{ find: /^three$/, replacement: 'three/webgpu' }],
@@ -88,5 +90,5 @@ export default defineConfig({
     // three/webgpu through the alias above.
     exclude: ['@game/box3d-wasm', 'three/addons/loaders/DRACOLoader.js', 'three/addons/loaders/KTX2Loader.js'],
   },
-  build: { target: 'es2022' },
-});
+  build: { target: 'es2022', ...(mode === 'lan' && { outDir: 'dist-lan', minify: false }) },
+}));

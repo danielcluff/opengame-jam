@@ -37,6 +37,14 @@
         "--strictPort"
       ],
       "port": 4173
+    },
+    {
+      "name": "lan",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "lan"
+      ],
+      "port": 4180
     }
   ]
 }

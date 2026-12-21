@@ -650,6 +650,13 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   (`hideHud`: `body.hud-off` hides the combat HUD, crosshair, boss bar and tutorial prompts).
   Difficulty is `normal`/`hard`. The jam requires no graphics options, only that the game fills 1920×1080, 1366×768,
   2560×1440, 3440×1440 and 1024×640 and follows window resizes (checked).
+- Startup diagnostics (`docs/windows-debugging.md`; made for the Windows black screen): `pnpm lan` = the shipped build
+  in vite mode `lan` (`dist-lan`, unminified) on port 4180 for other machines. `src/boot-log.ts` (on there and with
+  `?log`; must stay main.ts's first import) logs stages, errors, adapter, pipelines, main-thread stalls and whether the
+  canvas is black, sent by a worker so a hang still reports; `apps/sandbox/diag-plugin.ts` stores it in `logs/diag/` and
+  serves `/__diag` (sessions, summaries, notes, guide, the Windows launcher `tools/windows/run.ps1`). WebGPU needs https
+  or localhost: over a plain LAN address only the launcher's browser profile has it. Shipped builds never send anything;
+  they only show a message when the graphics device is lost.
 - `packages/mcp-server`: MCP server `game` (registered in `.mcp.json`). File tools work without the game running.
   Live tools need `pnpm dev` with the page open (HUD shows "mcp connected"). Live edits persist only after `zone_save`.
 - `packages/editor`: in-game level editor (dev builds only, toggle with the backquote key on `/editor`; the key does nothing on `/` or with `?zone=`). In dev, `/editor` omits Vite's HMR client so file saves / dev-server restarts from other processes don't auto-reload it mid-edit; use the toolbar **Reload ↻** button (flushes drafts, then reloads) or browser reload to pick up updates (`?live=1` or `?hmr=1` opts back into live reload; `/` keeps it). Fly camera, gizmos,

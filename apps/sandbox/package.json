@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "lan": "vite build --mode lan && vite preview --mode lan --host --port 4180 --strictPort",
     "typecheck": "tsc -p ."
   },
   "dependencies": {
