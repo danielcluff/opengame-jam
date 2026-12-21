@@ -1526,7 +1526,7 @@ export class EnemySystem {
   private updateSpawners() {
     const feet = this.player.position;
     const seen = new Set<string>();
-    for (const { key, def } of this.world.entities()) {
+    for (const { key, def } of this.world.entitiesOf('enemySpawn')) {
       if (def.type !== 'enemySpawn' || def.encounter) continue; // wave spawners are driven by WaveSystem
       seen.add(key);
       let st = this.spawners.get(key);
@@ -1569,7 +1569,7 @@ export class EnemySystem {
   /** All `enemySpawn` waves currently existing in `zoneId` have been defeated (true if there are none). */
   clearedInZone(zoneId: string): boolean {
     const prefix = `${zoneId}/`;
-    for (const { key, def } of this.world.entities()) {
+    for (const { key, def } of this.world.entitiesOf('enemySpawn')) {
       if (def.type !== 'enemySpawn' || def.encounter || !key.startsWith(prefix)) continue;
       if (!this.spawners.get(key)?.cleared) return false;
     }
@@ -3316,7 +3316,7 @@ export class EnemySystem {
     const seen = new Set<string>();
     /** clearFlag -> zone, for groups that just lost their last member this tick. */
     const killedFlags = new Map<string, string>();
-    for (const { key, def } of this.world.entities()) {
+    for (const { key, def } of this.world.entitiesOf('enemy')) {
       if (def.type !== 'enemy') continue;
       seen.add(key);
       const zone = key.slice(0, key.indexOf('/'));
@@ -3391,7 +3391,7 @@ export class EnemySystem {
   private placedFlagCleared(flag: string, zone: string) {
     const prefix = `${zone}/`;
     let any = false;
-    for (const { key, def } of this.world.entities()) {
+    for (const { key, def } of this.world.entitiesOf('enemy')) {
       if (def.type !== 'enemy' || def.clearFlag !== flag || !key.startsWith(prefix)) continue;
       any = true;
       const st = this.placed.get(key);

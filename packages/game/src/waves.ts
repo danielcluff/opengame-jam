@@ -86,10 +86,10 @@ export class WaveSystem {
   tick(dt: number) {
     // Visible encounters (when conditions already applied) and which spawners belong to each.
     const visible = new Map<string, { def: WaveEncounterDef; spawners: WaveSpawner[] }>();
-    for (const { key, def } of this.world.entities()) {
+    for (const { key, def } of this.world.entitiesOf('enemyWave')) {
       if (def.type === 'enemyWave') visible.set(key, { def, spawners: [] });
     }
-    for (const { key, def } of this.world.entities()) {
+    for (const { key, def } of this.world.entitiesOf('enemySpawn')) {
       if (def.type !== 'enemySpawn' || !def.encounter) continue;
       const zone = key.slice(0, key.indexOf('/'));
       const owner = visible.get(`${zone}/${def.encounter}`);

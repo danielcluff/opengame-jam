@@ -31,7 +31,7 @@ export class Checkpoints {
     const p = this.player.position;
     const c = this.player.capsule;
     const now = new Set<string>();
-    for (const { key, def } of this.world.entities()) {
+    for (const { key, def } of this.world.entitiesOf('checkpoint')) {
       if (def.type !== 'checkpoint' || def.story) continue;
       // Capsule center in checkpoint space, against the box grown by the capsule (as dialogue triggers)
       tmp.set(p.x - def.position[0], p.y + (c.c1.y + c.c2.y) / 2 - def.position[1], p.z - def.position[2]).applyQuaternion(eulerQuat(def.rotation).invert());
@@ -89,7 +89,7 @@ export class Checkpoints {
     if (!event) return null;
     const zone = this.world.current?.id;
     if (!zone) return null;
-    for (const { key, def } of this.world.entities()) {
+    for (const { key, def } of this.world.entitiesOf('checkpoint')) {
       if (def.type !== 'checkpoint' || !def.story) continue;
       if (!key.startsWith(`${zone}/`)) continue;
       if (!def.story.split(/\s+/).includes(event)) continue;

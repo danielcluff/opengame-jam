@@ -89,7 +89,7 @@ export class Flags {
     const p = player.position;
     const c = player.capsule;
     const now = new Set<string>();
-    for (const { key, def } of this.world.entities()) {
+    for (const { key, def } of this.world.entitiesOf('flagTrigger')) {
       if (def.type !== 'flagTrigger') continue;
       tmp.set(p.x - def.position[0], p.y + (c.c1.y + c.c2.y) / 2 - def.position[1], p.z - def.position[2]).applyQuaternion(eulerQuat(def.rotation).invert());
       const [w, h, l] = def.size;

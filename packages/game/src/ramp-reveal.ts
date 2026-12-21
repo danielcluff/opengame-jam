@@ -47,7 +47,7 @@ export class RampReveal {
     this.pending = new Set();
     const states = this.states;
     const seen = new Set<string>();
-    for (const inst of this.world.entities()) {
+    for (const inst of this.world.entitiesOf('surfRamp')) {
       const def = inst.def;
       if (def.type !== 'surfRamp' || !def.revealFlag) continue;
       // Flag off but visible means the editor is previewing/editing the zone: leave the ramp fully visible.
@@ -82,7 +82,7 @@ export class RampReveal {
     // Stream cubes: a group with one instanced mesh per style (the uniforms read the drawn mesh)
     inst.object.getObjectByName('stream-cubes')?.traverse(mark);
     // Boosts on this ramp reveal as the front reaches their span of the curve.
-    for (const b of this.world.entities()) {
+    for (const b of this.world.entitiesOf('rampBoost')) {
       if (b.def.type !== 'rampBoost' || b.def.ramp !== def.id) continue;
       const from = Math.min(b.def.from, b.def.to);
       const to = Math.max(b.def.from, b.def.to);

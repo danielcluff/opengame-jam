@@ -253,8 +253,9 @@ export class ZoneAssets {
 }
 
 /**
- * Background shader compile for a new model: `warm(object)` compiles the pipelines `object` will use through the
- * game's scene pass (and the backdrop/portal target format), then uploads its textures one per frame. Objects
+ * Background shader compile for a new model: `warm(object)` uploads its textures one per frame, then compiles the
+ * pipelines `object` will use through the game's scene pass (a chunk of its meshes per frame, which also creates
+ * their vertex buffers) and the backdrop/portal target format. Objects
  * that aren't in the scene are added just for the (synchronous) collection step, so nothing shows.
  */
 /** A render context the game draws the scene with: target, MRT and renderer call depth (three keys shaders by all three). */
@@ -394,10 +395,17 @@ export function makeWarmer(o: {
             renderer.setRenderTarget(prev);
           }
         });
-    const jobs: Promise<void>[] = [];
-    for (const run of runs) {
+    const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
+    // Textures first, one upload per frame: a compile uploads every texture its materials use at once
+    for (const tex of texturesOf(object)) {
+      renderer.initTexture(tex);
+      await nextFrame();
+    }
+    /** Collect (synchronously) and compile the object's meshes, or only those in `chunk`. */
+    const compile = (run: () => Promise<void>, chunk: Set<THREE.Object3D> | null) => {
       const culled: THREE.Object3D[] = [];
-      const counts: [THREE.InstancedMesh, number][] = [];
+      const counts: THREE.InstancedMesh[] = [];
+      const masked: [THREE.Object3D, number][] = [];
       object.traverse((m) => {
         if (m.frustumCulled) {
           culled.push(m);
@@ -405,8 +413,13 @@ export function makeWarmer(o: {
         }
         const im = m as THREE.InstancedMesh;
         if (im.isInstancedMesh && im.count === 0) {
-          counts.push([im, 0]);
+          counts.push(im);
           im.count = 1;
+        }
+        // Layers, not `visible`: a mesh left out must not take its children (outline hulls) with it
+        if (chunk && drawable(m) && !chunk.has(m)) {
+          masked.push([m, m.layers.mask]);
+          m.layers.mask = 0;
         }
       });
       const added = !object.parent;
@@ -414,21 +427,61 @@ export function makeWarmer(o: {
       object.updateMatrixWorld(true);
       try {
         // Collects the pipelines synchronously, then builds them asynchronously
-        jobs.push(run());
+        return run();
       } finally {
         if (added) object.removeFromParent();
         for (const m of culled) m.frustumCulled = true;
-        for (const [im, c] of counts) im.count = c;
+        for (const im of counts) im.count = 0;
+        for (const [m, mask] of masked) m.layers.mask = mask;
+      }
+    };
+    const jobs: Promise<void>[] = [];
+    const [first, ...rest] = runs;
+    // The first compile creates the vertex buffers: one chunk per frame. The other contexts reuse them.
+    if (first) {
+      for (const chunk of modelChunks(object)) {
+        jobs.push(compile(first, chunk));
+        await nextFrame();
       }
     }
-    await Promise.all(jobs);
-    for (const tex of texturesOf(object)) {
-      renderer.initTexture(tex);
-      await new Promise((r) => requestAnimationFrame(r)); // one upload per frame
+    for (const run of rest) {
+      jobs.push(compile(run, null));
+      await nextFrame();
     }
+    await Promise.all(jobs);
   };
   /** One at a time (each compile walks the whole scene). */
   return (object: THREE.Object3D) => (queue = queue.then(() => warm(object)).catch((err) => console.warn('[assets] warm-up failed', err)));
+}
+
+function drawable(o: THREE.Object3D) {
+  const d = o as THREE.Mesh & { isLine?: boolean; isPoints?: boolean; isSprite?: boolean };
+  return !!(d.isMesh || d.isLine || d.isPoints || d.isSprite);
+}
+
+/** A model's drawables in groups of at most ~CHUNK_BYTES of vertex data (a bigger mesh is a group of its own). */
+function modelChunks(root: THREE.Object3D) {
+  const chunks: Set<THREE.Object3D>[] = [];
+  const seen = new Set<unknown>(); // attributes are shared (outline hulls)
+  let bytes = Infinity;
+  root.traverse((o) => {
+    if (!drawable(o)) return;
+    const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
+    let size = 0;
+    for (const a of g ? [...Object.values(g.attributes), g.index] : []) {
+      const array = (a as THREE.BufferAttribute | null)?.array;
+      if (!array || seen.has(array)) continue;
+      seen.add(array);
+      size += array.byteLength;
+    }
+    if (bytes + size > CHUNK_BYTES) {
+      chunks.push(new Set());
+      bytes = 0;
+    }
+    chunks[chunks.length - 1].add(o);
+    bytes += size;
+  });
+  return chunks;
 }
 
 function texturesOf(root: THREE.Object3D) {

@@ -89,7 +89,7 @@ export class DoorSystem {
 
   /** Fixed tick: animate doors, find the switch in reach. `yaw` = where the player looks. */
   tick(player: Player, dt: number, yaw: number) {
-    for (const { key, def, object } of this.world.entities()) {
+    for (const { key, def, object } of this.world.entitiesOf('door')) {
       if (def.type !== 'door') continue;
       const s = this.state(key, def);
       // Flag-gated doors open by themselves once their flag is set and shut again when it clears (e.g. a new
@@ -125,7 +125,7 @@ export class DoorSystem {
     const look = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
     let best: string | null = null;
     let bestD = doorTuning.reach;
-    for (const { key, def, object } of this.world.entities()) {
+    for (const { key, def, object } of this.world.entitiesOf('switch')) {
       if (def.type !== 'switch') continue;
       const open = def.flag ? !!this.flags?.has(def.flag) : this.isOpen(keyOfTarget(key, def.target));
       if (object.userData.lit !== open) {

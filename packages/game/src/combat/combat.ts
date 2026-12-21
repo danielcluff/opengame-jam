@@ -676,7 +676,7 @@ export class Combat {
     return {
       targets: () => {
         const out: CombatTarget[] = [];
-        for (const { key, def } of world.entities()) {
+        for (const { key, def } of world.entitiesOf('dummy')) {
           if (def.type !== 'dummy') continue;
           const st = this.dummies.get(key);
           if (!st || st.deadUntil > 0) continue;
@@ -1358,7 +1358,7 @@ export class Combat {
 
   private syncDummies() {
     const seen = new Set<string>();
-    for (const { key, def } of this.world.entities()) {
+    for (const { key, def } of this.world.entitiesOf('dummy')) {
       if (def.type !== 'dummy') continue;
       seen.add(key);
       let st = this.dummies.get(key);
@@ -1474,7 +1474,7 @@ export class Combat {
 
   /** Attach real gun models to weapon pickups in loaded zones, drops and the editor (idempotent). */
   syncPickupModels() {
-    for (const { def, object } of this.world.entities()) {
+    for (const { def, object } of this.world.entitiesOf('pickup')) {
       if (def.type !== 'pickup' || def.item !== 'weapon' || !def.weapon || DISABLED_WEAPONS.has(def.weapon)) continue;
       this.attachWeaponModel(object, def.weapon, def.upright);
     }
@@ -1504,7 +1504,7 @@ export class Combat {
       this.removeDrop(i);
     }
     const setFlags: string[] = [];
-    for (const { key, def } of this.world.entities()) {
+    for (const { key, def } of this.world.entitiesOf('pickup')) {
       if (def.type !== 'pickup') continue;
       if ((this.pickupReady.get(key) ?? 0) > this.time) continue;
       // An owned weapon's pickup is gone (save/load or already collected): never pick it up again.
@@ -1602,26 +1602,26 @@ export class Combat {
 
   render(dt: number, camera: THREE.Camera) {
     this.syncPickupModels();
-    for (const { key, def, object } of this.world.entities()) {
-      if (def.type === 'dummy') {
-        const st = this.dummies.get(key);
-        object.visible = !st || st.deadUntil === 0;
-        const body = object.getObjectByName('body') as THREE.Mesh | undefined;
-        if (st && body) {
-          st.flash = Math.max(0, st.flash - dt);
-          body.userData.flash = st.flash > 0 ? 1 : 0; // toon material reads it per object
-          body.userData.corrupt = this.corruptions.has(key) ? 0.55 + 0.45 * Math.sin(this.time * 15) : 0;
-          this.hpBar(object, st, camera);
-        }
-      } else if (def.type === 'pickup') {
-        const ready = (this.pickupReady.get(key) ?? 0) <= this.time;
-        const owned = def.item === 'weapon' && def.weapon !== undefined && !this.devAllWeapons && this.owned.has(def.weapon);
-        const item = object.getObjectByName('item');
-        if (item) {
-          item.visible = ready && !owned && !(def.weapon && DISABLED_WEAPONS.has(def.weapon));
-          item.rotation.y += dt * def.spinSpeed;
-          item.position.y = 0.8 + Math.sin(this.time * def.bobSpeed) * 0.1;
-        }
+    for (const { key, object } of this.world.entitiesOf('dummy')) {
+      const st = this.dummies.get(key);
+      object.visible = !st || st.deadUntil === 0;
+      const body = object.getObjectByName('body') as THREE.Mesh | undefined;
+      if (st && body) {
+        st.flash = Math.max(0, st.flash - dt);
+        body.userData.flash = st.flash > 0 ? 1 : 0; // toon material reads it per object
+        body.userData.corrupt = this.corruptions.has(key) ? 0.55 + 0.45 * Math.sin(this.time * 15) : 0;
+        this.hpBar(object, st, camera);
+      }
+    }
+    for (const { key, def, object } of this.world.entitiesOf('pickup')) {
+      if (def.type !== 'pickup') continue;
+      const ready = (this.pickupReady.get(key) ?? 0) <= this.time;
+      const owned = def.item === 'weapon' && def.weapon !== undefined && !this.devAllWeapons && this.owned.has(def.weapon);
+      const item = object.getObjectByName('item');
+      if (item) {
+        item.visible = ready && !owned && !(def.weapon && DISABLED_WEAPONS.has(def.weapon));
+        item.rotation.y += dt * def.spinSpeed;
+        item.position.y = 0.8 + Math.sin(this.time * def.bobSpeed) * 0.1;
       }
     }
     for (const d of this.drops) {

@@ -25,6 +25,8 @@ interface MoverState {
   on: boolean;
   /** Offset now, and its change this tick (m). */
   offset: [number, number, number];
+  /** The zone's entity version `moved` was listed at (relisted when anything in the zone changes). */
+  listed: number;
   /** Keys of what it moved last tick (put back on reset). */
   moved: string[];
   delta: [number, number, number];
@@ -99,7 +101,7 @@ export class MoverSystem {
     const riderKey = groundKey ? this.targetOf.get(groundKey) : undefined;
     this.targetOf.clear();
     let moving = false;
-    for (const { key, def } of this.world.entities()) {
+    for (const { key, def } of this.world.entitiesOf('mover')) {
       if (def.type !== 'mover') continue;
       const s = this.state(key, def);
       const running = s.on && conditionMet(def.active, this.has);
@@ -117,7 +119,12 @@ export class MoverSystem {
         const dz = def.position[2] + oz - player.position.z;
         if (dx * dx + dy * dy + dz * dz <= MOVER_SOUND_RANGE * MOVER_SOUND_RANGE) moving = true;
       }
-      s.moved = moverTargetIds(def, this.world.zones.get(key.slice(0, key.indexOf('/')))).map((id) => keyOfTarget(key, id));
+      const zone = this.world.zones.get(key.slice(0, key.indexOf('/')));
+      const version = zone?.entities.version ?? -1;
+      if (s.listed !== version) {
+        s.listed = version;
+        s.moved = moverTargetIds(def, zone).map((id) => keyOfTarget(key, id));
+      }
       for (const t of s.moved) {
         this.world.setOffset(t, ox, oy, oz); // no-op unless it changed (or the target was rebuilt)
         this.targetOf.set(t, key);
@@ -148,6 +155,7 @@ export class MoverSystem {
     if (s && s.def !== def) {
       // Edited: keep where it is along the trip, new path
       s.def = def;
+      s.listed = -1;
       s.path = new MoverPath(def);
     }
     if (!s) {
@@ -155,7 +163,7 @@ export class MoverSystem {
       // `once` movers that are already on when first seen (saved flag, zone streaming in) start at the end
       const u = def.mode === 'once' && def.on && conditionMet(def.active, this.has) ? 1 : 0;
       const o = path.offsetAt((def.ease ? moverEase(u) : u) * path.length);
-      s = { def, path, u, dir: 1, wait: 0, on: def.on, offset: [...o], delta: [0, 0, 0], moved: [] };
+      s = { def, path, u, dir: 1, wait: 0, on: def.on, offset: [...o], delta: [0, 0, 0], listed: -1, moved: [] };
       this.movers.set(key, s);
     }
     return s;

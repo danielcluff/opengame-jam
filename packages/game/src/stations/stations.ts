@@ -174,7 +174,7 @@ export class StationSystem {
     const look = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
     let best: string | null = null;
     let bestD = terminalTuning.reach;
-    for (const { key, def, object } of this.world.entities()) {
+    for (const { key, def, object } of this.world.entitiesOf('terminal')) {
       if (def.type !== 'terminal') continue;
       const on = this.activated.has(key);
       const screen = object.getObjectByName('screen');
@@ -256,7 +256,7 @@ export class StationSystem {
   hubStationsActive(): boolean {
     let armory = false;
     let medbay = false;
-    for (const { key, def } of this.world.entities()) {
+    for (const { key, def } of this.world.entitiesOf('terminal')) {
       if (def.type !== 'terminal' || !this.activated.has(key)) continue;
       if (def.service === 'armory') armory = true;
       else if (def.service === 'medbay') medbay = true;
@@ -335,7 +335,7 @@ export class StationSystem {
 
   /** Attach the real gun models to armory wall mounts; hide models for weapons the player already owns. */
   private syncWeaponDisplays() {
-    for (const { def, object } of this.world.entities()) {
+    for (const { def, object } of this.world.entitiesOf('weaponDisplay')) {
       if (def.type !== 'weaponDisplay') continue;
       let wrapper = object.userData.displayWeapon as THREE.Group | undefined;
       if (!wrapper) {
@@ -428,7 +428,7 @@ export class StationSystem {
   }
 
   private *terminalInstances() {
-    for (const inst of this.world.entities()) if (inst.def.type === 'terminal') yield inst;
+    for (const inst of this.world.entitiesOf('terminal')) if (inst.def.type === 'terminal') yield inst;
   }
 }
 

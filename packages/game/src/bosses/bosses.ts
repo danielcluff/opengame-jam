@@ -527,7 +527,7 @@ export class BossSystem {
 
   private syncFromZone(editing = false) {
     const seen = new Set<string>();
-    for (const { key, def } of this.world.entities()) {
+    for (const { key, def } of this.world.entitiesOf('boss')) {
       if (def.type !== 'boss' || (!editing && def.ai !== 'idle' && this.skip?.(key))) continue;
       if (!bossShipped(def.boss) && !(editing && import.meta.env.DEV)) continue; // cut from the game
       seen.add(key);

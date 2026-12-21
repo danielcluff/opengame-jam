@@ -355,7 +355,7 @@ export class ModelProps {
   /** Attach loaded models to their entities; drop templates nothing uses. Call each frame (cheap). */
   sync() {
     const used = new Set<string>();
-    for (const { def, object } of this.world.entities()) {
+    for (const { def, object } of this.world.entitiesOf('model')) {
       if (def.type !== 'model') continue;
       const url = MODEL_URLS[def.model];
       if (!url) continue;
@@ -397,7 +397,7 @@ export class ModelProps {
    */
   fire(target: THREE.Vector3, script: FireScript = {}) {
     if (this.shot) return true;
-    for (const { key, def, object } of this.world.entities()) {
+    for (const { key, def, object } of this.world.entitiesOf('model')) {
       if (def.type !== 'model' || def.model !== 'disintegratorPlatform' || !object.userData.modelProp) continue;
       const cues = [...(script.cues ?? [])].sort((x, y) => x.at - y.at);
       this.shot = { key, t: 0, target: target.clone(), script: { ...script, cues }, cue: 0, fired: false, ended: false };

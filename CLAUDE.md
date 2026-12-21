@@ -16,6 +16,9 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   builds), `DevBridge` (dev-only WebSocket client to the MCP server).
 - Game systems take the `World` as a `ZoneSet` and key per-entity state by `EntityInstance.key` (`"<zone>/<id>"`),
   never by bare entity id (ids are only unique within a zone).
+  Anything that looks for one kind of entity every tick or frame uses `world.entitiesOf(type)` (indexed per zone by
+  `EntityMap`, `zone/entity-map.ts`; `entities.version` changes when anything in the zone is added, removed or rebuilt),
+  not a scan of `world.entities()`: the scans were most of the simulation cost (2.5 → 0.8 ms per frame in synth-sun).
 - Rendering (`packages/engine/src/render/`): `PostFx` (RenderPipeline: scene pass + bloom + antialiasing, then tone mapping;
   AA is a post pass, not MSAA: FXAA by default (one pass; SMAA's three full-resolution passes cost several times more on
   high-DPI screens), `?aa=smaa` / `?aa=off`; the scene pass and bloom run once per `PostFx.render()`: the pipeline's own
@@ -126,7 +129,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   freed `unloadDelay` (20) s after nothing needs it; `keep()` = never freed (companion, enemy models). `ZoneAssets`
   asks providers (`enemies.assetProvider`, `bosses.assetProvider`: `urls(def, zone)` + `prepare`) for each loaded
   zone (current + neighbours, so usually ahead of the player). New models go through `warmModel(obj)` (background
-  `compileAsync` into the scene pass + backdrop target, then texture uploads) before they're shown. Startup awaits
+  textures first, one upload per frame, then `compileAsync` in chunks of ~1.5 MB of vertex data, one per frame, for the
+  scene pass, then the other draw contexts: one compile uploads everything it reaches at once) before they're shown. Startup awaits
   only the start zone's models. New model users: import with `?url`, load through `assets`, warm before adding to the
   scene, release on dispose; add an `AssetProvider` if a zone entity needs it. Decoders (Draco/meshopt/KTX2) go in
   `gltfLoader()`. MCP: assets_state. Downloads go through a one-day device cache (`model-cache.ts`, Cache Storage,
@@ -157,6 +161,10 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   ≤ 1° frame turn, ≤ 8 m apart; within a few cm of the full mesh) since Box3D mesh builds cost ~0.8 µs per
   triangle. InstancedMeshes build one shader each (three keys them by uuid): keep pooled instanced effects alive
   instead of recreating them (FallingCubes pools its meshes).
+- Compile pacer (`packages/game/src/compile-pacer.ts`): replaces `scheduler.yield`, which three's compileAsync calls
+  between slices, so all background compiles share `compilePacerTuning.budgetMs` (4) ms per frame during play (native
+  yields resume before the browser renders, so a zone chunk ran as one 30–50 ms block). Off during the startup warm-up
+  and while traveling (loading screens). `__sandbox.compilePacer`.
 - Framebuffer copies: every `viewportTexture()` / `viewportDepthTexture()` node keeps its own full-screen copy, taken in
   each render that draws a material using it (it also splits the render pass), even for a mesh with 0 instances. Opaque
   depth is shared: `opaqueDepthAt(uv)` / `opaqueVisible()` (materials.ts; the latter as `maskNode`, so hidden hologram

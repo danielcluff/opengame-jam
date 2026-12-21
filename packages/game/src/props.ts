@@ -151,7 +151,7 @@ export class PropSystem {
   /** Track zone crates: new ones, rebuilt ones (editor, restore) and ones that went away. */
   private syncZoneCrates() {
     const seen = new Set<string>();
-    for (const inst of this.world.entities()) {
+    for (const inst of this.world.entitiesOf('dynamicBox')) {
       if (inst.def.type !== 'dynamicBox' || inst.def.fixed || inst.broken || inst.body === undefined) continue;
       seen.add(inst.key);
       const cur = this.props.get(inst.key);

@@ -239,9 +239,11 @@ export class ProgressGates {
 
   tick() {
     if (!this.enabled) return;
-    for (const { key, def } of this.world.entities()) {
+    for (const { key, def } of this.world.entitiesOf('gate')) {
       if (def.type === 'gate') this.world.setDisabled(key, this.progress.met(def)); // met: open
-      else if (def.type === 'teleporter' && hasRequirement(def)) this.world.setDisabled(key, !this.progress.met(def));
+    }
+    for (const { key, def } of this.world.entitiesOf('teleporter')) {
+      if (def.type === 'teleporter' && hasRequirement(def)) this.world.setDisabled(key, !this.progress.met(def));
     }
   }
 

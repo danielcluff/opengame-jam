@@ -25,6 +25,8 @@ export interface ZoneSet {
   /** The zone the player is in (not every loaded neighbour); absent on editor/test sets. */
   readonly current?: { id: string } | null;
   entities(): Iterable<EntityInstance>;
+  /** Only those of one type (indexed: use it for anything that runs every tick or frame). */
+  entitiesOf(type: Entity['type']): Iterable<EntityInstance>;
   get(key: string): EntityInstance | undefined;
   /** Key of the entity that owns a physics shape. */
   entityOfShape(shape: number): string | undefined;
@@ -435,6 +437,10 @@ export class World implements ZoneSet {
   /** Entities of the loaded zones that exist (hidden ones, whose `when` isn't met, are skipped). */
   *entities(): Iterable<EntityInstance> {
     for (const z of this.zones.values()) for (const e of z.entities.values()) if (!e.hidden) yield e;
+  }
+
+  *entitiesOf(type: Entity['type']): Iterable<EntityInstance> {
+    for (const z of this.zones.values()) for (const e of z.entities.ofType(type)) if (!e.hidden) yield e;
   }
 
   get(key: string) {

@@ -59,7 +59,7 @@ export class DialogueTriggers {
     const c = this.player.capsule;
     const lift = (c.c1.y + c.c2.y) / 2;
     const now = new Set<string>();
-    for (const { key, def } of this.world.entities()) {
+    for (const { key, def } of this.world.entitiesOf('dialogueTrigger')) {
       // A conversation started this tick pauses the simulation: other triggers in the same box (e.g. the
       // holster prompt at the hub arrival cutscene) wait and fire after it ends.
       if (this.dialogue.active) break;
