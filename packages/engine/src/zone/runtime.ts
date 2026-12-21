@@ -91,7 +91,7 @@ export function eulerQuat(rot: [number, number, number]) {
 
 /** Triangular prism along Z. Sides rise at `angleDeg` from the ground to an apex ridge. */
 /**
- * Cylinder / ring / arc (see CylinderEntity), centered on the origin, axis Y. Render geometry has hard edges
+ * Cylinder / ring / arc (see CylinderEntity), axis Y, centered on the origin (or top at y = 0 when top anchored). Render geometry has hard edges
  * between the caps and walls (smooth around the walls); the collider is the same surface with welded vertices.
  */
 /**
@@ -132,18 +132,17 @@ export function prismGeometry(points: [number, number][], topPoints: [number, nu
   return { render, vertices: new Float32Array(verts.flat()), indices: new Int32Array(indices) };
 }
 
-export function cylinderGeometry(radius: number, innerRadius: number, height: number, arcDeg: number, segments: number, glass = false, topRadius = radius) {
+export function cylinderGeometry(radius: number, innerRadius: number, height: number, arcDeg: number, segments: number, glass = false, topRadius = radius, anchor: 'center' | 'top' = 'center') {
   const ro = radius;
   const ri = Math.min(innerRadius, radius * 0.999);
   // Taper: the top ring is scaled by k (inner radius too)
   const k = topRadius / radius;
-  const ry = (r: number, y: number) => (y > 0 ? r * k : r);
   const tilt = (ro * (1 - k)) / height; // outward wall normals lean up by this (per unit out)
   const full = arcDeg >= 360;
   const arc = deg(Math.min(arcDeg, 360));
   const n = Math.max(1, Math.ceil((segments * Math.min(arcDeg, 360)) / 360));
-  const y0 = -height / 2;
-  const y1 = height / 2;
+  const y0 = anchor === 'top' ? -height : -height / 2;
+  const y1 = anchor === 'top' ? 0 : height / 2;
   const pos: number[] = [];
   const nrm: number[] = [];
   const idx: number[] = [];
@@ -189,13 +188,15 @@ export function cylinderGeometry(radius: number, innerRadius: number, height: nu
     }
   }
   // Caps (annulus, or a fan from the center for discs)
-  for (const [y, ny] of [[y1, 1], [y0, -1]] as const) {
+  for (const [y, ny, top] of [[y1, 1, true], [y0, -1, false]] as const) {
     const outer: number[] = [];
     const inner: number[] = [];
     for (let j = 0; j < steps; j++) {
       const [dx, dz] = dir(j);
-      outer.push(vert(dx * ry(ro, y), y, dz * ry(ro, y), 0, ny, 0));
-      if (ri > 0) inner.push(vert(dx * ry(ri, y), y, dz * ry(ri, y), 0, ny, 0));
+      const roY = top ? ro * k : ro;
+      const riY = top ? ri * k : ri;
+      outer.push(vert(dx * roY, y, dz * roY, 0, ny, 0));
+      if (ri > 0) inner.push(vert(dx * riY, y, dz * riY, 0, ny, 0));
     }
     const c = ri > 0 ? -1 : vert(0, y, 0, 0, ny, 0);
     for (let j = 0; j < n; j++) {
@@ -1477,7 +1478,7 @@ export class ZoneRuntime {
       }
       case 'cylinder': {
         const color = colorNumber(def.color);
-        const g = cylinderGeometry(def.radius, def.innerRadius, def.height, def.arc, def.segments, def.glass, def.topRadius);
+        const g = cylinderGeometry(def.radius, def.innerRadius, def.height, def.arc, def.segments, def.glass, def.topRadius, def.anchor);
         const shell = def.invisible ? this.invisibleOutline(g.render, color) : this.id === 'hub' ? hubCylinder(def, g.render) : undefined;
         const mesh = shell ?? (def.beam
           ? (setGlow(new THREE.Mesh(g.render, sharedBeamShellSurface()), color, def.glow || 1) as THREE.Mesh)

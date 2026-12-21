@@ -85,15 +85,17 @@ export function sizeSpec(def: Entity): SizeSpec | null {
       };
     }
     case 'cylinder': {
-      // Height only (radius in the inspector): the box is the full circle's
+      // Height only (radius in the inspector): the box is the full circle's. A top-anchored cylinder's
+      // position is its top face, so resizing keeps that top fixed and extends the bottom downward.
       const r = def.radius;
+      const topAnchored = def.anchor === 'top';
       return {
-        min: v(-r, -def.height / 2, -r),
-        max: v(r, def.height / 2, r),
+        min: v(-r, topAnchored ? -def.height : -def.height / 2, -r),
+        max: v(r, topAnchored ? 0 : def.height / 2, r),
         axes: [1],
         minSize: 0.05,
         fields: (a, b) => ({ height: r3(b.y - a.y) }),
-        origin: center,
+        origin: (a, b) => (topAnchored ? v(0, b.y, 0) : center(a, b)),
       };
     }
     case 'door': {

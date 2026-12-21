@@ -10,17 +10,23 @@
 //   head      head to the Garbage Collection gateway with your new weapons
 //   siege     defend Central Processing from the breach waves marching out of the Garbage Collection gate
 //   garbage-collection  make your way through Garbage Collection to the center core (until its arena is done)
+//   garbage-collection-laser  center core reached (or the weapon platform reached directly): activate the
+//                             Disintegrator console on the giant weapon platform (until its arena is done)
 //   secured   everything primary is done
 //
 // Progression is stored in the normal saved custom flags (Flags): each gate/rooftop enemy carries its own
 // `clearFlag`, so every kill stays dead forever and partial progress is reflected in the tracker. Putting the
 // tracker logic here (and the flags in hub/zone.json) keeps the HUD and the world conditions in step.
 
-import type { World } from '@game/engine';
+import * as THREE from 'three/webgpu';
+import { eulerQuat, type World } from '@game/engine';
 import type { Flags } from './flags';
 import type { Player } from './pmove';
 import { HUB_GC_BREACHED_FLAG } from './hub-junk';
 import { HUB_CLEAR_FLAG } from './stations/catalog';
+import { ARENA_BOWL_BROKEN_FLAG } from './arena-junk';
+import { DECK_COLLAPSED_FLAG } from './deck-collapse';
+import { DISINTEGRATOR_FIRED_FLAG } from './model-props';
 
 export const HUB_ARRIVED_FLAG = 'hub-arrived';
 export const HUB_ARMED_FLAG = 'hub-armed';
@@ -30,6 +36,43 @@ export const HUB_BREACH_FLAG = 'hub-central-wave-cleared';
 export const HUB_GUIDE_FLAG = 'hub-gate-guided';
 /** Seconds after arriving in the upper hub before the companion points at the first gate (Garbage Collection). */
 export const HUB_GUIDE_DELAY = 10;
+/** Saved once the center core is reached or the giant weapon platform area is entered (laser objective). */
+export const GC_LASER_OBJECTIVE_FLAG = 'gc-laser-objective';
+
+const GC_ARENA_ZONE = 'garbage-collector-arena';
+/** The huge center-core hitboxes over the arena plateau (`landing-checkpoint` / `landing-talk`). */
+const GC_CENTER_CORE_IDS = ['landing-checkpoint', 'landing-talk'] as const;
+/** Fallback center of the arena's Disintegrator fire console (the giant weapon platform). */
+const WEAPON_PLATFORM_FALLBACK: [number, number, number] = [-4756.018, 146, 129.813];
+/** Horizontal radius and feet-height band around the giant weapon platform that count as reaching it. */
+const WEAPON_PLATFORM_RADIUS = 36;
+const WEAPON_PLATFORM_Y: readonly [number, number] = [100, 190];
+
+const gcBoxA = new THREE.Vector3();
+const gcBoxB = new THREE.Vector3();
+
+/** Does the segment a→b intersect an axis-aligned box of half extents hx/hy/hz centered at the origin? */
+function segmentHitsBox(a: THREE.Vector3, b: THREE.Vector3, hx: number, hy: number, hz: number) {
+  let t0 = 0;
+  let t1 = 1;
+  for (const [start, delta, half] of [
+    [a.x, b.x - a.x, hx],
+    [a.y, b.y - a.y, hy],
+    [a.z, b.z - a.z, hz],
+  ]) {
+    if (Math.abs(delta) < 1e-9) {
+      if (Math.abs(start) > half) return false;
+      continue;
+    }
+    let lo = (-half - start) / delta;
+    let hi = (half - start) / delta;
+    if (lo > hi) [lo, hi] = [hi, lo];
+    t0 = Math.max(t0, lo);
+    t1 = Math.min(t1, hi);
+    if (t0 > t1) return false;
+  }
+  return true;
+}
 
 export interface GateObjectiveDef {
   id: string;
@@ -63,7 +106,16 @@ export const HUB_ROOFTOPS = {
   flags: ['hub-roof-front', 'hub-roof-medbay', 'hub-roof-armory'] as readonly string[],
 };
 
-export type ObjectiveStage = 'briefing' | 'travel' | 'clear' | 'armory' | 'head' | 'siege' | 'garbage-collection' | 'secured';
+export type ObjectiveStage =
+  | 'briefing'
+  | 'travel'
+  | 'clear'
+  | 'armory'
+  | 'head'
+  | 'siege'
+  | 'garbage-collection'
+  | 'garbage-collection-laser'
+  | 'secured';
 
 /**
  * Objective ids a waypoint's `objective` field can name: stage ids and active sub-objective ids.
@@ -84,6 +136,7 @@ export const OBJECTIVE_LABELS: Readonly<Record<string, string>> = {
   siege: 'Defend Central Processing',
   breach: 'Repel the garbage collection breach',
   'garbage-collection': 'Clear out Garbage Collection',
+  'garbage-collection-laser': 'Activate the Disintegrator',
   secured: 'Central Processing secured',
 };
 
@@ -193,7 +246,7 @@ export class ObjectiveTracker {
 
   constructor(
     private world: World,
-    private player: Pick<Player, 'position'>,
+    private player: Pick<Player, 'position' | 'prevPosition' | 'capsule' | 'groundShape'>,
     private flags: Flags,
     private cb: ObjectiveCallbacks,
   ) {
@@ -275,6 +328,15 @@ export class ObjectiveTracker {
       this.flags.set(HUB_ARMED_FLAG, true);
     }
 
+    // Garbage Collection: passing the center-core plateau hitboxes (landing-checkpoint / landing-talk) advances
+    // the objective to firing the Disintegrator. Surfing/flying straight to the giant weapon platform (any arena
+    // deck pad, or the weapon deck area) advances the same saved flag. Once set, the plateau hitboxes are hidden
+    // by their `when` conditions so the Disintegrator launch back through them can never re-fire them.
+    const gcDone = this.flags.has('garbage-collector-arena:done');
+    if (!gcDone && !this.flags.has(GC_LASER_OBJECTIVE_FLAG) && (this.gcLaserPast() || this.gcLaserObjectiveReached())) {
+      this.flags.set(GC_LASER_OBJECTIVE_FLAG, true);
+    }
+
     // Reaching the Garbage Collection gateway after arming marks `hub-central-arrived` and prompts the player to
     // blow the debris pile open with the rocket launcher. The pile itself only blows up when a rocket hits it.
     const armed = this.flags.has(HUB_ARMED_FLAG) || this.cb.armoryArmed();
@@ -331,7 +393,7 @@ export class ObjectiveTracker {
     const flags: Record<string, boolean> = {};
     for (const g of HUB_GATES) for (const f of g.flags) flags[f] = this.flags.has(f);
     for (const f of HUB_ROOFTOPS.flags) flags[f] = this.flags.has(f);
-    for (const f of [HUB_ARRIVED_FLAG, HUB_CLEAR_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_GC_BREACHED_FLAG, HUB_BREACH_FLAG, HUB_GUIDE_FLAG]) flags[f] = this.flags.has(f);
+    for (const f of [HUB_ARRIVED_FLAG, HUB_CLEAR_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_GC_BREACHED_FLAG, HUB_BREACH_FLAG, HUB_GUIDE_FLAG, GC_LASER_OBJECTIVE_FLAG]) flags[f] = this.flags.has(f);
     return {
       ...this.buildState(),
       flags,
@@ -343,6 +405,66 @@ export class ObjectiveTracker {
     const inst = this.world.get('hub/wp-gc');
     if (inst?.def.type === 'waypoint') return inst.def.position;
     return FALLBACK_GC_GATE;
+  }
+
+  /** The Disintegrator has already been fired / the arena fight has started (old saves skip the laser step). */
+  private gcLaserPast(): boolean {
+    return (
+      this.flags.has(DISINTEGRATOR_FIRED_FLAG) ||
+      this.flags.has(ARENA_BOWL_BROKEN_FLAG) ||
+      this.flags.has(DECK_COLLAPSED_FLAG) ||
+      this.flags.has('collector-fight')
+    );
+  }
+
+  /** The center-core hitbox has been passed or the giant weapon platform has been reached. */
+  private gcLaserObjectiveReached(): boolean {
+    return this.insideCenterCoreHitbox() || this.onWeaponPlatform();
+  }
+
+  /** Same box test as the dialogue triggers / checkpoints (swept across the tick so fast flight can't tunnel). */
+  private insideCenterCoreHitbox(): boolean {
+    const p = this.player.position;
+    const prev = this.player.prevPosition ?? p;
+    const c = this.player.capsule;
+    const lift = (c.c1.y + c.c2.y) / 2;
+    const r = c.radius;
+    for (const id of GC_CENTER_CORE_IDS) {
+      const inst = this.world.get(`${GC_ARENA_ZONE}/${id}`);
+      if (!inst) continue;
+      const def = inst.def;
+      if (def.type !== 'checkpoint' && def.type !== 'dialogueTrigger') continue;
+      const qInv = eulerQuat(def.rotation).invert();
+      gcBoxA.set(prev.x - def.position[0], prev.y + lift - def.position[1], prev.z - def.position[2]).applyQuaternion(qInv);
+      gcBoxB.set(p.x - def.position[0], p.y + lift - def.position[1], p.z - def.position[2]).applyQuaternion(qInv);
+      const [w, h, l] = def.size;
+      if (segmentHitsBox(gcBoxA, gcBoxB, w / 2 + r, h / 2 + 0.9, l / 2 + r)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Reached the giant weapon platform area: standing on any arena floating deck pad (deck-pad-*) — what a
+   * surf/fly landing from the arena ramps produces — or inside the weapon-deck volume around its fire console.
+   * The center plateau's walk-on floor belongs to the arena junk, not a deck pad, so ordinary landings on the
+   * plateau only advance through the center-core hitboxes (and keep their checkpoint + bark side effects).
+   */
+  private onWeaponPlatform(): boolean {
+    if (this.player.groundShape >= 0) {
+      const key = this.world.entityOfShape(this.player.groundShape);
+      if (key?.startsWith(`${GC_ARENA_ZONE}/`)) {
+        const group = this.world.get(key)?.def.group;
+        if (group?.startsWith('deck-pad-')) return true;
+      }
+    }
+    if (!this.world.zones.has(GC_ARENA_ZONE)) return false;
+    const p = this.player.position;
+    const sw = this.world.get(`${GC_ARENA_ZONE}/disintegrator-fire-switch`);
+    const c = sw?.def.position ?? WEAPON_PLATFORM_FALLBACK;
+    const dx = p.x - c[0];
+    const dz = p.z - c[2];
+    const [minY, maxY] = WEAPON_PLATFORM_Y;
+    return dx * dx + dz * dz <= WEAPON_PLATFORM_RADIUS * WEAPON_PLATFORM_RADIUS && p.y >= minY && p.y <= maxY;
   }
 
   private item(id: string, label: string, flags: readonly string[], optional = false, progress?: string): ObjectiveItem {
@@ -402,9 +524,19 @@ export class ObjectiveTracker {
       const progress = b && (b.phase === 'wave' || b.phase === 'between') ? `Wave ${Math.max(1, b.wave)} / ${b.waves}` : 'Incoming';
       sub = [{ id: 'breach', label: 'Repel the garbage collection breach', done: 0, total: 1, complete: false, optional: false, progress }];
     } else if (!this.flags.has('garbage-collector-arena:done')) {
-      stage = 'garbage-collection';
-      primary = 'Clear out Garbage Collection';
-      hint = 'Find a way to the center core.';
+      if (this.gcLaserPast()) {
+        stage = 'garbage-collection-laser';
+        primary = 'Clear out Garbage Collection';
+        hint = 'Take a blue pad into the basin and clear out the garbage.';
+      } else if (this.flags.has(GC_LASER_OBJECTIVE_FLAG)) {
+        stage = 'garbage-collection-laser';
+        primary = 'Activate the Disintegrator';
+        hint = 'Reach the giant weapon platform and interact with its console.';
+      } else {
+        stage = 'garbage-collection';
+        primary = 'Clear out Garbage Collection';
+        hint = 'Find a way to the center core.';
+      }
     } else {
       stage = 'secured';
       primary = 'Central Processing secured';

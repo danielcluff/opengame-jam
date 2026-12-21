@@ -19,7 +19,7 @@
 import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
 import {
-  hologramDepthCopy, setGlow, setTint, sharedHoloCubeSurface, sharedPanelCubeSurface, type World, type ZoneRuntime,
+  cylinderTopY, hologramDepthCopy, setGlow, setTint, sharedHoloCubeSurface, sharedPanelCubeSurface, type World, type ZoneRuntime,
 } from '@game/engine';
 import type { Flags } from './flags';
 import {
@@ -363,7 +363,7 @@ export class ArenaJunk {
       }
       let ringTop = this.waterY + (99.75 - 93.025);
       const catwalk = this.zone.entities.get('catwalk-3')?.def;
-      if (catwalk?.type === 'cylinder') ringTop = catwalk.position[1] + catwalk.height / 2;
+      if (catwalk?.type === 'cylinder') ringTop = cylinderTopY(catwalk);
       const floorY = this.findFloorY(this.waterY + (124 - 93.025)) - arenaJunkTuning.floorDrop;
       this.floorY = floorY;
       const specs = clogCubes(cx, cz, this.waterY, floorY, rimY, ringTop);
@@ -482,7 +482,7 @@ export class ArenaJunk {
     // Plug the hole between the heap and catwalk 3 in the recess (at the ring's top, inside the cubes elsewhere)
     const ring = zone.entities.get('catwalk-3')?.def;
     if (ring?.type === 'cylinder') {
-      const top = ring.position[1] + ring.height / 2;
+      const top = cylinderTopY(ring);
       const steps = 4;
       for (let i = 0; i < steps; i++) {
         const a0 = ((t.plugFromDeg + ((t.plugToDeg - t.plugFromDeg) * i) / steps) * Math.PI) / 180;

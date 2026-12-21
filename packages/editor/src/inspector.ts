@@ -73,6 +73,7 @@ const TYPE_LABELS: Record<string, Record<string, string>> = {
   gate: { requires: 'requires (zone ids)', requiresCount: 'requires N arenas' },
   dialogueTrigger: { requires: 'requires (zone ids)', requiresCount: 'requires N arenas', replayOnDeath: 'repeat on death (room hints)' },
   rampBoost: { from: 'start (m along ramp)', to: 'end (m along ramp)', height: 'height above surface (m)' },
+  cylinder: { anchor: 'vertical anchor (top = position is the top face)' },
   waypoint: { label: 'hint label', objective: 'objective id', next: 'next patrol point', wait: 'patrol wait (s)', color: 'hint color' },
 };
 
@@ -90,6 +91,7 @@ const OBJECTIVE_OPTIONS: [string, string][] = [
   ['siege', 'Defend Central Processing'],
   ['breach', 'Repel the portal breach'],
   ['garbage-collection', 'Clear out Garbage Collection'],
+  ['garbage-collection-laser', 'Activate the Disintegrator'],
   ['briefing', 'Talk to your companion'],
 ];
 

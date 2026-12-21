@@ -46,7 +46,7 @@ export const floorShatterTuning = {
 const keyOf = (zone: string, def: Shatterable) =>
   def.type === 'bowlShell'
     ? `bowl:${zone}/${def.id}:${bowlShatterTuning.pieces}:${def.thickness}:${def.profile.flat().join(',')}`
-    : `floor:${zone}/${def.id}:${floorShatterTuning.pieces}:${def.radius}:${def.height}:${def.segments}:${def.arc}:${def.innerRadius}:${def.topRadius ?? def.radius}`;
+    : `floor:${zone}/${def.id}:${floorShatterTuning.pieces}:${def.radius}:${def.height}:${def.segments}:${def.arc}:${def.innerRadius}:${def.topRadius ?? def.radius}:${def.anchor}`;
 
 /** Voronoi jobs still running (so a break before the prefracture finishes still gets the giant shards). */
 const pending = new Map<string, Promise<FractureSet>>();
@@ -103,7 +103,7 @@ export const bowlFractureProvider: AssetProvider = {
     const seeds = isBowl ? shellSeeds(sdef, count) : floorSeeds(sdef, count);
     const geometry = isBowl
       ? bowlShellGeometry(sdef).geometry
-      : cylinderGeometry(sdef.radius, sdef.innerRadius, sdef.height, sdef.arc, sdef.segments, sdef.glass, sdef.topRadius ?? sdef.radius).render;
+      : cylinderGeometry(sdef.radius, sdef.innerRadius, sdef.height, sdef.arc, sdef.segments, sdef.glass, sdef.topRadius ?? sdef.radius, sdef.anchor).render;
     const key = keyOf(zone, sdef);
     const p = prefractureReady(key, geometry, { count, seedPoints: seeds, approximate: true });
     pending.set(key, p);

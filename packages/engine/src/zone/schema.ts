@@ -80,9 +80,10 @@ export const BoxEntity = v.object({
 });
 
 /**
- * Cylinder (centered on position, axis = local Y, `height` tall): discs, round platforms, ring walls
- * (`innerRadius` > 0) and arcs of them (`arc` < 360: the arc is centered on local -Z, so yaw aims it; gaps for doors).
- * `glow` and `solid` work like the box's (glowing rings, light bands).
+ * Cylinder (axis = local Y, `height` tall): discs, round platforms, ring walls (`innerRadius` > 0) and arcs of them
+ * (`arc` < 360: the arc is centered on local -Z, so yaw aims it; gaps for doors). `anchor` puts `position` at the
+ * vertical center (default) or at the top face (`top`: changing `height` extends the bottom downward, keeping the
+ * top fixed). `glow` and `solid` work like the box's (glowing rings, light bands).
  */
 export const CylinderEntity = v.object({
   ...base,
@@ -91,6 +92,8 @@ export const CylinderEntity = v.object({
   /** 0 = solid disc; otherwise a ring (tube) with this hole. */
   innerRadius: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
   height: v.optional(v.pipe(v.number(), v.gtValue(0)), 1),
+  /** Vertical anchor: center = position is the middle; top = position is the top face (the height hangs below it). */
+  anchor: v.optional(v.picklist(['center', 'top']), 'center'),
   /** Radius at the top (unset = `radius`): a taper (frustum); with few `segments`, sloped faces like a pyramid. */
   topRadius: v.optional(v.pipe(v.number(), v.gtValue(0))),
   /** Degrees of the circle that exist, centered on local -Z. */
@@ -745,9 +748,9 @@ export const WaypointEntity = v.object({
   /** Navigation hint text (shown beside the on-screen marker and off-screen arrow; empty = use the objective label). */
   label: v.optional(v.pipe(v.string(), v.maxLength(64)), ''),
   /**
-   * Objective id this hint belongs to: a stage (briefing, travel, clear, armory, head, siege) or sub-objective
-   * (gc, fw, ac, rooftops, repair, breach) of the hub objective tracker. Empty = no objective filter (shown whenever
-   * `when` holds, as long as a label is set).
+   * Objective id this hint belongs to: a stage (briefing, travel, clear, armory, head, siege, garbage-collection,
+   * garbage-collection-laser) or sub-objective (gc, fw, ac, rooftops, repair, breach) of the hub objective tracker.
+   * Empty = no objective filter (shown whenever `when` holds, as long as a label is set).
    */
   objective: v.optional(v.pipe(v.string(), v.regex(/^[A-Za-z0-9_.:-]*$/, 'objective id (letters, digits, _ . : -) or blank')), ''),
   /** Marker color (hint waypoints). */
@@ -1135,6 +1138,12 @@ export const Entity = v.variant('type', [
 export type Entity = v.InferOutput<typeof Entity>;
 export type EntityInput = v.InferInput<typeof Entity>;
 export type EntityType = Entity['type'];
+export type CylinderAnchor = 'center' | 'top';
+
+/** World-space top elevation of a cylinder (center anchored: position.y + height/2; top anchored: position.y). */
+export function cylinderTopY(def: { position: readonly [number, number, number]; height: number; anchor?: CylinderAnchor }) {
+  return def.position[1] + (def.anchor === 'top' ? 0 : def.height / 2);
+}
 
 /**
  * Zone sky and fog (render/atmosphere.ts). Every field is optional: unset ones keep the default look (near-black,

@@ -7,7 +7,7 @@
 // PlayerAvatar.updateCutscene() while this director drives the shot, the pose parameters and the fade overlay.
 
 import * as THREE from 'three/webgpu';
-import type { Entity, World } from '@game/engine';
+import { cylinderTopY, type Entity, type World } from '@game/engine';
 import type { Player } from '../pmove';
 import type { PlayerAvatar } from '../player-avatar';
 import { HEAD_Y, type Companion } from '../companion';
@@ -132,8 +132,8 @@ export function readWakeLayout(world: World): WakeLayout | null {
   const bedTop = by + h / 2;
   const halfW = w / 2;
   const halfL = l / 2;
-  const floorY = floor?.type === 'cylinder' ? floor.position[1] + (floor.height ?? 1) / 2 : bedTop - 1.172;
-  const roomTopY = wall?.type === 'cylinder' ? wall.position[1] + (wall.height ?? 11) / 2 : floorY + 11;
+  const floorY = floor?.type === 'cylinder' ? cylinderTopY(floor) : bedTop - 1.172;
+  const roomTopY = wall?.type === 'cylinder' ? cylinderTopY(wall) : floorY + 11;
   const halfY = (floorY + roomTopY) / 2;
   const door = defs.get('door');
   const doorPoint = door?.type === 'door'

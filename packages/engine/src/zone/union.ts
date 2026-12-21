@@ -61,20 +61,21 @@ export function unionSolid(def: UnionDef): UnionSolid {
   const half = THREE.MathUtils.degToRad(arc / 2);
   const ro = def.radius;
   const ri = Math.min(def.innerRadius, def.radius * 0.999);
-  const hy = def.height / 2;
+  const y0 = def.anchor === 'top' ? -def.height : -def.height / 2;
+  const y1 = def.anchor === 'top' ? 0 : def.height / 2;
   // Bounds of the arc itself (an arc's full-circle box would make it "near" everything)
   const toWorld = new THREE.Matrix4().compose(pos, eulerQuat(def.rotation), new THREE.Vector3(1, 1, 1));
   const c = new THREE.Vector3();
   for (let k = 0; k <= n; k++) {
     const t = -half + k * stepRad;
-    for (const r of ri > 0 ? [ro, ri] : [ro, 0]) for (const y of [-hy, hy]) bounds.expandByPoint(c.set(Math.sin(t) * r, y, -Math.cos(t) * r).applyMatrix4(toWorld));
+    for (const r of ri > 0 ? [ro, ri] : [ro, 0]) for (const y of [y0, y1]) bounds.expandByPoint(c.set(Math.sin(t) * r, y, -Math.cos(t) * r).applyMatrix4(toWorld));
   }
   bounds.expandByScalar(0.05);
   return {
     bounds,
     inside(p) {
       const l = local(p);
-      if (Math.abs(l.y) >= hy - EPS) return false;
+      if (l.y <= y0 + EPS || l.y >= y1 - EPS) return false;
       const rho = Math.hypot(l.x, l.z);
       const theta = Math.atan2(l.x, -l.z); // 0 = local -Z (arc center), like cylinderGeometry
       if (!full && rho * Math.sin(Math.abs(theta) - half) > -EPS && Math.abs(theta) > half - 0.5) return false;
