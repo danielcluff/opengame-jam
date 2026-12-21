@@ -182,6 +182,16 @@ export function fillWater(physics: Physics, def: WaterDef): WaterFill {
   }
 }
 
+/** Water surface height at (x, z) if that column has water in this fill (ignores y), else null. */
+export function waterTopAt(f: WaterFill, x: number, z: number) {
+  if (x < f.box.min.x || x > f.box.max.x || z < f.box.min.z || z > f.box.max.z) return null;
+  const i = Math.round((x - f.ox) / f.cell),
+    j = Math.round((z - f.oz) / f.cell);
+  if (i < -f.radius || i > f.radius || j < -f.radius || j > f.radius) return null;
+  if (Number.isNaN(f.heights[i + f.radius + (j + f.radius) * f.side])) return null;
+  return f.surface;
+}
+
 /** Water surface height if (x, y, z) is in this water's volume (between its floor and its surface + `above`), else null. */
 export function waterSurfaceAt(f: WaterFill, x: number, y: number, z: number, above = 0) {
   if (x < f.box.min.x || x > f.box.max.x || z < f.box.min.z || z > f.box.max.z) return null;

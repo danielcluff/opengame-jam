@@ -513,6 +513,15 @@ export class World implements ZoneSet {
     return null;
   }
 
+  /** Water surface height over (x, z) in any loaded zone (ignores height: for clamping a camera above water), else null. */
+  waterTopAt(x: number, z: number): number | null {
+    for (const zone of this.zones.values()) {
+      const s = zone.waterTopAt(x, z);
+      if (s !== null) return s;
+    }
+    return null;
+  }
+
   /** Respawn point: the checkpoint zone's spawn, else the current zone's (or its origin). */
   spawnPoint() {
     return (this.checkpoint ?? this.current)?.spawnPoint() ?? { position: new THREE.Vector3(0, 1, 0), yaw: 0 };

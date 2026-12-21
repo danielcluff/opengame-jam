@@ -26,7 +26,7 @@ import { buildJumpPadVisual } from '../render/jumpPad';
 import { buildTeleporterVisual } from '../render/teleport';
 import { buildHealthPickup } from '../render/healthPickup';
 import { buildAmmoPickup, buildArmorPickup, type ArmorPickupKind } from '../render/pickupFamily';
-import { fillWaterSteps, sharedWaterMaterial, waterGeometry, waterSurfaceAt, type WaterFill } from './water';
+import { fillWaterSteps, sharedWaterMaterial, waterGeometry, waterSurfaceAt, waterTopAt, type WaterFill } from './water';
 import { EntityMap } from './entity-map';
 import { MODEL_PROP_COLLIDERS, MODEL_PROP_SIZE, colorNumber, parseEntity, parseZone, parseZoneBackdrop, parseZoneSky, type Entity, type Zone, type ZoneSky } from './schema';
 import { hollowGeometry, hollowInner, hollowSlabs } from './hollow';
@@ -1105,6 +1105,16 @@ export class ZoneRuntime {
     for (const inst of this.entities.ofType('water')) {
       if (!inst.water || inst.hidden || inst.disabled) continue; // water switched off by a flag is gone
       const s = waterSurfaceAt(inst.water, x, y, z, above);
+      if (s !== null) return s;
+    }
+    return null;
+  }
+
+  /** Water surface height over (x, z) in any of this zone's water, regardless of height, else null. */
+  waterTopAt(x: number, z: number): number | null {
+    for (const inst of this.entities.ofType('water')) {
+      if (!inst.water || inst.hidden || inst.disabled) continue;
+      const s = waterTopAt(inst.water, x, z);
       if (s !== null) return s;
     }
     return null;

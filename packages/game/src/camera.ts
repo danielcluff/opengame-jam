@@ -40,6 +40,12 @@ export const cameraTuning = {
   bodyHold: 0.35,
   /** Mouse up looks down (settings). */
   invertY: false,
+  /**
+   * Minimum height (m) between the camera eye and a water surface over the same x/z. The near plane (0.05 m, reversed
+   * depth) reaches at most ~0.07 m below the eye at the widest speed FOV (75°), so this keeps it above the surface
+   * (close enough to rest right on it).
+   */
+  waterClearance: 0.16,
 };
 
 const ORIGIN = { x: 0, y: 0, z: 0 };
@@ -48,6 +54,24 @@ const PORTAL_MARGIN = 0.05;
 const PORTAL_NORMAL = new THREE.Vector3();
 /** Arm length behind the pivot when fully zoomed in (m): close enough to inspect the character's hair. */
 const ZOOM_MIN_DISTANCE = 0.3;
+
+/**
+ * Keep a camera eye above water: if there is a water surface at its x/z, lift it to `waterClearance` above the
+ * surface (never past it). All water in the game is the shallow GC basin, so the gameplay/conversation/cutscene
+ * cameras stay on top of it instead of dipping under the surface (where the water plane seen from below and the
+ * underwater overlay look wrong). Continuous (a max), so it rests pinned on the surface without jitter.
+ */
+export function clampCameraAboveWater(
+  camera: THREE.PerspectiveCamera,
+  waterTop: (x: number, z: number) => number | null,
+  clearance = cameraTuning.waterClearance,
+) {
+  const p = camera.position;
+  const surface = waterTop(p.x, p.z);
+  if (surface === null) return;
+  const minY = surface + clearance;
+  if (p.y < minY) p.y = minY;
+}
 
 export class ThirdPersonCamera {
   yaw = 0;
@@ -78,6 +102,8 @@ export class ThirdPersonCamera {
   mask = 0xffffffff;
   /** See-through portals: the camera arm can pass through one (the camera then sits on the far side). */
   portals?: PortalIndex;
+  /** Water surface height over (x, z), else null (set by the game from the World). Set: the camera stays above water. */
+  waterTop: ((x: number, z: number) => number | null) | null = null;
   /**
    * The portal the arm passed through this frame (null: none). The camera is then in the exit's space, looking back
    * at the player through it: render that view's zone and sky.
@@ -222,6 +248,7 @@ export class ThirdPersonCamera {
       const along = link ? Math.min(len, nearSide) : len;
       cam.position.copy(this.pivot).addScaledVector(arm, along / Math.max(L, 1e-6));
     }
+    if (this.waterTop) clampCameraAboveWater(cam, this.waterTop);
     if (cam.fov !== fov) {
       cam.fov = fov;
       cam.updateProjectionMatrix();
