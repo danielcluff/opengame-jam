@@ -321,6 +321,8 @@ export interface ShatterOptions {
   spark?: boolean;
   /** Called the first time each piece lands hard enough to bounce after falling. */
   onPieceLand?: (at: THREE.Vector3) => void;
+  /** Caller label for this shatter's pieces (e.g. `bowl`): `endTag`/`countTag` target only them. */
+  tag?: string;
   /** Called once every piece of this shatter is gone. */
   onGone?: () => void;
 }
@@ -341,7 +343,7 @@ interface Piece {
   onPieceLand?: (at: THREE.Vector3) => void;
   prevVy?: number;
   landed?: boolean;
-  group: { left: number; onGone?: () => void };
+  group: { left: number; onGone?: () => void; tag?: string };
 }
 
 interface Corpse {
@@ -423,7 +425,7 @@ export class FractureSystem {
     const limit = fractureTuning.maxPieces;
     const total = set.length;
     const take = Math.min(total, limit);
-    const group = { left: take, onGone: o.onGone };
+    const group = { left: take, onGone: o.onGone, tag: o.tag };
     const speed = o.speed ?? fractureTuning.burstSpeed;
     const spin = o.spin ?? 8;
     const life = o.life ?? fractureTuning.pieceLife;
@@ -569,6 +571,38 @@ export class FractureSystem {
       p.mesh.userData.fade = f;
       p.mesh.scale.setScalar(p.scale * (1 - f * p.shrink));
     }
+  }
+
+  /** Live pieces carrying `tag` (see ShatterOptions.tag). */
+  countTag(tag: string) {
+    let n = 0;
+    for (const p of this.pieces) if (p.group.tag === tag) n++;
+    return n;
+  }
+
+  /**
+   * End every piece tagged `tag` (see ShatterOptions.tag), leaving other pieces alone. `fizzle` 0 (default)
+   * removes them at once (no spark unless `spark`); a positive `fizzle` makes them fade/shrink out over that many
+   * seconds first. Returns how many pieces were affected; `onGone` fires when a shatter's last piece is gone.
+   */
+  endTag(tag: string, { fizzle = 0, spark = false }: { fizzle?: number; spark?: boolean } = {}) {
+    let n = 0;
+    if (fizzle <= 0) {
+      for (let i = this.pieces.length - 1; i >= 0; i--) {
+        if (this.pieces[i].group.tag !== tag) continue;
+        n++;
+        this.removePiece(i, spark);
+      }
+      return n;
+    }
+    for (const p of this.pieces) {
+      if (p.group.tag !== tag) continue;
+      n++;
+      if (p.life - p.age <= fizzle) continue; // already ending sooner: keep its own fade
+      p.fizzle = fizzle;
+      p.life = p.age + fizzle;
+    }
+    return n;
   }
 
   /** Remove everything (player death, zone reload, editor). */

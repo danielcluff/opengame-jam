@@ -506,6 +506,12 @@ export class BossSystem {
     return () => gc.dispose();
   }
 
+  /** The awake boss whose health bar is showing (first in phase1-3), if any. */
+  get activeBoss() {
+    for (const b of this.bosses.values()) if (b.phase === 'phase1' || b.phase === 'phase2' || b.phase === 'phase3') return b;
+    return null;
+  }
+
   /** Kill every living add spawned by an Emberclaw fight (the final collapse ended before the boss's own cleanup). */
   killEmberclawAdds() {
     for (const b of this.bosses.values()) if (b instanceof EmberclawBoss) b.killAddsNow();
@@ -716,7 +722,7 @@ body.editing #boss-bar { display: none !important; }`;
       });
     }
     // Health bar for the first awake boss
-    const active = [...this.bosses.values()].find((b) => b.phase === 'phase1' || b.phase === 'phase2' || b.phase === 'phase3');
+    const active = this.activeBoss;
     this.bar.style.display = active ? 'block' : 'none';
     if (!active) return;
     const tag = active instanceof CreatureBoss ? active.hudSuffix() : active.phase === 'phase2' ? ' · CORE EXPOSED' : '';

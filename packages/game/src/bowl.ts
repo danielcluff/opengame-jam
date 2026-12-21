@@ -10,6 +10,8 @@ type Shatterable = Bowl | Floor;
 
 /** Flag that removes the arena's glass floor (`bowl-base`) after the Emberclaw's final slam shatters it. */
 export const ARENA_FLOOR_BROKEN_FLAG = 'collector-floor-broken';
+/** Fracture tag on the fishbowl's shards, so the arena can end just them when the boss fight begins. */
+export const BOWL_SHARD_TAG = 'bowl';
 
 /**
  * The glass bowl's shatter (fracture/fracture.ts): the Disintegrator's blast throws the shards out from the beam's
@@ -171,6 +173,7 @@ export function shatterBowls(world: ZoneSet, combat: Combat, flag: string, fract
             ? { center: base, outward: bowlShatterTuning.outward, depth: base.y + bowlShatterTuning.depth, accel: bowlShatterTuning.pull }
             : undefined,
           tint, selfCollide: false, boxShape: true, spark: false, density: 0.3,
+          tag: isBowl ? BOWL_SHARD_TAG : undefined,
         });
       };
       const set = readySet(key);
