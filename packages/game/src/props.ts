@@ -317,7 +317,7 @@ export class PropSystem {
             : setTint(new THREE.Mesh(geo, mat), p.color)) as THREE.Mesh;
           if (p.style === 'hologram') {
             mesh.renderOrder = 1; // after glass/stream surf ramps; hidden only by opaque geometry (opaqueVisibility)
-            mesh.add(hologramDepthCopy());
+            mesh.add(hologramDepthCopy(mesh));
           }
           mesh.add(setTint(new THREE.LineSegments(edges, edgeMat), p.color));
           mesh.position.copy(at);

@@ -25,6 +25,7 @@ import {
   vec2,
   vec3,
   vec4,
+  viewport,
 } from 'three/tsl';
 import { safeNormalize } from './safe';
 
@@ -68,13 +69,14 @@ function buildOutlineMaterial(displace?: (position: N) => N): THREE.MeshBasicNod
     .add(vec3(flash, flash, flash).mul(2.2))
     .add(vec3(1.0, 0.1, 0.62).mul(corrupt).mul(1.6));
 
-  // Extrude in screen space: offset clip xy along the view-space normal by a fixed number of pixels.
+  // Extrude in screen space: offset clip xy along the view-space normal by a fixed number of pixels (clip space spans
+  // the viewport: portal views draw into a part of their target).
   // `displace` mirrors a mesh material's own vertex correction (the skirt's GPU hem spring) on the hull.
   const p: N = displace ? displace(positionLocal) : positionLocal;
   const clip: N = cameraProjectionMatrix.mul(modelViewMatrix.mul(vec4(p, 1.0)));
   const nView: N = safeNormalize(modelViewMatrix.mul(vec4(normalLocal, 0.0)).xyz);
   const px: N = outlineLook.widthPx.mul(widthScale).mul(screenSize.y.div(1080));
-  const offset: N = nView.xy.mul(px.mul(2.0).div(screenSize)).mul(clip.w);
+  const offset: N = nView.xy.mul(px.mul(2.0).div(viewport.zw)).mul(clip.w);
   m.vertexNode = vec4(clip.x.add(offset.x), clip.y.add(offset.y), clip.z, clip.w);
 
   // Same screen-door fade as the character materials (the player's death dissolve fades its outlines).

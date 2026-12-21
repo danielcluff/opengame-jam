@@ -503,9 +503,10 @@ let depthCopy: { geometry: THREE.BufferGeometry; material: THREE.MeshBasicNodeMa
  * Draws nothing (one zero-area triangle) but samples the shared pre-transparent depth node before anything
  * transparent (renderOrder -10), so three copies the depth buffer there, once per render target per render, with
  * only opaque geometry in it. Additive hologram materials (hologram panes, hologram cubes, jump-pad arrows) rely
- * on that copy; add one to each hologram mesh (or group).
+ * on that copy; add one to each hologram mesh (or group). With `owner` (the mesh it's added to, not instanced) it's
+ * culled with it: a hologram out of view doesn't cost the view a depth copy.
  */
-export function hologramDepthCopy() {
+export function hologramDepthCopy(owner?: THREE.Mesh) {
   if (!depthCopy) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3));
@@ -520,6 +521,12 @@ export function hologramDepthCopy() {
   const mesh = new THREE.Mesh(depthCopy.geometry, depthCopy.material);
   mesh.renderOrder = -10;
   mesh.frustumCulled = false;
+  if (owner) {
+    if (!owner.geometry.boundingSphere) owner.geometry.computeBoundingSphere();
+    // (an own boundingSphere takes precedence over the geometry's in three's frustum test)
+    (mesh as unknown as { boundingSphere: THREE.Sphere }).boundingSphere = owner.geometry.boundingSphere!.clone();
+    mesh.frustumCulled = true;
+  }
   mesh.raycast = () => {};
   mesh.name = 'hologram depth copy';
   return mesh;
@@ -746,6 +753,8 @@ export interface ToonOptions {
   rimStrength?: number;
   /** Extra self-illumination of the base color (neon characters). */
   glow?: number;
+  /** Take the base color from this vertex attribute (linear rgb) instead of `color`: parts of many colors in one draw. */
+  colorAttribute?: string;
 }
 
 export type ToonMaterial = THREE.MeshBasicNodeMaterial;
@@ -756,9 +765,9 @@ export type ToonMaterial = THREE.MeshBasicNodeMaterial;
  */
 export function toonMaterial(o: ToonOptions): ToonMaterial {
   const m = new THREE.MeshBasicNodeMaterial() as ToonMaterial;
-  const base: N = tintNode(o.color);
+  const base: N = o.colorAttribute ? attribute(o.colorAttribute, 'vec3') : tintNode(o.color);
   // Shade defaults to the base darkened toward blue-violet (same shader either way: always a uniform)
-  const shade: N = tintNode(o.shade ?? new THREE.Color(o.color).multiply(new THREE.Color(0.32, 0.3, 0.5)).getHex());
+  const shade: N = o.colorAttribute ? base.mul(vec3(0.32, 0.3, 0.5)) : tintNode(o.shade ?? new THREE.Color(o.color).multiply(new THREE.Color(0.32, 0.3, 0.5)).getHex());
   const ndl = dot(normalWorld, toonLight);
   const lit = smoothstep(-0.02, 0.04, ndl);
   const highlight = smoothstep(0.82, 0.86, ndl).mul(0.18);

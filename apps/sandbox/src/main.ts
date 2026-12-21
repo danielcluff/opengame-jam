@@ -4,7 +4,7 @@
 
 import * as THREE from 'three/webgpu';
 import { BodyType, Physics, type Vec3 } from '@game/box3d-wasm';
-import { aimFarSuns, geometryPrebuild, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, backdropTuning, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, rampRevealLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, setHealthPickupVariant, HEALTH_PICKUP_VARIANT_IDS, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
+import { aimFarSuns, skipEmptyDraws, geometryPrebuild, BossKind, EnemyKind, parseEnemyDefaults, BackdropRenderer, backdropTuning, newView, DevBridge, portalTuning, backdropTarget, setBackdropOn, PortalIndex, PortalRenderer, PostFx, World, colorNumber, currentSky, installAtmosphere, resolveSky, viewFar, setSky, updateSky, neonLook, toonLook, rampRevealLook, parseZone, postTuning, toonLight, TELEPORT_VISUAL_SCALE, CRUSHER_PERIOD, CRUSHER_STRIKE_T, setHealthPickupVariant, HEALTH_PICKUP_VARIANT_IDS, type Difficulty, type Zone, type ZoneRuntime } from '@game/engine';
 import storyJson from '../../../content/story/main.ink';
 import { assets, configureModelDecoders, makeWarmer, setModelWarmer, ZoneAssets, ZoneWarmer, GameMusic, MainMenu, MenuMusic, MenuScene, applySettings, loadSettings, pixelRatioFor, saveSettings, BLOOM_DETAIL_SCALE, Checkpoints, Flags, shatterBowls, bowlFractureProvider, FractureSystem, fractureTuning, Doorways, objectBody, type PortalBody, BarkEvents, BossSystem, Companion, Progress, FINAL_ARENA, showEnding, ProgressGates, teleport, ConversationStage, WEAPON_START, WEAPON_ORDER, companionTuning, convCameraTuning, sfxTuning, CROUCH_DROP, Dialogue, DialogueTriggers, DialogueUI, PropSystem, Tutorial, buildWarmup, createParticles, hideIdleParticleGroups, installCompilePacer, compilePacerTuning, warmupParticles, Combat, HeldGun, EnemySystem, playerCylinderDistance, enemySkinColors, NO_ENEMIES, PadSystem, DoorSystem, MoverSystem, Player, ThirdPersonCamera, WEAPONS, cameraTuning, PlayerAvatar, skirtTuning, tuning, DeathFx, EnemyDeathFx, PlayerDeath, DEATH_POSE_IDS, DEATH_STYLE_IDS, DEFAULT_DEATH_STYLE, getDeathPose, getDeathStyle, deathStyleForCause, deathStyleForReason, StationSystem, WaveSystem, ArmoryEvent, HUB_CLEAR_CURRENCY, HUB_CLEAR_FLAG, HUB_ARRIVED_FLAG, HUB_ARMED_FLAG, HUB_CENTRAL_FLAG, HUB_BREACH_FLAG, HUB_GUIDE_FLAG, HUB_GATES, HUB_ROOFTOPS, ObjectiveTracker, TeleportFx, WakeCutscene, readWakeLayout, wakeCutsceneTuning, WaypointSystem, waypointTuning, objectiveLabel, HubJunk, DISINTEGRATOR_FIRED_FLAG, platformFireTuning, ArenaJunk, ARENA_JUNK_ZONE, ARENA_BOWL_BROKEN_FLAG, ARENA_FLOOR_BROKEN_FLAG, ArenaGrinders, arenaGrinderTuning, ModelProps, DeckCollapse, DECK_COLLAPSED_FLAG, HUB_GC_BREACHED_FLAG, FallingCubes, fallingCubesTuning, HEALTH_RULES, SurfVocals, RampReveal, activeKeybinds, keyTokenFromCode, isTokenBound, bindingHeldBy, defaultKeybinds, KEYBIND_ACTIONS, type KeybindAction, type DeathCause, type DeathPoseId, type DeathStyleId, type Input, type WeaponId } from '@game/game';
 import { SPEED_FX, SpeedFx, speedFxTuning, type SpeedFxKind } from '@game/game';
@@ -151,6 +151,7 @@ async function main() {
   installCompilePacer(() => !!loadTimes.gameWarmed && !traveling);
   const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
 
+  skipEmptyDraws(renderer);
   const scene = new THREE.Scene();
   installAtmosphere(scene); // sky + fog nodes (per-zone values: zone.json `sky`)
   const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 500);
@@ -865,6 +866,14 @@ async function main() {
     fpsT = 0,
     physMs = 0;
 
+  const viewFrustum = new THREE.Frustum();
+  const viewMatrix = new THREE.Matrix4();
+  const viewSphere = new THREE.Sphere();
+  const inView = (cam: THREE.PerspectiveCamera, at: THREE.Vector3, radius: number) => {
+    viewFrustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth);
+    return viewFrustum.intersectsSphere(viewSphere.set(at, radius));
+  };
+
   function render(audioActive = false) {
     doors.updatePrompt(!!editor?.active || !!dialogue.active || stations.uiOpen || !!stations.focus);
     stations.updatePrompt(!!editor?.active || !!dialogue.active || stations.uiOpen);
@@ -1034,13 +1043,17 @@ async function main() {
     combat.portalBodies(bodies);
     enemies.portalBodies(bodies);
     doorways.collect(portals, bodies);
+    const playerShown = playerMesh.visible;
     portalViews.through = rig.through?.exitKey ?? null; // a one-way portal shows only to the camera reaching out of it
     portalViews.update(camera, portals.links, zoneList, mainVisible, skyOfZone, joined, (vcam, link) => {
       doorways.show(link.exitZone, sameSide);
+      // Her meshes aren't frustum culled (pose-dependent bounds): leave her out of views she isn't in
+      playerMesh.visible = playerShown && inView(vcam, playerMesh.position, 2);
       applyAmbient(world.zones.get(link.exitZone));
       aimFarSuns(vcam, zoneList);
       backdrop.render(vcam, world.backdropOf(link.exitZone), skyOfZone(link.exitZone), zoneList, mainVisible);
     });
+    playerMesh.visible = playerShown;
     doorways.show(viewZone?.id, sameSide);
     applyAmbient(viewZone);
     backdrop.render(camera, viewZone ? world.backdropOf(viewZone.id) : undefined, currentSky(), zoneList, mainVisible);
@@ -1054,6 +1067,8 @@ async function main() {
     if (deathFinished) finishDeath(); // respawn after this frame is drawn, so the death beat is never cut short
   }
 
+  /** A bench() is timing frames: the live loop stands still. */
+  let benching = false;
   /** ms from navigation start to the first rendered frame. */
   let firstFrameMs = 0;
 
@@ -1062,7 +1077,90 @@ async function main() {
    * simulation like a 60 fps frame (2 ticks), and waits for the GPU after each frame. So `frame` is the full
    * CPU + GPU cost without overlap: a conservative (upper-bound) frame time even in a hidden/throttled tab.
    */
-  async function bench(o: { width?: number; height?: number; frames?: number; warmup?: number; sim?: boolean; input?: Partial<Input> } = {}) {
+  async function bench(o: {
+    width?: number; height?: number; frames?: number; warmup?: number; sim?: boolean; input?: Partial<Input>;
+    /** Hold the player here every frame (fixed camera bookmarks). */
+    pin?: { position: Vec3; yaw?: number; pitch?: number };
+  } = {}) {
+    benching = true; // the live loop would render between the timed frames
+    try {
+      return await runBench(o);
+    } finally {
+      benching = false;
+      last = performance.now();
+    }
+  }
+  /** GPU ms per render pass (target name, size and order in the frame), recorded while a bench runs. */
+  function passTimer() {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const backend = renderer.backend as any;
+    if (!backend.trackTimestamp) return null;
+    const original = backend.updateTimeStampUID;
+    const labels = new Map<string, string>();
+    const samples = new Map<string, number[]>();
+    let n = 0, index = 0;
+    // three's id is per context and animation frame: views sharing a context overwrote each other's time
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    backend.updateTimeStampUID = (ctx: any) => {
+      backend.get(ctx).timestampUID = `r:${n++}:f1`;
+    };
+    const beginRender = backend.beginRender;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    backend.beginRender = (ctx: any) => {
+      const tex = ctx.textures?.[0]; // (set by now; still the previous pass's when the id is made)
+      labels.set(backend.get(ctx).timestampUID, `${String(index++).padStart(2, '0')} ${tex ? tex.name || 'target' : 'canvas'} ${ctx.width}x${ctx.height}`);
+      return beginRender.call(backend, ctx);
+    };
+    return {
+      samples,
+      begin() {
+        labels.clear();
+        index = 0;
+      },
+      /** GPU ms the frame's passes span together (tile GPUs overlap neighbouring passes: their sum counts time twice). */
+      async end() {
+        const pool = backend.timestampQueryPool.render;
+        const count = pool?.currentQueryIndex ?? 0;
+        if (!count) return 0;
+        const offsets = new Map<string, number>(pool.queryOffsets);
+        pool.currentQueryIndex = 0;
+        pool.queryOffsets.clear();
+        const device = backend.device as GPUDevice;
+        const { GPUBufferUsage, GPUMapMode } = globalThis as unknown as Record<string, Record<string, number>>;
+        const resolved = device.createBuffer({ size: count * 8, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC });
+        const read = device.createBuffer({ size: count * 8, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+        const enc = device.createCommandEncoder();
+        enc.resolveQuerySet(pool.querySet, 0, count, resolved, 0);
+        enc.copyBufferToBuffer(resolved, 0, read, 0, count * 8);
+        device.queue.submit([enc.finish()]);
+        await read.mapAsync(GPUMapMode.READ);
+        const times = new BigUint64Array(read.getMappedRange().slice(0));
+        read.destroy();
+        resolved.destroy();
+        const spans: [number, number, string][] = [];
+        for (const [uid, label] of labels) {
+          const at = offsets.get(uid);
+          if (at === undefined || times[at + 1] <= times[at]) continue;
+          spans.push([Number(times[at] - times[0]) / 1e6, Number(times[at + 1] - times[0]) / 1e6, label]);
+        }
+        spans.sort((x, y) => x[1] - y[1]);
+        // Each pass owns the time from the previous pass's end to its own
+        let until = -Infinity, sum = 0;
+        for (const [from, to, label] of spans) {
+          const own = to - Math.max(from, until);
+          until = Math.max(until, to);
+          sum += own;
+          samples.set(label, [...(samples.get(label) ?? []), own]);
+        }
+        return sum;
+      },
+      stop() {
+        backend.updateTimeStampUID = original;
+        backend.beginRender = beginRender;
+      },
+    };
+  }
+  async function runBench(o: NonNullable<Parameters<typeof bench>[0]>) {
     const w = o.width ?? 1920,
       h = o.height ?? 1080,
       frames = o.frames ?? 120,
@@ -1079,8 +1177,17 @@ async function main() {
       frame: number[] = [],
       gpu: number[] = [];
     const tracking = !!(renderer.backend as { trackTimestamp?: boolean }).trackTimestamp;
-    void renderer.resolveTimestampsAsync('render').catch(() => undefined); // clear what warm-up queued
+    await renderer.resolveTimestampsAsync('render').catch(() => undefined); // clear what warm-up queued
+    const passes = passTimer();
     for (let i = 0; i < warmup + frames; i++) {
+      lastFrameDt = 1 / 60;
+      acc = 0;
+      if (o.pin) {
+        player.teleport(o.pin.position);
+        if (o.pin.yaw !== undefined) rig.yaw = o.pin.yaw;
+        if (o.pin.pitch !== undefined) rig.pitch = o.pin.pitch;
+      }
+      passes?.begin();
       const t0 = performance.now();
       if (o.sim !== false) for (let k = 0; k < 2; k++) tick({ forward: 0, right: 0, jump: false, yaw: rig.yaw, pitch: rig.pitch, ...o.input });
       const t1 = performance.now();
@@ -1090,8 +1197,8 @@ async function main() {
       const t3 = performance.now();
       let g = 0;
       if (tracking) {
-        g = (await renderer.resolveTimestampsAsync('render').catch(() => 0)) ?? 0;
-        if (!Number.isFinite(g) || g <= 0) g = 0;
+        g = (await passes?.end()) ?? 0;
+        if (i < warmup) passes?.samples.clear();
         await new Promise((r) => setTimeout(r, 0)); // yield so the timestamp mapAsync can settle
       }
       if (i < warmup) continue;
@@ -1100,6 +1207,7 @@ async function main() {
       frame.push(t3 - t0);
       if (g) gpu.push(g);
     }
+    passes?.stop();
     // One more frame with fresh counters: draw calls / triangles per frame
     (renderer.info as unknown as { reset(): void }).reset();
     render();
@@ -1117,6 +1225,7 @@ async function main() {
       backend, size: `${w}x${h}`, post: post.enabled, gpuSynced: !!device,
       frameMs: stat(frame), simMs: stat(sim), renderSubmitMs: stat(cpu),
       ...(gpu.length ? { gpuMs: stat(gpu) } : {}),
+      ...(passes ? { gpuPasses: Object.fromEntries([...passes.samples].map(([k, v]) => [k, stat(v).median])) } : {}),
       fpsAtMedian: +(1000 / stat(frame).median).toFixed(0),
       drawCalls: info.drawCalls ?? info.calls, triangles: info.triangles,
     };
@@ -2078,6 +2187,7 @@ async function main() {
   });
 
   renderer.setAnimationLoop(() => {
+    if (benching) return;
     const now = performance.now();
     const frameDt = Math.min((now - last) / 1000, 0.1);
     lastFrameDt = frameDt;

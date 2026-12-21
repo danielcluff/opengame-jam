@@ -15,7 +15,7 @@ const drawn = new THREE.Vector3();
 /** Scale every far sun for a view from `camera` (null = real size and place: the editor). */
 export function aimFarSuns(camera: THREE.Camera | null, zones: Iterable<ZoneRuntime>) {
   for (const z of zones)
-    for (const inst of z.entities.values()) {
+    for (const inst of z.entities.ofType('sun')) {
       const def = inst.def;
       if (def.type !== 'sun' || !def.farDistance) continue;
       const obj = inst.object;

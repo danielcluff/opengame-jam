@@ -2,13 +2,14 @@
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
-  abs, cameraPosition, clamp, distance, dot, exp, float, floor, fract, fwidth, max, min, mix, mx_noise_float,
+  abs, cameraPosition, clamp, distance, dot, exp, float, floor, fract, fwidth, max, min, mix, Fn, If,
   normalWorld, normalWorldGeometry, positionLocal, positionWorld, smoothstep, step, texture3D, uniform, vec2,
   vec3,
 } from 'three/tsl';
 import type { Entity } from '../zone/schema';
 import { loopTime } from './clock';
 import { hashCell2 } from './hash';
+import { bakedNoise, smoothBakedNoise } from './noise';
 import { hubMetalColor, sharedHubFloorSurface } from './hubMetal';
 import { safeNormalize } from './safe';
 
@@ -27,8 +28,8 @@ export function isShield(def: Entity): boolean {
   return def.type === 'box' && def.union === 'shell' && def.size[1] > 100;
 }
 
-function concrete() {
-  const m = new THREE.MeshBasicNodeMaterial();
+/** Stone wall/floor tiles, projected onto the face's own plane. */
+function stoneColor(): N {
   // Tiles run in the plane of each face (floors xz, walls xy or zy), so walls and steps don't streak.
   const n: N = abs(normalWorldGeometry);
   const p: N = mix(mix(positionWorld.xy, positionWorld.zy, step(n.z, n.x)), positionWorld.xz, step(max(n.x, n.z), n.y));
@@ -42,8 +43,8 @@ function concrete() {
     float(1).sub(smoothstep(0.006, aa.y.mul(0.8).add(0.017), edge.y)));
   const fade: N = float(1).sub(smoothstep(0.06, 0.55, max(aa.x, aa.y)));
   const bevel: N = float(1).sub(smoothstep(0, 0.035, abs(d.sub(0.038))));
-  const pores: N = mx_noise_float(p.mul(40)).mul(0.17).mul(float(1).sub(smoothstep(0.01, 0.09, max(aa.x, aa.y))));
-  const stone: N = mx_noise_float(p.mul(1.6)).mul(0.13).add(mx_noise_float(p.mul(0.24)).mul(0.19));
+  const pores: N = bakedNoise(p.mul(40)).mul(0.17).mul(float(1).sub(smoothstep(0.01, 0.09, max(aa.x, aa.y))));
+  const stone: N = bakedNoise(p.mul(1.6)).mul(0.13).add(smoothBakedNoise(p.mul(0.24)).mul(0.19));
   // Small recessed fasteners just inside each joint, fading before they alias.
   const bolt: N = float(1).sub(smoothstep(0.021, 0.037, edge.sub(0.145).length()))
     .mul(float(1).sub(smoothstep(0.015, 0.06, max(aa.x, aa.y))));
@@ -51,13 +52,26 @@ function concrete() {
     .mul(float(1).add(bevel.mul(0.32).sub(joint.mul(0.76)).mul(fade)));
   const view: N = abs(safeNormalize(cameraPosition.sub(positionWorld)).y);
   const sheen: N = float(1).sub(view).pow(4).mul(0.42);
-  const stoneCol: N = vec3(0.072, 0.109, 0.136).mul(tone.add(sheen))
+  return vec3(0.072, 0.109, 0.136).mul(tone.add(sheen))
     .mul(abs(normalWorld.y).mul(0.68).add(0.32));
+}
+
+function concrete() {
+  const m = new THREE.MeshBasicNodeMaterial();
   // Horizontal tops (building roofs, gate/door tops, platforms): dark reflective metal decking. Downward faces
-  // (the underside of the hub): pure black, no texture.
-  const up: N = smoothstep(0.45, 0.8, normalWorldGeometry.y);
-  const down: N = smoothstep(0.15, 0.55, normalWorldGeometry.y.negate());
-  m.colorNode = mix(mix(stoneCol, hubMetalColor(), up), vec3(0, 0, 0), down);
+  // (the underside of the hub): pure black, no texture. Each face computes only the look it shows.
+  m.colorNode = Fn(() => {
+    const up: N = smoothstep(0.45, 0.8, normalWorldGeometry.y);
+    const down: N = smoothstep(0.15, 0.55, normalWorldGeometry.y.negate());
+    const col: N = vec3(0, 0, 0).toVar();
+    If(up.lessThan(1).and(down.lessThan(1)), () => {
+      col.addAssign(stoneColor().mul(float(1).sub(up)));
+    });
+    If(up.greaterThan(0), () => {
+      col.addAssign(hubMetalColor().mul(up));
+    });
+    return col.mul(float(1).sub(down));
+  })();
   m.userData.shared = true;
   return m;
 }

@@ -15,8 +15,11 @@ const tmp = new THREE.Vector3();
 
 /** Backdrop render cost controls (live-tunable through `__sandbox.backdropTuning`). */
 export const backdropTuning = {
-  /** Backdrop target resolution relative to the drawing buffer (skybox upscales it as the sky). */
-  resolutionScale: 0.5,
+  /**
+   * Backdrop target resolution relative to the drawing buffer. Keep it 1: the streams in the garbage collection skybox
+   * run right up to the arena, next to one in the level itself, and below full resolution their ridges look jagged.
+   */
+  resolutionScale: 1,
   /** Raymarch steps for fog volumes inside the backdrop zone (the full-screen cloud layers are expensive). */
   fogSteps: 10,
 };
@@ -64,17 +67,30 @@ export class BackdropRenderer {
     // Beyond fogFar for huge backdrop fog layers (e.g. infinite floor/ceiling volumes): their back faces must stay
     // in the frustum so the march runs; reversed float depth keeps precision.
     cam.far = Math.max(50, Math.max(fogFar, scaledFar) * 2);
-    cam.updateProjectionMatrix();
-    cam.updateMatrixWorld();
-
     this.renderer.getDrawingBufferSize(size);
     const scale = Math.max(0.1, backdropTuning.resolutionScale);
     const tw = Math.max(1, Math.round(size.x * scale));
     const th = Math.max(1, Math.round(size.y * scale));
     if (backdropTarget.width !== tw || backdropTarget.height !== th) backdropTarget.setSize(tw, th);
+    // A portal view shows only a part of the screen: draw that part of its backdrop (plus a texel for the upscale)
+    const part = camera.view?.enabled ? camera.view : null;
+    if (part) {
+      const kx = tw / part.fullWidth, ky = th / part.fullHeight;
+      const x = Math.max(0, Math.floor(part.offsetX * kx) - 1), y = Math.max(0, Math.floor(part.offsetY * ky) - 1);
+      const w = Math.min(tw, Math.ceil((part.offsetX + part.width) * kx) + 1) - x;
+      const h = Math.min(th, Math.ceil((part.offsetY + part.height) * ky) + 1) - y;
+      const aspect = cam.aspect; // (setViewOffset takes it from the target, which is rounded to whole pixels)
+      cam.setViewOffset(tw, th, x, y, w, h);
+      cam.aspect = aspect;
+      backdropTarget.viewport.set(x, y, w, h);
+    } else {
+      cam.view = null;
+      backdropTarget.viewport.set(0, 0, tw, th);
+    }
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
     // Backdrop fog volumes march fewer steps: they fill the sky behind the scene and are heavily hazed anyway.
-    for (const inst of mini.entities.values()) {
-      if (inst.def.type !== 'fogVolume') continue;
+    for (const inst of mini.entities.ofType('fogVolume')) {
       inst.object.traverse((o) => {
         const fv = o.userData.fogVolume as { steps?: number } | undefined;
         if (fv) fv.steps = backdropTuning.fogSteps;

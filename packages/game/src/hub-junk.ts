@@ -379,7 +379,7 @@ export function* buildCubesSteps(
     } else {
       mesh = setGlow(new THREE.Mesh(merged, sharedHoloCubeSurface()), color, 1.6) as THREE.Mesh;
       mesh.renderOrder = 1; // after glass/stream surf ramps; hidden only by opaque geometry (opaqueVisibility)
-      mesh.add(hologramDepthCopy());
+      mesh.add(hologramDepthCopy(mesh));
     }
     mesh.name = `${name}:${style}:${color.toString(16)}`;
     group.add(mesh);
@@ -584,7 +584,7 @@ export class HubJunk {
       else {
         mesh = setGlow(new THREE.Mesh(geo, sharedHoloCubeSurface()), c.color, 1.6) as THREE.Mesh;
         mesh.renderOrder = 1;
-        mesh.add(hologramDepthCopy());
+        mesh.add(hologramDepthCopy(mesh));
       }
       mesh.position.set(...c.pos);
       mesh.quaternion.set(...c.quat);

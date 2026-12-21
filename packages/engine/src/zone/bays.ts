@@ -8,7 +8,7 @@
 // material/vertex layouts compile behind the loading screen.
 
 import * as THREE from 'three/webgpu';
-import { float, sin, smoothstep, uv } from 'three/tsl';
+import { attribute, float, sin, smoothstep, uv } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cycleTime } from '../render/clock';
 import { objectTint, setGlow, setTint, sharedGlowSurface, toonMaterial } from '../render/materials';
@@ -23,14 +23,27 @@ export type SwitchDef = Extract<Entity, { type: 'switch' }>;
 export type ServiceBayDef = Extract<Entity, { type: 'serviceBay' }>;
 export type WeaponDisplayDef = Extract<Entity, { type: 'weaponDisplay' }>;
 
-const toonCache = new Map<number, THREE.Material>();
-function mat(color: number): THREE.Material {
-  let m = toonCache.get(color);
-  if (!m) {
-    m = toonMaterial({ color, rim: 0xa9c8e4, rimStrength: 0.55 });
-    toonCache.set(color, m);
+// Colors are baked per vertex, so all of a visual's shaded parts are one draw and all its glowing strips another
+// (they used to be one per color: ~40 for the armory bay, in every view that sees it).
+const PART_COLOR = 'partColor';
+let toonParts: THREE.Material | null = null;
+function toonPartsMaterial() {
+  if (!toonParts) {
+    toonParts = toonMaterial({ color: 0xffffff, colorAttribute: PART_COLOR, rim: 0xa9c8e4, rimStrength: 0.55 });
+    toonParts.userData.shared = true;
   }
-  return m;
+  return toonParts;
+}
+
+let glowParts: THREE.MeshBasicNodeMaterial | null = null;
+/** sharedGlowSurface with the color x brightness per vertex. */
+function glowPartsMaterial() {
+  if (!glowParts) {
+    glowParts = new THREE.MeshBasicNodeMaterial();
+    glowParts.colorNode = attribute(PART_COLOR, 'vec3') as N;
+    glowParts.userData.shared = true;
+  }
+  return glowParts;
 }
 
 interface BoxOpts {
@@ -38,13 +51,14 @@ interface BoxOpts {
   ry?: number;
   rz?: number;
   parent?: THREE.Matrix4;
-  /** > 0: sharedGlowSurface strip at this brightness. */
+  /** > 0: glowing strip at this brightness. */
   glow?: number;
 }
 
-/** Collects geometry per material/brightness and merges it into a few meshes per visual (keeps draw calls low). */
+/** Collects geometry and merges it into two meshes per visual, shaded and glowing (keeps draw calls low). */
 class BayBuilder {
-  private buckets = new Map<string, { color: number; glow: number; geos: THREE.BufferGeometry[] }>();
+  private shaded: THREE.BufferGeometry[] = [];
+  private glowing: THREE.BufferGeometry[] = [];
 
   constructor(private base?: THREE.Matrix4) {}
 
@@ -60,13 +74,12 @@ class BayBuilder {
       }
       geo.index.needsUpdate = true;
     }
-    const key = `${glow > 0 ? 'g' : 't'}:${color}:${glow}`;
-    let b = this.buckets.get(key);
-    if (!b) {
-      b = { color, glow, geos: [] };
-      this.buckets.set(key, b);
-    }
-    b.geos.push(geo);
+    const c = new THREE.Color(color);
+    if (glow > 0) c.multiplyScalar(glow);
+    const colors = new Float32Array(geo.getAttribute('position').count * 3);
+    for (let i = 0; i < colors.length; i += 3) c.toArray(colors, i);
+    geo.setAttribute(PART_COLOR, new THREE.BufferAttribute(colors, 3));
+    (glow > 0 ? this.glowing : this.shaded).push(geo);
   }
 
   private matrix(x: number, y: number, z: number, o: BoxOpts): THREE.Matrix4 {
@@ -88,15 +101,12 @@ class BayBuilder {
   }
 
   build(parent: THREE.Object3D) {
-    for (const bucket of this.buckets.values()) {
-      const geo = mergeGeometries(bucket.geos, false);
-      for (const g of bucket.geos) g.dispose();
-      if (!geo) continue;
-      const mesh = new THREE.Mesh(geo, bucket.glow > 0 ? sharedGlowSurface() : mat(bucket.color));
-      if (bucket.glow > 0) setGlow(mesh, bucket.color, bucket.glow);
-      parent.add(mesh);
+    for (const [geos, material] of [[this.shaded, toonPartsMaterial], [this.glowing, glowPartsMaterial]] as const) {
+      const geo = geos.length ? mergeGeometries(geos, false) : null;
+      for (const g of geos) g.dispose();
+      geos.length = 0;
+      if (geo) parent.add(new THREE.Mesh(geo, material()));
     }
-    this.buckets.clear();
   }
 }
 

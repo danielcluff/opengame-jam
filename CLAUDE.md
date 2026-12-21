@@ -54,7 +54,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   miniature scenery in its own zone, rendered from the camera mapped into it (origin + (cam - anchor)/scale) into
   `backdropTarget` before each view (main and portal views), shown as the sky background. Backdrop zones are never
   drawn directly and stay loaded with the zones using them (`World.backdropOf`, shared by `skyFrom`). Fog distances
-  are in full-size meters. The backdrop camera's far plane is 2× fogFar so huge fog layers stay in the frustum.
+  are in full-size meters. It renders at full resolution (`backdropTuning.resolutionScale` 1; keep it: at 0.5 the skybox streams looked
+  jagged beside the in-level one; most of its cost is fog, not the streams). The backdrop camera's far plane is 2× fogFar so huge fog layers stay in the frustum.
   `?zone=garbage-collection` starts on the inspection deck overlooking the animated
   presses in `gc-backdrop` (x -10000). A `crusher` entity's origin is the anvil face. Its `width` uniformly scales
   the whole press — height, column width and the stroke gap between ram and anvil (the backdrop presses use 270,
@@ -165,6 +166,18 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   between slices, so all background compiles share `compilePacerTuning.budgetMs` (4) ms per frame during play (native
   yields resume before the browser renders, so a zone chunk ran as one 30–50 ms block). Off during the startup warm-up
   and while traveling (loading screens). `__sandbox.compilePacer`.
+- Draw and view culling (`render/culling.ts`): the main thread's cost per draw limits busy frames. `skipEmptyDraws(renderer)`
+  drops draws with no instances (not during the shader warm-up); `cullBySphere(root, center, radius)` lets enemy rigs be
+  frustum culled by one sphere around every pose; the player is left out of portal views she isn't in;
+  `hologramDepthCopy(owner)` is culled with its mesh. Portal views draw only the pixels their opening covers
+  (`portalTuning.crop`: a camera view offset + the same viewport in the full-size target, so the panel's screen UV sampling
+  is unchanged; their backdrop does the same). Anything placed by screen pixels in a view must use the viewport size, not
+  the screen size (see `render/outline.ts`).
+- Baked noise (`render/noise.ts`): `bakedNoise` / `smoothBakedNoise` = one tiling 1024² gradient-noise texture instead of
+  `mx_noise_float` (hub floor and concrete used up to 8 per pixel). The hub concrete computes only the look a face shows (`If`).
+- `__sandbox.bench({ pin, width, height, sim })` pins the player and reports GPU time per pass with `?timestamps`; it holds the
+  live loop while it runs. Compare builds only with the same content: wait for the enemies' models and the held gun, and pick
+  spots where the camera arm isn't blocked (`rig.armLength`; at 0 the faded player covers the screen).
 - Framebuffer copies: every `viewportTexture()` / `viewportDepthTexture()` node keeps its own full-screen copy, taken in
   each render that draws a material using it (it also splits the render pass), even for a mesh with 0 instances. Opaque
   depth is shared: `opaqueDepthAt(uv)` / `opaqueVisible()` (materials.ts; the latter as `maskNode`, so hidden hologram
@@ -547,7 +560,7 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   the interaction (HUD "TERMINAL LOCKED", red prompt without the E keycap, `isLocked()`). Once the first hub clear sets
   `hub-cleared` they stay unlocked forever (so later hub wave fights can be broken up by retreating to restock/heal).
   Bay interiors are `serviceBay` entities
-  (`zone/bays.ts`: dark steel frame, paneled wall, overhead light, medical cross + green vials, weapons rack and
+  (`zone/bays.ts`, part colors baked per vertex so each visual is two draws, shaded and glowing: dark steel frame, paneled wall, overhead light, medical cross + green vials, weapons rack and
   3x3 ammo cabinet; consoles are sloped lecterns with a canvas-texture atlas label ARMORY/RESTOCK/HEAL and cyan
   strips). Armory wall mounts are `weaponDisplay` entities: `StationSystem.syncWeaponDisplays()` attaches the real
   gun model from `HeldGun.preview()` (scaled to `length`) and hides it once owned. Activating the armory weapons terminal

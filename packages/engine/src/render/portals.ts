@@ -6,6 +6,8 @@
 //   - only the exit zone is drawn (other zones hidden), under the exit zone's sky and fog
 // The portal's view box then samples that texture at screen coordinates, so it lines up pixel for pixel with the
 // main view. The views are linear HDR, so bloom and tone mapping in the main pass treat them like the rest.
+// A view only draws the screen rectangle its opening covers (a view offset on its camera + the same viewport in the
+// target): the same pixels as the full view, but everything outside the opening is culled and never shaded.
 // Two levels deep: a portal seen inside a portal view (hub → hallway → zone) gets a view of its own, rendered first
 // from the view's camera carried through it too. Portals inside that one are a flat fill. Each view still samples
 // at screen coordinates: every virtual camera is the main camera moved, with the same projection.
@@ -54,8 +56,8 @@ const box = new THREE.Box3();
 const frustum = new THREE.Frustum();
 const projView = new THREE.Matrix4();
 const center = new THREE.Vector3();
-const plane = new THREE.Plane();
 const normal = new THREE.Vector3();
+const corner = new THREE.Vector3();
 /** The scene's one clip plane (world space): keeps everything except while a portal view renders. */
 const clipPlane = new THREE.Plane();
 const KEEP_ALL = () => clipPlane.set(new THREE.Vector3(0, 1, 0), 1e9);
@@ -67,6 +69,10 @@ export const portalTuning = {
   maxNestedViews: 1,
   /** Resolution of the portal views relative to the screen. */
   resolution: 1,
+  /** Draw only the part of a view its opening shows. */
+  crop: true,
+  /** Margin around the opening (share of the screen height): glass inside the view refracts past its edge. */
+  cropMargin: 0.03,
 };
 
 export class PortalRenderer {
@@ -240,6 +246,9 @@ export class PortalRenderer {
     beforeView?: (vcam: THREE.PerspectiveCamera, link: PortalLink) => void,
   ) {
     if (slot.rt.width !== size.x || slot.rt.height !== size.y) slot.rt.setSize(Math.max(1, size.x), Math.max(1, size.y));
+    const part = vcam.view?.enabled ? vcam.view : null;
+    if (part) slot.rt.viewport.set(part.offsetX, part.offsetY, part.width, part.height);
+    else slot.rt.viewport.set(0, 0, slot.rt.width, slot.rt.height);
     beforeView?.(vcam, link);
     const shown = viewZones(link.exitZone);
     // The portal's own zone stays hidden, unless the link leads back into it (a same-zone portal)
@@ -309,9 +318,48 @@ export class PortalRenderer {
     out.matrixAutoUpdate = false;
     out.matrixWorldAutoUpdate = false;
     out.matrix.copy(out.matrixWorld);
-    out.updateProjectionMatrix();
+    this.cropView(out, cam, link);
 
     return out;
+  }
+
+  /** Limit `out` (the view through `link`) to the pixels the opening covers as seen from `cam`. */
+  private cropView(out: THREE.PerspectiveCamera, cam: THREE.PerspectiveCamera, link: PortalLink) {
+    out.clearViewOffset(); // (updates the projection: the full view's)
+    const outer = cam.view?.enabled ? cam.view : null; // a view inside a view shows at most its part
+    let x0 = outer?.offsetX ?? 0,
+      y0 = outer?.offsetY ?? 0,
+      x1 = outer ? outer.offsetX + outer.width : size.x,
+      y1 = outer ? outer.offsetY + outer.height : size.y;
+    if (portalTuning.crop) {
+      const [w, h] = link.def.size;
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (let i = 0; i < 4; i++) {
+        corner.set(i & 1 ? w / 2 : -w / 2, i & 2 ? h / 2 : -h / 2, 0).applyMatrix4(link.matrix).applyMatrix4(cam.matrixWorldInverse);
+        // A corner beside or behind the camera has no place on the screen: keep the whole view (it's filling it anyway)
+        if (corner.z > -Math.max(CAP_DEPTH * 2, cam.near * 2)) {
+          minX = minY = -Infinity;
+          maxX = maxY = Infinity;
+          break;
+        }
+        corner.applyMatrix4(out.projectionMatrix);
+        minX = Math.min(minX, corner.x);
+        maxX = Math.max(maxX, corner.x);
+        minY = Math.min(minY, corner.y);
+        maxY = Math.max(maxY, corner.y);
+      }
+      const pad = Math.ceil(size.y * portalTuning.cropMargin);
+      x0 = Math.max(x0, Math.floor((minX * 0.5 + 0.5) * size.x) - pad);
+      x1 = Math.min(x1, Math.ceil((maxX * 0.5 + 0.5) * size.x) + pad);
+      y0 = Math.max(y0, Math.floor((0.5 - maxY * 0.5) * size.y) - pad);
+      y1 = Math.min(y1, Math.ceil((0.5 - minY * 0.5) * size.y) + pad);
+    }
+    if (x0 <= 0 && y0 <= 0 && x1 >= size.x && y1 >= size.y) return;
+    x0 = Math.min(x0, size.x - 1);
+    y0 = Math.min(y0, size.y - 1);
+    out.setViewOffset(size.x, size.y, x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0));
+    out.aspect = cam.aspect; // (setViewOffset takes it from the target, which is rounded to whole pixels)
+    out.updateProjectionMatrix();
   }
 
   /** Clip the view at the exit portal's plane: keep the side away from the virtual camera. */

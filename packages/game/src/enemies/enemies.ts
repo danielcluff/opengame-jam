@@ -14,7 +14,7 @@ import type { ParticleEffect } from 'elate-particles/three';
 import { assets, warmModel, type AssetProvider } from '../assets';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { BodyType, type Physics } from '@game/box3d-wasm';
-import { SENTINEL_GUNMETAL, SENTINEL_DEFAULT_SKIN, addCharacterOutlines, checkEnemyProfiles, colorNumber, instancedCharacterOutline, isCharacterOutline, refreshInstancedOutline, supportsEnemySkin, type EnemyProfile, eulerQuat, pbrCharacterMaterial, sharedFractureCore } from '@game/engine';
+import { SENTINEL_GUNMETAL, SENTINEL_DEFAULT_SKIN, addCharacterOutlines, checkEnemyProfiles, colorNumber, cullBySphere, instancedCharacterOutline, isCharacterOutline, refreshInstancedOutline, supportsEnemySkin, type EnemyProfile, eulerQuat, pbrCharacterMaterial, sharedFractureCore } from '@game/engine';
 import droneModelUrl from '../../../../art/optimized/characters/enemy-sentinel-game.glb?url';
 import crimsonModelUrl from '../../../../art/optimized/characters/crimson-sentinel-game.glb?url';
 import spiderModelUrl from '../../../../art/optimized/characters/crimson-sentinel-spider-game.glb?url';
@@ -1001,6 +1001,10 @@ export class EnemySystem {
       fire.weight = 0;
       fire.paused = true;
     }
+    // Off-screen rigs aren't drawn: one sphere around the rest pose, with room for its animations and the hull outline
+    root.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(model).getBoundingSphere(new THREE.Sphere());
+    cullBySphere(root, root.worldToLocal(bounds.center), bounds.radius * 1.6);
     const meshes: THREE.Mesh[] = [];
     model.traverse((o) => (o as THREE.Mesh).isMesh && meshes.push(o as THREE.Mesh));
     if (supportsEnemySkin(e.kind)) {

@@ -9,9 +9,10 @@
 import * as THREE from 'three/webgpu';
 import {
   abs, cameraPosition, clamp, dot, exp, float, floor, fract, fwidth, max, min, mix,
-  mx_noise_float, normalWorldGeometry, positionWorld, smoothstep, step, vec2, vec3,
+  Fn, If, normalWorldGeometry, positionWorld, smoothstep, step, vec2, vec3,
 } from 'three/tsl';
 import { hashCell2 } from './hash';
+import { bakedNoise, smoothBakedNoise } from './noise';
 import { safeNormalize } from './safe';
 
 // TSL swizzles on computed nodes exceed TypeScript's union size limit.
@@ -35,7 +36,7 @@ export function hubMetalColor(): N {
   // Subtle per-panel tone variation only — no blotches or streaks.
   const variation: N = hashCell2(cell.x, cell.y);
   const panelTone: N = mix(0.94, 1.06, variation);
-  const grain: N = mx_noise_float(p.mul(7.5));
+  const grain: N = bakedNoise(p.mul(7.5));
 
   // Plain dark recessed seams, no bright bevel/border.
   const seamX: N = float(1).sub(smoothstep(0.004, aa.x.mul(0.9).add(0.018), edge.x));
@@ -51,14 +52,14 @@ export function hubMetalColor(): N {
   let col: N = base.mul(panelTone).mul(float(1).add(grain.mul(0.025)));
 
   // Overall reflective look: gently distorted reflection vector, cool horizon glow, soft warm/cool neon accents.
-  const waveA: N = mx_noise_float(vec2(p.x.mul(0.42), p.y.mul(0.45)).add(vec2(1.3, 4.1)));
-  const waveB: N = mx_noise_float(vec2(p.x.mul(0.39).add(17.3), p.y.mul(0.47).add(4.1)));
+  const waveA: N = smoothBakedNoise(vec2(p.x.mul(0.42), p.y.mul(0.45)).add(vec2(1.3, 4.1)));
+  const waveB: N = smoothBakedNoise(vec2(p.x.mul(0.39).add(17.3), p.y.mul(0.47).add(4.1)));
   const warp: N = waveA.mul(0.55).add(waveB.mul(0.45));
   const reflected: N = safeNormalize(normal.mul(dot(normal, view).mul(2)).sub(view)
     .add(vec3(waveA, float(0), waveB).mul(0.13)));
   const horizon: N = exp(abs(reflected.y.add(warp.mul(0.06)).sub(0.11)).mul(-7.5));
-  const envTint: N = mx_noise_float(reflected.xz.mul(0.35).add(vec2(2.3, 7.1)));
-  const envTint2: N = mx_noise_float(reflected.xz.mul(0.5).add(vec2(7.7, 1.1)));
+  const envTint: N = smoothBakedNoise(reflected.xz.mul(0.35).add(vec2(2.3, 7.1)));
+  const envTint2: N = smoothBakedNoise(reflected.xz.mul(0.5).add(vec2(7.7, 1.1)));
   const warm: N = smoothstep(0.18, 0.62, envTint).mul(horizon);
   const cool: N = smoothstep(0.1, 0.55, envTint2).mul(horizon);
   const env: N = vec3(0.036, 0.135, 0.175).mul(horizon)
@@ -87,7 +88,13 @@ export function sharedHubFloorSurface() {
   if (!floorMaterial) {
     const m = new THREE.MeshBasicNodeMaterial();
     const down: N = smoothstep(0.15, 0.55, normalWorldGeometry.y.negate());
-    m.colorNode = mix(hubMetalColor(), vec3(0, 0, 0), down);
+    m.colorNode = Fn(() => {
+      const col: N = vec3(0, 0, 0).toVar();
+      If(down.lessThan(1), () => {
+        col.assign(hubMetalColor().mul(float(1).sub(down)));
+      });
+      return col;
+    })();
     m.userData.shared = true;
     floorMaterial = m;
   }

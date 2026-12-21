@@ -265,33 +265,42 @@ export function sharedFogVolumeMaterial(occludeOnly = false) {
     const flow: N = flowClock.mul(drift);
     const invScale: N = float(1).div(max(noiseScale, 0.0001));
 
-    If(span.greaterThan(0), () => {
+    // occludeOnly: never paint over empty sky/background (the cleared far depth); only veil geometry in the scene.
+    // Decided before the march: those pixels would all be thrown away.
+    const geometryMask: N = step(cameraFar.mul(-0.999), sceneZ);
+    // Likewise a ray that enters past the distance fog's far end: all it could gather is faded out below
+    const inReach: N = fogFactorAtDepth(tEnter.mul(viewDir.z.negate())).lessThan(0.9999);
+    If(span.greaterThan(0).and(inReach).and(occlude.lessThan(0.5).or(geometryMask.greaterThan(0.5))), () => {
       (Loop as N)({ start: int(0), end: int(steps), type: 'int', condition: '<' }, () => {
         const p: N = camL.add(dir.mul(t));
-        // Two drifting, warped, relatively rotated taps of the baked noise: the sinusoidal domain warp (periods
-        // incommensurate with the tile) and rotated/irrational-scale second tap keep the tiling from repeating.
-        const q: N = p.mul(invScale).mul(0.5); // texture period = 2 * noiseScale
-        const warp: N = vec3(
-          sin(q.y.mul(4.3).add(q.z.mul(1.7))),
-          sin(q.z.mul(5.1).add(q.x.mul(1.9))),
-          sin(q.x.mul(3.7).add(q.y.mul(2.3))),
-        ).mul(0.22);
-        const wq: N = q.add(warp);
-        const n1: N = texture3D(noise, wq.add(vec3(flow.mul(0.055), flow.mul(0.025), flow.mul(0.035)))).x;
-        const c2: N = rotateNoise(wq.mul(1.87)).add(vec3(0.37, 0.61, 0.23)).sub(vec3(flow.mul(0.016), flow.mul(-0.024), flow.mul(0.035)));
-        const n2: N = texture3D(noise, c2).x;
-        const nv: N = n1.mul(0.6).add(n2.mul(0.4));
-        const d: N = sdf(p).sub(nv.sub(0.5).mul(2).mul(erode));
-        const cover: N = smoothstep(0, softness, d.negate());
-        const rho: N = cover.mul(density).mul(nv.mul(0.8).add(0.6));
-        const a: N = float(1).sub(exp(rho.mul(dt).negate()));
-        // Surface color blends to the deep color by how far inside the (billowing) surface this sample is
-        const emit: N = mix(tint, deepTint, smoothstep(0, gradient, d.negate())).mul(float(1).add(nv.sub(0.5).mul(2).mul(fogVolumeLook.contrast)).max(0.1));
-        const w: N = a.mul(trans);
-        absorb.addAssign(w);
-        absorbT.addAssign(w.mul(t));
-        light.addAssign(emit.mul(w));
-        trans.mulAssign(float(1).sub(a));
+        // The noise moves the surface by at most `noise` m: farther outside than that there's no fog, so no taps
+        const solid: N = sdf(p).toVar();
+        If(solid.lessThan(erode), () => {
+          // Two drifting, warped, relatively rotated taps of the baked noise: the sinusoidal domain warp (periods
+          // incommensurate with the tile) and rotated/irrational-scale second tap keep the tiling from repeating.
+          const q: N = p.mul(invScale).mul(0.5); // texture period = 2 * noiseScale
+          const warp: N = vec3(
+            sin(q.y.mul(4.3).add(q.z.mul(1.7))),
+            sin(q.z.mul(5.1).add(q.x.mul(1.9))),
+            sin(q.x.mul(3.7).add(q.y.mul(2.3))),
+          ).mul(0.22);
+          const wq: N = q.add(warp);
+          const n1: N = texture3D(noise, wq.add(vec3(flow.mul(0.055), flow.mul(0.025), flow.mul(0.035)))).x;
+          const c2: N = rotateNoise(wq.mul(1.87)).add(vec3(0.37, 0.61, 0.23)).sub(vec3(flow.mul(0.016), flow.mul(-0.024), flow.mul(0.035)));
+          const n2: N = texture3D(noise, c2).x;
+          const nv: N = n1.mul(0.6).add(n2.mul(0.4));
+          const d: N = solid.sub(nv.sub(0.5).mul(2).mul(erode));
+          const cover: N = smoothstep(0, softness, d.negate());
+          const rho: N = cover.mul(density).mul(nv.mul(0.8).add(0.6));
+          const a: N = float(1).sub(exp(rho.mul(dt).negate()));
+          // Surface color blends to the deep color by how far inside the (billowing) surface this sample is
+          const emit: N = mix(tint, deepTint, smoothstep(0, gradient, d.negate())).mul(float(1).add(nv.sub(0.5).mul(2).mul(fogVolumeLook.contrast)).max(0.1));
+          const w: N = a.mul(trans);
+          absorb.addAssign(w);
+          absorbT.addAssign(w.mul(t));
+          light.addAssign(emit.mul(w));
+          trans.mulAssign(float(1).sub(a));
+        });
         t.addAssign(dt);
         If(trans.lessThan(0.01), () => {
           Break();
@@ -302,8 +311,6 @@ export function sharedFogVolumeMaterial(occludeOnly = false) {
     const effDepth: N = absorbT.div(max(absorb, 1e-5)).mul(max(viewDir.z.negate(), 1e-4));
     const keep: N = float(1).sub(fogFactorAtDepth(effDepth));
     const densityAlpha: N = float(1).sub(trans).mul(keep);
-    // occludeOnly: never paint over empty sky/background (the cleared far depth); only veil geometry in the scene
-    const geometryMask: N = step(cameraFar.mul(-0.999), sceneZ);
     const alpha: N = densityAlpha.mul(mix(float(1), geometryMask, occlude));
     return vec4(light.mul(keep).div(max(densityAlpha, 1e-4)), clamp(alpha, 0, 1));
   });
