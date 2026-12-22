@@ -59,6 +59,7 @@ import type { Combat } from './combat/combat';
 import { ALL_KINDS, type EnemySystem } from './enemies/enemies';
 import type { PropSystem } from './props';
 import { warmupTeleportSwirl } from './teleport-fx';
+import { warmupHoverRing } from './surf-pose';
 
 export interface WarmupSystems {
   scene: THREE.Scene;
@@ -242,6 +243,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
   // Teleporter field: white ring + holographic voxel tower and drifting pixels
   const teleporter = add(buildTeleporterVisual({ size: 3, color: 0xffffff, oneWay: false, editorView: false }));
   teleporter.position.x += 4;
+  add(warmupHoverRing()); // under her feet
   // Teleporter exit swirl burst (instanced cubes, attributes + shared time uniform)
   const swirl = add(warmupTeleportSwirl());
   swirl.position.x -= 4;

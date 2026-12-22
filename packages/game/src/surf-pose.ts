@@ -43,6 +43,11 @@ function hoverAura() {
   return { mat, strength };
 }
 
+/** One hover ring for the shader warm-up: the real ones stay hidden until she first surfs or lands hard. */
+export function warmupHoverRing() {
+  return new THREE.Mesh(new THREE.PlaneGeometry(1, 1), hoverAura().mat);
+}
+
 class Leg {
   readonly thigh: THREE.Object3D;
   readonly shin: THREE.Object3D;
