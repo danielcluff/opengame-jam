@@ -254,6 +254,11 @@ export class Player {
     this.position = { ...p };
     this.prevPosition = { ...p };
     this.velocity = { ...v };
+    // Drop stale contact state/shape handles (don't treat the old surface as landed until the next tick recategorizes)
+    this.state = 'air';
+    this.groundShape = -1;
+    this.groundNormal = null;
+    this.rampShape = -1;
     this.airSpeed = this.airFall = 0;
     this.sliding = false;
     this.guidedJump = false;

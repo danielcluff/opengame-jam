@@ -115,10 +115,22 @@ async function main() {
     });
   }
 
-  /** After the final arena completes: once the launched player lands safely (or is already on a surface), end the game. */
+  /**
+   * After the final arena completes: once the launched player rests on a non-ramp surface (water counts), end the
+   * game. Airborne or touching/riding a surf ramp (the slam throws them onto one to jump from) keeps waiting;
+   * ramp contacts are checked through the surface shape too, since walkable parts can classify as 'ground'.
+   * Shape handles are trusted only in a fresh contact state: teleport/reset clears them (see Player.teleport).
+   */
+  function restingOffRamp() {
+    if (player.state === 'swim') return true;
+    if (player.state !== 'ground') return false;
+    const shape = player.groundShape;
+    if (shape < 0) return false; // no live ground contact (e.g. stale handle after teleport/reset)
+    return world.surfaceOf(shape)?.surfRamp !== true;
+  }
   function maybeFinishFinalOutcome() {
     if (!finalEndingPending || endingShown || dying) return;
-    if (player.state !== 'air') presentFinalEnding();
+    if (restingOffRamp()) presentFinalEnding();
   }
   /** Opening cutscene (wake chamber): set up after the dialogue system exists; read by the tick/render loop. */
   let cutscene: WakeCutscene | null = null;
@@ -337,7 +349,9 @@ async function main() {
   /** The death sequence finished: respawn with a fresh loadout. */
   const finishDeath = () => {
     if (!dying) return;
-    const finalCollapse = finalSlamActive;
+    // Once the final slam has broken the arena floor (also if that state was reloaded, clearing the in-memory flag),
+    // any death in the arena is the end of the game.
+    const finalCollapse = finalSlamActive || (world.current?.id === FINAL_ARENA && flags.has(ARENA_FLOOR_BROKEN_FLAG));
     dying = false;
     deathFalling = false;
     deathDirector?.finish(); // restore the avatar; leftover debris keeps falling and fades out after respawn
@@ -1984,6 +1998,8 @@ async function main() {
   }
   /** Quit (pause menu): back to the main menu over its own scene, as at startup. Nothing is saved. */
   function quitToMenu() {
+    finalSlamActive = false;
+    finalEndingPending = false;
     gameMusic?.setActive(false);
     gameMusic?.reset();
     bossMusicEnded = false;

@@ -32,7 +32,7 @@
       "name": "Temporary Boss Kill Plane",
       "type": "killPlane",
       "position": [-4620.625, 0.182, 49.25],
-      "when": "collector-fight !garbage-collector-arena:done",
+      "when": "collector-fight",
       "size": [778.75, 963.5]
     },
     {
