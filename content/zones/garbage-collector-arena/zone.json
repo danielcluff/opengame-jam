@@ -40,7 +40,7 @@
       "name": "Boss Fight Kill Plane (below arena floor / lowered catwalks)",
       "type": "killPlane",
       "position": [-4620.625, 0.182, 49.25],
-      "when": "collector-fight",
+      "when": "collector-fight !garbage-collector-arena:done",
       "size": [778.75, 963.5],
       "below": true
     },
