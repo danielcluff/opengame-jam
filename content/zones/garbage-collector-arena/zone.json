@@ -36,6 +36,15 @@
       "below": true
     },
     {
+      "id": "boss-fight-killplane",
+      "name": "Boss Fight Kill Plane (below arena floor / lowered catwalks)",
+      "type": "killPlane",
+      "position": [-4620.625, 0.182, 49.25],
+      "when": "collector-fight",
+      "size": [778.75, 963.5],
+      "below": true
+    },
+    {
       "id": "catwalk-2",
       "group": "catwalk-2",
       "type": "cylinder",
