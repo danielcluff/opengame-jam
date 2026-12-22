@@ -443,6 +443,11 @@ export const KillPlaneEntity = v.object({
   ...base,
   type: v.literal('killPlane'),
   size: v.optional(v.tuple([v.pipe(v.number(), v.gtValue(0)), v.pipe(v.number(), v.gtValue(0))]), () => [2000, 2000]),
+  /**
+   * true: also kills when the feet are already below the plane inside its footprint, not only when crossing it
+   * downward (a fall catcher under the whole map, e.g. the arena grinder pit).
+   */
+  below: v.optional(v.boolean(), false),
   color: v.optional(Color, 0xff2040),
 });
 

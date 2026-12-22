@@ -6,7 +6,7 @@
     "garbage-collection"
   ],
   "bounds": {
-    "min": [-4840, -30, -175],
+    "min": [-4840, -80, -175],
     "max": [-4361, 255, 285]
   },
   "grid": false,
@@ -28,12 +28,12 @@
   "skyFrom": "garbage-collection",
   "entities": [
     {
-      "id": "temporary-boss-killplane",
-      "name": "Temporary Boss Kill Plane",
+      "id": "arena-killplane",
+      "name": "Arena Kill Plane (below grinder bed)",
       "type": "killPlane",
-      "position": [-4620.625, 0.182, 49.25],
-      "when": "collector-fight",
-      "size": [778.75, 963.5]
+      "position": [-4600, -70, 55],
+      "size": [4000, 4000],
+      "below": true
     },
     {
       "id": "catwalk-2",
@@ -1797,13 +1797,6 @@
       "position": [-4702.5, 99.75, 88],
       "rotation": [0, 135, 0],
       "when": "!collector-bowl-broken !collector-fight !disintegrator-collapsed"
-    },
-    {
-      "id": "kill-plane",
-      "type": "killPlane",
-      "position": [-4824.52, 88, 146.361],
-      "rotation": [0, 35, 0],
-      "size": [250.75, 345]
     }
   ]
 }

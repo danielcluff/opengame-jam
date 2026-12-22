@@ -102,12 +102,16 @@ export class PadSystem {
         const origin = new THREE.Vector3(...def.position);
         const a = new THREE.Vector3(player.prevPosition.x, player.prevPosition.y, player.prevPosition.z).sub(origin).applyQuaternion(qInv);
         const b = new THREE.Vector3(feet.x, feet.y, feet.z).sub(origin).applyQuaternion(qInv);
+        const halfW = def.size[0] / 2, halfL = def.size[1] / 2;
         if (a.y >= 0 && b.y < 0) {
           // where the feet crossed the plane
           const t = a.y / (a.y - b.y);
           const x = a.x + (b.x - a.x) * t,
             z = a.z + (b.z - a.z) * t;
-          if (Math.abs(x) <= def.size[0] / 2 && Math.abs(z) <= def.size[1] / 2) return 'killPlane';
+          if (Math.abs(x) <= halfW && Math.abs(z) <= halfL) return 'killPlane';
+        } else if (def.below && b.y < 0 && Math.abs(b.x) <= halfW && Math.abs(b.z) <= halfL) {
+          // Already below the plane (e.g. placed there or missed the crossing): still dies inside its footprint.
+          return 'killPlane';
         }
         continue;
       }
