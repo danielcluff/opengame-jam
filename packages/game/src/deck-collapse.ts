@@ -116,7 +116,7 @@ export class DeckCollapse {
         n++;
       }
       const bodies = list.flatMap(({ body }) => (body === undefined ? [] : [body]));
-      // Pads stay solid until they drop (the player stands on one until the kick); the cannon gets out of the arc's way now
+      // Pads stay solid until the kick (the player stands on one); the cannon gets out of the arc's way now
       if (cannon) this.clear(bodies);
       this.pieces.push({
         group,
@@ -169,6 +169,9 @@ export class DeckCollapse {
     this.t += dt;
     if (!this.launched && this.t >= T.launchAt) {
       this.launched = true;
+      // Nothing of the deck may stand in the arc: from in front of the console it points straight through it, and
+      // she slid off the pad into the void instead
+      for (const p of this.pieces) this.clear(p.bodies);
       this.launch();
     }
     let falling = 0;

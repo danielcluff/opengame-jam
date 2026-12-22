@@ -57,7 +57,7 @@ import { NO_ENEMIES, closestSegmentSegment } from '../enemies/enemies';
 import { mergedRestGeometry, prefractureReady, readySet, type FractureSet } from '../fracture/fracture';
 import { tuning as moveTuning } from '../pmove';
 import { planEmberRampLaunch } from './emberclaw-ramp';
-import type { GLTF } from '../assets';
+import { warmModel, type GLTF } from '../assets';
 import type { ParticleEffect } from 'elate-particles/three';
 
 type BossDef = Extract<Entity, { type: 'boss' }>;
@@ -752,6 +752,10 @@ export class EmberclawBoss extends CreatureBoss {
    */
   protected override async setupModel(model: THREE.Group, _gltf: GLTF) {
     if (this.disposed) return;
+    // Compile the beam now, not in the first shot's frame (a visible copy: hidden objects aren't compiled)
+    const beam = this.beamGroup.clone(true);
+    beam.traverse((o) => (o.visible = true));
+    void warmModel(beam);
     const budget = { deadline: performance.now() + 4 };
     const breathe = async () => {
       if (performance.now() < budget.deadline) return;
