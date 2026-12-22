@@ -1,8 +1,8 @@
 import * as THREE from 'three/webgpu';
-import { bowlShellGeometry, colorNumber, cylinderGeometry, type Entity, type ZoneSet } from '@game/engine';
+import { bowlShellGeometry, colorNumber, cylinderGeometry, sharedGlassSurface, type Entity, type ZoneSet } from '@game/engine';
 import type { AssetProvider } from './assets';
 import type { Combat } from './combat/combat';
-import { prefractureReady, readySet, type FractureSet, type FractureSystem } from './fracture/fracture';
+import { prefractureReady, readyPieces, readySet, type FractureSet, type FractureSystem } from './fracture/fracture';
 
 type Bowl = Extract<Entity, { type: 'bowlShell' }>;
 type Floor = Extract<Entity, { type: 'cylinder' }>;
@@ -111,7 +111,8 @@ export const bowlFractureProvider: AssetProvider = {
       if (pending.get(key) === p) pending.delete(key);
     }).catch(() => {});
     geometry.dispose();
-    return p.then(() => {}, () => {});
+    // The glass both are built with (buildBowl, the cylinder's `glass`)
+    return p.then((set) => readyPieces(set, sharedGlassSurface({ texture: 'clear' })), () => {});
   },
 };
 
@@ -172,7 +173,7 @@ export function shatterBowls(world: ZoneSet, combat: Combat, flag: string, fract
           pull: isBowl && bowlShatterTuning.pull > 0
             ? { center: base, outward: bowlShatterTuning.outward, depth: base.y + bowlShatterTuning.depth, accel: bowlShatterTuning.pull }
             : undefined,
-          tint, selfCollide: false, boxShape: true, spark: false, density: 0.3,
+          tint, selfCollide: false, boxShape: 0.5, spark: false, density: 0.3,
           tag: isBowl ? BOWL_SHARD_TAG : undefined,
         });
       };

@@ -287,7 +287,7 @@ async function main() {
   // See-through portals: one index (refreshed per tick and frame) shared by everything that can cross them
   const portals = new PortalIndex(world);
   const portalViews = new PortalRenderer(renderer, scene);
-  const backdrop = new BackdropRenderer(renderer, scene, () => [particles.object, combat.leak.object, combat.blood.object]); // 3D skyboxes (zone.json `backdrop`)
+  const backdrop = new BackdropRenderer(renderer, scene, () => [particles.object, combat.leak.object, combat.blood.object, fracture.object]); // 3D skyboxes (zone.json `backdrop`)
   Object.assign(window, { __portalViews: portalViews, __portalTuning: portalTuning }); // (debugging)
   pads.portals = portals;
   rig.portals = portals;

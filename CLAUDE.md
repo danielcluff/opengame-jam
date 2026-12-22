@@ -168,8 +168,8 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   yields resume before the browser renders, so a zone chunk ran as one 30–50 ms block). Off during the startup warm-up
   and while traveling (loading screens). `__sandbox.compilePacer`.
 - Draw and view culling (`render/culling.ts`): the main thread's cost per draw limits busy frames. `skipEmptyDraws(renderer)`
-  drops draws with no instances (not during the shader warm-up); `cullBySphere(root, center, radius)` lets enemy rigs be
-  frustum culled by one sphere around every pose; the player is left out of portal views she isn't in;
+  drops draws with no instances (not during the shader warm-up); `cullBySphere(root, center, radius)` lets enemy rigs and
+  bosses be frustum culled by one sphere around every pose (three's own bounds skin every vertex on the CPU the first time: ~80 ms for the Emberclaw); the player is left out of portal views she isn't in;
   `hologramDepthCopy(owner)` is culled with its mesh. Portal views draw only the pixels their opening covers
   (`portalTuning.crop`: a camera view offset + the same viewport in the full-size target, so the panel's screen UV sampling
   is unchanged; their backdrop does the same). Anything placed by screen pixels in a view must use the viewport size, not
@@ -215,7 +215,10 @@ entry. Deadline: **Dec 18, 2026, 11:59 pm PT**.
   electrical arc from the `buffer-overflow-arcs` atlas, depth-test off) while the body is still intact, following
   the corpse holder and released in `dispose` before the break-up explosion. GC bowl: `bowlFractureProvider` (ZoneAssets) fractures a `bowlShell` with
   `shatterOn` into 240 shards when its zone loads; the flag blasts them out from the liquid surface (the
-  Disintegrator's impact point, no abyss pull); about a quarter land in the arena and lie there up to 60 s (`bowlShatterTuning`). `__sandbox.fracture.state()`.
+  Disintegrator's impact point, no abyss pull); about a quarter land in the arena and lie there up to 60 s (`bowlShatterTuning`). Big sets are made ready during play
+  (`readyPieces`: piece meshes built and uploaded 40 at a time, parked in their own scene until the shatter takes them),
+  and shards use small box colliders (`boxShape`, a fraction of their bounds). Pieces and corpses live in
+  `fracture.object`, which backdrop renders leave out. `__sandbox.fracture.state()`.
 - Speed effects (`packages/game/src/speedfx.ts` + engine `render/speedFx.ts`): ten sense-of-speed effects, each on its
   own switch, all scaled by one eased amount, linear over `speedFxTuning.minSpeed`..`maxSpeed` (0..100 horizontal m/s). Screen (one post
   node, weight uniforms, no variants): lines, blur (zoom toward the heading), chroma, vignette, glow, scan. World/camera:

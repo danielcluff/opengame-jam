@@ -12,6 +12,7 @@ import * as THREE from 'three/webgpu';
 import { BodyType, type Physics } from '@game/box3d-wasm';
 import { setTint, sharedFractureCore } from '@game/engine';
 import type { ParticleWorld } from 'elate-particles/three';
+import { warmModel } from '../assets';
 import type { FractureJob, FractureResult } from './types';
 import { BOSS_CATEGORY } from '../bosses/bosses';
 import { DEBRIS_CATEGORY, ENEMY_CATEGORY } from '../enemies/enemies';
@@ -161,6 +162,62 @@ export function prefractureReady(key: string, geometry: THREE.BufferGeometry, o:
   const p = prefracture(key, geometry, o);
   p.then((set) => ready.set(key, set), () => {});
   return p;
+}
+
+/** The fragments one shatter uses: evenly sampled when the set has more than the live-piece cap. */
+function usedFragments(set: FractureSet) {
+  const take = Math.min(set.length, fractureTuning.maxPieces);
+  return Array.from({ length: take }, (_, k) => set[Math.floor((k * set.length) / take)]);
+}
+
+/** Pieces made ahead of a big shatter, by fragment (see readyPieces). */
+const parkedPieces = new Map<FractureSet[number], THREE.Mesh>();
+/** Sets made ready and not broken since: zones ask again on every change. */
+const readied = new WeakSet<FractureSet>();
+/** Keeps parked pieces' GPU buffers: releaseUnused lets go of anything that isn't under a scene. Never drawn. */
+const parking = new THREE.Scene();
+
+/** Sets waiting for their piece meshes (readyPieces). */
+const toReady: { set: FractureSet; outer: THREE.Material }[] = [];
+/** Rendered frames before starting: a save loaded right here must have drawn once, so warmModel knows the main view. */
+const READY_AFTER = 30;
+let readyFrames = 0;
+
+/**
+ * Make `set`'s piece meshes and upload them in the background during play, a few per frame. Without it, the frame a
+ * big set breaks in creates every buffer and bind group at once (the bowl's 220 shards: ~1400 buffers, a 46 ms frame).
+ * `outer` must be the material the shatter will use.
+ */
+export function readyPieces(set: FractureSet, outer: THREE.Material) {
+  if (readied.has(set)) return;
+  readied.add(set);
+  toReady.push({ set, outer });
+  readyFrames = 0;
+}
+
+async function parkPieces({ set, outer }: (typeof toReady)[number]) {
+  const material = [outer, sharedFractureCore()];
+  const fragments = usedFragments(set);
+  for (let i = 0; i < fragments.length; i += 40) {
+    const chunk = fragments.slice(i, i + 40);
+    const group = new THREE.Group();
+    const meshes = chunk.map((f) => new THREE.Mesh(f.geometry, material));
+    group.add(...meshes);
+    await warmModel(group);
+    if (!readied.has(set)) return; // already broken and gone
+    meshes.forEach((mesh, k) => {
+      parkedPieces.get(chunk[k])?.removeFromParent(); // left over from a break halfway through parking
+      parking.add(mesh);
+      parkedPieces.set(chunk[k], mesh);
+    });
+  }
+}
+
+function takePiece(f: FractureSet[number], material: THREE.Material[]) {
+  const mesh = parkedPieces.get(f);
+  if (!mesh || (mesh.material as THREE.Material[])[0] !== material[0]) return new THREE.Mesh(f.geometry, material);
+  parkedPieces.delete(f);
+  return mesh;
 }
 
 /**
@@ -314,8 +371,12 @@ export interface ShatterOptions {
   tint?: number;
   /** Pieces collide with each other (default true). */
   selfCollide?: boolean;
-  /** Use a box collider around each piece instead of a convex hull (much cheaper to create and solve for big shard bursts). */
-  boxShape?: boolean;
+  /**
+   * Use a box collider this fraction of each piece's bounds instead of a convex hull (much cheaper to create and
+   * solve for big shard bursts). Curved shards' full boxes are mostly air and overlap the level: at 1 the bowl's 220
+   * cost three times the physics of 0.5.
+   */
+  boxShape?: number;
   density?: number;
   /** Spark ('fragment-fizzle') when a piece fizzles out (default true). */
   spark?: boolean;
@@ -395,14 +456,19 @@ export class FractureSystem {
   private readonly q = new THREE.Quaternion();
   private readonly s = new THREE.Vector3();
   stats = { shattered: 0, corpsesDropped: 0, piecesMade: 0 };
+  /** Everything broken or falling (world space; the backdrop leaves it out). */
+  readonly object = new THREE.Group();
 
   constructor(
     private physics: Physics,
-    private scene: THREE.Scene,
+    scene: THREE.Scene,
     private particles?: ParticleWorld,
     /** The physics world's gravity (m/s², positive): crashing corpses' lift is a share of it. */
     private gravity: () => number = () => 9.8,
-  ) {}
+  ) {
+    this.object.name = 'fracture';
+    scene.add(this.object);
+  }
 
   get count() {
     return this.pieces.length;
@@ -423,9 +489,13 @@ export class FractureSystem {
     // Never create more bodies/meshes than the live-piece cap: drop the oldest first and sample the set
     // evenly when it has more fragments than we can keep (the 240-shard bowl vs the 220 cap).
     const limit = fractureTuning.maxPieces;
-    const total = set.length;
-    const take = Math.min(total, limit);
-    const group = { left: take, onGone: o.onGone, tag: o.tag };
+    const fragments = usedFragments(set);
+    const take = fragments.length;
+    const onGone = () => {
+      readied.delete(set);
+      o.onGone?.();
+    };
+    const group = { left: take, onGone, tag: o.tag };
     const speed = o.speed ?? fractureTuning.burstSpeed;
     const spin = o.spin ?? 8;
     const life = o.life ?? fractureTuning.pieceLife;
@@ -433,9 +503,7 @@ export class FractureSystem {
     const out = new THREE.Vector3();
     const mask = pieceMask();
     while (this.pieces.length + take > limit) this.removePiece(0, false);
-    const stride = take ? total / take : 1;
-    for (let k = 0; k < take; k++) {
-      const f = set[Math.floor(k * stride)];
+    for (const f of fragments) {
       at.copy(f.center).applyMatrix4(matrix);
       const body = this.physics.createBody(BodyType.Dynamic, at, { x: quat.x, y: quat.y, z: quat.z, w: quat.w });
       const shapeOpts = { density: o.density ?? 1, friction: 0.7, restitution: 0.15, category: DEBRIS_CATEGORY,
@@ -448,6 +516,7 @@ export class FractureSystem {
       const mass = shape >= 0 ? this.physics.getMass(body) : 0;
       if (shape >= 0 && !(mass > 1e-3 && Number.isFinite(mass))) this.physics.destroyShape(shape);
       if (shape < 0 || !(mass > 1e-3 && Number.isFinite(mass))) {
+        if (o.boxShape) half.multiplyScalar(o.boxShape);
         this.physics.addBox(body, { x: Math.max(half.x, 0.05), y: Math.max(half.y, 0.05), z: Math.max(half.z, 0.05) }, shapeOpts);
       }
       out.subVectors(at, origin);
@@ -457,13 +526,13 @@ export class FractureSystem {
       if (o.velocity) out.add(o.velocity);
       this.physics.setLinearVelocity(body, out);
       this.physics.setAngularVelocity(body, { x: (Math.random() - 0.5) * spin, y: (Math.random() - 0.5) * spin, z: (Math.random() - 0.5) * spin });
-      const mesh = new THREE.Mesh(f.geometry, material);
+      const mesh = takePiece(f, material);
       mesh.userData.core = core;
       if (o.tint !== undefined) setTint(mesh, o.tint);
       mesh.position.copy(at);
       mesh.quaternion.copy(quat);
       mesh.scale.setScalar(scale);
-      this.scene.add(mesh);
+      this.object.add(mesh);
       this.pieces.push({
         body, mesh, scale, age: 0, life: life * (0.85 + Math.random() * 0.3), fizzle: o.fizzle ?? fractureTuning.fizzle,
         shrink: o.shrink ?? 0.5, killY: o.killY ?? -Infinity, pull: o.pull, mass: o.pull ? this.physics.getMass(body) : 0, spark: o.spark ?? true, onPieceLand: o.onPieceLand, group,
@@ -497,7 +566,7 @@ export class FractureSystem {
     const holder = new THREE.Group();
     holder.position.copy(o.center);
     holder.quaternion.copy(o.quat);
-    this.scene.add(holder);
+    this.object.add(holder);
     holder.updateMatrixWorld(true);
     holder.attach(o.visual); // keeps its world pose
     this.corpses.push({ body, crash, holder, visual: o.visual, age: 0, delay: crash ? fractureTuning.crash.maxTime : o.delay ?? fractureTuning.corpseDelay, burst: o.burst, dispose: o.dispose ?? (() => {}), onRender: o.onRender });
@@ -547,6 +616,7 @@ export class FractureSystem {
 
   /** Move meshes to their bodies; fade the ones near the end. */
   render() {
+    if (toReady.length && ++readyFrames >= READY_AFTER) void parkPieces(toReady.shift()!);
     if (this.readerDirty) {
       this.reader?.dispose();
       const handles = [...this.corpses.map((c) => c.body), ...this.pieces.map((p) => p.body)];

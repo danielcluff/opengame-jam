@@ -146,7 +146,7 @@ export function buildWarmup(s: WarmupSystems): () => void {
   add(dashed);
   add(new THREE.Mesh(geo(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)), sharedWaterMaterial()));
   // Vertex layouts of the level's custom geometry (a pipeline depends on the attributes too): surf ramps
-  // (position, normal, flow, uv), terrain and water (non-indexed position, normal)
+  // (position, normal, flow, uv), terrain (non-indexed position, normal), water (non-indexed position)
   const curve = buildSurfRamp({
     points: [{ p: [0, 0, 0], in: [0, 0, 0], out: [0, 0, 0], roll: 0 }, { p: [0, 0, -2], in: [0, 0, 0], out: [0, 0, 0], roll: 0 }],
     profile: 'flat', side: 'left', halfWidth: 1, angle: 45, thickness: 0.2, resolution: 1,
@@ -227,7 +227,9 @@ export function buildWarmup(s: WarmupSystems): () => void {
   add(new THREE.Mesh(box, hazeSurface())); // terrain lake: the closed ravine below it
   add(setSun(new THREE.Mesh(box, sunMaterial()), { top: 0xffffff, bottom: 0xffffff, glow: 1, stripes: 4 })); // zone `sun` discs
   add(setGlow(new THREE.Mesh(box, sharedHologramSurface()), 0xffffff, 1)).add(hologramDepthCopy());
-  add(new THREE.Mesh(triGeo, sharedWaterMaterial()));
+  const waterGeo = geo(new THREE.BufferGeometry()); // zone water has positions only (waterGeometry)
+  waterGeo.setAttribute('position', triGeo.getAttribute('position').clone());
+  add(new THREE.Mesh(waterGeo, sharedWaterMaterial()));
   add(setFogVolume(new THREE.Mesh(box, sharedFogVolumeMaterial()), fogDef)); // fog volumes
   const fogDefOcclude = parseEntity({ id: 'wfo', type: 'fogVolume', position: [0, 0, 0], occludeOnly: true });
   if (fogDefOcclude.type !== 'fogVolume') throw new Error('fogVolume');

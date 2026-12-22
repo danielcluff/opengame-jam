@@ -585,12 +585,11 @@ export class ModelProps {
       });
       addCharacterOutlines(scene, { color: OUTLINE_COLOR, widthScale: 1.2 });
       if (!this.fx) this.fx = makeFx();
-      const fx = this.fx;
-      // Compile the shot's effects with the model, so the shot never stalls on them
-      const shown = fx.group.visible;
-      fx.group.visible = fx.beam.visible = true;
-      await Promise.all([warmModel(scene), warmModel(fx.group)]);
-      fx.group.visible = shown || !!this.shot;
+      // Compile the shot's effects with the model, so the shot never stalls on them. A copy (same materials and
+      // geometry): update() hides the real ones every frame until the shot, and a hidden object isn't compiled.
+      const fx = this.fx.group.clone(true);
+      fx.traverse((o) => (o.visible = true));
+      await Promise.all([warmModel(scene), warmModel(fx)]);
       if (this.templates.get(url) === tpl) tpl.scene = scene;
     }).catch((err: unknown) => console.error('[model-props]', err));
     return t;

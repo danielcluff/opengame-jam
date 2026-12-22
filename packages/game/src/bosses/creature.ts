@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { absorbedDamage } from '../combat/health';
 import { BodyType } from '@game/box3d-wasm';
-import { addCharacterOutlines, eulerQuat, isCharacterOutline, bossNames, type Entity, type BossKind, type BossProfile, type WeaponId } from '@game/engine';
+import { addCharacterOutlines, cullBySphere, eulerQuat, isCharacterOutline, bossNames, type Entity, type BossKind, type BossProfile, type WeaponId } from '@game/engine';
 import type { BossSystem } from './bosses';
 import { assets, warmModel, type GLTF } from '../assets';
 import clawUrl from '../../../../art/optimized/characters/emberclaw-leviathan-boss-game.glb?url';
@@ -46,6 +46,7 @@ interface PreparedCreature {
 
 /** Prebuilt (cloned + outlined + warmed) boss models waiting for the boss entity to spawn, per kind. */
 const preparedCreatures = new Map<CreatureKind, Promise<PreparedCreature>>();
+const meshBox = new THREE.Box3();
 const yieldFrame = () =>
   new Promise<void>((resolve) => {
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
@@ -219,6 +220,17 @@ export class CreatureBoss {
     }
     this.root.add(model);
     this.root.updateMatrixWorld(true);
+    // One culling sphere from the rest pose's boxes, with room for its attacks. Left to three, the first frame it's
+    // drawn skins every vertex on the CPU to find each mesh's bounds (~80 ms in one frame).
+    const box = new THREE.Box3();
+    model.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || isCharacterOutline(o)) return;
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+      box.union(meshBox.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld));
+    });
+    const bounds = box.getBoundingSphere(new THREE.Sphere());
+    cullBySphere(this.root, this.root.worldToLocal(bounds.center), bounds.radius * 1.6);
     await this.setupModel(model, gltf);
     if (this.disposed) return;
     this.mixer = new THREE.AnimationMixer(model);
